@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GENARTLAB — Generative Art Engines</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<main>
+  <h1>GENARTLAB</h1>
+  <p class="sub">Multiple generative engines, one universal system. Every output is fully random.
+     Palettes are applied universally to all engines, using all colours in the palette.</p>
+
+  <canvas id="artwork" width="1024" height="1024"></canvas>
+
+  <div class="controls">
+    <select id="engine" aria-label="Engine"></select>
+    <select id="paletteSet" aria-label="Palette set"></select>
+    <button id="generate">Generate</button>
+  </div>
+
+  <!-- Trait labels are per-engine: each collection defines its own 4 traits. -->
+  <div class="traits">
+    <div class="trait"><div class="label" id="traitLabel1">Trait 1</div><div class="value" id="traitValue1">—</div></div>
+    <div class="trait"><div class="label" id="traitLabel2">Trait 2</div><div class="value" id="traitValue2">—</div></div>
+    <div class="trait"><div class="label" id="traitLabel3">Trait 3</div><div class="value" id="traitValue3">—</div></div>
+    <div class="trait"><div class="label" id="traitLabel4">Trait 4</div><div class="value" id="traitValue4">—</div></div>
+  </div>
+  <div id="swatches"></div>
+  <p id="coloursUsed"></p>
+
+  <div class="controls">
+    <button id="downloadSingle" class="secondary">Download PNG (4096)</button>
+    <input id="batchSize" type="number" min="1" max="1000" value="10" aria-label="Batch size (1 to 1000)">
+    <button id="downloadBatch" class="secondary">Download Batch ZIP (4K)</button>
+  </div>
+  <progress id="progressBar" value="0" max="100"></progress>
+  <p id="progress"></p>
+  <p class="note">Batch: 1–1000 artworks, each 4096×4096, auto-downloaded as one ZIP with
+     traits.json and traits.csv. A 1000×4K batch is large and takes a while — keep this tab open.
+     Duplicates are rejected by fingerprint and rendered-pixel hash, in the batch and across the session.</p>
+
+  <div id="gallery"></div>
+</main>
+
+<!-- Universal system -->
+<script src="js/universal/rng.js"></script>
+<script src="js/universal/zip.js"></script>
+
+<!-- Palette sets: add a new set by adding its module + one script tag here -->
+<script src="js/palettes/registry.js"></script>
+<script src="js/palettes/three-colour.js"></script>
+<script src="js/palettes/original-30.js"></script>
+<script src="js/palettes/vibrant-neon-30.js"></script>
+<script src="js/palettes/colour-palette-collection.js"></script>
+<script src="js/palettes/colour-palette-collection-neon.js"></script>
+<script src="js/palettes/vivid-tonal-20.js"></script>
+<script src="js/palettes/five-new-duos.js"></script>
+<script src="js/palettes/lifestyle-duos.js"></script>
+<script src="js/palettes/spectra-chromatic-atlas.js"></script>
+<script src="js/palettes/matte-30.js"></script>
+<script src="js/palettes/pastel-30.js"></script>
+
+<!-- Engines: pure art logic only, one module per engine -->
+<script src="js/engines/virelith.js"></script>
+<script src="js/engines/cool-shit-gen.js"></script>
+<script src="js/engines/contour-field.js"></script>
+<script src="js/engines/vortex-lines.js"></script>
+<script src="js/engines/lineform.js"></script>
+<!-- lines-and-circles.js is extracted but NOT loaded: its source file is a
+     fragment with palettes only and no drawing logic (see INVENTORY.md).
+     Re-add this script tag once the full original is supplied:
+<script src="js/engines/lines-and-circles.js"></script> -->
+<script src="js/engines/spectra.js"></script>
+<script src="js/engines/gradient-morphism.js"></script>
+<script src="js/engines/grids.js"></script>
+<script src="js/engines/resonance.js"></script>
+
+<script src="js/universal/app.js"></script>
+</body>
+</html>
