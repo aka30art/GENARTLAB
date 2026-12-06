@@ -53,10 +53,10 @@
   'use strict';
 
   var FAMILIES = [
-    { id: 'orbit',  name: 'Orbit',  weight: 0.42 },
-    { id: 'weave',  name: 'Weave',  weight: 0.28 },
-    { id: 'body',   name: 'Body',   weight: 0.16 },
-    { id: 'sparse', name: 'Sparse', weight: 0.14 }
+    { id: 'orbit',  name: 'Orbit',  weight: 0.40 },
+    { id: 'weave',  name: 'Weave',  weight: 0.26 },
+    { id: 'body',   name: 'Body',   weight: 0.14 },
+    { id: 'sparse', name: 'Sparse', weight: 0.20 } /* polish: Sparse up 0.14 -> 0.20 */
   ];
 
   /* ---------- colour helpers ---------- */
@@ -216,10 +216,10 @@
       var sparse = fam.id === 'sparse';
 
       /* ---- peg layout ---- */
-      var margin = S * (sparse ? 0.16 + rng() * 0.08 : 0.09 + rng() * 0.05);
+      var margin = S * (sparse ? 0.19 + rng() * 0.08 : 0.12 + rng() * 0.05); /* polish: more negative space */
       var x0 = margin, y0 = margin, x1 = W - margin, y1 = H - margin;
       var target = sparse ? 5 + Math.floor(rng() * 5)          /* 5-9 */
-                          : 16 + Math.floor(rng() * 20);       /* 16-35 */
+                          : 12 + Math.floor(rng() * 17);       /* 12-28 (polish: fewer pegs) */
       var layoutKind = Math.floor(rng() * 4); /* 0 grid 1 scattered 2 subdivision 3 ring */
       var pts = [], i, j;
 
@@ -298,8 +298,8 @@
       /* ---- peg radii: variable, occasional anchors, capped by the
               nearest neighbour so every tangent stays valid ---- */
       var pegs = pts.map(function (p, idx) {
-        var anchor = rng() < 0.12;
-        var r = S * (sparse ? 0.020 + rng() * 0.022 : 0.013 + rng() * 0.016);
+        var anchor = rng() < 0.18; /* polish: anchors 12% -> 18% */
+        var r = S * (sparse ? 0.025 + rng() * 0.028 : 0.016 + rng() * 0.020); /* polish: peg radii up ~25% */
         if (anchor) r *= 1.7 + rng() * 0.7;
         return { x: p.x, y: p.y, r: r, idx: idx };
       });
@@ -311,10 +311,14 @@
 
       /* ---- wrap order per family ---- */
       var bag = makeBag(rng, P.rest);
+      /* polish: string passes weight to 2 lead colours; peg finishes
+         still draw from the bag, so all 4 non-ground colours appear */
+      var leadCols = shuffle(rng, P.rest.slice()).slice(0, 2);
+      var pegInk = P.rest.slice().sort(function (a, b) { return lumOf(a) - lumOf(b); })[0];
       var passes = sparse ? 4 + Math.floor(rng() * 2)
                           : 4 + Math.round(tension * 4) + Math.floor(rng() * 2); /* 4-10 */
-      var lineW = Math.max(1.2, S * (0.0045 + tension * 0.0055));
-      var offStep = lineW * (1.25 + tension * 0.5);
+      var lineW = Math.max(1.2, S * (0.003 + tension * 0.004)); /* polish: thinner strings */
+      var offStep = lineW * (2.0 + tension * 0.5); /* polish: wider pass spacing, discrete lines */
 
       var hullPegs = hull(pegs);
       var innerPegs = pegs.filter(function (p) { return hullPegs.indexOf(p) === -1; });
@@ -358,7 +362,7 @@
 
       for (var pass = 0; pass < passes; pass++) {
         var off = pass * offStep;
-        ctx.strokeStyle = bag.next();
+        ctx.strokeStyle = leadCols[Math.floor(rng() * leadCols.length)];
         ctx.lineWidth = lineW * (pass === 0 ? 1.25 : 1);
         if (fam.id === 'weave') {
           (function (p) {
@@ -374,7 +378,7 @@
             false);
           if (fam.id === 'orbit' && innerHull.length >= 3 && pass % 2 === 0) {
             /* inner wrap on alternate passes, next bag colour */
-            ctx.strokeStyle = bag.next();
+            ctx.strokeStyle = leadCols[Math.floor(rng() * leadCols.length)];
             drawWrap(ctx, innerHull, off * 0.6,
               function () { return -wrapSide; },
               function () { return false; },
@@ -394,7 +398,7 @@
           ctx.fillStyle = c1;
           ctx.fill();
           ctx.beginPath();
-          ctx.arc(peg.x, peg.y, Math.max(1.2, peg.r * 0.30), 0, Math.PI * 2);
+          ctx.arc(peg.x, peg.y, Math.max(1.2, peg.r * 0.40), 0, Math.PI * 2); /* polish: larger ground centre dot */
           ctx.fillStyle = P.ground;
           ctx.fill();
         } else if (style === 1) { /* ring: ground disc, thick bag-colour rim */
@@ -403,7 +407,7 @@
           ctx.fillStyle = P.ground;
           ctx.fill();
           ctx.strokeStyle = c1;
-          ctx.lineWidth = Math.max(1.4, peg.r * 0.42);
+          ctx.lineWidth = Math.max(1.4, peg.r * 0.55); /* polish: thicker ring */
           ctx.stroke();
         } else { /* concentric target */
           ctx.beginPath();
@@ -415,10 +419,16 @@
           ctx.fillStyle = P.ground;
           ctx.fill();
           ctx.beginPath();
-          ctx.arc(peg.x, peg.y, peg.r * 0.34, 0, Math.PI * 2);
+          ctx.arc(peg.x, peg.y, peg.r * 0.40, 0, Math.PI * 2); /* polish: larger centre */
           ctx.fillStyle = bag.next();
           ctx.fill();
         }
+        /* polish: consistent ink outline so pegs read at thumbnail size */
+        ctx.beginPath();
+        ctx.arc(peg.x, peg.y, peg.r, 0, Math.PI * 2);
+        ctx.strokeStyle = pegInk;
+        ctx.lineWidth = Math.max(1, peg.r * 0.12);
+        ctx.stroke();
       }
       ctx.restore();
 

@@ -201,7 +201,7 @@
         var sideTX = lightFromLeft ? tx + w : tx;
         poly([[sideX, y], [sideX, y + h], [sideTX, ty + h], [sideTX, ty]],
              mixHex(col, lightFromLeft ? paper : ink,
-                    lightFromLeft ? 0.20 : 0.16));
+                    lightFromLeft ? 0.24 : 0.20 /* polish: side-face contrast up */));
         /* top face */
         rect(tx, ty, w, h, col);
         ctx.strokeStyle = ink;
@@ -223,6 +223,13 @@
           }
           var r = rects.splice(bestI, 1)[0];
           var ratio = 0.32 + rng() * 0.36;
+          /* polish: minimum motif-rectangle size clamp (0.18 of the
+             rect's long side) so motifs read at thumbnail size */
+          var longSide = Math.max(r.w, r.h);
+          if (longSide > 0.36) {
+            var minR = 0.18 / longSide;
+            ratio = Math.max(minR, Math.min(1 - minR, ratio));
+          } else { rects.push(r); break; }
           if (r.w >= r.h) {
             rects.push({ x: r.x, y: r.y, w: r.w * ratio, h: r.h });
             rects.push({ x: r.x + r.w * ratio, y: r.y,
@@ -293,8 +300,8 @@
           return clamp(levels - Math.round(t * (levels - 1)), 1, levels);
         }
         /* reserve headroom so the peak column never leaves the frame */
-        var stepH = Math.min(cellShort * 0.34,
-                             fieldH * 0.26 / Math.max(1, levels - 1));
+        var stepH = Math.min(cellShort * 0.38, /* polish: slightly more step height/headroom */
+                             fieldH * 0.30 / Math.max(1, levels - 1));
         var headroom = (levels - 1) * stepH;
         var cellH = (fieldH - headroom) / baseRows;
         var gutter = cellShort * 0.07;
@@ -320,7 +327,7 @@
               poly([[sx0, by], [sx0, by + bh], [sx1, topY + bh],
                     [sx1, topY]],
                    mixHex(col, lightFromLeft ? paper : ink,
-                          lightFromLeft ? 0.20 : 0.16));
+                          lightFromLeft ? 0.24 : 0.20 /* polish: side-face contrast up */));
             }
             /* top face carries the repeated motif, flat */
             for (var mi = 0; mi < motif.length; mi++) {
@@ -375,7 +382,7 @@
                             : layout.id === 'balance' ? 0.115 : 0.078);
         var voidP = layout.id === 'order' ? 0.08
                   : layout.id === 'balance' ? 0.05 : 0.03;
-        var sectionGap = S * 0.007;
+        var sectionGap = S * 0.010; /* polish: wider ground gutters between sections */
 
         for (var sIdx = 0; sIdx < sections.length; sIdx++) {
           var s = sections[sIdx];

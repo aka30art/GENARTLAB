@@ -167,7 +167,7 @@
       var snapStep = (rng() < 0.5 ? Math.PI / 8 : Math.PI / 6);
       var spiralCx = W * (0.32 + rng() * 0.36), spiralCy = H * (0.32 + rng() * 0.36);
       var spiralDir = rng() < 0.5 ? -1 : 1;
-      var spiralPull = 0.18 + rng() * 0.30; /* inward pitch of the curl */
+      var spiralPull = 0.26 + rng() * 0.32; /* inward pitch of the curl (polish: more pronounced centre) */
 
       function fieldAngle(x, y) {
         var u = x / S, v = y / S, a;
@@ -187,15 +187,15 @@
       }
 
       /* ---- field rect: full frame, or inset with a ground margin ---- */
-      var margin = rng() < 0.38 ? S * (0.035 + rng() * 0.035) : 0;
+      var margin = rng() < 0.20 ? S * (0.025 + rng() * 0.025) : 0;
       var fx0 = margin, fy0 = margin, fx1 = W - margin, fy1 = H - margin;
 
       /* ---- quiet zone: an ellipse the packing flows around ---- */
       var quiet = null;
-      if (fam.id !== 'spiral' && rng() < 0.35) {
+      if (fam.id !== 'spiral' && rng() < 0.25) {
         quiet = {
           x: W * (0.25 + rng() * 0.5), y: H * (0.25 + rng() * 0.5),
-          rx: S * (0.10 + rng() * 0.13), ry: S * (0.08 + rng() * 0.11)
+          rx: S * (0.08 + rng() * 0.10), ry: S * (0.06 + rng() * 0.08)
         };
       }
       function inQuiet(x, y) {
@@ -206,10 +206,10 @@
 
       /* ---- packing geometry (normalised to the short edge) ---- */
       var ribbonW = S * (scale.wMin + rng() * (scale.wMax - scale.wMin));
-      var gap = ribbonW * (0.28 + rng() * 0.22);
+      var gap = ribbonW * (0.18 + rng() * 0.12); /* polish: denser packing */
       var spacing = ribbonW + gap;
       var step = spacing * 0.55;
-      var maxSteps = fam.id === 'still' ? 220 : 150;
+      var maxSteps = fam.id === 'still' ? 260 : 210; /* polish: longer continuous ribbons */
 
       var cols = Math.max(2, Math.floor((fx1 - fx0) / spacing));
       var rows = Math.max(2, Math.floor((fy1 - fy0) / spacing));
@@ -236,7 +236,7 @@
 
       var bag = makeBag(rng, P.ribbons, P.ground);
       var ribbons = []; /* {pts, widthF, chunks:[{from,to,colour}]} */
-      var totalSteps = 0, stepBudget = 13500;
+      var totalSteps = 0, stepBudget = 18000; /* polish: raised with maxSteps */
 
       for (var si = 0; si < seeds.length && totalSteps < stepBudget; si++) {
         var seed = seeds[si];
@@ -284,7 +284,7 @@
         /* segmented colour along the ribbon, from the shared bag */
         var chunks = [], idx = 0;
         while (idx < pts.length - 1) {
-          var len = 3 + Math.floor(rng() * 7); /* 3-9 steps per segment */
+          var len = 5 + Math.floor(rng() * 8); /* 5-12 steps per segment (polish: longer colour bands) */
           var end = Math.min(pts.length - 1, idx + len);
           if (pts.length - 1 - end < 3) end = pts.length - 1;
           var colour = bag.next();
@@ -293,7 +293,7 @@
           else chunks.push({ from: idx, to: end, colour: colour });
           idx = end;
         }
-        var hero = rng() < 0.08;
+        var hero = rng() < 0.12; /* polish: hero ribbons slightly more frequent */
         ribbons.push({
           pts: pts, chunks: chunks,
           widthF: hero ? 1.35 + rng() * 0.35 : 0.82 + rng() * 0.34

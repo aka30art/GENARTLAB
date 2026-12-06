@@ -350,6 +350,8 @@
             agents.push({ pts: bpath, colour: bag(), w: 0.5 + rng() * 0.6 });
         }
       }
+      /* polish: cap total agents at ~60 so high-chaos renders stay readable */
+      if (agents.length > 60) agents.length = 60;
       if (perfect) { /* mirror every trail: exact self-mirror */
         var mirrored = agents.map(function (a) {
           return { pts: a.pts.map(function (p) { return [W - p[0], p[1]]; }),
@@ -357,6 +359,7 @@
         });
         agents = agents.concat(mirrored);
       }
+      if (agents.length > 60) agents.length = 60; /* polish: cap after mirroring too */
       var agentCount = agents.length;
       var checksum = (fam.code ^ chaosByte ^ agentCount ^ rotation) & 255;
 
@@ -420,7 +423,7 @@
           0.05 + 0.10 * (panels > 1 ? g / (panels - 1) : 0));
         ctx.fillRect(px0, py0, panelW, panelH);
         if (g > 0) {
-          ctx.strokeStyle = alpha(P.ink, 0.35);
+          ctx.strokeStyle = alpha(P.ink, 0.45); /* polish: panel separators more legible */
           ctx.lineWidth = Math.max(1, short * 0.0022);
           ctx.beginPath();
           if (portrait) { ctx.moveTo(0, py0); ctx.lineTo(W, py0); }
@@ -484,7 +487,7 @@
                      * chaos * cell * 0.22 * (perfect && g === 1 ? -1 : 1);
             var jy = ((perfect ? hash01(r, cc, 3) : rng()) - 0.5)
                      * chaos * cell * 0.22;
-            var a = clamp(0.45 + keep * 0.55, 0.35, 1);
+            var a = clamp(0.45 + keep * 0.55, 0.45, 1); /* polish: glyph alpha floor 0.45 */
             drawGlyph(ctx, x + jx, y + jy, cell, glyph, colour, a);
           }
         }
@@ -584,7 +587,7 @@
                 0, Math.PI * 2);
         ctx.fill();
         /* sparks along the trail, denser with chaos */
-        var sparkEvery = Math.max(4, Math.round(11 - chaos * 7));
+        var sparkEvery = Math.max(5, Math.round(12 - chaos * 7)); /* polish: cap spark density */
         for (var sp = sparkEvery; sp < ag.pts.length; sp += sparkEvery) {
           var sparkKey = perfect ? ai % (agents.length / 2) : ai;
           if ((perfect ? hash01(sparkKey, sp, 4) : rng()) < 0.35) continue;

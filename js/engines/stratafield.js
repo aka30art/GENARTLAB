@@ -107,8 +107,25 @@
         return lumOf(a) - lumOf(b);
       });
       var rotation = Math.floor(rng() * strata.length);
+      /* polish: adjacent bands must differ in luminance by a real step.
+         Reorder the (rotated) dark->light cycle greedily by maximum
+         luminance distance, so neighbours never sit side by side in
+         luminance; every colour still owns >= 2 of the 11 bands. */
+      var bandOrder = (function () {
+        var rot = strata.slice(rotation).concat(strata.slice(0, rotation));
+        var order = [rot[0]], rest = rot.slice(1);
+        while (rest.length) {
+          var last = order[order.length - 1], bi = 0, bd = -1;
+          for (var k = 0; k < rest.length; k++) {
+            var d = Math.abs(lumOf(rest[k]) - lumOf(last));
+            if (d > bd) { bd = d; bi = k; }
+          }
+          order.push(rest.splice(bi, 1)[0]);
+        }
+        return order;
+      })();
       function bandColour(band) {
-        return strata[(band + rotation) % strata.length];
+        return bandOrder[band % bandOrder.length];
       }
       var ink = strata[0];
 
@@ -197,7 +214,7 @@
             if (dd < best) best = dd;
           }
           var reach = clamp(1.25 - r * 0.42, 0.25, 1);
-          d = best / 0.042;
+          d = best / 0.055; /* polish: Delta channel carve slightly wider */
           h -= 0.95 * Math.exp(-d * d) * reach;         /* carved channel */
           d = (best - 0.075) / 0.035;
           h += 0.30 * Math.exp(-d * d) * reach;         /* levee banks */
@@ -215,7 +232,7 @@
           var by = feat.cy + Math.sin(feat.biteAng) * feat.radius * 0.55;
           var bdx = x - bx, bdy = y - by;
           d = Math.sqrt(bdx * bdx + bdy * bdy) / (feat.radius * 0.62);
-          h -= 0.42 * Math.exp(-d * d);                 /* crescent bite */
+          h -= 0.58 * Math.exp(-d * d);                 /* crescent bite (polish: deeper) */
         }
         return h;
       }
@@ -296,7 +313,7 @@
           var slope = Math.sqrt(gradX * gradX + gradY * gradY);
           /* negative space: thin out strokes on flat, low ground */
           var band = bandOf(hC);
-          var keepP = 0.5 + clamp(slope * 1.6, 0, 0.42)
+          var keepP = 0.42 + clamp(slope * 2.2, 0, 0.50) /* polish: thin strokes on flat ground more aggressively */
                     + (band >= BANDS - 3 ? 0.08 : 0);
           if (rng() > keepP) continue;
           /* contour tangent = gradient rotated 90 degrees */
@@ -323,10 +340,10 @@
       /* ---------- contour lines at three thresholds (marching squares) -- */
       var contourBands = [2, 5, 8];
       ctx.strokeStyle = ink;
-      ctx.lineWidth = Math.max(1, S * 0.0018);
+      ctx.lineWidth = Math.max(1, S * 0.0022); /* polish: contour weight up */
       for (var ci2 = 0; ci2 < contourBands.length; ci2++) {
         var level = thresholds[contourBands[ci2]];
-        ctx.globalAlpha = 0.34 + ci2 * 0.1;
+        ctx.globalAlpha = 0.45 + ci2 * 0.1; /* polish: contour alpha 0.45-0.65 */
         ctx.beginPath();
         for (gy = 0; gy < ny - 1; gy++) {
           for (gx = 0; gx < nx - 1; gx++) {

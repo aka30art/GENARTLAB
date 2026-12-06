@@ -291,12 +291,12 @@
       });
       for (t = right.length - 1; t >= 0; t--) ctx.lineTo(right[t][0], right[t][1]);
       ctx.closePath();
-      ctx.fillStyle = alpha(col, 0.10 + rng() * 0.08);
+      ctx.fillStyle = alpha(col, 0.14 + rng() * 0.10); /* polish: trajectories read as flow */
       ctx.fill();
       /* paired blade lines inside the ribbon */
       [-0.45, 0.45].forEach(function (off) {
         ctx.strokeStyle = alpha(P.ink, 0.32);
-        ctx.lineWidth = Math.max(1, R.s * 0.0028);
+        ctx.lineWidth = Math.max(1, R.s * 0.0022); /* polish: blade lines slightly thinner */
         ctx.beginPath();
         px.forEach(function (q, k) {
           var lx = left[k][0] + (right[k][0] - left[k][0]) * (0.5 + off / 2);
@@ -555,7 +555,7 @@
   }
 
   function famBreakout(ctx, W, H, R, P, rng, prm) {
-    zoneLines(ctx, R, P, 0.35);
+    zoneLines(ctx, R, P, 0.45); /* polish: zone-line legibility floor 0.45 */
     crease(ctx, R, P, -prm.flip, pickC(P.accents, 0), 1);
     var f = prm.flip;
     /* five skaters breaking out, positions jittered per seed */
@@ -605,7 +605,7 @@
   }
 
   function famShotChart(ctx, W, H, R, P, rng, prm) {
-    zoneLines(ctx, R, P, 0.28);
+    zoneLines(ctx, R, P, 0.45); /* polish: zone-line legibility floor 0.45 */
     var f = prm.flip;
     /* slot shading: high-danger area in front of the net */
     path(ctx, R, [[f * 0.89, -0.20], [f * 0.45, -0.30], [f * 0.45, 0.30], [f * 0.89, 0.20]], true);
@@ -648,7 +648,7 @@
     /* ghost faceoff architecture under the carving */
     faceoffCircle(ctx, R, P, 0, 0, 0.15, alpha(pickC(P.accents, 1), 0.35),
                   Math.max(1.5, R.s * 0.006), false);
-    zoneLines(ctx, R, P, 0.16);
+    zoneLines(ctx, R, P, 0.45); /* polish: zone-line legibility floor 0.45 */
     /* paired blade arcs: each carve is two close parallel curves */
     var carves = Math.round(14 + prm.tempo * 34);
     for (var i = 0; i < carves; i++) {
@@ -694,7 +694,7 @@
   }
 
   function famPowerPlay(ctx, W, H, R, P, rng, prm) {
-    zoneLines(ctx, R, P, 0.30);
+    zoneLines(ctx, R, P, 0.45); /* polish: zone-line legibility floor 0.45 */
     var f = prm.flip;
     faceoffCircle(ctx, R, P, f * 0.69, -0.22, 0.15, alpha(pickC(P.accents, 0), 0.75),
                   Math.max(1.5, R.s * 0.006), true);
@@ -784,7 +784,7 @@
       line(ctx, R, su, sv, su + 0.05 + rng() * 0.16, sv + (rng() - 0.5) * 0.02);
     }
     ctx.restore();
-    zoneLines(ctx, R, P, 0.30);
+    zoneLines(ctx, R, P, 0.45); /* polish: zone-line legibility floor 0.45 */
     faceoffCircle(ctx, R, P, 0, 0, 0.15, alpha(pickC(P.accents, 1), 0.55),
                   Math.max(1.5, R.s * 0.006), false);
     /* the machine: abstract block + wake, mid-lane */
@@ -809,7 +809,7 @@
   }
 
   function famFracture(ctx, W, H, R, P, rng, prm) {
-    zoneLines(ctx, R, P, 0.20);
+    zoneLines(ctx, R, P, 0.45); /* polish: zone-line legibility floor 0.45 */
     crease(ctx, R, P, prm.flip, alpha(pickC(P.accents, 0), 0.8), 1);
     var impacts = 2 + Math.round(prm.tempo * 3);
     for (var i = 0; i < impacts; i++) {
