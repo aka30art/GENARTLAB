@@ -19,7 +19,7 @@ INVENTORY.md                per-file extraction inventory + palette-set audit
 inventory-parts/            per-engine inventory fragments
 ```
 
-Engines loaded by the shell (20): Virelith, Generative Geometric Art
+Engines loaded by the shell (23): Virelith, Generative Geometric Art
 (Cool_shit_Gen), Contour Field, Vortex Lines, LINEFORM, SPECTRA, Gradient
 Morphism, GRIDS, RESONANCE, Finite Infinity, Grid Signal, AIRFIELD,
 MONOLITH, Genesis, BLUELINE (original ice-hockey engine designed
@@ -41,6 +41,24 @@ packing), TENSIONWORK (peg-and-string tangent wrapping), STRATAFIELD
 partition, repeated motif, raised blocks), SELFSCRIPT
 (self-describing neural/code-grid generations). See INVENTORY.md
 research section + inventory-parts/.
+
+Three more original engines designed in-house 6 Dec 2026 at the user's
+request ("next 3 are yours to decide — pipeline routes, highways and
+intersections"): MANIFOLD (branching pipeline routes — trunks, branches,
+manifold headers, valve fields, pressure loops, with flanges, valves,
+gauges and flow chevrons), FLYOVER (layered highway interchanges —
+cloverleaf, stack, turbine and spaghetti, with over/under depth order,
+displaced overpass shadows and lane markings) and CROSSROADS (urban
+street plans — downtown grid, diagonal avenues, one-way maze and
+roundabouts, with blocks, buildings, crosswalks and signals). See
+INVENTORY.md + inventory-parts/manifold.md, inventory-parts/flyover.md,
+inventory-parts/crossroads.md. The three are distinct territories:
+MANIFOLD is a route network of walled tubes with junctions and flow
+direction, FLYOVER is a stacked depth hierarchy of carriageways read
+by level, CROSSROADS is a flat city plan whose colour field is its
+blocks — none duplicates BLUELINE's rule-bound arena, Grid Signal's
+technical sheet, SUBDIVISION's partitions or RIBBONCURRENT's flow
+ribbons.
 Genesis is the Genesis Engine space's pattern system, added
 6 Dec 2026; expanded the same day from 7 to 19 patterns with 12
 optical-illusion families — Café Wall, Hermann Grid, Fraser Spiral,
@@ -121,6 +139,9 @@ Collections do not all share the same traits. Each engine reports exactly
 | STRATAFIELD | Terrain | Palette | Frequency | Zoom |
 | SUBDIVISION | Layout | Palette | Depth | Scene |
 | SELFSCRIPT | Generation | Palette | Agents | Chaos % |
+| MANIFOLD | Route | Palette | Pressure % | Junctions |
+| FLYOVER | Interchange | Palette | Decks | Flow % |
+| CROSSROADS | District | Palette | Blocks | Signals |
 
 Traits are shown under the artwork (labels change per engine), in gallery
 captions, and in batch ZIPs. Batch `traits.json` entries are
@@ -160,6 +181,9 @@ documented grain/post effects):
 | STRATAFIELD | Colours ordered by luminance cycling 11 equal-area elevation bands (each colour 2–3 bands); strokes neighbouring stratum by light/shadow side |
 | SUBDIVISION | Lightest or darkest = ground/gutter; full palette on block tops under Cluster/Lead/Scatter/Mono colouring; faces shaded toward extremes |
 | SELFSCRIPT | Darkest = ground; lightest = ink/focal; middle accents + ink in cells/agents via shuffled bag; header palette row draws all 5 |
+| MANIFOLD | Ground by luminance (darkest if genuinely dark, else lightest paper); ink = opposite extreme draws pipe walls/flanges/caps/gauge rings; other 3 colours cycle pipe bores/valves/nodes/gauges via a bag whose first 3 tokens hold each accent once; loop edges are individually bag-coloured |
+| FLYOVER | Ground by luminance = terrain; darkest (or lightest on dark ground) = asphalt edge of every road; other 3 colours cycle road decks via a bag whose first 3 tokens hold each deck colour once; lightest = lane markings/gantry posts |
+| CROSSROADS | Lightest = paper ground (city-plan identity); darkest = street ink; other 3 colours cycle block tints/buildings/signals via bags whose first tokens hold each accent once |
 
 ## Universal system behaviour
 
@@ -340,6 +364,25 @@ this environment, so **no visual/browser render check**):
   Overtime/Breakaway suffix states; 0 colour misses in 6,000
   distribution renders. Registry 11 sets / 282, 20 engines,
   dedupe simulation 1,000,000 / 0 duplicates.
+- Pipeline / highway / intersection engines sweep (6 Dec 2026):
+  MANIFOLD, FLYOVER, CROSSROADS, every family forced (4+4+4=12) ×
+  3 palettes (NHL Teams Toronto Maple Leafs, Abyssal Bloom Kelp
+  Cathedral, Candy Static Bubblegum Frequency) × 3 ratios (1:1, 16:9,
+  9:16) × 2 seeds, each twice plus different-seed — 1,732 checks,
+  0 failures: non-blank, same seed reproduces, different seeds
+  differ, all 5 palette colours recorded, exactly 4 traits
+  (Route/Palette/Pressure %/Junctions, Interchange/Palette/Decks/
+  Flow %, District/Palette/Blocks/Signals). 1,000-seed distribution
+  sweeps per engine across all 282 palettes (cycled): families
+  231–273 each, 0 colour misses. All 7 ratios forced per family
+  (84 runs), 0 failures. Regression: Virelith/GRIDS/MONOLITH/
+  AIRFIELD/Genesis/BLUELINE/RIBBONCURRENT/SUBDIVISION pass; registry
+  11 sets / 282, 23 engines, dedupe simulation 1,000,000 / 0
+  duplicates. One real bug found and fixed in verification: the
+  colour bag's shuffled repeats could miss an accent when only a few
+  draws happened (5 FLYOVER misses in 1,000); the bag now puts each
+  accent exactly once in its first tokens. Max ~1.0k ops at test
+  sizes (bounded at 4K; no offscreens, no ImageData, no DOM).
 - `node --check` passes on every JS file.
 
 Not verified: real browser rendering/pixels, actual 4096 PNG download,

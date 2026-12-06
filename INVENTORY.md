@@ -38,6 +38,9 @@ genuinely changes an engine's identity.
 | Original gallery engine (NFT-principles analysis) | sectional | Canvas 2D, 4 structures | Original engine, no source file | Yes (added 6 Dec 2026) | Structure, Palette, Storeys, Void % |
 | Original gallery engine (NFT-principles analysis) | loomstate | Canvas 2D, 4 weaves | Original engine, no source file | Yes (added 6 Dec 2026) | Weave, Palette, Threads, Aperture % |
 | Original gallery engine (NFT-principles analysis) | vessel | Canvas 2D, 4 forms | Original engine, no source file | Yes (added 6 Dec 2026) | Form, Palette, Bands, Height % |
+| Designed in-house (pipeline routes) | manifold | Canvas 2D, 4 route families | Original engine, no source file | Yes (added 6 Dec 2026) | Route, Palette, Pressure %, Junctions |
+| Designed in-house (highway interchanges) | flyover | Canvas 2D, 4 interchange families | Original engine, no source file | Yes (added 6 Dec 2026) | Interchange, Palette, Decks, Flow % |
+| Designed in-house (urban intersections) | crossroads | Canvas 2D, 4 district families | Original engine, no source file | Yes (added 6 Dec 2026) | District, Palette, Blocks, Signals |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
 (68 lines) contains `<!-- ... existing code ... -->` placeholders and palette
@@ -51,7 +54,13 @@ complete `GRIDS_DENZA.html`, and GRIDS is now extracted and loaded. With the
 hockey engine and five original gallery-level engines later that day —
 20 engines are in the shell. The fragment's MATTE/PASTEL palette data was extracted as palette sets
 at the time, but those sets were removed in the 6 Dec 2026 wholesale
-palette replacement (see Palette sets).
+palette replacement (see Palette sets). Three further original engines
+were designed in-house the same day at the user's request (pipeline
+routes / highways / intersections — "Yeah design them"): MANIFOLD,
+FLYOVER and CROSSROADS — 23 engines are now in the shell. See
+"Pipeline / highway / intersection engines (6 Dec 2026)" at the end of
+this file, and inventory-parts/manifold.md, inventory-parts/flyover.md,
+inventory-parts/crossroads.md.
 
 ## Palette sets
 
@@ -1641,3 +1650,96 @@ no full-canvas non-ice fill). 1,000-seed distribution per engine
 with 0 colour misses (counts in README). Registry 11 sets / 282,
 20 engines, node --check all JS, dedupe simulation 1,000,000 / 0.
 Not verified: real-browser pixel rendering / visual read.
+
+## Pipeline / highway / intersection engines (6 Dec 2026)
+
+User request: "next 3 are yours to decide — pipeline routes, highways
+and intersections" / "Yeah design them". Three original engines
+designed in-house, all following the house rules (seeded rng only, no
+Math.random / DOM / offscreens / ImageData, exactly 4 real traits,
+all 5 palette colours visibly used, aspect adaptation per axis, no
+stretching/cropping, bounded 4K op counts, `forcePattern` test hook,
+script tag in index.html — the selector and Random pool pick them up
+automatically, 23 engines total).
+
+### How the three differ from each other
+
+- **MANIFOLD** (`manifold`) is a *route network of walled tubes*:
+  trunks split into thinner branches at flanged junctions, with valve
+  wheels, pressure gauges and flow chevrons. Single-plane routing;
+  the network's meaning is flow and pressure. Families: Trunk &
+  Branches, Manifold Header, Valve Field, Pressure Loop. Traits:
+  Route, Palette, Pressure %, Junctions.
+- **FLYOVER** (`flyover`) is a *stacked depth hierarchy*: two main
+  carriageways crossed by ramps on levels 0–2, drawn strictly in
+  level order, overpasses casting a displaced shadow band. The
+  composition is read by level, not by route. Families: Cloverleaf,
+  Stack, Turbine, Spaghetti. Traits: Interchange, Palette, Decks,
+  Flow %.
+- **CROSSROADS** (`crossroads`) is a *flat city plan*: a street grid
+  whose blocks are the colour field (accent tints + solid buildings),
+  punctuated by crosswalks, signals, one-way arrows, diagonal avenues
+  and true-circle roundabouts. No depth stacking, no hardware.
+  Families: Downtown Grid, Diagonal Cut, One-Way Maze, Roundabout.
+  Traits: District, Palette, Blocks, Signals.
+
+### How they differ from existing engines
+
+None duplicates BLUELINE (a rule-bound arena with agents, not a
+network), Grid Signal (a technical sheet of signal bands and marks,
+no streets or blocks), SUBDIVISION (recursive partitions with a
+repeated motif, no street network or signals), RIBBONCURRENT (ribbons
+follow a flow field and never branch, join or carry hardware) or
+STRATAFIELD (elevation bands). MANIFOLD's walled-tube + flange +
+valve + gauge construction, FLYOVER's level-ordered overpass shadows
+and road construction (asphalt edge / deck / dashed centre line),
+and CROSSROADS' block-as-colour-field plan are each new territory.
+See inventory-parts/manifold.md, inventory-parts/flyover.md,
+inventory-parts/crossroads.md for the full per-engine analysis,
+families, palette roles, aspect handling and traits.
+
+### Palette roles (summary)
+
+- MANIFOLD: ground by luminance; ink = opposite extreme (pipe
+  walls/flanges/caps/gauge rings); other 3 colours cycle pipe
+  bores/valves/nodes/gauges via a bag whose first 3 tokens hold each
+  accent once; loop edges individually bag-coloured.
+- FLYOVER: ground by luminance = terrain; darkest (or lightest on
+  dark ground) = asphalt edge; other 3 colours cycle road decks via
+  a bag whose first 3 tokens hold each deck colour once; lightest =
+  lane markings/gantry posts.
+- CROSSROADS: lightest = paper ground; darkest = street ink; other 3
+  colours cycle block tints/buildings/signals via bags whose first
+  tokens hold each accent once.
+
+### Verification (6 Dec 2026)
+
+Stub-canvas Node harness (no visual/browser render check): every
+family forced (4+4+4=12) × 3 palettes (NHL Teams Toronto Maple
+Leafs, Abyssal Bloom Kelp Cathedral, Candy Static Bubblegum
+Frequency) × 3 ratios (1:1, 16:9, 9:16) × 2 seeds, each rendered
+twice plus a different-seed run — 1,732 checks, 0 failures:
+non-blank, same seed reproduces identical op-log hash, different
+seeds differ, all 5 palette colours recorded in styles, exactly 4
+traits, trait 1 value equals pattern. 1,000-seed distribution
+sweeps per engine across all 282 palettes (cycled): MANIFOLD
+Trunk & Branches 244 / Manifold Header 258 / Valve Field 263 /
+Pressure Loop 235; FLYOVER Cloverleaf 231 / Stack 242 / Turbine 273
+/ Spaghetti 254; CROSSROADS Downtown Grid 264 / Diagonal Cut 247 /
+One-Way Maze 247 / Roundabout 242; 0 colour misses in 3,000 renders.
+All 7 ratios forced per family (84 runs), 0 failures. Regression:
+Virelith/GRIDS/MONOLITH/AIRFIELD/Genesis/BLUELINE/RIBBONCURRENT/
+SUBDIVISION pass (same-seed reproduce, 4 traits, all colours).
+Registry 11 sets / 282, 23 engine script tags in index.html,
+`node --check` all JS, dedupe simulation 1,000,000 / 0 duplicates.
+Max ~1.0k ops at test sizes (bounded at 4K). Download / full-set
+code untouched.
+
+One real bug found and fixed in verification: the colour bag
+shuffled its repeats together, so with only a few draws the first
+draws could miss an accent — 5 FLYOVER misses in 1,000 distribution
+renders (Blue Hour Portal, Jellybean Radio, Frostline No. 9, VOLTAGE
+RIOT, Chelsea). The bag now puts each accent exactly once in its
+first tokens (same fix applied to MANIFOLD's and CROSSROADS' bags);
+distribution re-run clean. Not verified: real-browser pixel
+rendering / visual read.
