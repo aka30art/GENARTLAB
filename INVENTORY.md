@@ -31,6 +31,7 @@ genuinely changes an engine's identity.
 | grid_signal_batch_engine__1.html | grid-signal | Seeded SVG builder, replayed on Canvas 2D | Yes | Yes | Layout, Palette, Bands, Marks |
 | AIRFIELD_Pure_SVG_Studio_3_1_4K_PNG__2.html | airfield | SVG paths, replayed on Canvas 2D via Path2D | Yes | Yes | Composition, Palette, Flow behaviour, Vortex personality |
 | MONOLITH_Structural_Intelligence_v1.3_4K_SVG.html | monolith | Canvas 2D (SVG export was a PNG wrapper) | Yes | Yes | System, Palette, Frame, Rings |
+| Genesis Engine space (ts-spaces/genesis-engine/index.html) | genesis | Canvas 2D, 7 pattern systems | Yes, exact code recovered | Yes (added 6 Dec 2026) | Pattern, Palette, Density, Disc % |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
 (68 lines) contains `<!-- ... existing code ... -->` placeholders and palette
@@ -40,7 +41,7 @@ loaded by the shell** (see index.html) so batches cannot contain
 blank/placeholder output. It needs the complete original file from the user.
 `GRIDS_FULL.html` was the same kind of fragment; the user then supplied the
 complete `GRIDS_DENZA.html`, and GRIDS is now extracted and loaded. With the
-4 engines added 6 Dec 2026, 13 engines are in the shell. The fragment's MATTE/PASTEL palette data was extracted as palette sets
+4 engines added 6 Dec 2026, plus Genesis later that day — 14 engines are in the shell. The fragment's MATTE/PASTEL palette data was extracted as palette sets
 at the time, but those sets were removed in the 6 Dec 2026 wholesale
 palette replacement (see Palette sets).
 
@@ -1428,3 +1429,30 @@ browser/pixel render check (stub canvas only).
 - **Traits (exactly 4, all real):** System (drawn orbital system name, also returned as `pattern`), Palette (`options.paletteName`, or the fallback palette's name), Frame (drawn frame family name), Rings (actual ring count drawn, from the complexity trait). No density/disc or other faked values.
 - **Aspect handling (1:1, 16:9, 9:16, 4:3, 3:4, 7:5, 5:7):** Drawing is in original units with the **short edge = 1200 units**, uniformly scaled by `min(width,height)/1200` — circles, capsules, bolts and line weights are never distorted or anisotropically stretched. The rectangular instrument frame adapts instead: outer frame rects and corner panels/assemblies sit at the real corners, Modular Rails counts grow with each edge length (segment size unchanged), the background grid and the Orbital Lattice line/node counts extend across the full width/height at unchanged spacing, print texture spreads over the full frame, and non-square formats gain a centreline axis with scale ticks along the long axis behind the assembly. The circular assembly stays centred at short-edge scale and is clipped to the inner frame rect, as the original clipped it to 80..1120; nothing is silently cropped beyond that original clip behaviour. Identity flag: in wide/tall formats the orbital instrument occupies the short-edge extent with frame/grid/axis filling the long axis, rather than the assembly being stretched to fill.
 - **Verification:** `node --check` passes; no `Math.random`/DOM references. Stub-canvas harness (recording ctx, `Path2D` stub provided) at long edge 512 for all 7 ratios × 2 palettes (2-colour and 6-colour) × 2 seeds (28 runs): non-blank (full-frame ground fill + >100 draw ops), same seed byte-identical op log, different seeds differ, every palette colour present in recorded fill/stroke styles, no non-palette styles, exactly 4 traits with `Palette` = supplied name, `coloursUsed` = supplied palette. Extra 300-seed sweep (16:9/9:16, 6-colour) confirmed all colours used every render and all 5 systems, 5 frames and ring counts 2/3/5/7/9 occur. No visual/browser render check was performed.
+
+---
+
+# Genesis (`genesis`) — added 6 Dec 2026
+
+Source: the Genesis Engine space built earlier
+(`~/workspace/ts-spaces/genesis-engine/index.html`, duplicate-proof
+version); exact generator code recovered and extracted to
+`js/engines/genesis.js` — see inventory-parts/genesis.md. Seven patterns
+(Scales, Vortex, Pill Bars, Zigzag Rings, Lens Columns, Triangles, Warped
+Grid), framed field + re-colouring disc, flat hard-edged. Palette roles:
+lightest = frame/background, field cycles all remaining colours in order,
+disc cycles the same colours shifted by one. Aspect: margin from short
+edge, field fills W×H, disc a true circle (Disc % of short field edge),
+element counts adapt per axis. Traits: Pattern, Palette, Density, Disc %.
+
+## One per palette — full set mode (added 6 Dec 2026)
+
+Batch mode selector in the shell: "Random batch" (existing 1–1000) vs
+"One per palette — full set". Full-set count is locked to the selected
+palette set size and walked in set order, each palette exactly once
+(NHL Teams 32, NBA Teams 30, Premier League 20, 25-sets 25, Fully Random
+Combined 282). Engine/aspect follow the selectors; dedupe collisions
+regenerate the seed, never drop/duplicate a palette. One auto-downloaded
+ZIP with 4K PNGs + traits.json/csv, same as batch. Verified through the
+real app.js with a stub DOM (32/25/282 exact, ZIP CRC-valid, traits
+parse) — see README.md verification.

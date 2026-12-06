@@ -65,19 +65,41 @@
   function $(id) { return document.getElementById(id); }
   function slug(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
 
-  function chosenPalette() {
+  // Palettes of the currently selected set (or all 282 combined), in set
+  // order, each tagged with its set. Full-set mode walks this list once.
+  function palettePool() {
     var sel = $('paletteSet').value;
-    var pool;
-    if (sel === '__all__') pool = window.GenesisAllPalettes();
-    else {
-      var set = window.GenesisPaletteSets.filter(function (s) { return s.id === sel; })[0];
-      pool = set.palettes.map(function (p) {
-        return { name: p.name, colours: p.colours, setId: set.id, setName: set.name };
-      });
-    }
+    if (sel === '__all__') return window.GenesisAllPalettes();
+    var set = window.GenesisPaletteSets.filter(function (s) { return s.id === sel; })[0];
+    return set.palettes.map(function (p) {
+      return { name: p.name, colours: p.colours, setId: set.id, setName: set.name };
+    });
+  }
+  function chosenPalette() {
+    var pool = palettePool();
     // Fully random palette within the chosen set (crypto-grade pick).
     var idx = Math.floor((crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296) * pool.length);
     return pool[idx];
+  }
+  function fullSetMode() {
+    var el = $('batchMode');
+    return !!(el && el.value === 'fullset');
+  }
+  // Full-set mode locks the count to the selected set size (NHL Teams = 32,
+  // one output per team/palette, no more no less) and shows it on the button.
+  function updateBatchModeUI() {
+    var sizeEl = $('batchSize');
+    var btn = $('downloadBatch');
+    if (!sizeEl || !btn) return;
+    if (fullSetMode()) {
+      var n = palettePool().length;
+      sizeEl.value = n;
+      sizeEl.disabled = true;
+      btn.textContent = 'Download Full Set ZIP (' + n + ')';
+    } else {
+      sizeEl.disabled = false;
+      btn.textContent = 'Download Batch ZIP (4K)';
+    }
   }
   function chosenEngineId() {
     var sel = $('engine').value;
@@ -100,11 +122,14 @@
   }
 
   // Generate one fresh random spec, rejecting duplicates by fingerprint
-  // and by rendered-pixel hash (checked at preview size).
-  function freshSpec() {
-    for (var attempt = 0; attempt < 100; attempt++) {
+  // and by rendered-pixel hash (checked at preview size). With
+  // forcedPalette (full-set mode) that exact palette is always used —
+  // collisions regenerate the seed/engine, never drop or swap the palette,
+  // so a full-set run ends with each palette exactly once.
+  function freshSpec(forcedPalette) {
+    for (var attempt = 0; attempt < 1000; attempt++) {
       var engineId = chosenEngineId();
-      var pal = chosenPalette();
+      var pal = forcedPalette || chosenPalette();
       var seed = window.GenesisRng.randomSeed(); // 128-bit internal seed
       var aspect = chosenAspect();
       var fingerprint = engineId + '|' + pal.setId + '|' + pal.name + '|' + aspect + '|' + seed;
@@ -121,7 +146,7 @@
       registry.add(fingerprint); registry.add(ph); persistRegistry();
       return spec;
     }
-    throw new Error('Could not generate a unique artwork after 100 attempts');
+    throw new Error('Could not generate a unique artwork after 1000 attempts');
   }
 
   // Each collection defines its own 4 traits (meta.traitList, real values
@@ -209,8 +234,9 @@
   }
 
   function setBusy(busy) {
-    ['generate', 'downloadSingle', 'downloadBatch', 'engine', 'paletteSet', 'aspectRatio', 'batchSize']
+    ['generate', 'downloadSingle', 'downloadBatch', 'engine', 'paletteSet', 'aspectRatio', 'batchSize', 'batchMode']
       .forEach(function (id) { $(id).disabled = busy; });
+    if (!busy) updateBatchModeUI(); // re-lock count in full-set mode
   }
 
   function init() {
@@ -225,6 +251,9 @@
     }).join('') + '<option value="__all__">Fully Random — All Palettes Combined (' +
       window.GenesisAllPalettes().length + ')</option>';
     palSel.value = '__all__';
+    palSel.addEventListener('change', updateBatchModeUI);
+    $('batchMode').addEventListener('change', updateBatchModeUI);
+    updateBatchModeUI();
     var aspectSel = $('aspectRatio');
     aspectSel.innerHTML = Object.keys(RATIOS).map(function (r) {
       return '<option value="' + r + '">' + r + '</option>';
@@ -254,7 +283,11 @@
       });
     });
     $('downloadBatch').addEventListener('click', function () {
-      var n = Math.max(1, Math.min(1000, parseInt($('batchSize').value, 10) || 0));
+      // Full-set mode: exactly one output per palette in the selected set,
+      // in set order (NHL Teams = 32, one per team; combined = 282).
+      var pool = fullSetMode() ? palettePool() : null;
+      var n = pool ? pool.length
+        : Math.max(1, Math.min(1000, parseInt($('batchSize').value, 10) || 0));
       if (!n) return;
       setBusy(true);
       var zip = new window.GenesisZip.ZipWriter();
@@ -272,13 +305,13 @@
               return cells.map(csvCell).join(',');
             }).join('\n') + '\n');
           var stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-          download(zip.blob(), 'genartlab-batch-' + stamp + '.zip');
-          $('progress').textContent = 'Batch done: ' + n + ' artworks · duplicates prevented: ' +
-            (duplicatesPrevented - before);
+          download(zip.blob(), (pool ? 'genartlab-full-set-' : 'genartlab-batch-') + stamp + '.zip');
+          $('progress').textContent = (pool ? 'Full set done: ' : 'Batch done: ') + n +
+            ' artworks · duplicates prevented: ' + (duplicatesPrevented - before);
           setBusy(false);
           return;
         }
-        var spec = freshSpec();
+        var spec = freshSpec(pool ? pool[i] : null);
         var out = renderSpec(spec, 4096);
         spec.meta = out.meta;
         canvasPng(out.canvas).then(function (blob) {

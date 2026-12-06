@@ -1,0 +1,437 @@
+// Genesis — pure art engine extracted from the Genesis Engine space we built
+// (~/workspace/ts-spaces/genesis-engine/index.html, duplicate-proof version).
+// Seven pattern systems: Scales, Vortex, Pill Bars, Zigzag Rings,
+// Lens Columns, Triangles, Warped Grid. Square artwork with a frame, one
+// geometric field filling the frame, a large disc re-colouring the field
+// elements inside it. Flat, hard-edged, no gradients or texture.
+// No UI, no DOM, no downloads, no Math.random: all randomness comes from
+// the supplied seeded rng (continuous disc centre/size, phase, rotation
+// and element scale, as in the original).
+//
+// Universal palette roles (original Genesis rule): frame/background =
+// lightest colour; field elements cycle round-robin through ALL remaining
+// colours in palette order; disc elements cycle through the same colours
+// with the start shifted by one, so every colour appears in both zones and
+// the disc reads as re-coloured field. Element outlines (grout) use the
+// background colour.
+//
+// Aspect handling: frame margin is 4.5% of the short edge; the field fills
+// the remaining W x H rect. The disc stays a true circle — its diameter is
+// Disc % of the SHORT field edge — and its centre is a fraction of each
+// axis. Pattern element size is set from the short edge / density and
+// element counts adapt per axis (more columns in landscape, more rows in
+// portrait), so nothing is stretched or cropped.
+(function () {
+  'use strict';
+
+  var MODES = [
+    { id: 'scales',    name: 'Scales' },
+    { id: 'vortex',    name: 'Vortex' },
+    { id: 'pill',      name: 'Pill Bars' },
+    { id: 'zigzag',    name: 'Zigzag Rings' },
+    { id: 'lens',      name: 'Lens Columns' },
+    { id: 'triangles', name: 'Triangles' },
+    { id: 'warped',    name: 'Warped Grid' }
+  ];
+
+  function lumOf(hex) {
+    function f(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+    var h = String(hex).replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    return 0.2126 * f(parseInt(h.slice(0, 2), 16)) +
+           0.7152 * f(parseInt(h.slice(2, 4), 16)) +
+           0.0722 * f(parseInt(h.slice(4, 6), 16));
+  }
+  function buildRoles(cols) {
+    var bi = 0;
+    for (var i = 1; i < cols.length; i++) if (lumOf(cols[i]) > lumOf(cols[bi])) bi = i;
+    var rest = [];
+    for (var j = 0; j < cols.length; j++) if (j !== bi) rest.push(cols[j]);
+    if (!rest.length) rest = [cols[bi]];
+    var disc = rest.slice(1).concat(rest.slice(0, 1));
+    return { bg: cols[bi], field: rest, disc: disc, stroke: cols[bi] };
+  }
+  function pickC(arr, i) { return arr[((i % arr.length) + arr.length) % arr.length]; }
+
+  /* ---------- geometry helpers (original) ---------- */
+  function circlePath(ctx, x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); }
+  function inDisc(x, y, d) { var dx = x - d.cx, dy = y - d.cy; return dx * dx + dy * dy <= d.r * d.r; }
+  function rrPath(ctx, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r);
+    ctx.lineTo(x + w, y + h - r); ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+    ctx.lineTo(x + r, y + h); ctx.arcTo(x, y + h, x, y + h - r, r);
+    ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r);
+    ctx.closePath();
+  }
+
+  /* Pattern systems. F = field rect {x, y, w, h, short}; P = colour roles;
+     S = short canvas edge in px (stroke scaling, as original S/1024);
+     d = disc geometry; prm = artwork parameters. Formulas are the
+     original's, with counts/extents adapted per axis. */
+
+  /* 1 — SCALES: offset rows of overlapping circles; inside the disc the
+     rows twist into a spiral bloom around a tiny background centre. */
+  function drawScales(ctx, F, P, S, rng, d, prm) {
+    var cell = F.short / prm.density * prm.scaleF;
+    var r = cell * 0.58;
+    var stepY = cell * 0.60;
+    var sw = prm.stroke * (S / 1024);
+    var twist = 0.4 + prm.variation / 45;
+    var jit = prm.variation / 100 * 0.10;
+    var rows = Math.ceil(F.h / stepY) + 3;
+    var cols = Math.ceil(F.w / cell) + 3;
+    var fi = 0, di = 0;
+    ctx.lineWidth = sw; ctx.strokeStyle = P.stroke;
+    for (var row = rows; row >= -1; row--) {
+      var y = F.y - r + row * stepY + prm.phaseY * stepY;
+      var off = (row % 2) * cell * 0.5;
+      for (var c = -1; c < cols; c++) {
+        var x = F.x - r + c * cell + off + prm.phaseX * cell;
+        var jr = r * (1 + (rng() - 0.5) * jit);
+        var distC = Math.hypot(x - d.cx, y - d.cy);
+        ctx.beginPath();
+        if (distC < d.r) {
+          var ang = Math.atan2(y - d.cy, x - d.cx) + (1 - distC / d.r) * twist + prm.rotation * 0.6;
+          ctx.arc(d.cx + Math.cos(ang) * distC, d.cy + Math.sin(ang) * distC, jr, 0, Math.PI * 2);
+          ctx.fillStyle = pickC(P.disc, di++);
+        } else {
+          ctx.arc(x, y, jr, 0, Math.PI * 2);
+          ctx.fillStyle = pickC(P.field, fi++);
+        }
+        ctx.fill();
+        if (sw > 0.05) ctx.stroke();
+      }
+    }
+    /* tiny heart of the bloom */
+    circlePath(ctx, d.cx, d.cy, r * 0.30); ctx.fillStyle = P.bg; ctx.fill();
+    circlePath(ctx, d.cx, d.cy, r * 0.13); ctx.fillStyle = pickC(P.disc, di); ctx.fill();
+  }
+
+  /* 2 — VORTEX: dot grid (far) grows into scales (near), then a spiral
+     vortex of overlapping crescent scales around a large background hole. */
+  function drawVortex(ctx, F, P, S, rng, d, prm) {
+    var cell = F.short / prm.density * 1.12 * prm.scaleF;
+    var sw = Math.max(0.6, prm.stroke * (S / 1024));
+    var holeR = d.r * 0.44, outerR = d.r * 1.04;
+    var fi = 0, di = 0;
+    ctx.lineWidth = sw; ctx.strokeStyle = P.stroke;
+    var nx = Math.ceil(F.w / cell) + 2;
+    var ny = Math.ceil(F.h / (cell * 0.86)) + 2;
+    for (var gy = -1; gy < ny; gy++) {
+      for (var gx = -1; gx < nx; gx++) {
+        var x = F.x + gx * cell + ((gy % 2) ? cell * 0.5 : 0) + prm.phaseX * cell;
+        var y = F.y + gy * cell * 0.86 + prm.phaseY * cell;
+        var dist = Math.hypot(x - d.cx, y - d.cy);
+        if (dist < outerR * 0.92) continue;
+        var t = Math.min(1, Math.max(0, (outerR * 1.55 - dist) / (outerR * 0.63)));
+        var rad = cell * (0.30 + 0.34 * t);
+        circlePath(ctx, x, y, rad);
+        ctx.fillStyle = pickC(P.field, fi++); ctx.fill();
+        if (t > 0.45) ctx.stroke();
+      }
+    }
+    /* vortex rings of crescent scales, outer first */
+    var ringStep = cell * 0.52;
+    var spin = prm.variation / 100 * 1.4;
+    for (var rr = outerR; rr > holeR * 0.9; rr -= ringStep) {
+      var ringIdx = Math.round((outerR - rr) / ringStep);
+      var count = Math.max(6, Math.floor((Math.PI * 2 * rr) / (cell * 0.92)));
+      var pr = rr * 0.34 + cell * 0.30;
+      for (var i = 0; i < count; i++) {
+        var a = (i / count) * Math.PI * 2 + ringIdx * (0.42 + spin * 0.35) + prm.rotation;
+        circlePath(ctx, d.cx + Math.cos(a) * rr, d.cy + Math.sin(a) * rr, pr);
+        ctx.fillStyle = pickC(P.disc, di++); ctx.fill();
+        ctx.lineWidth = sw; ctx.strokeStyle = P.stroke; ctx.stroke();
+      }
+    }
+    /* the background hole */
+    circlePath(ctx, d.cx, d.cy, holeR); ctx.fillStyle = P.bg; ctx.fill();
+  }
+
+  /* 3 — PILL BARS: segmented vertical pills in alternating columns,
+     dots in the gaps; redrawn clipped inside the disc with the colour
+     cycle shifted, so the disc zone reads differently. Column/segment
+     counts scale with each axis so pill size stays true. */
+  function drawPillLayer(ctx, F, S, prm, pillColors, pillStart, dotColors, dotStart, segPhase) {
+    var cols = Math.max(4, Math.round(prm.density * F.w / F.short));
+    var colW = F.w / cols;
+    var segs = Math.max(3, Math.round(prm.density * 0.45 * F.h / F.short));
+    var period = F.h / segs;
+    var gap = (F.short * 0.014 + prm.stroke * (S / 1024) * 1.6) * prm.scaleF;
+    var pillW = Math.min(colW * 0.82, colW * 0.54 * prm.scaleF);
+    var idx = pillStart;
+    for (var c = 0; c < cols; c++) {
+      var cx = F.x + (c + 0.5) * colW;
+      var off = (c % 2) * period * 0.5 + segPhase * period;
+      for (var k = -1; k <= segs; k++) {
+        var y0 = F.y + k * period + off + gap / 2;
+        rrPath(ctx, cx - pillW / 2, y0, pillW, period - gap, pillW / 2);
+        ctx.fillStyle = pickC(pillColors, idx++); ctx.fill();
+      }
+    }
+    var dr = colW * 0.17, di = dotStart;
+    for (var c2 = 1; c2 < cols; c2++) {
+      for (var k2 = 0; k2 <= segs; k2++) {
+        circlePath(ctx, F.x + c2 * colW + prm.phaseX * colW * 0.5, F.y + k2 * period, dr);
+        ctx.fillStyle = pickC(dotColors, di++); ctx.fill();
+      }
+    }
+  }
+  function drawPill(ctx, F, P, S, rng, d, prm) {
+    drawPillLayer(ctx, F, S, prm, P.field, 0, P.disc, 0, prm.phaseY);
+    ctx.save();
+    circlePath(ctx, d.cx, d.cy, d.r); ctx.clip();
+    /* the disc layer's segment phase is shifted by the rotation, so the
+       pills inside the disc visibly misalign with the field's pills */
+    drawPillLayer(ctx, F, S, prm, P.disc, 0, P.field, 0, prm.phaseY + prm.rotation / (Math.PI * 2));
+    ctx.restore();
+  }
+
+  /* 4 — ZIGZAG RINGS: concentric stepped rings around the disc centre;
+     the same rings redrawn inside the disc with the shifted cycle. */
+  function zigRingPath(ctx, cx, cy, r, step, rot) {
+    var teeth = Math.max(5, Math.round(r / step * 1.6));
+    var seg = 200;
+    ctx.beginPath();
+    for (var i = 0; i <= seg; i++) {
+      var th = (i / seg) * Math.PI * 2;
+      var frac = ((th / (Math.PI * 2)) * teeth + rot) % 1;
+      var tri = frac < 0.5 ? frac * 2 : 2 - frac * 2;
+      var rad = r + (tri - 0.5) * step * 1.05;
+      var x = cx + Math.cos(th) * rad, y = cy + Math.sin(th) * rad;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  }
+  function drawZigzagPass(ctx, F, d, prm, colors, rot) {
+    var step = F.short / (prm.density * 1.15) * prm.scaleF;
+    var maxR = Math.hypot(Math.max(d.cx - F.x, F.x + F.w - d.cx),
+                          Math.max(d.cy - F.y, F.y + F.h - d.cy)) + step * 2;
+    var idx = 0, ci = 0;
+    for (var r = maxR - prm.phaseX * step; r > step * 0.4; r -= step, idx++) {
+      if (idx % 2 === 0) {
+        zigRingPath(ctx, d.cx, d.cy, r, step, rot);
+        ctx.fillStyle = pickC(colors, ci++); ctx.fill();
+      }
+    }
+  }
+  function drawZigzag(ctx, F, P, S, rng, d, prm) {
+    var rot = (prm.variation / 100) * 0.9 + rng() * 0.15 + prm.rotation / (Math.PI * 2);
+    drawZigzagPass(ctx, F, d, prm, P.field, rot);
+    ctx.save();
+    circlePath(ctx, d.cx, d.cy, d.r); ctx.clip();
+    drawZigzagPass(ctx, F, d, prm, P.disc, rot + prm.phaseY * 0.5);
+    ctx.restore();
+  }
+
+  /* 5 — LENS COLUMNS: vesica lenses in columns, exponentially finer
+     left -> right; an elliptical disc zone re-colours the lenses inside.
+     Column widths start from the short edge and decay across the full
+     width; lens height follows the field height. */
+  function lensPath(ctx, cx, cy, w, h) {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - h / 2);
+    ctx.quadraticCurveTo(cx + w / 2, cy, cx, cy + h / 2);
+    ctx.quadraticCurveTo(cx - w / 2, cy, cx, cy - h / 2);
+    ctx.closePath();
+  }
+  function drawLensLayer(ctx, F, prm, colors, xOffFrac, yOffFrac) {
+    var baseW = F.short * 2.3 / prm.density * prm.scaleF;
+    var decay = 0.90 - prm.variation / 100 * 0.07;
+    var x = F.x - baseW * 0.18 + xOffFrac * baseW, w = baseW, colIdx = 0, ci = 0;
+    while (x < F.x + F.w && w > F.short * 0.0035) {
+      var h = Math.min(F.h * 1.02, Math.max(F.h * 0.055, w * 6.2));
+      var off = (colIdx % 2) * h * 0.5 + yOffFrac * h;
+      ctx.fillStyle = pickC(colors, ci++);
+      for (var y = F.y - h + off; y < F.y + F.h + h; y += h) {
+        lensPath(ctx, x + w / 2, y + h / 2, w * 0.94, h * 0.995);
+        ctx.fill();
+      }
+      x += w; w *= decay; colIdx++;
+    }
+  }
+  function drawLens(ctx, F, P, S, rng, d, prm) {
+    drawLensLayer(ctx, F, prm, P.field, prm.phaseX, prm.phaseY);
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(d.cx, d.cy, d.r * 1.22, d.r * 0.90, 0, 0, Math.PI * 2); ctx.clip();
+    /* disc layer phase-shifted by the rotation, so its lenses sit
+       visibly offset from the field's lenses inside the ellipse */
+    drawLensLayer(ctx, F, prm, P.disc, prm.phaseX + prm.rotation / (Math.PI * 2), prm.phaseY + 0.5);
+    ctx.restore();
+  }
+
+  /* 6 — TRIANGLES: half-square grid whose diagonals follow the diamond
+     geometry around the centre; a diamond mask flips the middle to the
+     shifted colour cycle, leaving background diamond holes. Cell counts
+     adapt per axis so cells stay near-square. */
+  function drawTriPass(ctx, F, prm, colors, ox, oy) {
+    var n0 = Math.max(4, Math.round(prm.density * 0.78));
+    var nx = Math.max(4, Math.round(n0 * F.w / F.short));
+    var ny = Math.max(4, Math.round(n0 * F.h / F.short));
+    var sx = F.w / nx, sy = F.h / ny;
+    var midx = (nx - 1) / 2, midy = (ny - 1) / 2;
+    var ci = 0;
+    var ccx = F.x + F.w / 2 + ox, ccy = F.y + F.h / 2 + oy;
+    for (var gy = 0; gy < ny; gy++) {
+      for (var gx = 0; gx < nx; gx++) {
+        var cdx = gx - midx, cdy = gy - midy;
+        var ring = Math.max(Math.abs(cdx), Math.abs(cdy));
+        var x = F.x + gx * sx, y = F.y + gy * sy;
+        var TL = [x, y], TR = [x + sx, y], BL = [x, y + sy], BR = [x + sx, y + sy];
+        var tris;
+        if (cdx * cdy > 0) tris = [[TL, TR, BL], [TR, BR, BL]];      /* TR-BL diagonal */
+        else               tris = [[TL, TR, BR], [TL, BL, BR]];      /* TL-BR diagonal */
+        var d0 = Math.hypot((tris[0][0][0] + tris[0][1][0] + tris[0][2][0]) / 3 - ccx,
+                            (tris[0][0][1] + tris[0][1][1] + tris[0][2][1]) / 3 - ccy);
+        var d1 = Math.hypot((tris[1][0][0] + tris[1][1][0] + tris[1][2][0]) / 3 - ccx,
+                            (tris[1][0][1] + tris[1][1][1] + tris[1][2][1]) / 3 - ccy);
+        var pickNear = (Math.round(ring) % 2 === 0);
+        var t = (pickNear ? (d0 <= d1 ? tris[0] : tris[1]) : (d0 <= d1 ? tris[1] : tris[0]));
+        if (cdx === 0 && cdy === 0) t = tris[0];
+        ctx.beginPath();
+        ctx.moveTo(t[0][0], t[0][1]); ctx.lineTo(t[1][0], t[1][1]); ctx.lineTo(t[2][0], t[2][1]);
+        ctx.closePath();
+        ctx.fillStyle = pickC(colors, ci++); ctx.fill();
+      }
+    }
+  }
+  function drawTriangles(ctx, F, P, S, rng, d, prm) {
+    var tn = Math.max(4, Math.round(prm.density * 0.78)), ts = F.short / tn;
+    drawTriPass(ctx, F, prm, P.field, 0, 0);
+    var hd = d.r * 1.38 * prm.scaleF;
+    var mcx = d.cx + (prm.phaseX - 0.5) * ts, mcy = d.cy + (prm.phaseY - 0.5) * ts;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(mcx, mcy - hd); ctx.lineTo(mcx + hd, mcy);
+    ctx.lineTo(mcx, mcy + hd); ctx.lineTo(mcx - hd, mcy);
+    ctx.closePath(); ctx.clip();
+    /* inside the diamond the diagonal geometry is re-centred by the
+       phase, so the disc zone's triangles break differently */
+    drawTriPass(ctx, F, prm, P.disc, (prm.phaseX - 0.5) * 2 * ts, (prm.phaseY - 0.5) * 2 * ts);
+    ctx.restore();
+    /* solid heart diamond, tilted by the rotation, scaled by scaleF */
+    var ha = Math.sin(prm.rotation) * 0.35, hs = ts * 0.52 * prm.scaleF;
+    ctx.beginPath();
+    for (var q = 0; q < 4; q++) {
+      var qa = ha - Math.PI / 2 + q * Math.PI / 2;
+      var qx = d.cx + Math.cos(qa) * hs, qy = d.cy + Math.sin(qa) * hs;
+      if (q === 0) ctx.moveTo(qx, qy); else ctx.lineTo(qx, qy);
+    }
+    ctx.closePath(); ctx.fillStyle = pickC(P.disc, Math.floor(P.disc.length / 2)); ctx.fill();
+  }
+
+  /* 7 — WARPED GRID: checker field pushed through a fisheye + swirl
+     warp centred on the disc; cells inside the disc take the shifted
+     colour cycle, the rest cycle through the field colours. The warp
+     space extends per axis (u/v ranges follow the aspect) and cell
+     counts adapt so cells stay near-square. */
+  function drawWarped(ctx, F, P, S, rng, d, prm) {
+    var N0 = Math.max(10, Math.round(prm.density * 1.7 / prm.scaleF));
+    var Nx = Math.max(6, Math.round(N0 * F.w / F.short));
+    var Ny = Math.max(6, Math.round(N0 * F.h / F.short));
+    var ax = F.w / F.short, ay = F.h / F.short;
+    var fx = ((d.cx - F.x) / F.w * 2 - 1) * ax + (prm.phaseX - 0.5) * 0.3;
+    var fy = ((d.cy - F.y) / F.h * 2 - 1) * ay + (prm.phaseY - 0.5) * 0.3;
+    var swirl = prm.variation / 100 * 1.15;
+    function warp(u, v) {
+      var px = u - fx, py = v - fy;
+      var r = Math.hypot(px, py);
+      var th = Math.atan2(py, px) + prm.rotation * 0.35 + swirl * Math.max(0, 1 - r / 1.6);
+      var r2 = Math.pow(r, 0.60) * 1.12;
+      return [fx + Math.cos(th) * r2, fy + Math.sin(th) * r2];
+    }
+    function toPx(p) {
+      return [F.x + (p[0] / ax + 1) / 2 * F.w, F.y + (p[1] / ay + 1) / 2 * F.h];
+    }
+    var fi = 0, di = 0;
+    for (var gy = 0; gy < Ny; gy++) {
+      for (var gx = 0; gx < Nx; gx++) {
+        var u0 = -ax + 2 * ax * gx / Nx, u1 = -ax + 2 * ax * (gx + 1) / Nx;
+        var v0 = -ay + 2 * ay * gy / Ny, v1 = -ay + 2 * ay * (gy + 1) / Ny;
+        var corners = [toPx(warp(u0, v0)), toPx(warp(u1, v0)),
+                       toPx(warp(u1, v1)), toPx(warp(u0, v1))];
+        var cp = toPx(warp((u0 + u1) / 2, (v0 + v1) / 2));
+        var checker = ((gx + gy) % 2 === 0);
+        var inside = inDisc(cp[0], cp[1], d);
+        var col = null;
+        if (checker) col = inside ? pickC(P.disc, di++) : pickC(P.field, fi++);
+        else if (inside && rng() < 0.30) col = pickC(P.disc, di++); /* sparse flecks inside the tunnel */
+        if (!col) continue;
+        ctx.beginPath();
+        ctx.moveTo(corners[0][0], corners[0][1]);
+        ctx.lineTo(corners[1][0], corners[1][1]);
+        ctx.lineTo(corners[2][0], corners[2][1]);
+        ctx.lineTo(corners[3][0], corners[3][1]);
+        ctx.closePath();
+        ctx.fillStyle = col; ctx.fill();
+        ctx.lineWidth = 1; ctx.strokeStyle = col; ctx.stroke();
+      }
+    }
+  }
+
+  var DRAW = { scales: drawScales, vortex: drawVortex, pill: drawPill, zigzag: drawZigzag,
+               lens: drawLens, triangles: drawTriangles, warped: drawWarped };
+
+  window.GenesisEngines = window.GenesisEngines || {};
+  window.GenesisEngines['genesis'] = {
+    id: 'genesis',
+    name: 'Genesis',
+    supportsExternalPalette: true,
+    render: function (ctx, width, height, rng, options) {
+      options = options || {};
+      var palette = (options.palette && options.palette.length)
+        ? options.palette.slice()
+        : ['#D8CFA6', '#22221E', '#E8491D']; // original reference DNA fallback
+      var paletteName = options.paletteName || 'Genesis Reference';
+      var P = buildRoles(palette);
+
+      /* Artwork parameters, drawn from the seeded rng in the original's
+         ranges: pattern, density 10-22, disc 35-65% of the field,
+         continuous centre/phase/rotation/scale, variation, grout stroke. */
+      var mode = MODES[Math.floor(rng() * MODES.length)];
+      var prm = {
+        density: 10 + Math.floor(rng() * 13),
+        discSize: 0.35 + rng() * 0.30,
+        discX: 0.36 + rng() * 0.28,
+        discY: 0.36 + rng() * 0.28,
+        phaseX: rng(),
+        phaseY: rng(),
+        rotation: rng() * Math.PI * 2,
+        scaleF: 0.88 + rng() * 0.24,
+        variation: Math.floor(rng() * 71),
+        stroke: 0.75 + rng() * 1.75
+      };
+
+      var shortEdge = Math.min(width, height);
+      var m = shortEdge * 0.045;
+      var F = { x: m, y: m, w: width - 2 * m, h: height - 2 * m };
+      F.short = Math.min(F.w, F.h);
+      var d = {
+        cx: F.x + F.w * prm.discX,
+        cy: F.y + F.h * prm.discY,
+        r: F.short * prm.discSize / 2
+      };
+
+      ctx.fillStyle = P.bg; ctx.fillRect(0, 0, width, height);
+      ctx.save();
+      ctx.beginPath(); ctx.rect(F.x, F.y, F.w, F.h); ctx.clip();
+      DRAW[mode.id](ctx, F, P, shortEdge, rng, d, prm);
+      ctx.restore();
+
+      return {
+        pattern: mode.name,
+        paletteName: paletteName,
+        coloursUsed: palette.slice(),
+        traitList: [
+          { name: 'Pattern', value: mode.name },
+          { name: 'Palette', value: paletteName },
+          { name: 'Density', value: prm.density },
+          { name: 'Disc %', value: Math.round(prm.discSize * 100) + '%' }
+        ]
+      };
+    }
+  };
+})();

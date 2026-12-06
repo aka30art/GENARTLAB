@@ -19,10 +19,11 @@ INVENTORY.md                per-file extraction inventory + palette-set audit
 inventory-parts/            per-engine inventory fragments
 ```
 
-Engines loaded by the shell (13): Virelith, Generative Geometric Art
+Engines loaded by the shell (14): Virelith, Generative Geometric Art
 (Cool_shit_Gen), Contour Field, Vortex Lines, LINEFORM, SPECTRA, Gradient
 Morphism, GRIDS, RESONANCE, Finite Infinity, Grid Signal, AIRFIELD,
-MONOLITH.
+MONOLITH, Genesis (the Genesis Engine space's 7-pattern system, added
+6 Dec 2026).
 
 Extracted but **not loaded** (1): `lines-and-circles` — its source file is a
 fragment containing palette data only and no drawing engine. See
@@ -89,6 +90,7 @@ Collections do not all share the same traits. Each engine reports exactly
 | Grid Signal | Layout | Palette | Bands | Marks |
 | AIRFIELD | Composition | Palette | Flow behaviour | Vortex personality |
 | MONOLITH | System | Palette | Frame | Rings |
+| Genesis | Pattern | Palette | Density | Disc % |
 
 Traits are shown under the artwork (labels change per engine), in gallery
 captions, and in batch ZIPs. Batch `traits.json` entries are
@@ -121,6 +123,7 @@ documented grain/post effects):
 | Grid Signal | Lightest = paper ground (light-sheet identity); all other colours = ink, second-lightest doubles as grid colour at low alpha |
 | AIRFIELD | Darkest = deep ground; remaining colours = currents ordered by contrast vs ground with original weighting; guarantee streamlines for every colour |
 | MONOLITH | Lightest = ground, darkest = ink; remaining colours cycle through accent slots (mostly on ink); guarantee instrument cells for unused accents |
+| Genesis | Lightest = frame/background; field elements cycle through all remaining colours in palette order; disc elements cycle the same colours shifted by one (disc reads as re-coloured field); grout outlines = background |
 
 ## Universal system behaviour
 
@@ -156,6 +159,18 @@ documented grain/post effects):
 - **Export**: single PNG at 4K on the long edge; batch 1–1000 as one
   auto-downloaded ZIP of 4K-long-edge PNGs with progress, a
   duplicates-prevented counter, and `traits.json` + `traits.csv`.
+- **One per palette — full set** (batch mode selector, added 6 Dec 2026):
+  instead of a random batch, generates exactly one artwork for every
+  palette in the selected set, in set order — NHL Teams = 32 outputs, one
+  per team, no more no less; a 25 set = 25; NBA Teams = 30; Premier
+  League = 20; Fully Random Combined = 282, each palette exactly once.
+  The count is locked to the set size (batch-size input disabled, count
+  shown on the button). Engine/aspect follow the selectors (Random engine
+  = random per output); everything else is random per output. Dedupe
+  still applies — a collision regenerates the seed, never drops or
+  duplicates a palette, so the final count always equals the set size.
+  Delivered as one auto-downloaded ZIP (`genartlab-full-set-….zip`) with
+  the same 4K PNGs, palette-named filenames and traits files as a batch.
   Dimensions (short edge scaled by ratio, rounded to nearest px):
   1:1 4096×4096, 16:9 4096×2304, 9:16 2304×4096, 4:3 4096×3072,
   3:4 3072×4096, 7:5 4096×2926, 5:7 2926×4096.
@@ -229,6 +244,17 @@ this environment, so **no visual/browser render check**):
 - ZIP writer output (including a non-square 16:9 entry with aspect
   metadata) opened and CRC-validated with Python `zipfile`;
   `traits.json`/`traits.csv` parsed back in the per-collection format.
+- Genesis + full-set sweep (6 Dec 2026): Genesis × 3 palettes from
+  different sets (Abyssal Bloom, NHL Teams, Candy Static) × 7 ratios ×
+  2 seeds, each twice (84 runs) — non-blank, same seed reproduces,
+  different seeds differ, all palette colours recorded, exactly 4 traits
+  (Pattern/Palette/Density/Disc %); 200-seed sweep produced all 7
+  patterns with all colours used. Regression: Virelith/GRIDS/RESONANCE/
+  MONOLITH × 2 ratios pass. Full-set mode run through the real app.js
+  with a stub DOM: NHL Teams = exactly 32 outputs / 32 unique palettes,
+  Abyssal Bloom = 25/25, Fully Random Combined = 282/282, each palette
+  exactly once, count locked in the UI; ZIPs CRC-validated with Python
+  `zipfile`, traits.json/csv parsed, counts match.
 - `node --check` passes on every JS file.
 
 Not verified: real browser rendering/pixels, actual 4096 PNG download,

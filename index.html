@@ -33,6 +33,10 @@
 
   <div class="controls">
     <button id="downloadSingle" class="secondary">Download PNG (4K)</button>
+    <select id="batchMode" aria-label="Batch mode">
+      <option value="random">Random batch</option>
+      <option value="fullset">One per palette — full set</option>
+    </select>
     <input id="batchSize" type="number" min="1" max="1000" value="10" aria-label="Batch size (1 to 1000)">
     <button id="downloadBatch" class="secondary">Download Batch ZIP (4K)</button>
   </div>
@@ -42,7 +46,9 @@
      (1:1 4096×4096, 16:9 4096×2304, 9:16 2304×4096, 4:3 4096×3072, 3:4 3072×4096,
      7:5 4096×2926, 5:7 2926×4096), auto-downloaded as one ZIP with
      traits.json and traits.csv. A 1000×4K batch is large and takes a while — keep this tab open.
-     Duplicates are rejected by fingerprint and rendered-pixel hash, in the batch and across the session.</p>
+     Duplicates are rejected by fingerprint and rendered-pixel hash, in the batch and across the session.
+     “One per palette — full set” instead generates exactly one artwork for every palette in the
+     chosen set — e.g. NHL Teams = 32 outputs, one per team, no more no less.</p>
 
   <div id="gallery"></div>
 </main>
@@ -83,6 +89,7 @@
 <script src="js/engines/grid-signal.js"></script>
 <script src="js/engines/airfield.js"></script>
 <script src="js/engines/monolith.js"></script>
+<script src="js/engines/genesis.js"></script>
 
 <script src="js/universal/app.js"></script>
 </body>
