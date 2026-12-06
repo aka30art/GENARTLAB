@@ -57,10 +57,10 @@ at the time, but those sets were removed in the 6 Dec 2026 wholesale
 palette replacement (see Palette sets). Three further original engines
 were designed in-house the same day at the user's request (pipeline
 routes / highways / intersections — "Yeah design them"): MANIFOLD,
-FLYOVER and CROSSROADS — 23 engines are now in the shell. See
-"Pipeline / highway / intersection engines (6 Dec 2026)" at the end of
-this file, and inventory-parts/manifold.md, inventory-parts/flyover.md,
-inventory-parts/crossroads.md.
+FLYOVER and CROSSROADS — 23 engines are now in the shell. A 24th
+engine, BEADCHAIN, was added later the same day from the user's
+watercolour bubble references (see "Genesis reference patterns,
+complex RIBBONCURRENT, BEADCHAIN" at the end of this file).
 
 ## Palette sets
 
@@ -1454,12 +1454,15 @@ browser/pixel render check (stub canvas only).
 Source: the Genesis Engine space built earlier
 (`~/workspace/ts-spaces/genesis-engine/index.html`, duplicate-proof
 version); exact generator code recovered and extracted to
-`js/engines/genesis.js` — see inventory-parts/genesis.md. Nineteen
+`js/engines/genesis.js` — see inventory-parts/genesis.md. Twenty-four
 patterns: the original seven (Scales, Vortex, Pill Bars, Zigzag Rings,
 Lens Columns, Triangles, Warped Grid) plus 12 optical-illusion families
 added 6 Dec 2026 at the user's request (Café Wall, Hermann Grid, Fraser
 Spiral, Peripheral Drift, Moiré, Hering Lines, Zöllner Lines,
-Ebbinghaus, Ponzo, Orbison Checker, Kanizsa Contour, Pinna Rings), all
+Ebbinghaus, Ponzo, Orbison Checker, Kanizsa Contour, Pinna Rings),
+plus 5 reference-image patterns added later the same day (Eclipse
+Discs, Nested Diamonds, Isometric Columns, Sun Disc Lines, Chevron
+Lines — see the section at the end of this file), all
 framed field + re-colouring disc, flat hard-edged. Seeded variation axes
 on every pattern: warp amount, twist direction, colour-cycle inversion,
 shape variant, plus continuous phase/rotation/scale. Palette roles:
@@ -1743,3 +1746,91 @@ RIOT, Chelsea). The bag now puts each accent exactly once in its
 first tokens (same fix applied to MANIFOLD's and CROSSROADS' bags);
 distribution re-run clean. Not verified: real-browser pixel
 rendering / visual read.
+
+## Genesis reference patterns, complex RIBBONCURRENT, BEADCHAIN (6 Dec 2026)
+
+Built locally from the user's reference images; NOT pushed — push
+awaits the user's explicit go-ahead (execution-risk flag on the sync
+record). 24 engines in the shell.
+
+### Genesis: 5 reference-image patterns (19 → 24)
+
+From the user's five images, each a generative field in the Genesis
+DNA (framed field, disc re-colours/misaligns inside, flat hard-edged,
+all palette colours cycling in both zones, counts adapt per axis):
+
+- **Eclipse Discs** — grid of dark discs, each with an offset accent
+  crescent; crescent direction sweeps across the field with warp;
+  a seeded central block of discs is fully accent-coloured.
+- **Nested Diamonds** — tiled cells of concentric diamond outlines
+  (7–11 rings, spacing varies with warp); one seeded cell is drawn
+  entirely in a single accent colour.
+- **Isometric Columns** — diamond tops at seeded heights with thin
+  verticals dropping to the field base; occasional small accent
+  diamonds mid-column; column lines use the darkest field colour.
+- **Sun Disc Lines** — bent perspective lines between two opposite
+  corners; a large solid sun disc sits over them, with the lines
+  redrawn across the disc in the background colour.
+- **Chevron Lines** — stacked parallel chevrons (2–3 per row) whose
+  lengths form a pointed silhouette; apex drifts down the field.
+
+Traits unchanged: Pattern, Palette, Density, Disc %.
+
+### RIBBONCURRENT rebuilt more complex (Fidenza-style references)
+
+From the user's two ribbon images: thick segmented ribbons in
+several widths over a fine dashed flow-field. Changes, keeping
+collision avoidance, quiet zone, Spiral rare state and traits
+(Current, Palette, Scale, Turbulence %):
+
+- **Dashed flow-field background** — ~2,059 tiny dashes per render,
+  following the same field curves, in ribbon colours at low alpha
+  (0.30–0.46), so the ground itself carries the flow.
+- **Thin-ribbon underlayer** — a second packing pass at ~0.38x main
+  width, drawn under the main ribbons.
+- **Hero ribbons widened** — up to ~2.4x main width (was ~1.7x).
+- Width tiers measured: 6 distinct tiers (thin ~0.38x, main
+  0.82–1.16x, hero 1.8–2.4x, plus taper steps). Differentiation from
+  TENSIONWORK preserved: Ribbon stays dense/flowing (75% coverage in
+  the polish metrics) vs Tension sparse/precise.
+
+### BEADCHAIN (new, 24th engine)
+
+From the user's four watercolour bubble images: sparse
+chains/rings/clusters of varied-size circles linked by thin lines on
+large empty paper ground. Families: S-Chain, Ring, Cluster, Twin.
+Traits: Form, Palette, Beads, Link %. Palette roles: lightest =
+paper ground, darkest = link ink, other three colours cycle beads
+via a bag whose first tokens hold each bead colour once. Beads are
+flat fills with a same-colour offset wash blob (alpha 0.30), soft rim
+(alpha 0.35) and a small satellite dot — watercolour feel with flat
+tools only, no gradients. Bead radii 0.022–0.088 of the short edge;
+paths span full W×H; ring beads stay true circles on an ellipse.
+See inventory-parts/beadchain.md.
+
+### Verification (local only, harness /tmp/genartlab-harness2.js)
+
+Stub-canvas Node harness: 5 new Genesis patterns + 4 RIBBONCURRENT
+families + 4 BEADCHAIN families forced × 3 palettes (NHL Teams
+Toronto Maple Leafs, Abyssal Bloom Kelp Cathedral, Candy Static
+Bubblegum Frequency) × 3 ratios (1:1, 16:9, 9:16) × 2 seeds, each
+twice plus different-seed — 5,027 checks, 0 failures: non-blank,
+same seed reproduces, different seeds differ, all 5 palette colours
+recorded, exactly 4 traits. 1,000-seed distribution sweeps per
+engine across all 282 palettes (cycled): Genesis all 24 patterns
+27–53 each, RIBBONCURRENT Drift 634/Snap 155/Still 160/Spiral 51,
+BEADCHAIN Ring 256/S-Chain 236/Cluster 287/Twin 221, 0 colour misses.
+Regression: Genesis Scales + Crossroads Grid pass. Registry 11 sets
+/ 282, 24 engine script tags in index.html, `node --check` all JS,
+dedupe simulation 1,000,000 / 0 duplicates. Max ops at test sizes:
+Genesis ~2.8k, RIBBONCURRENT ~39k (dash layer + two packing layers,
+bounded by step budgets), BEADCHAIN small. Download / full-set code
+untouched.
+
+One real bug found and fixed in verification: BEADCHAIN Ring
+produced only 2 beads on one seed (its angle loop compared against
+an absolute 2π + rot threshold instead of a full revolution from
+its start angle, so a late start angle broke the loop almost
+immediately); fixed to stop at aStart + 2π, re-verified (28 beads on
+that seed, 0 colour misses). Not verified: real-browser pixel
+rendering / visual read; Pages live status (push pending).

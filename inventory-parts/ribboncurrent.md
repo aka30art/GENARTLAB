@@ -10,8 +10,16 @@ another in dense currents separated by narrow ground-coloured channels
 — minimal overlap by construction. Occasional hero ribbons are wider,
 ribbon ends taper slightly, a seeded quiet-zone ellipse sometimes
 interrupts the packing (density hierarchy / negative space), and the
-field sometimes sits inset inside a ground margin. Flat colour only:
-no gradients, no alpha, no grain.
+field sometimes sits inset inside a ground margin.
+
+Layered complexity (6 Dec 2026, from the user's Fidenza-style
+references, local only, not pushed): a fine dashed flow-field
+background (~2,059 tiny dashes per render, following the same field
+curves, ribbon colours at low alpha 0.30–0.46); a thin-ribbon
+underlayer packed at ~0.38x main width under the main ribbons; hero
+ribbons widened to ~1.8–2.4x main width. Measured: 6 distinct
+line-width tiers per render. Flat colour only: no gradients, no
+grain; dashes use palette colours at low alpha.
 
 ## Current families (weighted pool)
 
@@ -29,6 +37,8 @@ them):
 Scale states (seeded, weighted): Micro (~8%, rare), Fine (~27%),
 Chunky (~50%, common), Monumental (~15%, rare) — ribbon width roughly
 1.3–2.0% / 2.3–3.8% / 4.5–7.5% / 8.5–13% of the short edge.
+Per-ribbon width tiers multiply that base: thin layer ~0.38x, main
+0.82–1.16x, hero 1.8–2.4x.
 Turbulence is continuous and drives field amplitude (and spiral
 waviness). Continuous seeded variation also covers base angle, field
 phases/frequencies, margin, quiet zone, seed jitter and order, ribbon

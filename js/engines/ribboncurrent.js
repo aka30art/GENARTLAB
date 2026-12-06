@@ -7,7 +7,12 @@
 // avoidance), so ribbons run alongside one another in dense currents
 // with narrow ground-coloured channels between them. A seeded quiet
 // zone sometimes interrupts the packing, giving the density a hierarchy
-// and a place for the eye to rest.
+// and a place for the eye to rest. Layered complexity (6 Dec 2026, from
+// the user's Fidenza-style references): a fine dashed flow-field
+// background whose dashes follow the same field curves, a thin-ribbon
+// underlayer (~0.38x main width), then the main ribbons with hero
+// ribbons up to ~2.4x — three ribbon widths plus the dash texture, so
+// the ground itself carries the flow instead of plain ground.
 //
 // Originality boundary: this is an original system written for
 // GENARTLAB. From general generative-art research (the flow-field /
@@ -42,7 +47,8 @@
 // in every render (integrated guarantee, no token marks). A small
 // number of ground-coloured tokens later in the bag cut occasional
 // negative breaks into ribbons. Flat colour only: no gradients, no
-// alpha, no grain. Seeded rng only; no DOM.
+// grain; the dashed flow-field background uses palette colours at low
+// alpha. Seeded rng only; no DOM.
 //
 // Traits (exactly 4, real): Current, Palette, Scale, Turbulence %.
 (function () {
@@ -85,6 +91,10 @@
     return { ground: ground, ribbons: ribbons };
   }
 
+  function alpha(hex, a) {
+    var c = rgbOf(hex);
+    return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
+  }
   function shuffle(rng, arr) {
     for (var i = arr.length - 1; i > 0; i--) {
       var j = Math.floor(rng() * (i + 1));
@@ -211,116 +221,143 @@
       var step = spacing * 0.55;
       var maxSteps = fam.id === 'still' ? 260 : 210; /* polish: longer continuous ribbons */
 
-      var cols = Math.max(2, Math.floor((fx1 - fx0) / spacing));
-      var rows = Math.max(2, Math.floor((fy1 - fy0) / spacing));
-      var seeds = [];
-      for (var gy = 0; gy < rows; gy++) {
-        for (var gx = 0; gx < cols; gx++) {
-          seeds.push({
-            x: fx0 + (gx + 0.5) * (fx1 - fx0) / cols + (rng() - 0.5) * spacing * 0.7,
-            y: fy0 + (gy + 0.5) * (fy1 - fy0) / rows + (rng() - 0.5) * spacing * 0.7
+      var bag = makeBag(rng, P.ribbons, P.ground);
+
+      /* Pack one ribbon layer into the field. Each layer builds its own
+         seed grid and spatial grid, so layers of different widths pack
+         independently: a fine thin-ribbon underlayer, then the main
+         ribbons on top. Ribbons walk the field both ways from their
+         seed and stop on collision with another ribbon's cells. */
+      function packLayer(width, gapF, maxStepsL, budget, segMin, segMax,
+                         wFMin, wFMax, heroChance, heroMin, heroMax) {
+        var sp = width * (1 + gapF);
+        var stp = sp * 0.55;
+        var cols = Math.max(2, Math.floor((fx1 - fx0) / sp));
+        var rows = Math.max(2, Math.floor((fy1 - fy0) / sp));
+        var seeds = [];
+        for (var gy = 0; gy < rows; gy++) {
+          for (var gx = 0; gx < cols; gx++) {
+            seeds.push({
+              x: fx0 + (gx + 0.5) * (fx1 - fx0) / cols + (rng() - 0.5) * sp * 0.7,
+              y: fy0 + (gy + 0.5) * (fy1 - fy0) / rows + (rng() - 0.5) * sp * 0.7
+            });
+          }
+        }
+        shuffle(rng, seeds);
+        var gridW = Math.ceil(W / sp) + 2, gridH = Math.ceil(H / sp) + 2;
+        var grid = new Int32Array(gridW * gridH).fill(-1);
+        function cellOf(x, y) {
+          var cx = Math.floor(x / sp) + 1, cy = Math.floor(y / sp) + 1;
+          if (cx < 0 || cy < 0 || cx >= gridW || cy >= gridH) return -1;
+          return cy * gridW + cx;
+        }
+        var out = [];
+        var totalSteps = 0;
+        for (var si = 0; si < seeds.length && totalSteps < budget; si++) {
+          var seed = seeds[si];
+          if (seed.x < fx0 || seed.x > fx1 || seed.y < fy0 || seed.y > fy1) continue;
+          if (inQuiet(seed.x, seed.y)) continue;
+          var sc = cellOf(seed.x, seed.y);
+          if (sc < 0 || grid[sc] !== -1) continue;
+          var id = out.length;
+          var pts = [{ x: seed.x, y: seed.y }];
+          grid[sc] = id;
+          var x = seed.x, y = seed.y;
+          for (var dirn = 0; dirn < 2; dirn++) {
+            var sign = dirn === 0 ? 1 : -1;
+            x = seed.x; y = seed.y;
+            var local = [];
+            for (var st = 0; st < maxStepsL; st++) {
+              var a = fieldAngle(x, y);
+              var nx = x + Math.cos(a) * stp * sign;
+              var ny = y + Math.sin(a) * stp * sign;
+              if (nx < fx0 - width * 0.4 || nx > fx1 + width * 0.4 ||
+                  ny < fy0 - width * 0.4 || ny > fy1 + width * 0.4) break;
+              if (inQuiet(nx, ny)) break;
+              var c = cellOf(nx, ny);
+              if (c < 0) break;
+              if (grid[c] !== -1 && grid[c] !== id) break;
+              if (grid[c] === id && st > 6 && c !== cellOf(x, y)) {
+                if (fam.id !== 'spiral' || st > 26) break;
+              }
+              grid[c] = id;
+              local.push({ x: nx, y: ny });
+              x = nx; y = ny;
+              totalSteps++;
+              if (totalSteps >= budget) break;
+            }
+            if (dirn === 0) pts = pts.concat(local);
+            else pts = local.reverse().concat(pts);
+          }
+          if (pts.length < 3) continue;
+          var chunks = [], idx = 0;
+          while (idx < pts.length - 1) {
+            var len = segMin + Math.floor(rng() * (segMax - segMin + 1));
+            var end = Math.min(pts.length - 1, idx + len);
+            if (pts.length - 1 - end < 3) end = pts.length - 1;
+            var colour = bag.next();
+            if (chunks.length && chunks[chunks.length - 1].colour === colour)
+              chunks[chunks.length - 1].to = end;
+            else chunks.push({ from: idx, to: end, colour: colour });
+            idx = end;
+          }
+          var hero = rng() < heroChance;
+          out.push({
+            pts: pts, chunks: chunks,
+            widthF: hero ? heroMin + rng() * (heroMax - heroMin)
+                         : wFMin + rng() * (wFMax - wFMin)
           });
         }
-      }
-      shuffle(rng, seeds);
-
-      /* spatial grid: one cell per spacing; a cell owned by another
-         ribbon blocks entry, so ribbons pack alongside, not over. */
-      var gridW = Math.ceil(W / spacing) + 2, gridH = Math.ceil(H / spacing) + 2;
-      var grid = new Int32Array(gridW * gridH).fill(-1);
-      function cellOf(x, y) {
-        var cx = Math.floor(x / spacing) + 1, cy = Math.floor(y / spacing) + 1;
-        if (cx < 0 || cy < 0 || cx >= gridW || cy >= gridH) return -1;
-        return cy * gridW + cx;
+        return out;
       }
 
-      var bag = makeBag(rng, P.ribbons, P.ground);
-      var ribbons = []; /* {pts, widthF, chunks:[{from,to,colour}]} */
-      var totalSteps = 0, stepBudget = 18000; /* polish: raised with maxSteps */
-
-      for (var si = 0; si < seeds.length && totalSteps < stepBudget; si++) {
-        var seed = seeds[si];
-        if (seed.x < fx0 || seed.x > fx1 || seed.y < fy0 || seed.y > fy1) continue;
-        if (inQuiet(seed.x, seed.y)) continue;
-        var sc = cellOf(seed.x, seed.y);
-        if (sc < 0 || grid[sc] !== -1) continue;
-
-        var id = ribbons.length;
-        var pts = [{ x: seed.x, y: seed.y }];
-        grid[sc] = id;
-        var x = seed.x, y = seed.y;
-        /* walk both ways from the seed so ribbons centre on their seed */
-        for (var dirn = 0; dirn < 2; dirn++) {
-          var sign = dirn === 0 ? 1 : -1;
-          x = seed.x; y = seed.y;
-          var local = [];
-          for (var st = 0; st < maxSteps; st++) {
-            var a = fieldAngle(x, y);
-            var nx = x + Math.cos(a) * step * sign;
-            var ny = y + Math.sin(a) * step * sign;
-            if (nx < fx0 - ribbonW * 0.4 || nx > fx1 + ribbonW * 0.4 ||
-                ny < fy0 - ribbonW * 0.4 || ny > fy1 + ribbonW * 0.4) break;
-            if (inQuiet(nx, ny)) break;
-            var c = cellOf(nx, ny);
-            if (c < 0) break;
-            if (grid[c] !== -1 && grid[c] !== id) break; /* collision */
-            if (grid[c] === id && st > 6 && c !== cellOf(x, y)) {
-              /* entering a different cell this ribbon already owns means
-                 it is looping back on itself: stop (spiral may curl
-                 tighter before stopping). */
-              if (fam.id !== 'spiral' || st > 26) break;
-            }
-            grid[c] = id;
-            local.push({ x: nx, y: ny });
-            x = nx; y = ny;
-            totalSteps++;
-            if (totalSteps >= stepBudget) break;
-          }
-          if (dirn === 0) pts = pts.concat(local);
-          else pts = local.reverse().concat(pts);
-        }
-        if (pts.length < 3) continue; /* too short to read as a ribbon */
-
-        /* segmented colour along the ribbon, from the shared bag */
-        var chunks = [], idx = 0;
-        while (idx < pts.length - 1) {
-          var len = 5 + Math.floor(rng() * 8); /* 5-12 steps per segment (polish: longer colour bands) */
-          var end = Math.min(pts.length - 1, idx + len);
-          if (pts.length - 1 - end < 3) end = pts.length - 1;
-          var colour = bag.next();
-          if (chunks.length && chunks[chunks.length - 1].colour === colour)
-            chunks[chunks.length - 1].to = end;
-          else chunks.push({ from: idx, to: end, colour: colour });
-          idx = end;
-        }
-        var hero = rng() < 0.12; /* polish: hero ribbons slightly more frequent */
-        ribbons.push({
-          pts: pts, chunks: chunks,
-          widthF: hero ? 1.35 + rng() * 0.35 : 0.82 + rng() * 0.34
-        });
-      }
+      /* thin underlayer (fine ribbons, ~0.38x main width) + main layer */
+      var thinRibbons = packLayer(ribbonW * 0.38, 0.30, 120, 12000, 3, 6, 0.9, 1.1, 0, 1, 1);
+      var ribbons = packLayer(ribbonW, 0.18 + rng() * 0.12, maxSteps, 18000, 5, 12, 0.82, 1.16, 0.12, 1.8, 2.4);
 
       /* ---- draw ---- */
       ctx.save();
       ctx.fillStyle = P.ground;
       ctx.fillRect(0, 0, W, H);
-      ctx.lineCap = fam.id === 'snap' ? 'butt' : 'round';
-      ctx.lineJoin = 'round';
-      for (var ri = 0; ri < ribbons.length; ri++) {
-        var rb = ribbons[ri];
-        for (var ci = 0; ci < rb.chunks.length; ci++) {
-          var ch = rb.chunks[ci];
-          /* taper the first and last chunk of each ribbon slightly */
-          var taper = (ci === 0 || ci === rb.chunks.length - 1) ? 0.86 : 1;
-          ctx.strokeStyle = ch.colour;
-          ctx.lineWidth = Math.max(1, ribbonW * rb.widthF * taper);
+      /* ---- fine dashed flow-field background: thousands of tiny
+         dashes following the same field curves, in ribbon colours at
+         low alpha, so the ground itself carries the flow (the
+         Fidenza-style layered depth from the user's references). ---- */
+      var dashStep = S * 0.020, dashLen = S * 0.013;
+      var dashCols = P.ribbons, dashI = 0;
+      for (var dy = fy0 + dashStep / 2; dy < fy1; dy += dashStep) {
+        for (var dx = fx0 + dashStep / 2; dx < fx1; dx += dashStep) {
+          if (inQuiet(dx, dy)) continue;
+          var da = fieldAngle(dx, dy);
+          var dc = dashCols[dashI++ % dashCols.length];
+          ctx.strokeStyle = alpha(dc, 0.30 + (dashI % 3) * 0.08);
+          ctx.lineWidth = Math.max(1, S * 0.0016);
           ctx.beginPath();
-          ctx.moveTo(rb.pts[ch.from].x, rb.pts[ch.from].y);
-          for (var pi = ch.from + 1; pi <= ch.to; pi++)
-            ctx.lineTo(rb.pts[pi].x, rb.pts[pi].y);
+          ctx.moveTo(dx - Math.cos(da) * dashLen / 2, dy - Math.sin(da) * dashLen / 2);
+          ctx.lineTo(dx + Math.cos(da) * dashLen / 2, dy + Math.sin(da) * dashLen / 2);
           ctx.stroke();
         }
       }
+      ctx.lineCap = fam.id === 'snap' ? 'butt' : 'round';
+      ctx.lineJoin = 'round';
+      function drawLayer(list, width) {
+        for (var ri = 0; ri < list.length; ri++) {
+          var rb = list[ri];
+          for (var ci = 0; ci < rb.chunks.length; ci++) {
+            var ch = rb.chunks[ci];
+            var taper = (ci === 0 || ci === rb.chunks.length - 1) ? 0.86 : 1;
+            ctx.strokeStyle = ch.colour;
+            ctx.lineWidth = Math.max(1, width * rb.widthF * taper);
+            ctx.beginPath();
+            ctx.moveTo(rb.pts[ch.from].x, rb.pts[ch.from].y);
+            for (var pi = ch.from + 1; pi <= ch.to; pi++)
+              ctx.lineTo(rb.pts[pi].x, rb.pts[pi].y);
+            ctx.stroke();
+          }
+        }
+      }
+      drawLayer(thinRibbons, ribbonW * 0.38);
+      drawLayer(ribbons, ribbonW);
       ctx.restore();
 
       return {

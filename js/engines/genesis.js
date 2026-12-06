@@ -6,7 +6,9 @@
 // Triangles, Warped Grid) plus 12 optical-illusion families (Café Wall,
 // Hermann Grid, Fraser Spiral, Peripheral Drift, Moiré, Hering Lines,
 // Zöllner Lines, Ebbinghaus, Ponzo, Orbison Checker, Kanizsa Contour,
-// Pinna Rings) = 19 patterns, all in the same DNA: framed field, large
+// Pinna Rings) plus 5 reference-image patterns (6 Dec 2026, from the
+// user's reference images: Eclipse Discs, Nested Diamonds, Isometric
+// Columns, Sun Disc Lines, Chevron Lines) = 24 patterns, all in the
 // disc re-colouring the field elements inside it, flat hard-edged, no
 // gradients or texture. Seeded variation axes (warp amount, twist
 // direction, colour-cycle inversion, shape variant) vary every pattern so
@@ -51,7 +53,13 @@
     { id: 'ponzo',     name: 'Ponzo' },
     { id: 'orbison',   name: 'Orbison Checker' },
     { id: 'kanizsa',   name: 'Kanizsa Contour' },
-    { id: 'pinna',     name: 'Pinna Rings' }
+    { id: 'pinna',     name: 'Pinna Rings' },
+    /* reference-image patterns (added 6 Dec 2026, user's images) */
+    { id: 'eclipse',   name: 'Eclipse Discs' },
+    { id: 'nested',    name: 'Nested Diamonds' },
+    { id: 'columns',   name: 'Isometric Columns' },
+    { id: 'sundisc',   name: 'Sun Disc Lines' },
+    { id: 'chevron',   name: 'Chevron Lines' }
   ];
 
   function lumOf(hex) {
@@ -807,12 +815,199 @@
     discOverlay(ctx, d, function () { pinnaPass(ctx, F, P, S, prm, P.disc, prm.rotation + 0.3 * prm.twistDir); });
   }
 
+  /* ---------- reference-image patterns (added 6 Dec 2026) ----------
+     From the user's five reference images. Same DNA as the rest:
+     generative field filling the frame, redrawn inside the disc with
+     the shifted colour cycle + phase offset. Every element cycles
+     through the colour list, so all palette colours appear in both
+     zones. Variation axes: prm.warp, prm.twistDir, prm.variant,
+     phase/rotation/scaleF as before. */
+
+  /* 20 — ECLIPSE DISCS: grid of dark discs, each with an offset accent
+     crescent; the crescent direction sweeps across the field, and a
+     seeded central block of discs is fully accent-coloured. */
+  function eclipsePass(ctx, F, P, S, prm, colors, phase, rng) {
+    var n0 = Math.max(6, Math.round(prm.density * 0.62));
+    var nx = Math.max(6, Math.round(n0 * F.w / F.short));
+    var ny = Math.max(6, Math.round(n0 * F.h / F.short));
+    var sx = F.w / nx, sy = F.h / ny;
+    var cell = Math.min(sx, sy);
+    var r = cell * 0.42 * prm.scaleF;
+    var ci = 0;
+    /* seeded central block of fully-accent discs */
+    var bw = 2 + Math.floor(rng() * 2), bh = 2;
+    var bx0 = Math.max(1, Math.floor(nx * (0.30 + prm.phaseX * 0.28)) - Math.floor(bw / 2));
+    var by0 = Math.max(1, Math.floor(ny * (0.22 + prm.phaseY * 0.28)) - 1);
+    var baseAng = prm.rotation + phase;
+    for (var gy = 0; gy < ny; gy++) for (var gx = 0; gx < nx; gx++) {
+      var cx = F.x + (gx + 0.5) * sx, cy = F.y + (gy + 0.5) * sy;
+      var inBlock = gx >= bx0 && gx < bx0 + bw && gy >= by0 && gy < by0 + bh;
+      if (inBlock) {
+        circlePath(ctx, cx, cy, r * 1.04);
+        ctx.fillStyle = pickC(colors, ci++); ctx.fill();
+        continue;
+      }
+      var ang = baseAng + ((gx / nx) + (gy / ny)) * (0.5 + prm.warp * 1.3) * prm.twistDir;
+      var ox = Math.cos(ang) * r * 0.24, oy = Math.sin(ang) * r * 0.24;
+      circlePath(ctx, cx + ox, cy + oy, r);
+      ctx.fillStyle = pickC(colors, ci + 1); ctx.fill();
+      circlePath(ctx, cx, cy, r);
+      ctx.fillStyle = pickC(colors, ci); ctx.fill();
+      ci += 2;
+    }
+  }
+  function drawEclipse(ctx, F, P, S, rng, d, prm) {
+    eclipsePass(ctx, F, P, S, prm, P.field, prm.phaseX, rng);
+    discOverlay(ctx, d, function () { eclipsePass(ctx, F, P, S, prm, P.disc, prm.phaseX + 0.5, rng); });
+  }
+
+  /* 21 — NESTED DIAMONDS: tiled cells of concentric diamond outlines;
+     one seeded cell is drawn entirely in a single accent colour. */
+  function nestedPass(ctx, F, P, S, prm, colors, phase) {
+    var n0 = Math.max(2, Math.round(prm.density * 0.26));
+    var nx = Math.max(2, Math.round(n0 * F.w / F.short));
+    var ny = Math.max(2, Math.round(n0 * F.h / F.short));
+    var cw = F.w / nx, ch = F.h / ny;
+    var rings = 7 + prm.variant * 2;
+    var ax = Math.floor((0.15 + prm.phaseX * 0.7) * nx);
+    var ay = Math.floor((0.15 + prm.phaseY * 0.7) * ny);
+    var lw = Math.max(1, Math.min(cw, ch) * 0.028 * prm.stroke);
+    var ci = 0;
+    for (var gy = 0; gy < ny; gy++) for (var gx = 0; gx < nx; gx++) {
+      var cx = F.x + (gx + 0.5) * cw, cy = F.y + (gy + 0.5) * ch;
+      var accent = (gx === ax && gy === ay);
+      for (var k = 1; k <= rings; k++) {
+        var t = k / rings;
+        var rx = cw * 0.48 * Math.pow(t, 1 + prm.warp * 0.5);
+        var ry = ch * 0.48 * Math.pow(t, 1 + prm.warp * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - ry); ctx.lineTo(cx + rx, cy);
+        ctx.lineTo(cx, cy + ry); ctx.lineTo(cx - rx, cy);
+        ctx.closePath();
+        ctx.lineWidth = lw;
+        ctx.strokeStyle = accent ? pickC(colors, 1) : pickC(colors, ci++);
+        ctx.stroke();
+      }
+    }
+  }
+  function drawNested(ctx, F, P, S, rng, d, prm) {
+    nestedPass(ctx, F, P, S, prm, P.field, prm.phaseX);
+    discOverlay(ctx, d, function () { nestedPass(ctx, F, P, S, prm, P.disc, prm.phaseX + 0.5); });
+  }
+
+  /* 22 — ISOMETRIC COLUMNS: diamond tops at seeded heights with thin
+     verticals dropping to the field base; a few small accent diamonds
+     sit mid-column. */
+  function columnsPass(ctx, F, P, S, prm, colors, phase, rng) {
+    var cols = Math.max(6, Math.round(prm.density * 0.85 * F.w / F.short));
+    var colW = F.w / cols;
+    var ci = 0;
+    /* darkest field colour as the column line ink */
+    var ink = colors[0];
+    for (var i = 0; i < colors.length; i++) if (lumOf(colors[i]) < lumOf(ink)) ink = colors[i];
+    for (var c = 0; c < cols; c++) {
+      var cx = F.x + (c + 0.5) * colW;
+      var topY = F.y + F.h * (0.04 + rng() * 0.42) + phase * F.h * 0.05;
+      var rx = colW * (0.36 + rng() * 0.14) * prm.scaleF;
+      var ry = rx * 0.5;
+      line(ctx, cx - rx, topY, cx - rx, F.y + F.h, Math.max(1, colW * 0.03), ink);
+      line(ctx, cx + rx, topY, cx + rx, F.y + F.h, Math.max(1, colW * 0.03), ink);
+      ctx.beginPath();
+      ctx.moveTo(cx, topY - ry); ctx.lineTo(cx + rx, topY);
+      ctx.lineTo(cx, topY + ry); ctx.lineTo(cx - rx, topY);
+      ctx.closePath();
+      ctx.fillStyle = pickC(colors, ci++); ctx.fill();
+      if (rng() < 0.30 + prm.warp * 0.25) {
+        var my = topY + (F.y + F.h - topY) * (0.35 + rng() * 0.4);
+        var mr = rx * (0.28 + rng() * 0.2);
+        ctx.beginPath();
+        ctx.moveTo(cx, my - mr * 0.5); ctx.lineTo(cx + mr, my);
+        ctx.lineTo(cx, my + mr * 0.5); ctx.lineTo(cx - mr, my);
+        ctx.closePath();
+        ctx.fillStyle = pickC(colors, ci++); ctx.fill();
+      }
+    }
+  }
+  function drawColumns(ctx, F, P, S, rng, d, prm) {
+    columnsPass(ctx, F, P, S, prm, P.field, prm.phaseX, rng);
+    discOverlay(ctx, d, function () { columnsPass(ctx, F, P, S, prm, P.disc, prm.phaseX + 0.5, rng); });
+  }
+
+  /* 23 — SUN DISC LINES: perspective lines bent between two opposite
+     corners; a large solid sun disc sits over them, with the lines
+     redrawn across it in the background colour. */
+  function sunPass(ctx, F, P, S, prm, colors, phase) {
+    var flip = prm.twistDir < 0;
+    var ax = flip ? F.x + F.w : F.x, ay = F.y;
+    var bx = flip ? F.x : F.x + F.w, by = F.y + F.h;
+    var n = Math.max(10, Math.round(prm.density * 1.6));
+    var lw = Math.max(1, F.short * 0.004 * prm.stroke);
+    var ci = 0;
+    function rays(cx0, cy0, ex, ey, over) {
+      for (var i = 0; i <= n; i++) {
+        var t = i / n;
+        var tx = ex[0] + (ex[1] - ex[0]) * t, ty = ey[0] + (ey[1] - ey[0]) * t;
+        var mx = cx0 + (tx - cx0) * 0.5 + (phase - 0.5) * F.short * 0.12;
+        var my = cy0 + (ty - cy0) * 0.5 + (phase - 0.5) * F.short * 0.12;
+        ctx.beginPath(); ctx.moveTo(cx0, cy0); ctx.lineTo(mx, my); ctx.lineTo(tx, ty);
+        ctx.lineWidth = lw; ctx.strokeStyle = over ? P.bg : pickC(colors, ci++); ctx.stroke();
+      }
+    }
+    rays(ax, ay, [bx, F.x + F.w], [by, F.y], false);
+    rays(bx, by, [F.x, ax], [F.y, F.y + F.h], false);
+    var sunX = F.x + F.w * prm.discX, sunY = F.y + F.h * prm.discY;
+    var sunR = F.short * (0.24 + prm.warp * 0.12) * prm.scaleF;
+    circlePath(ctx, sunX, sunY, sunR);
+    ctx.fillStyle = pickC(colors, 2); ctx.fill();
+    ctx.save();
+    circlePath(ctx, sunX, sunY, sunR); ctx.clip();
+    rays(ax, ay, [bx, F.x + F.w], [by, F.y], true);
+    rays(bx, by, [F.x, ax], [F.y, F.y + F.h], true);
+    ctx.restore();
+  }
+  function drawSunDisc(ctx, F, P, S, rng, d, prm) {
+    sunPass(ctx, F, P, S, prm, P.field, prm.phaseX);
+    discOverlay(ctx, d, function () { sunPass(ctx, F, P, S, prm, P.disc, prm.phaseX + 0.5); });
+  }
+
+  /* 24 — CHEVRON LINES: stacked parallel chevrons whose lengths form
+     a pointed silhouette; apex drifts down the field with warp. */
+  function chevronPass(ctx, F, P, S, prm, colors, phase) {
+    var rows = Math.max(8, Math.round(prm.density * 1.05 * F.h / F.short));
+    var rowH = F.h / rows;
+    var dir = prm.twistDir;
+    var ci = 0;
+    for (var r = 0; r < rows; r++) {
+      var y = F.y + (r + 0.5) * rowH;
+      var prof = Math.sin(Math.PI * (r + 0.5) / rows);
+      var len = F.w * (0.12 + 0.78 * prof) * prm.scaleF;
+      var apexX = F.x + F.w * 0.5 + dir * (F.w * 0.18 * (0.3 + prm.warp * 0.7) * Math.sin(r * 0.35 + phase * 6));
+      var armH = rowH * (1.1 + prm.warp * 0.8);
+      var parallels = 2 + (prm.variant % 2);
+      for (var p = 0; p < parallels; p++) {
+        var off = (p - (parallels - 1) / 2) * rowH * 0.34;
+        var lw = Math.max(1, rowH * 0.09 * prm.stroke);
+        ctx.beginPath();
+        ctx.moveTo(apexX - dir * len, y - armH + off);
+        ctx.lineTo(apexX, y + off);
+        ctx.lineTo(apexX - dir * len, y + armH + off);
+        ctx.lineWidth = lw; ctx.strokeStyle = pickC(colors, ci++); ctx.stroke();
+      }
+    }
+  }
+  function drawChevron(ctx, F, P, S, rng, d, prm) {
+    chevronPass(ctx, F, P, S, prm, P.field, prm.phaseX);
+    discOverlay(ctx, d, function () { chevronPass(ctx, F, P, S, prm, P.disc, prm.phaseX + 0.5); });
+  }
+
   var DRAW = { scales: drawScales, vortex: drawVortex, pill: drawPill, zigzag: drawZigzag,
                lens: drawLens, triangles: drawTriangles, warped: drawWarped,
                cafewall: drawCafeWall, hermann: drawHermann, fraser: drawFraser,
                drift: drawDrift, moire: drawMoire, hering: drawHering,
                zollner: drawZollner, ebbinghaus: drawEbbinghaus, ponzo: drawPonzo,
-               orbison: drawOrbison, kanizsa: drawKanizsa, pinna: drawPinna };
+               orbison: drawOrbison, kanizsa: drawKanizsa, pinna: drawPinna,
+               eclipse: drawEclipse, nested: drawNested, columns: drawColumns,
+               sundisc: drawSunDisc, chevron: drawChevron };
 
   window.GenesisEngines = window.GenesisEngines || {};
   window.GenesisEngines['genesis'] = {

@@ -19,7 +19,7 @@ INVENTORY.md                per-file extraction inventory + palette-set audit
 inventory-parts/            per-engine inventory fragments
 ```
 
-Engines loaded by the shell (23): Virelith, Generative Geometric Art
+Engines loaded by the shell (24): Virelith, Generative Geometric Art
 (Cool_shit_Gen), Contour Field, Vortex Lines, LINEFORM, SPECTRA, Gradient
 Morphism, GRIDS, RESONANCE, Finite Infinity, Grid Signal, AIRFIELD,
 MONOLITH, Genesis, BLUELINE (original ice-hockey engine designed
@@ -65,7 +65,22 @@ optical-illusion families — Café Wall, Hermann Grid, Fraser Spiral,
 Peripheral Drift, Moiré, Hering Lines, Zöllner Lines, Ebbinghaus,
 Ponzo, Orbison Checker, Kanizsa Contour, Pinna Rings — plus seeded
 variation axes: warp amount, twist direction, colour-cycle inversion,
-shape variant.
+shape variant. Expanded again 6 Dec 2026 from 19 to 24 patterns with
+5 patterns from the user's reference images — Eclipse Discs (grid of
+discs with offset accent crescents + a fully-accent central block),
+Nested Diamonds (tiled concentric diamond outlines, one accent cell),
+Isometric Columns (diamond tops, thin verticals, accent diamonds),
+Sun Disc Lines (bent perspective lines, big solid sun disc with the
+lines redrawn across it in background colour), Chevron Lines (stacked
+parallel chevrons forming a pointed silhouette). RIBBONCURRENT was
+rebuilt more complex the same day from the user's Fidenza-style
+references: a fine dashed flow-field background following the same
+field curves, a thin-ribbon underlayer (~0.38x main width), then main
+ribbons with hero ribbons up to ~2.4x — three ribbon widths plus the
+dash texture. BEADCHAIN is a new 24th engine from the user's
+watercolour bubble references: sparse chains/rings/clusters of
+varied-size circles linked by thin ink lines on large empty paper
+ground, beads in flat fills with a same-colour wash blob and soft rim.
 
 Extracted but **not loaded** (1): `lines-and-circles` — its source file is a
 fragment containing palette data only and no drawing engine. See
@@ -142,6 +157,7 @@ Collections do not all share the same traits. Each engine reports exactly
 | MANIFOLD | Route | Palette | Pressure % | Junctions |
 | FLYOVER | Interchange | Palette | Decks | Flow % |
 | CROSSROADS | District | Palette | Blocks | Signals |
+| BEADCHAIN | Form | Palette | Beads | Link % |
 
 Traits are shown under the artwork (labels change per engine), in gallery
 captions, and in batch ZIPs. Batch `traits.json` entries are
@@ -176,7 +192,8 @@ documented grain/post effects):
 | MONOLITH | Lightest = ground, darkest = ink; remaining colours cycle through accent slots (mostly on ink); guarantee instrument cells for unused accents |
 | Genesis | Lightest = frame/background; field elements cycle through all remaining colours in palette order; disc elements cycle the same colours shifted by one (disc reads as re-coloured field); grout outlines = background |
 | BLUELINE | Canvas is rink: lightest = ice filling the whole canvas edge to edge (no surround/margin); darkest = boards edge/ink/puck; remaining colours cycle through lines, zones, nodes and trails (most saturated accent leads); segmented kickplate stripe on the canvas edge itself uses every accent solidly |
-| RIBBONCURRENT | Ground by luminance (darkest if genuinely dark, else lightest paper); other 4 colours segmented along ribbons via shuffled probabilistic bag, occasional ground breaks |
+| RIBBONCURRENT | Ground by luminance (darkest if genuinely dark, else lightest paper); other 4 colours segmented along ribbons via shuffled probabilistic bag, occasional ground breaks; dashed flow-field background in ribbon colours at low alpha |
+| BEADCHAIN | Lightest = paper ground; darkest = link ink; other 3 colours cycle beads via a bag whose first tokens hold each bead colour once; beads are flat fills with same-colour wash blob/rim |
 | TENSIONWORK | Ground by luminance; other 4 colours cycle string passes/pegs/body via shuffled bag, every colour in multiple passes |
 | STRATAFIELD | Colours ordered by luminance cycling 11 equal-area elevation bands (each colour 2–3 bands); strokes neighbouring stratum by light/shadow side |
 | SUBDIVISION | Lightest or darkest = ground/gutter; full palette on block tops under Cluster/Lead/Scatter/Mono colouring; faces shaded toward extremes |
@@ -383,6 +400,26 @@ this environment, so **no visual/browser render check**):
   draws happened (5 FLYOVER misses in 1,000); the bag now puts each
   accent exactly once in its first tokens. Max ~1.0k ops at test
   sizes (bounded at 4K; no offscreens, no ImageData, no DOM).
+- Genesis reference patterns + complex RIBBONCURRENT + BEADCHAIN sweep
+  (6 Dec 2026, local only, NOT pushed): 5 new Genesis patterns
+  (Eclipse Discs, Nested Diamonds, Isometric Columns, Sun Disc Lines,
+  Chevron Lines) + all 4 RIBBONCURRENT families + all 4 BEADCHAIN
+  families forced × 3 palettes (NHL Teams Toronto Maple Leafs, Abyssal
+  Bloom Kelp Cathedral, Candy Static Bubblegum Frequency) × 3 ratios
+  (1:1, 16:9, 9:16) × 2 seeds, each twice plus different-seed —
+  5,027 checks, 0 failures: non-blank, same seed reproduces,
+  different seeds differ, all 5 palette colours recorded, exactly 4
+  traits. Ribbon complexity: 2,059 rgba dash strokes per render, 6
+  line-width tiers (thin underlayer + main + hero). 1,000-seed
+  distribution sweeps per engine across all 282 palettes (cycled):
+  Genesis all 24 patterns 27–53 each, RIBBONCURRENT Drift 634/Snap
+  155/Still 160/Spiral 51, BEADCHAIN Ring 256/S-Chain 236/Cluster
+  287/Twin 221, 0 colour misses. Regression: Genesis Scales +
+  Crossroads Grid pass; registry 11 sets / 282, 24 engines, dedupe
+  simulation 1,000,000 / 0 duplicates. One real bug found and fixed
+  in verification: BEADCHAIN Ring stopped after 2 beads (angle loop
+  compared against an absolute threshold instead of a full revolution
+  from its start angle); fixed to traverse aStart + 2π.
 - `node --check` passes on every JS file.
 
 Not verified: real browser rendering/pixels, actual 4096 PNG download,

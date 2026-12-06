@@ -93,3 +93,28 @@ test-only, shell never sets it) × 2 palettes × 3 ratios (1:1/16:9/9:16)
 pattern 86–125 occurrences, all colours used every time. Registry
 11/282, other-engine regression pass, dedupe 1M/0. No real-browser
 pixel render check.
+
+## Expansion — reference-image patterns (6 Dec 2026, local only, not pushed)
+
+User supplied five reference images. 24 patterns total (uniform pool).
+New patterns, each a generative field redrawn inside the disc with the
+shifted colour cycle + phase offset, all palette colours cycling in
+both zones:
+
+| Pattern | Reference image | Variation axes |
+|---|---|---|
+| Eclipse Discs | grid of black discs, red offset crescents, fully-red central block | crescent sweep angle (warp), block size/position (phase), disc scale |
+| Nested Diamonds | tiled concentric diamond outlines, one red diamond | ring count/spacing (variant/warp), accent cell position (phase) |
+| Isometric Columns | cream diamond tops, thin verticals, few red/yellow tops | top heights (seeded), top size, accent-diamond frequency (warp) |
+| Sun Disc Lines | big red disc over bent perspective lines | sun radius (warp), corner diagonal (twistDir), bend offset (phase) |
+| Chevron Lines | stacked red/cream chevrons, pointed silhouette | apex drift (warp), length profile, parallels per row (variant) |
+
+Traits unchanged: Pattern, Palette, Density, Disc %. Aspect: counts
+adapt per axis, disc a true circle, no stretching. No offscreens or
+ImageData; 4K op counts bounded (max ~2.8k at test sizes).
+
+Verification (6 Dec 2026, local): all 5 new patterns forced × 3
+palettes × 3 ratios × 2 seeds, each twice plus different-seed —
+part of a 5,027-check sweep, 0 failures. 1,000-seed distribution:
+all 24 patterns occur 27–53 times each, 0 colour misses across all
+282 palettes (cycled). Push pending user go-ahead.
