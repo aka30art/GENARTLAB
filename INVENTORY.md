@@ -40,54 +40,62 @@ loaded by the shell** (see index.html) so batches cannot contain
 blank/placeholder output. It needs the complete original file from the user.
 `GRIDS_FULL.html` was the same kind of fragment; the user then supplied the
 complete `GRIDS_DENZA.html`, and GRIDS is now extracted and loaded. With the
-4 engines added 6 Dec 2026, 13 engines are in the shell. The fragment's MATTE/PASTEL palette data is now also
-extracted as the Matte 30 and Pastel 30 palette sets (user decision,
-GENARTLAB).
+4 engines added 6 Dec 2026, 13 engines are in the shell. The fragment's MATTE/PASTEL palette data was extracted as palette sets
+at the time, but those sets were removed in the 6 Dec 2026 wholesale
+palette replacement (see Palette sets).
 
 ## Palette sets
 
-Extracted programmatically (pdftotext + parsing), exact names/HEX as written.
-Counts match each file's own stated totals. Modules in `js/palettes/`,
-registry in `js/palettes/registry.js`.
+Replaced wholesale on 6 Dec 2026 (user decision: "replace all colour
+palettes sets with new ones"). The selector/registry now contain ONLY the
+11 Chroma Forge catalogues below. All previous sets (Three-Colour,
+Original 30, Vibrant Neon 30, Colour Palette Collection + Neon edition,
+Vivid Tonal, Five New Duos, Lifestyle Duos, SPECTRA Chromatic Atlas,
+Matte 30, Pastel 30) were removed from `js/palettes/` and from index.html
+script tags; they are no longer selectable or loaded. (Historical mentions
+in per-engine sections below are extraction record only.)
+
+Extracted programmatically (pdftotext + parsing), exact names/HEX as
+written, counts matching each file's stated totals. Every palette has
+5 colours. Each catalogue lists every HEX twice (index + detail pages, or
+swatch row + table); both listings were parsed and verified identical
+before extracting each palette once. Modules in `js/palettes/`, registry
+in `js/palettes/registry.js`. Colour names are preserved in the modules
+(`colourNames`) where the catalogue gives them (Dreamland Glasses,
+Energy Is My Passion, NBA Teams, NHL Teams).
 
 | Set | Source file | Palettes | Colours/palette | Extraction |
 |---|---|---|---|---|
-| Three-Colour Palette (16 schemes) | THREE-COLOUR PALETTE image (transcribed earlier, reused) | 16 | 3 | Complete |
-| Original 30 | A30-palette.pdf | 30 | 5–6 | Complete |
-| Vibrant Neon 30 | Vibrant_Neon_30_Palettes.pdf | 30 | 6 | Complete |
-| Colour Palette Collection | colour_palette_collection_updated.pdf | 30 | 2–3 | Complete (30 palettes · 65 colours, as stated) |
-| Colour Palette Collection — Neon / Oversaturated | colour_palette_collection_neon_oversaturated.pdf | 30 | 2–3 | Complete (65 HEX; same names/order as updated edition) |
-| Vivid Tonal — 20 Colour Palettes | vivid_tonal_20_palette_collection.pdf | 20 | 5 | Complete (100 colours, as stated) |
-| Five New Duos (MODULAR1) | MODULAR1.pdf | 5 | 2 | Complete (5 palettes · 10 colours, as stated) |
-| Lifestyle Duos (MODULAR1 Category) | MODULAR1_Category.pdf | 8 | 2 | Complete (8 categories · 16 colours, as stated) |
-| SPECTRA — The Chromatic Atlas | SPECTRA_The_Chromatic_Atlas.pdf | 20 | 2–5 | Complete (20 palettes · 70 entries, as stated) |
-| Matte 30 | GRIDS_FULL.html (MATTE_PALETTES) | 30 | 14 source slots (6 unique) | Complete (30 × 14 verified against source) |
-| Pastel 30 | GRIDS_FULL.html (PASTEL_PALETTES) | 30 | 14 source slots (5 unique) | Complete (30 × 14 verified against source) |
+| Abyssal Bloom | ABYSSAL_BLOOM_CHROMA_FORGE_25_PALETTE_CATALOGUE.pdf | 25 | 5 | Complete (index = detail verified) |
+| Candy Static | CANDY_STATIC_CHROMA_FORGE_25_PALETTE_CATALOGUE.pdf | 25 | 5 | Complete (index = detail verified) |
+| Dreamland Glasses | DREAMLAND_GLASS_PALETTE_CATALOGUE.pdf | 25 | 5 | Complete (swatch row = table verified) |
+| Energy Is My Passion | ENERGY_IS_MY_PASSION_PALETTE_CATALOGUE.pdf | 25 | 5 | Complete (swatch row = table verified) |
+| Fossil Future | FOSSIL_FUTURE_CHROMA_FORGE_25_PALETTE_CATALOGUE.pdf | 25 | 5 | Complete (index = detail verified) |
+| Glacial Memory | GLACIAL_MEMORY_CHROMA_FORGE_25_PALETTE_CATALOGUE.pdf | 25 | 5 | Complete (index = detail verified) |
+| NBA Teams | NBA_TEAMS_CHROMA_FORGE_PALETTE_CATALOGUE.pdf | 30 | 5 | Complete (30 franchises / 150 swatches as stated) |
+| NHL Teams | NHL_TEAMS_CHROMA_FORGE_PALETTE_CATALOGUE.pdf | 32 | 5 | Complete (32 franchises / 160 swatches as stated) |
+| Nocturne Circuit | NOCTURNE_CIRCUIT_CHROMA_FORGE_25_PALETTE_CATALOGUE.pdf | 25 | 5 | Complete (index = detail verified) |
+| Premier League | PREMIER_LEAGUE_CHROMA_FORGE_PALETTE_CATALOGUE.pdf | 20 | 5 | Complete (20 clubs / 100 swatches as stated) |
+| Solar Collision | SOLAR_COLLISION_CHROMA_FORGE_25_PALETTE_CATALOGUE.pdf | 25 | 5 | Complete (index = detail verified) |
 
-**Total: 249 palettes across 11 sets**, plus "Fully Random — All Palettes
-Combined" in the selector.
+**Total: 282 palettes across 11 sets**, plus "Fully Random — All Palettes
+Combined (282)" in the selector.
 
-Files with **no concrete palette data** (instructions only, 0 HEX values —
-no set fabricated from them):
-- `TCG_Palette_Card_Master_Prompt.pdf` — master prompt for turning a supplied
-  palette into a TCG-style card; explicitly says never invent colours.
-- `ART_DNA_Cinematic_Graphic_Precisionism_Master_Prompt.pdf` — visual-system
-  master prompt (restricted colour, role assignment); no named palettes/HEX.
-
-Overlaps (sets kept separate as provided; no exact duplicate palettes across
-any sets — verified by colour-set comparison):
-- Colour Palette Collection vs Neon/Oversaturated: same 30 palette names and
-  order, different (neon-pushed) HEX values — two editions, both kept.
-- Original 30 vs Vibrant Neon 30: same 30 names, different HEX — both kept.
-- Colour Palette Collection contains 9 palettes that are exact 2-colour
-  subsets of Three-Colour schemes (e.g. Plum + Milk ⊂ Combo 05,
-  Cyprus + Sand ⊂ Combo 04, Night + Kiwi ⊂ Combo 01). Three more are
-  near-subsets differing by one HEX digit from the image transcription
-  (Dutch White #EFDFBB vs #EFDFB8; Deep Olive Green #313B2F vs #31382F;
-  Paynes Grey #536878 vs #53687B) — each file's values kept exactly as written.
-- MODULAR1 (Five New Duos) vs MODULAR1_Category (Lifestyle Duos): different
-  palettes, no overlap despite similar naming.
-
+Extraction anomalies (kept exactly as written; nothing guessed or fixed):
+- Premier League has 160 HEX occurrences vs 100 swatches stated: the
+  index lists only the first 3 identity colours per club (60 occurrences)
+  and the detail pages carry the full 5 (100). Detail first-3 = index was
+  verified for all 20 clubs; the detail 5-colour palettes were extracted.
+- Candy Static, Fossil Future and Nocturne Circuit: palettes 16–25 repeat
+  the exact colours of palettes 1–10 under different names (verified in
+  both index and detail listings; 75 unique HEX per set instead of 125).
+  All 25 named palettes per set are kept as provided.
+- Within-palette repeated HEX (derived lightness variant clamped to the
+  primary colour): NBA Brooklyn Nets, NHL Utah Mammoth, Premier League
+  Fulham. Kept as written; the shell counts unique colours for
+  "colours used".
+- Dreamland catalogue filename says DREAMLAND_GLASS; the title inside the
+  file is "DREAMLAND GLASSES" — the in-file title is used as the set name.
 
 ## GENARTLAB decisions (supersede earlier trait/palette notes below)
 

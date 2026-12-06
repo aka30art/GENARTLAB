@@ -160,7 +160,7 @@
       $('traitValue' + (i + 1)).textContent =
         (t.value === null || t.value === undefined || t.value === '') ? '—' : String(t.value);
     });
-    // Matte/Pastel palettes carry repeated accent slots; count unique colours.
+    // Some palettes carry a repeated HEX slot; count unique colours.
     var paletteUnique = new Set(spec.palette.map(function (c) { return String(c).toUpperCase(); }));
     var used = new Set((meta.coloursUsed || []).map(function (c) { return String(c).toUpperCase(); }));
     var usedCount = Array.from(paletteUnique).filter(function (c) { return used.has(c); }).length;

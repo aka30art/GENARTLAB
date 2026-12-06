@@ -13,7 +13,7 @@ js/universal/rng.js         seeded RNG + 128-bit internal seed generation
 js/universal/zip.js         vanilla ZIP writer (stored entries)
 js/universal/app.js         universal system: generate / export / batch / dedupe / traits
 js/palettes/registry.js     palette-set registry
-js/palettes/<set>.js        one module per palette set (11 sets, 249 palettes)
+js/palettes/<set>.js        one module per palette set (11 sets, 282 palettes)
 js/engines/<engine>.js      one module per engine — pure art logic only
 INVENTORY.md                per-file extraction inventory + palette-set audit
 inventory-parts/            per-engine inventory fragments
@@ -96,7 +96,7 @@ captions, and in batch ZIPs. Batch `traits.json` entries are
 (aspect ratio/dimensions are file metadata, not a 5th trait).
 Batch `traits.csv` columns are
 `file,engine,palette,aspect_ratio,width,height,trait1_name,trait1_value,trait2_name,trait2_value,trait3_name,trait3_value,trait4_name,trait4_value`.
-Batch and single-export filenames include the ratio, e.g. `001-grids-atelier-16x9.png`.
+Batch and single-export filenames include the ratio, e.g. `001-grids-arsenal-16x9.png`.
 
 ## Palette application per engine
 
@@ -125,21 +125,27 @@ documented grain/post effects):
 ## Universal system behaviour
 
 - **Fully random** outputs, no generation controls. Only choices: engine
-  (or Random), palette set (or Fully Random — All Palettes Combined, 249),
+  (or Random), palette set (or Fully Random — All Palettes Combined, 282),
   aspect ratio, Generate, single export, batch export.
 - **Aspect ratios**: 1:1, 16:9, 9:16, 4:3, 3:4, 7:5, 5:7. Applies to
   preview, single export and batch. Changing the ratio re-renders the
   current artwork (same seed/engine/palette) at the new aspect. Every
   engine adapts layout counts/spacing/extent to width/height (see
   INVENTORY.md per engine) — no stretched or cropped square compositions.
-- **Palette sets (11 sets, 249 palettes)**: Three-Colour (16), Original 30,
-  Vibrant Neon 30, Colour Palette Collection (30), its Neon/Oversaturated
-  edition (30), Vivid Tonal (20), Five New Duos (5), Lifestyle Duos (8),
-  SPECTRA Chromatic Atlas (20), Matte 30, Pastel 30. Matte/Pastel were
-  extracted from `GRIDS_FULL.html`: 30 palettes each, 14 source slots per
-  palette (accent colours repeat by design; 6 unique colours in Matte,
-  5 in Pastel). The two Master Prompt PDFs contained no concrete palettes
-  (0 HEX values) — no set was fabricated from them.
+- **Palette sets (11 sets, 282 palettes)**: Abyssal Bloom (25),
+  Candy Static (25), Dreamland Glasses (25), Energy Is My Passion (25),
+  Fossil Future (25), Glacial Memory (25), NBA Teams (30), NHL Teams (32),
+  Nocturne Circuit (25), Premier League (20), Solar Collision (25) — every
+  palette has 5 colours. These Chroma Forge catalogues replaced ALL previous
+  palette sets on 6 Dec 2026 (user decision); the old sets (Three-Colour,
+  Original 30, Vibrant Neon 30, Colour Palette Collection + Neon edition,
+  Vivid Tonal, Five New Duos, Lifestyle Duos, SPECTRA Chromatic Atlas,
+  Matte 30, Pastel 30) are removed and no longer selectable or loaded.
+  Extraction anomalies kept exactly as written in the sources: in Candy
+  Static, Fossil Future and Nocturne Circuit, palettes 16–25 repeat the
+  colours of palettes 1–10 under different names; a few sports palettes
+  contain a repeated HEX within the palette (derived lightness variant
+  clamped to the primary, e.g. Brooklyn Nets black).
 - **Export**: single PNG at 4K on the long edge; batch 1–1000 as one
   auto-downloaded ZIP of 4K-long-edge PNGs with progress, a
   duplicates-prevented counter, and `traits.json` + `traits.csv`.
@@ -179,8 +185,11 @@ https://aka30art.github.io/GENARTLAB/
 Headless Node harness with a stub canvas (no headless browser available in
 this environment, so **no visual/browser render check**):
 
-- Palette registry loads 11 sets / 249 palettes; Matte 30 and Pastel 30
-  verified at 30 palettes × 14 source slots each against `GRIDS_FULL.html`.
+- Palette registry loads 11 sets / 282 palettes (all 5 colours each);
+  each catalogue was extracted programmatically and cross-verified between
+  its two listings (index vs detail pages, or swatch row vs table).
+  Premier League detail pages carry the full 5 colours; its index lists
+  only the first 3 identity colours (60 of the 160 HEX occurrences).
 - All 13 loaded engines × 7 aspect ratios (1:1, 16:9, 9:16, 4:3, 3:4,
   7:5, 5:7; long edge 512) × 2 palettes (2-colour and 6-colour) × 2 seeds,
   each rendered twice for the same-seed check: non-blank draw-op logs,
@@ -190,6 +199,12 @@ this environment, so **no visual/browser render check**):
   4 traits with real values. 0 failures. New-engine extraction workers and
   the existing-engine aspect refactor ran additional sweeps (see
   INVENTORY.md / inventory-parts/).
+- Palette-replacement sweep (6 Dec 2026): all 13 engines × 3 new palettes
+  from different new sets (Abyssal Bloom "Kelp Cathedral", NBA Teams
+  "Atlanta Hawks", Premier League "Arsenal") × 2 ratios (1:1, 16:9) ×
+  2 seeds, each rendered twice: non-blank, same seed reproduces, different
+  seeds differ, every palette colour recorded/used, exactly 4 traits.
+  156 runs, 0 failures.
 - Dedupe simulation: 1,000,000 accepted spec fingerprints, 0 duplicates.
 - ZIP writer output (including a non-square 16:9 entry with aspect
   metadata) opened and CRC-validated with Python `zipfile`;
@@ -198,7 +213,7 @@ this environment, so **no visual/browser render check**):
 
 Not verified: real browser rendering/pixels, actual 4096 PNG download,
 1000-image batch end-to-end, localStorage persistence in the target browser,
-GitHub Pages serving (until enabled in repo settings).
+GitHub Pages serving is live at https://aka30art.github.io/GENARTLAB/.
 
 ## Known limitations
 
