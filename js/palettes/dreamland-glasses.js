@@ -1,6 +1,8 @@
 // Palette set: Dreamland Glasses
 // Source: DREAMLAND_GLASS_PALETTE_CATALOGUE.pdf (Chroma Forge catalogue, extracted 6 Dec 2026)
-// Exact palette names/HEX as written; 25 palettes x 5 colours.
+// Distinctiveness fix 6 Dec 2026: "Cloud Memory" and "The Prism Library" had poor light/dark
+// spread (L* range 25.8 / 14.0); given a deep anchor + lighter light within Dreamland DNA.
+// Other palettes unchanged.
 window.GenesisRegisterPaletteSet({
  "id": "dreamland-glasses",
  "name": "Dreamland Glasses",
@@ -196,9 +198,9 @@ window.GenesisRegisterPaletteSet({
   {
    "name": "Cloud Memory",
    "colours": [
-    "#D9E2EC",
+    "#EEF3F7",
     "#AAB9D0",
-    "#8C9BB7",
+    "#46586E",
     "#D9B9C2",
     "#A9C8C4"
    ],
@@ -349,8 +351,8 @@ window.GenesisRegisterPaletteSet({
   {
    "name": "The Prism Library",
    "colours": [
-    "#E7C9A9",
-    "#B3A0C9",
+    "#F4E7D3",
+    "#5E4B82",
     "#86AFC0",
     "#9CB98F",
     "#D7A18D"

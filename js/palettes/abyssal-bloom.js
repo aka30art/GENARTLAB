@@ -1,6 +1,7 @@
 // Palette set: Abyssal Bloom
 // Source: ABYSSAL_BLOOM_CHROMA_FORGE_25_PALETTE_CATALOGUE.pdf (Chroma Forge catalogue, extracted 6 Dec 2026)
-// Exact palette names/HEX as written; 25 palettes x 5 colours.
+// Distinctiveness fix 6 Dec 2026: "Biotic Eclipse" was a near-duplicate of "Coral Shadow"
+// (mean CIEDE2000 1.85); regenerated within Abyssal Bloom DNA. Other palettes unchanged.
 window.GenesisRegisterPaletteSet({
  "id": "abyssal-bloom",
  "name": "Abyssal Bloom",
@@ -189,11 +190,11 @@ window.GenesisRegisterPaletteSet({
   {
    "name": "Biotic Eclipse",
    "colours": [
-    "#132743",
-    "#23576C",
-    "#76ABA8",
-    "#B3D4C6",
-    "#ECE5D3"
+    "#0D1915",
+    "#1C5129",
+    "#5D8D92",
+    "#B6D5CA",
+    "#EDD0B0"
    ]
   },
   {

@@ -1,6 +1,9 @@
 // Palette set: NBA Teams
 // Source: NBA_TEAMS_CHROMA_FORGE_PALETTE_CATALOGUE.pdf (Chroma Forge catalogue, extracted 6 Dec 2026)
-// Exact palette names/HEX as written; 30 palettes x 5 colours.
+// Team-colour check + distinctiveness fix 6 Dec 2026: identity colours verified per team;
+// Houston Rockets corrected (yellow -> signature silver). Derived slots 4-5 were +/-1.5%
+// lightness variants (near-identical); redesigned as distinctive shades/tints of each
+// team's own colours. Identity colours otherwise unchanged.
 window.GenesisRegisterPaletteSet({
  "id": "nba-teams",
  "name": "NBA Teams",
@@ -12,15 +15,15 @@ window.GenesisRegisterPaletteSet({
     "#E03A3E",
     "#FDB927",
     "#26282A",
-    "#E14144",
-    "#DF3338"
+    "#290A0A",
+    "#F1E6D0"
    ],
    "colourNames": [
     "Hawks Red",
     "Hawks Gold",
     "Georgia Granite",
-    "Hawks Red · +1.5% lightness",
-    "Hawks Red · −1.5% lightness"
+    "Hawks Red · deep shade",
+    "Hawks Gold · pale tint"
    ]
   },
   {
@@ -29,15 +32,15 @@ window.GenesisRegisterPaletteSet({
     "#007A33",
     "#BA9653",
     "#963821",
-    "#008236",
-    "#007230"
+    "#231C10",
+    "#D0F1DE"
    ],
    "colourNames": [
     "Celtics Green",
     "Celtics Gold",
     "Celtics Brown",
-    "Celtics Green · +1.5% lightness",
-    "Celtics Green · −1.5% lightness"
+    "Celtics Gold · deep shade",
+    "Celtics Green · pale tint"
    ]
   },
   {
@@ -46,15 +49,15 @@ window.GenesisRegisterPaletteSet({
     "#000000",
     "#FFFFFF",
     "#909090",
-    "#040404",
-    "#000000"
+    "#424242",
+    "#C7C7C7"
    ],
    "colourNames": [
     "Nets Black",
     "White",
     "Nets Gray",
-    "Nets Black · +1.5% lightness",
-    "Nets Black · −1.5% lightness"
+    "Nets Black · shade",
+    "Nets Black · pale tint"
    ]
   },
   {
@@ -63,15 +66,15 @@ window.GenesisRegisterPaletteSet({
     "#1D1160",
     "#00788C",
     "#A1A1A4",
-    "#1F1266",
-    "#1B105A"
+    "#6458A8",
+    "#D0ECF1"
    ],
    "colourNames": [
     "Hornets Purple",
     "Hornets Teal",
     "Cool Gray",
-    "Hornets Purple · +1.5% lightness",
-    "Hornets Purple · −1.5% lightness"
+    "Hornets Purple · muted tint",
+    "Hornets Teal · pale tint"
    ]
   },
   {
@@ -80,15 +83,15 @@ window.GenesisRegisterPaletteSet({
     "#CE1141",
     "#000000",
     "#FFFFFF",
-    "#D51243",
-    "#C7103F"
+    "#2C0710",
+    "#D3879B"
    ],
    "colourNames": [
     "Bulls Red",
     "Black",
     "White",
-    "Bulls Red · +1.5% lightness",
-    "Bulls Red · −1.5% lightness"
+    "Bulls Red · deep shade",
+    "Bulls Red · tint"
    ]
   },
   {
@@ -97,15 +100,15 @@ window.GenesisRegisterPaletteSet({
     "#860038",
     "#FDBB30",
     "#000000",
-    "#8E003B",
-    "#7E0035"
+    "#2F0416",
+    "#E5D2A9"
    ],
    "colourNames": [
     "Cavaliers Wine",
     "Cavaliers Gold",
     "Black",
-    "Cavaliers Wine · +1.5% lightness",
-    "Cavaliers Wine · −1.5% lightness"
+    "Cavaliers Wine · deep shade",
+    "Cavaliers Gold · pale tint"
    ]
   },
   {
@@ -114,15 +117,15 @@ window.GenesisRegisterPaletteSet({
     "#00538C",
     "#002B5E",
     "#B8C4CA",
-    "#005894",
-    "#004E84"
+    "#161B1D",
+    "#599FCF"
    ],
    "colourNames": [
     "Mavericks Royal Blue",
     "Navy Blue",
     "Silver",
-    "Mavericks Royal Blue · +1.5% lightness",
-    "Mavericks Royal Blue · −1.5% lightness"
+    "Silver · deep shade",
+    "Mavericks Royal Blue · tint"
    ]
   },
   {
@@ -131,15 +134,15 @@ window.GenesisRegisterPaletteSet({
     "#0E2240",
     "#FEC524",
     "#8B2131",
-    "#0F2546",
-    "#0D1F3A"
+    "#215097",
+    "#F1E8D0"
    ],
    "colourNames": [
     "Midnight Blue",
     "Sunshine Yellow",
     "Flatirons Red",
-    "Midnight Blue · +1.5% lightness",
-    "Midnight Blue · −1.5% lightness"
+    "Midnight Blue · shade",
+    "Sunshine Yellow · pale tint"
    ]
   },
   {
@@ -148,15 +151,15 @@ window.GenesisRegisterPaletteSet({
     "#C8102E",
     "#1D42BA",
     "#BEC0C2",
-    "#CF1130",
-    "#C10F2C"
+    "#0A1129",
+    "#C66272"
    ],
    "colourNames": [
     "Pistons Red",
     "Royal Blue",
     "Chrome Gray",
-    "Pistons Red · +1.5% lightness",
-    "Pistons Red · −1.5% lightness"
+    "Royal Blue · deep shade",
+    "Pistons Red · tint"
    ]
   },
   {
@@ -165,32 +168,32 @@ window.GenesisRegisterPaletteSet({
     "#1D428A",
     "#FFC72C",
     "#26282A",
-    "#1E4590",
-    "#1C3F84"
+    "#554007",
+    "#D5DDEB"
    ],
    "colourNames": [
     "Warriors Blue",
     "California Gold",
     "Slate",
-    "Warriors Blue · +1.5% lightness",
-    "Warriors Blue · −1.5% lightness"
+    "California Gold · deep shade",
+    "Warriors Blue · pale tint"
    ]
   },
   {
    "name": "Houston Rockets",
    "colours": [
-    "#CE0E2D",
-    "#FFCC00",
+    "#CE1141",
     "#000000",
-    "#D50E2F",
-    "#C70E2B"
+    "#C4CED4",
+    "#38454D",
+    "#D3879B"
    ],
    "colourNames": [
     "Rockets Red",
-    "Championship Yellow",
     "Black",
-    "Rockets Red · +1.5% lightness",
-    "Rockets Red · −1.5% lightness"
+    "Silver",
+    "Silver · shade",
+    "Rockets Red · tint"
    ]
   },
   {
@@ -199,15 +202,15 @@ window.GenesisRegisterPaletteSet({
     "#002D62",
     "#FDBB30",
     "#BEC0C2",
-    "#00316A",
-    "#00295A"
+    "#2F2104",
+    "#598FCF"
    ],
    "colourNames": [
     "Pacers Blue",
     "Pacers Gold",
     "Silver",
-    "Pacers Blue · +1.5% lightness",
-    "Pacers Blue · −1.5% lightness"
+    "Pacers Gold · deep shade",
+    "Pacers Blue · tint"
    ]
   },
   {
@@ -216,15 +219,15 @@ window.GenesisRegisterPaletteSet({
     "#0C2340",
     "#C8102E",
     "#418FDE",
-    "#0D2746",
-    "#0B1F3A"
+    "#2C070D",
+    "#D5DFEC"
    ],
    "colourNames": [
     "Naval Blue",
     "Ember Red",
     "Pacific Blue",
-    "Naval Blue · +1.5% lightness",
-    "Naval Blue · −1.5% lightness"
+    "Ember Red · deep shade",
+    "Naval Blue · pale tint"
    ]
   },
   {
@@ -233,15 +236,15 @@ window.GenesisRegisterPaletteSet({
     "#552583",
     "#FDB927",
     "#000000",
-    "#592789",
-    "#51237D"
+    "#543C08",
+    "#E1D7EA"
    ],
    "colourNames": [
     "Lakers Purple",
     "Lakers Gold",
     "Black",
-    "Lakers Purple · +1.5% lightness",
-    "Lakers Purple · −1.5% lightness"
+    "Lakers Gold · deep shade",
+    "Lakers Purple · pale tint"
    ]
   },
   {
@@ -250,15 +253,15 @@ window.GenesisRegisterPaletteSet({
     "#12173F",
     "#5D76A9",
     "#F5B112",
-    "#141945",
-    "#101539"
+    "#3D4659",
+    "#D7D9EA"
    ],
    "colourNames": [
     "Memphis Midnight Blue",
     "Beale Street Blue",
     "Grizzlies Gold",
-    "Memphis Midnight Blue · +1.5% lightness",
-    "Memphis Midnight Blue · −1.5% lightness"
+    "Beale Street Blue · muted shade",
+    "Memphis Midnight Blue · pale tint"
    ]
   },
   {
@@ -267,15 +270,15 @@ window.GenesisRegisterPaletteSet({
     "#98002E",
     "#F9A01B",
     "#000000",
-    "#A00030",
-    "#90002C"
+    "#533509",
+    "#F1D0DA"
    ],
    "colourNames": [
     "Heat Red",
     "Heat Yellow",
     "Black",
-    "Heat Red · +1.5% lightness",
-    "Heat Red · −1.5% lightness"
+    "Heat Yellow · deep shade",
+    "Heat Red · pale tint"
    ]
   },
   {
@@ -284,15 +287,15 @@ window.GenesisRegisterPaletteSet({
     "#00471B",
     "#EEE1C6",
     "#0077C0",
-    "#004F1E",
-    "#003F18"
+    "#251E0E",
+    "#D0F1DC"
    ],
    "colourNames": [
     "Good Land Green",
     "Cream City Cream",
     "Great Lakes Blue",
-    "Good Land Green · +1.5% lightness",
-    "Good Land Green · −1.5% lightness"
+    "Cream City Cream · deep shade",
+    "Good Land Green · pale tint"
    ]
   },
   {
@@ -301,15 +304,15 @@ window.GenesisRegisterPaletteSet({
     "#0C2340",
     "#236192",
     "#78BE20",
-    "#0D2746",
-    "#0B1F3A"
+    "#1B290A",
+    "#D6E2EB"
    ],
    "colourNames": [
     "Midnight Blue",
     "Lake Blue",
     "Aurora Green",
-    "Midnight Blue · +1.5% lightness",
-    "Midnight Blue · −1.5% lightness"
+    "Aurora Green · deep shade",
+    "Lake Blue · pale tint"
    ]
   },
   {
@@ -318,15 +321,15 @@ window.GenesisRegisterPaletteSet({
     "#0C2340",
     "#C8102E",
     "#85714D",
-    "#0D2746",
-    "#0B1F3A"
+    "#2C070D",
+    "#D5DFEC"
    ],
    "colourNames": [
     "Pelicans Navy",
     "Pelicans Red",
     "Pelicans Gold",
-    "Pelicans Navy · +1.5% lightness",
-    "Pelicans Navy · −1.5% lightness"
+    "Pelicans Red · deep shade",
+    "Pelicans Navy · pale tint"
    ]
   },
   {
@@ -335,15 +338,15 @@ window.GenesisRegisterPaletteSet({
     "#006BB6",
     "#F58426",
     "#BEC0C2",
-    "#006FBE",
-    "#0067AE"
+    "#041D2F",
+    "#B05408"
    ],
    "colourNames": [
     "Knicks Blue",
     "Knicks Orange",
     "Silver",
-    "Knicks Blue · +1.5% lightness",
-    "Knicks Blue · −1.5% lightness"
+    "Knicks Blue · deep shade",
+    "Knicks Orange · shade"
    ]
   },
   {
@@ -352,15 +355,15 @@ window.GenesisRegisterPaletteSet({
     "#007AC1",
     "#EF3B24",
     "#FDBB30",
-    "#007FC9",
-    "#0075B9"
+    "#2C0B07",
+    "#D0E5F1"
    ],
    "colourNames": [
     "Thunder Blue",
     "Sunset Orange",
     "Thunder Yellow",
-    "Thunder Blue · +1.5% lightness",
-    "Thunder Blue · −1.5% lightness"
+    "Sunset Orange · deep shade",
+    "Thunder Blue · pale tint"
    ]
   },
   {
@@ -369,15 +372,15 @@ window.GenesisRegisterPaletteSet({
     "#0077C0",
     "#C4CED4",
     "#000000",
-    "#007CC8",
-    "#0072B8"
+    "#073755",
+    "#8B969D"
    ],
    "colourNames": [
     "Magic Blue",
     "Silver",
     "Black",
-    "Magic Blue · +1.5% lightness",
-    "Magic Blue · −1.5% lightness"
+    "Magic Blue · deep shade",
+    "Silver · tint"
    ]
   },
   {
@@ -386,15 +389,15 @@ window.GenesisRegisterPaletteSet({
     "#006BB6",
     "#ED174C",
     "#002B5C",
-    "#006FBE",
-    "#0067AE"
+    "#2C0710",
+    "#D0E3F1"
    ],
    "colourNames": [
     "76ers Blue",
     "76ers Red",
     "Navy",
-    "76ers Blue · +1.5% lightness",
-    "76ers Blue · −1.5% lightness"
+    "76ers Red · deep shade",
+    "76ers Blue · pale tint"
    ]
   },
   {
@@ -403,15 +406,15 @@ window.GenesisRegisterPaletteSet({
     "#1D1160",
     "#E56020",
     "#63727A",
-    "#1F1266",
-    "#1B105A"
+    "#2B1308",
+    "#D8D5EC"
    ],
    "colourNames": [
     "Suns Purple",
     "Suns Orange",
     "Slate Gray",
-    "Suns Purple · +1.5% lightness",
-    "Suns Purple · −1.5% lightness"
+    "Suns Orange · deep shade",
+    "Suns Purple · pale tint"
    ]
   },
   {
@@ -420,15 +423,15 @@ window.GenesisRegisterPaletteSet({
     "#E03A3E",
     "#000000",
     "#FFFFFF",
-    "#E14144",
-    "#DF3338"
+    "#7A3032",
+    "#DDB0B2"
    ],
    "colourNames": [
     "Trail Blazers Red",
     "Black",
     "White",
-    "Trail Blazers Red · +1.5% lightness",
-    "Trail Blazers Red · −1.5% lightness"
+    "Trail Blazers Red · muted shade",
+    "Trail Blazers Red · pale tint"
    ]
   },
   {
@@ -437,15 +440,15 @@ window.GenesisRegisterPaletteSet({
     "#5A2D81",
     "#63727A",
     "#000000",
-    "#5E2F87",
-    "#562B7B"
+    "#1A0F24",
+    "#C4C8CA"
    ],
    "colourNames": [
     "Kings Purple",
     "Slate Gray",
     "Black",
-    "Kings Purple · +1.5% lightness",
-    "Kings Purple · −1.5% lightness"
+    "Kings Purple · deep shade",
+    "Slate Gray · pale tint"
    ]
   },
   {
@@ -454,15 +457,15 @@ window.GenesisRegisterPaletteSet({
     "#C4CED4",
     "#000000",
     "#FFFFFF",
-    "#C8D2D7",
-    "#C0CAD1"
+    "#282F34",
+    "#8B969D"
    ],
    "colourNames": [
     "Spurs Silver",
     "Black",
     "White",
-    "Spurs Silver · +1.5% lightness",
-    "Spurs Silver · −1.5% lightness"
+    "Spurs Silver · deep shade",
+    "Spurs Silver · tint"
    ]
   },
   {
@@ -471,15 +474,15 @@ window.GenesisRegisterPaletteSet({
     "#CE1141",
     "#000000",
     "#A1A1A4",
-    "#D51243",
-    "#C7103F"
+    "#4F0D1E",
+    "#EFD2D9"
    ],
    "colourNames": [
     "Raptors Red",
     "Black",
     "Cool Gray",
-    "Raptors Red · +1.5% lightness",
-    "Raptors Red · −1.5% lightness"
+    "Raptors Red · deep shade",
+    "Raptors Red · pale tint"
    ]
   },
   {
@@ -488,15 +491,15 @@ window.GenesisRegisterPaletteSet({
     "#5B2B82",
     "#000000",
     "#6CAEDF",
-    "#5F2D88",
-    "#57297C"
+    "#153247",
+    "#E1D8E9"
    ],
    "colourNames": [
     "Mountain Purple",
     "Midnight Black",
     "Sky Blue",
-    "Mountain Purple · +1.5% lightness",
-    "Mountain Purple · −1.5% lightness"
+    "Sky Blue · deep shade",
+    "Mountain Purple · pale tint"
    ]
   },
   {
@@ -505,15 +508,15 @@ window.GenesisRegisterPaletteSet({
     "#002B5C",
     "#E31837",
     "#C4CED4",
-    "#002F64",
-    "#002754"
+    "#2B080D",
+    "#5990CF"
    ],
    "colourNames": [
     "Wizards Navy",
     "Wizards Red",
     "Silver",
-    "Wizards Navy · +1.5% lightness",
-    "Wizards Navy · −1.5% lightness"
+    "Wizards Red · deep shade",
+    "Wizards Navy · tint"
    ]
   }
  ]

@@ -1,6 +1,7 @@
 // Palette set: Solar Collision
 // Source: SOLAR_COLLISION_CHROMA_FORGE_25_PALETTE_CATALOGUE.pdf (Chroma Forge catalogue, extracted 6 Dec 2026)
-// Exact palette names/HEX as written; 25 palettes x 5 colours.
+// Distinctiveness fix 6 Dec 2026: "Electric Caldera" was a near-duplicate of "Hazard Bloom"
+// (mean CIEDE2000 1.95); regenerated within Solar Collision DNA. Other palettes unchanged.
 window.GenesisRegisterPaletteSet({
  "id": "solar-collision",
  "name": "Solar Collision",
@@ -189,11 +190,11 @@ window.GenesisRegisterPaletteSet({
   {
    "name": "Electric Caldera",
    "colours": [
-    "#311C25",
-    "#85282D",
-    "#D77446",
-    "#EAA132",
-    "#F2DA8E"
+    "#160A19",
+    "#863973",
+    "#8D362F",
+    "#F7AC38",
+    "#F9EE6F"
    ]
   },
   {

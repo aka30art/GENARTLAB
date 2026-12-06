@@ -141,11 +141,18 @@ documented grain/post effects):
   Original 30, Vibrant Neon 30, Colour Palette Collection + Neon edition,
   Vivid Tonal, Five New Duos, Lifestyle Duos, SPECTRA Chromatic Atlas,
   Matte 30, Pastel 30) are removed and no longer selectable or loaded.
-  Extraction anomalies kept exactly as written in the sources: in Candy
-  Static, Fossil Future and Nocturne Circuit, palettes 16–25 repeat the
-  colours of palettes 1–10 under different names; a few sports palettes
-  contain a repeated HEX within the palette (derived lightness variant
-  clamped to the primary, e.g. Brooklyn Nets black).
+  Distinctiveness fix (6 Dec 2026, user request): every palette was audited
+  (exact duplicates, near-duplicates at mean best-match CIEDE2000 < 2,
+  within-palette minimum pairwise CIEDE2000 < 5, light/dark L* spread < 30).
+  Candy Static / Fossil Future / Nocturne Circuit palettes 16–25 (exact
+  repeats of 1–10) were regenerated within each set's colour DNA; near-
+  duplicates in Abyssal Bloom, Glacial Memory and Solar Collision and two
+  low-spread Dreamland Glasses palettes were fixed; all sports palettes had
+  their ±1.5%-lightness derived slots redesigned as distinctive shades/tints
+  of the team's own colours, with identity corrections for Houston Rockets,
+  Toronto Maple Leafs, Everton, Nottingham Forest and Tottenham Hotspur.
+  Already-good palettes are unchanged. See INVENTORY.md for the full audit,
+  method and old → new table. Counts unchanged: 11 sets / 282 palettes.
 - **Export**: single PNG at 4K on the long edge; batch 1–1000 as one
   auto-downloaded ZIP of 4K-long-edge PNGs with progress, a
   duplicates-prevented counter, and `traits.json` + `traits.csv`.
@@ -199,6 +206,19 @@ this environment, so **no visual/browser render check**):
   4 traits with real values. 0 failures. New-engine extraction workers and
   the existing-engine aspect refactor ran additional sweeps (see
   INVENTORY.md / inventory-parts/).
+- Palette distinctiveness audit/fix (6 Dec 2026): before — 31 exact-duplicate
+  palettes (Candy/Fossil/Nocturne 10 each + NHL Detroit/New Jersey), 3
+  within-palette repeated HEX (Brooklyn Nets, Utah Mammoth, Fulham), all 82
+  sports palettes with within-palette minimum pairwise CIEDE2000 < 5
+  (±1.5% derived variants), near-duplicate pairs (mean CIEDE2000 < 2) in
+  Abyssal Bloom (1), Glacial Memory (4), Solar Collision (1), NHL (Boston/
+  Pittsburgh) and Premier League (3 red/white/black pairs), 2 low-spread
+  Dreamland palettes. After — 0 exact duplicates, 0 repeated HEX, 0
+  near-duplicate pairs < 2, 0 palettes with within-palette minimum < 5 or
+  L* spread < 30 in any set. Fixed-palette harness: 13 engines × 5 fixed
+  palettes (Cherry Chew, Cobalt Excavation, Infrared Dream, Houston Rockets,
+  Toronto Maple Leafs) × 2 ratios × 2 seeds, each twice — 520 runs,
+  0 failures, all colours used, exactly 4 traits.
 - Palette-replacement sweep (6 Dec 2026): all 13 engines × 3 new palettes
   from different new sets (Abyssal Bloom "Kelp Cathedral", NBA Teams
   "Atlanta Hawks", Premier League "Arsenal") × 2 ratios (1:1, 16:9) ×

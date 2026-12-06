@@ -1,6 +1,8 @@
 // Palette set: Glacial Memory
 // Source: GLACIAL_MEMORY_CHROMA_FORGE_25_PALETTE_CATALOGUE.pdf (Chroma Forge catalogue, extracted 6 Dec 2026)
-// Exact palette names/HEX as written; 25 palettes x 5 colours.
+// Distinctiveness fix 6 Dec 2026: "Drift Architecture", "Subzero Paper", "Alpine Afterimage"
+// and "Blue Limestone" were near-duplicates (mean CIEDE2000 <2); regenerated within
+// Glacial Memory DNA (blue-grey mineral, frozen light). Other palettes unchanged.
 window.GenesisRegisterPaletteSet({
  "id": "glacial-memory",
  "name": "Glacial Memory",
@@ -159,11 +161,11 @@ window.GenesisRegisterPaletteSet({
   {
    "name": "Drift Architecture",
    "colours": [
-    "#1C2C3E",
-    "#3C556B",
-    "#9DB5C3",
-    "#C1D1D6",
-    "#F5F1E8"
+    "#2A2D37",
+    "#344D6D",
+    "#758FAD",
+    "#B9D7BE",
+    "#EEE3DA"
    ]
   },
   {
@@ -179,31 +181,31 @@ window.GenesisRegisterPaletteSet({
   {
    "name": "Subzero Paper",
    "colours": [
-    "#2C3740",
-    "#4B5E67",
-    "#9BA8AB",
-    "#C1CEC8",
-    "#ECE8E1"
+    "#21264B",
+    "#394D72",
+    "#87BFC0",
+    "#D1DAE3",
+    "#E7E6D6"
    ]
   },
   {
    "name": "Alpine Afterimage",
    "colours": [
-    "#1B2F4A",
-    "#365A73",
-    "#8CABBB",
-    "#BBD2D8",
-    "#F2EEE6"
+    "#161C2F",
+    "#556A74",
+    "#8EBABA",
+    "#C8DDD4",
+    "#E7E6C0"
    ]
   },
   {
    "name": "Blue Limestone",
    "colours": [
-    "#2F333C",
-    "#535C67",
-    "#A8ADAF",
-    "#CCD3CC",
-    "#F6F3EB"
+    "#202535",
+    "#497C89",
+    "#8591BB",
+    "#BFCED6",
+    "#E3DFC6"
    ]
   },
   {

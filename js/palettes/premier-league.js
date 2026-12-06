@@ -1,6 +1,10 @@
 // Palette set: Premier League
 // Source: PREMIER_LEAGUE_CHROMA_FORGE_PALETTE_CATALOGUE.pdf (Chroma Forge catalogue, extracted 6 Dec 2026)
-// Exact palette names/HEX as written; 20 palettes x 5 colours.
+// Team-colour check + distinctiveness fix 6 Dec 2026: identity colours verified per club;
+// Everton (black filler -> amber), Nottingham Forest (black filler -> yellow) and Tottenham
+// Hotspur (light blue -> white/navy/yellow) corrected. Derived slots 4-5 were +/-1.5%
+// lightness variants (near-identical); redesigned as distinctive shades/tints of each
+// club's own colours. Identity colours otherwise unchanged.
 window.GenesisRegisterPaletteSet({
  "id": "premier-league",
  "name": "Premier League",
@@ -12,8 +16,8 @@ window.GenesisRegisterPaletteSet({
     "#DA291C",
     "#000000",
     "#FFFFFF",
-    "#E12A1D",
-    "#D3281B"
+    "#2A0B09",
+    "#4A4A4A"
    ]
   },
   {
@@ -22,8 +26,8 @@ window.GenesisRegisterPaletteSet({
     "#EF0107",
     "#FFFFFF",
     "#063672",
-    "#F70107",
-    "#E70107"
+    "#2F0405",
+    "#5F8EC9"
    ]
   },
   {
@@ -32,8 +36,8 @@ window.GenesisRegisterPaletteSet({
     "#670E36",
     "#95BFE5",
     "#FDE100",
-    "#6E0F3A",
-    "#600D32"
+    "#0C1A27",
+    "#C1678F"
    ]
   },
   {
@@ -42,8 +46,8 @@ window.GenesisRegisterPaletteSet({
     "#E30613",
     "#FFFFFF",
     "#000000",
-    "#EA0614",
-    "#DC0612"
+    "#2E0507",
+    "#D88388"
    ]
   },
   {
@@ -52,8 +56,8 @@ window.GenesisRegisterPaletteSet({
     "#0057B8",
     "#FFCD00",
     "#FFFFFF",
-    "#005BC0",
-    "#0053B0"
+    "#04182F",
+    "#856B00"
    ]
   },
   {
@@ -62,8 +66,8 @@ window.GenesisRegisterPaletteSet({
     "#034694",
     "#FFFFFF",
     "#D1A35A",
-    "#034A9B",
-    "#03428D"
+    "#05182E",
+    "#906828"
    ]
   },
   {
@@ -72,8 +76,8 @@ window.GenesisRegisterPaletteSet({
     "#059DD9",
     "#FFFFFF",
     "#1B2A5B",
-    "#05A2E0",
-    "#0598D2"
+    "#035E82",
+    "#7483B4"
    ]
   },
   {
@@ -82,8 +86,8 @@ window.GenesisRegisterPaletteSet({
     "#1B458F",
     "#C4122E",
     "#FFFFFF",
-    "#1C4895",
-    "#1A4289"
+    "#0B1528",
+    "#C56372"
    ]
   },
   {
@@ -91,9 +95,9 @@ window.GenesisRegisterPaletteSet({
    "colours": [
     "#003399",
     "#FFFFFF",
-    "#000000",
-    "#0036A1",
-    "#003091"
+    "#FFBF00",
+    "#04122F",
+    "#E6D6A8"
    ]
   },
   {
@@ -102,8 +106,8 @@ window.GenesisRegisterPaletteSet({
     "#000000",
     "#FFFFFF",
     "#CC0000",
-    "#040404",
-    "#000000"
+    "#2F0404",
+    "#CF5959"
    ]
   },
   {
@@ -112,8 +116,8 @@ window.GenesisRegisterPaletteSet({
     "#F18A01",
     "#000000",
     "#FFFFFF",
-    "#F98E01",
-    "#E98601"
+    "#553307",
+    "#DAB481"
    ]
   },
   {
@@ -122,8 +126,8 @@ window.GenesisRegisterPaletteSet({
     "#0033A0",
     "#FFFFFF",
     "#D71920",
-    "#0035A8",
-    "#003198"
+    "#04122F",
+    "#D18A8C"
    ]
   },
   {
@@ -132,8 +136,8 @@ window.GenesisRegisterPaletteSet({
     "#1D428A",
     "#FFCD00",
     "#FFFFFF",
-    "#1E4590",
-    "#1C3F84"
+    "#0B1528",
+    "#E6DAA8"
    ]
   },
   {
@@ -142,8 +146,8 @@ window.GenesisRegisterPaletteSet({
     "#C8102E",
     "#FFFFFF",
     "#00B2A9",
-    "#CF1130",
-    "#C10F2C"
+    "#2C070D",
+    "#A8E6E3"
    ]
   },
   {
@@ -152,8 +156,8 @@ window.GenesisRegisterPaletteSet({
     "#6CABDD",
     "#1C2C5B",
     "#FFFFFF",
-    "#72AFDE",
-    "#66A7DC"
+    "#226295",
+    "#B7BFD7"
    ]
   },
   {
@@ -162,8 +166,8 @@ window.GenesisRegisterPaletteSet({
     "#DA291C",
     "#FBE122",
     "#000000",
-    "#E12A1D",
-    "#D3281B"
+    "#2A0B09",
+    "#827302"
    ]
   },
   {
@@ -172,8 +176,8 @@ window.GenesisRegisterPaletteSet({
     "#241F20",
     "#FFFFFF",
     "#00AEEF",
-    "#282324",
-    "#201B1C"
+    "#074055",
+    "#A8D5E6"
    ]
   },
   {
@@ -181,9 +185,9 @@ window.GenesisRegisterPaletteSet({
    "colours": [
     "#DD0000",
     "#FFFFFF",
-    "#000000",
-    "#E50000",
-    "#D50000"
+    "#FFCD00",
+    "#2F0404",
+    "#856B00"
    ]
   },
   {
@@ -192,18 +196,18 @@ window.GenesisRegisterPaletteSet({
     "#EB172B",
     "#FFFFFF",
     "#000000",
-    "#EC1E31",
-    "#E61428"
+    "#6E242B",
+    "#D3888F"
    ]
   },
   {
    "name": "Tottenham Hotspur",
    "colours": [
-    "#132257",
     "#FFFFFF",
-    "#00A3E0",
-    "#14245D",
-    "#122051"
+    "#132257",
+    "#FFE100",
+    "#2F2A04",
+    "#6E7FBA"
    ]
   }
  ]

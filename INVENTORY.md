@@ -81,21 +81,200 @@ Energy Is My Passion, NBA Teams, NHL Teams).
 **Total: 282 palettes across 11 sets**, plus "Fully Random — All Palettes
 Combined (282)" in the selector.
 
-Extraction anomalies (kept exactly as written; nothing guessed or fixed):
-- Premier League has 160 HEX occurrences vs 100 swatches stated: the
-  index lists only the first 3 identity colours per club (60 occurrences)
-  and the detail pages carry the full 5 (100). Detail first-3 = index was
-  verified for all 20 clubs; the detail 5-colour palettes were extracted.
-- Candy Static, Fossil Future and Nocturne Circuit: palettes 16–25 repeat
-  the exact colours of palettes 1–10 under different names (verified in
-  both index and detail listings; 75 unique HEX per set instead of 125).
-  All 25 named palettes per set are kept as provided.
-- Within-palette repeated HEX (derived lightness variant clamped to the
-  primary colour): NBA Brooklyn Nets, NHL Utah Mammoth, Premier League
-  Fulham. Kept as written; the shell counts unique colours for
-  "colours used".
-- Dreamland catalogue filename says DREAMLAND_GLASS; the title inside the
-  file is "DREAMLAND GLASSES" — the in-file title is used as the set name.
+Extraction anomalies originally kept as written, then fixed 6 Dec 2026
+(user request: every palette distinctive within its set's colour DNA,
+especially sports teams). Premier League index lists only first 3 identity
+colours per club (60 of 160 HEX occurrences); detail 5-colour palettes were
+extracted. Dreamland filename says DREAMLAND_GLASS; in-file title
+"DREAMLAND GLASSES" is the set name.
+
+### Distinctiveness audit (all 282 palettes, before fix)
+
+Criteria: exact duplicate colour-set; near-duplicate = mean best-match
+CIEDE2000 < 2.00; within-palette minimum pairwise CIEDE2000 < 5.00;
+light/dark spread = L* range < 30.
+
+- Exact duplicates: 31 palettes — Candy Static, Fossil Future and Nocturne
+  Circuit palettes 16–25 repeating 1–10 (10 each), plus NHL New Jersey
+  Devils = Detroit Red Wings colour-set.
+- Within-palette repeated HEX: Brooklyn Nets, Utah Mammoth, Fulham
+  (all `#000000` twice). All 82 sports palettes failed within-palette
+  distinctiveness because slots 4–5 were ±1.5% lightness variants of the
+  primary colour (minimum pairwise CIEDE2000 ≈ 0–1.2).
+- Near-duplicate pairs (mean CIEDE2000 < 2, non-exact): Abyssal Bloom
+  Coral Shadow/Biotic Eclipse (1.85); Glacial Memory 4 pairs (1.76–1.86);
+  Solar Collision Hazard Bloom/Electric Caldera (1.95); NHL Boston
+  Bruins/Pittsburgh Penguins (0.45); Premier League 3 red/white/black
+  pairs (Bournemouth/Brentford 1.12, Brentford/Forest 1.55,
+  Bournemouth/Forest 1.81).
+- Low light/dark spread: Dreamland Glasses Cloud Memory (L* 25.8) and
+  The Prism Library (L* 14.0); sports Boston Celtics (27.3) and Winnipeg
+  Jets (27.0) — fixed by derived-shade redesign.
+- Energy Is My Passion: no failures, untouched. Dreamland/Energy otherwise
+  have the most separated palettes (nearest mean CIEDE2000 7.64 / 9.66).
+
+### Fix method
+
+Only failing palettes changed (120 of 282); already-good palettes are
+byte-identical, names unchanged, counts unchanged (11 sets / 282).
+Non-sports regeneration: deterministic candidate search seeded by
+set+palette name; per-position lightness/saturation sampled inside the
+retained palettes' observed ranges, hues from the set's per-position hue
+families (±13°) plus a name-led accent hue (e.g. Cherry Chew cherry,
+Cobalt Excavation muted cobalt slate, Infrared Dream infrared red);
+candidates required within-palette minimum CIEDE2000 ≥ 8 and L* spread
+≥ 35, scored by nearest-neighbour palette distance. Regenerated palettes'
+nearest-neighbour mean CIEDE2000 is ≥ 7.4 (Glacial, tightest DNA) and
+typically 9.5–15, versus 0 for the exact twins they replaced.
+Dreamland spread fixes keep 3 of 5 colours and add a deep anchor/lighter
+light in the same hue families.
+
+Sports (82 checked: NBA 30, NHL 32, Premier League 20): identity colours
+checked against reputable team-colour references (teamcolorcodes,
+sportscolorcodes, official club/league pages). Identity corrections:
+Houston Rockets yellow → signature silver `#CE1141 #000000 #C4CED4`;
+Toronto Maple Leafs silver filler → derived Leafs-blue tint
+`#00205B #FFFFFF #5B84B8`; Everton black filler → amber
+`#003399 #FFFFFF #FFBF00`; Nottingham Forest black filler → yellow
+`#DD0000 #FFFFFF #FFCD00`; Tottenham Hotspur light blue → white/navy/yellow
+`#FFFFFF #132257 #FFE100`. Exact HEX for Everton amber and Forest yellow
+could not be verified from an official source — hue family is verified,
+HEX is the standard reference shade. All other identity triples verified
+OK at hue-family/signature level (shade-era differences left as extracted).
+Derived slots 4–5 for every team redesigned as distinctive dark/light
+shades/tints of the team's own identity colours (within-palette minimum
+CIEDE2000 ≥ 8.86 after fix), with direction separation for similar teams
+(Detroit light vs New Jersey dark; Boston warm/light vs Pittsburgh
+deep/muted; Bournemouth charcoal vs Brentford pale pink).
+
+After fix, re-audit: 0 exact duplicates, 0 within-palette repeated HEX,
+0 near-duplicate pairs < 2, 0 palettes with within-palette minimum < 5 or
+L* spread < 30, in every set.
+
+### Changed palettes (old → new HEX)
+
+| Set | Palette | Old | New |
+|---|---|---|---|
+| abyssal-bloom | Biotic Eclipse | #132743 #23576C #76ABA8 #B3D4C6 #ECE5D3 | #0D1915 #1C5129 #5D8D92 #B6D5CA #EDD0B0 |
+| candy-static | Cherry Chew | #472459 #EC6BA4 #FFC5D3 #FCCE5A #6FD9D5 | #2D2759 #E46768 #F1A3B2 #F6B197 #D6EBB5 |
+| candy-static | Lime Gelato | #363776 #8996F0 #A0B5FF #F3A5CD #FFE2A4 | #3B4790 #E56F8F #EEB6CE #FABE66 #8EF65D |
+| candy-static | Blue Raspberry Pop | #703260 #E7749F #F69E97 #FED5AE #B7E4D5 | #7C3978 #6C96E8 #BAEFE3 #FDC476 #EEB3BA |
+| candy-static | Taffy Dimension | #4A50AA #67C5E2 #AAE7D5 #F7D982 #FF908C | #38337C #EB72CD #8DB9F7 #FCE0AC #55FCB4 |
+| candy-static | Candyfloss Circuit | #4F3677 #A67EE7 #F7B4D9 #F5D293 #B7E569 | #624290 #67B6EB #ECA0CE #F8EFB5 #84E3D1 |
+| candy-static | Rainbow Static | #532865 #EE7AB0 #FFA3BC #FCDA6A #7CDCD6 | #6B3055 #9169E8 #B3C0EE #FAE0C1 #79FBCD |
+| candy-static | Peach Fizz | #3E3B82 #6B7EEC #B1C4FF #F5B4D7 #FFDD82 | #273062 #E97587 #E5A0CF #FBDEBC #7BF1F4 |
+| candy-static | Grape Gumdrop | #7C3867 #E25784 #F7ABA6 #FEDCBF #9EDBC9 | #9E487D #BE78E6 #F59AA6 #F7CAA8 #E95570 |
+| candy-static | Melon Melody | #404793 #75C5E5 #B7EADB #F4CC62 #FF9E9D | #51275D #5C72E9 #F1CBD4 #F6B366 #99EDAF |
+| candy-static | Sweet Disruption | #553B83 #B48DE9 #F396C6 #F6D6A3 #C0E877 | #6048A0 #E4739B #A0E8D1 #F9C7B0 #C1E75D |
+| dreamland-glasses | Cloud Memory | #D9E2EC #AAB9D0 #8C9BB7 #D9B9C2 #A9C8C4 | #EEF3F7 #AAB9D0 #46586E #D9B9C2 #A9C8C4 |
+| dreamland-glasses | The Prism Library | #E7C9A9 #B3A0C9 #86AFC0 #9CB98F #D7A18D | #F4E7D3 #5E4B82 #86AFC0 #9CB98F #D7A18D |
+| fossil-future | Mineral Nomad | #3E342F #82412F #C27951 #DFC297 #E3D6BC | #41362B #3C8968 #C7786E #E0A75E #E8D5BF |
+| fossil-future | Cinnabar Ridge | #212220 #59654A #AF8151 #C6A35B #E5D6B8 | #1B2724 #694439 #B7383C #DEB85C #E9D9C6 |
+| fossil-future | Sahara Structure | #372928 #9B5545 #AE644D #D8A276 #ECE0CD | #3F3028 #565D48 #9C5350 #DFD15F #ECDDC0 |
+| fossil-future | Rust Observatory | #343837 #576C5F #A28660 #D6BA91 #DFD4B8 | #283024 #65964B #B1503D #DCC488 #ECE0D4 |
+| fossil-future | Golden Sediment | #4D3830 #935937 #CF8F5D #E9C280 #EDD9B9 | #3E2E2C #409169 #CC9D6C #D1C662 #E8E0C7 |
+| fossil-future | The Last Mesa | #2B2421 #8F4C33 #C6875D #D8B17D #E8DDC8 | #334229 #406F52 #C88D61 #E1D364 #E8CBAF |
+| fossil-future | Arid Renaissance | #292B28 #636F51 #987446 #CBA767 #EADCC4 | #263022 #6C4237 #C8924C #E3CA65 #EAE6D0 |
+| fossil-future | Cobalt Excavation | #41302F #84463B #B57257 #DCAF84 #E3CFB4 | #453D35 #36506A #AA6E67 #DC965E #E0D5B0 |
+| fossil-future | Burnt Limestone | #232625 #5E7567 #A98D6B #CCAE78 #E4DAC4 | #334742 #7F4A4B #958455 #D1B16A #E6D5C4 |
+| fossil-future | Earthform | #382923 #A05E3C #D3956A #E3BA63 #F1E2C6 | #1F2F29 #6F8D48 #A88F50 #E1AA7A #E7DAA6 |
+| glacial-memory | Drift Architecture | #1C2C3E #3C556B #9DB5C3 #C1D1D6 #F5F1E8 | #2A2D37 #344D6D #758FAD #B9D7BE #EEE3DA |
+| glacial-memory | Subzero Paper | #2C3740 #4B5E67 #9BA8AB #C1CEC8 #ECE8E1 | #21264B #394D72 #87BFC0 #D1DAE3 #E7E6D6 |
+| glacial-memory | Alpine Afterimage | #1B2F4A #365A73 #8CABBB #BBD2D8 #F2EEE6 | #161C2F #556A74 #8EBABA #C8DDD4 #E7E6C0 |
+| glacial-memory | Blue Limestone | #2F333C #535C67 #A8ADAF #CCD3CC #F6F3EB | #202535 #497C89 #8591BB #BFCED6 #E3DFC6 |
+| nba-teams | Atlanta Hawks | #E03A3E #FDB927 #26282A #E14144 #DF3338 | #E03A3E #FDB927 #26282A #290A0A #F1E6D0 |
+| nba-teams | Boston Celtics | #007A33 #BA9653 #963821 #008236 #007230 | #007A33 #BA9653 #963821 #231C10 #D0F1DE |
+| nba-teams | Brooklyn Nets | #000000 #FFFFFF #909090 #040404 #000000 | #000000 #FFFFFF #909090 #424242 #C7C7C7 |
+| nba-teams | Charlotte Hornets | #1D1160 #00788C #A1A1A4 #1F1266 #1B105A | #1D1160 #00788C #A1A1A4 #6458A8 #D0ECF1 |
+| nba-teams | Chicago Bulls | #CE1141 #000000 #FFFFFF #D51243 #C7103F | #CE1141 #000000 #FFFFFF #2C0710 #D3879B |
+| nba-teams | Cleveland Cavaliers | #860038 #FDBB30 #000000 #8E003B #7E0035 | #860038 #FDBB30 #000000 #2F0416 #E5D2A9 |
+| nba-teams | Dallas Mavericks | #00538C #002B5E #B8C4CA #005894 #004E84 | #00538C #002B5E #B8C4CA #161B1D #599FCF |
+| nba-teams | Denver Nuggets | #0E2240 #FEC524 #8B2131 #0F2546 #0D1F3A | #0E2240 #FEC524 #8B2131 #215097 #F1E8D0 |
+| nba-teams | Detroit Pistons | #C8102E #1D42BA #BEC0C2 #CF1130 #C10F2C | #C8102E #1D42BA #BEC0C2 #0A1129 #C66272 |
+| nba-teams | Golden State Warriors | #1D428A #FFC72C #26282A #1E4590 #1C3F84 | #1D428A #FFC72C #26282A #554007 #D5DDEB |
+| nba-teams | Houston Rockets | #CE0E2D #FFCC00 #000000 #D50E2F #C70E2B | #CE1141 #000000 #C4CED4 #38454D #D3879B |
+| nba-teams | Indiana Pacers | #002D62 #FDBB30 #BEC0C2 #00316A #00295A | #002D62 #FDBB30 #BEC0C2 #2F2104 #598FCF |
+| nba-teams | LA Clippers | #0C2340 #C8102E #418FDE #0D2746 #0B1F3A | #0C2340 #C8102E #418FDE #2C070D #D5DFEC |
+| nba-teams | Los Angeles Lakers | #552583 #FDB927 #000000 #592789 #51237D | #552583 #FDB927 #000000 #543C08 #E1D7EA |
+| nba-teams | Memphis Grizzlies | #12173F #5D76A9 #F5B112 #141945 #101539 | #12173F #5D76A9 #F5B112 #3D4659 #D7D9EA |
+| nba-teams | Miami Heat | #98002E #F9A01B #000000 #A00030 #90002C | #98002E #F9A01B #000000 #533509 #F1D0DA |
+| nba-teams | Milwaukee Bucks | #00471B #EEE1C6 #0077C0 #004F1E #003F18 | #00471B #EEE1C6 #0077C0 #251E0E #D0F1DC |
+| nba-teams | Minnesota Timberwolves | #0C2340 #236192 #78BE20 #0D2746 #0B1F3A | #0C2340 #236192 #78BE20 #1B290A #D6E2EB |
+| nba-teams | New Orleans Pelicans | #0C2340 #C8102E #85714D #0D2746 #0B1F3A | #0C2340 #C8102E #85714D #2C070D #D5DFEC |
+| nba-teams | New York Knicks | #006BB6 #F58426 #BEC0C2 #006FBE #0067AE | #006BB6 #F58426 #BEC0C2 #041D2F #B05408 |
+| nba-teams | Oklahoma City Thunder | #007AC1 #EF3B24 #FDBB30 #007FC9 #0075B9 | #007AC1 #EF3B24 #FDBB30 #2C0B07 #D0E5F1 |
+| nba-teams | Orlando Magic | #0077C0 #C4CED4 #000000 #007CC8 #0072B8 | #0077C0 #C4CED4 #000000 #073755 #8B969D |
+| nba-teams | Philadelphia 76ers | #006BB6 #ED174C #002B5C #006FBE #0067AE | #006BB6 #ED174C #002B5C #2C0710 #D0E3F1 |
+| nba-teams | Phoenix Suns | #1D1160 #E56020 #63727A #1F1266 #1B105A | #1D1160 #E56020 #63727A #2B1308 #D8D5EC |
+| nba-teams | Portland Trail Blazers | #E03A3E #000000 #FFFFFF #E14144 #DF3338 | #E03A3E #000000 #FFFFFF #7A3032 #DDB0B2 |
+| nba-teams | Sacramento Kings | #5A2D81 #63727A #000000 #5E2F87 #562B7B | #5A2D81 #63727A #000000 #1A0F24 #C4C8CA |
+| nba-teams | San Antonio Spurs | #C4CED4 #000000 #FFFFFF #C8D2D7 #C0CAD1 | #C4CED4 #000000 #FFFFFF #282F34 #8B969D |
+| nba-teams | Toronto Raptors | #CE1141 #000000 #A1A1A4 #D51243 #C7103F | #CE1141 #000000 #A1A1A4 #4F0D1E #EFD2D9 |
+| nba-teams | Utah Jazz | #5B2B82 #000000 #6CAEDF #5F2D88 #57297C | #5B2B82 #000000 #6CAEDF #153247 #E1D8E9 |
+| nba-teams | Washington Wizards | #002B5C #E31837 #C4CED4 #002F64 #002754 | #002B5C #E31837 #C4CED4 #2B080D #5990CF |
+| nhl-teams | Anaheim Ducks | #F47A38 #B9975B #000000 #F47F3F #F47531 | #F47A38 #B9975B #000000 #51230B #D3CABB |
+| nhl-teams | Boston Bruins | #FFB81C #000000 #FFFFFF #FFBA24 #FFB614 | #FFB81C #000000 #FFFFFF #896922 #E6D2A8 |
+| nhl-teams | Buffalo Sabres | #002654 #FCB514 #FFFFFF #00295C #00234C | #002654 #FCB514 #FFFFFF #0053B8 #B57F02 |
+| nhl-teams | Calgary Flames | #C8102E #F1BE48 #000000 #CF1130 #C10F2C | #C8102E #F1BE48 #000000 #2C070D #EFE6D2 |
+| nhl-teams | Carolina Hurricanes | #CC0000 #000000 #A2AAAD #D40000 #C40000 | #CC0000 #000000 #A2AAAD #2F0404 #F1D0D0 |
+| nhl-teams | Chicago Blackhawks | #CF0A2C #000000 #FFD100 #D60A2E #C80A2A | #CF0A2C #000000 #FFD100 #2D060D #856D00 |
+| nhl-teams | Colorado Avalanche | #6F263D #236192 #A2AAAD #752840 #69243A | #6F263D #236192 #A2AAAD #0C1B27 #E9D8DD |
+| nhl-teams | Columbus Blue Jackets | #002654 #CE1126 #A4A9AD #00295C #00234C | #002654 #CE1126 #A4A9AD #0053B8 #EFD2D5 |
+| nhl-teams | Dallas Stars | #006847 #8F8F8C #000000 #00704C #006042 | #006847 #8F8F8C #000000 #0A291F #81DABE |
+| nhl-teams | Detroit Red Wings | #CE1126 #FFFFFF #000000 #D51227 #C71025 | #CE1126 #FFFFFF #000000 #C6626D #E1ADB3 |
+| nhl-teams | Edmonton Oilers | #041E42 #FF4C00 #FFFFFF #042149 #041B3B | #041E42 #FF4C00 #FFFFFF #0A4FAD #DA9B81 |
+| nhl-teams | Florida Panthers | #041E42 #C8102E #B9975B #042149 #041B3B | #041E42 #C8102E #B9975B #2C070D #D1DEEF |
+| nhl-teams | Los Angeles Kings | #111111 #A2AAAD #FFFFFF #151515 #0D0D0D | #111111 #A2AAAD #FFFFFF #2E2E2E #C7C7C7 |
+| nhl-teams | Minnesota Wild | #154734 #A6192E #EAAA00 #174D38 #134130 | #154734 #A6192E #EAAA00 #2A090E #D7EAE3 |
+| nhl-teams | Montreal Canadiens | #AF1E2D #192168 #FFFFFF #B61F2F #A81D2B | #AF1E2D #192168 #FFFFFF #290A0D #7077B8 |
+| nhl-teams | Nashville Predators | #FFB81C #041E42 #FFFFFF #FFBA24 #FFB614 | #FFB81C #041E42 #FFFFFF #2F2204 #608BC8 |
+| nhl-teams | New Jersey Devils | #CE1126 #000000 #FFFFFF #D51227 #C71025 | #CE1126 #000000 #FFFFFF #2C070B #7A0A17 |
+| nhl-teams | New York Islanders | #00539B #F47D30 #FFFFFF #0057A3 #004F93 | #00539B #F47D30 #FFFFFF #041B2F #E3C1AB |
+| nhl-teams | New York Rangers | #0038A8 #CE1126 #FFFFFF #003BB0 #0035A0 | #0038A8 #CE1126 #FFFFFF #04122F #C6626D |
+| nhl-teams | Ottawa Senators | #C52032 #C2912C #000000 #CC2134 #BE1F30 | #C52032 #C2912C #000000 #463615 #EDD4D7 |
+| nhl-teams | Philadelphia Flyers | #F74902 #000000 #FFFFFF #FD4C04 #EF4702 | #F74902 #000000 #FFFFFF #2F1104 #DA9B81 |
+| nhl-teams | Pittsburgh Penguins | #FCB514 #000000 #FFFFFF #FCB71C #FCB30C | #FCB514 #000000 #FFFFFF #2F2204 #B57F02 |
+| nhl-teams | San Jose Sharks | #006D75 #EA7200 #000000 #00747D #00666D | #006D75 #EA7200 #000000 #552D07 #81D4DA |
+| nhl-teams | Seattle Kraken | #001628 #99D9D9 #E9072B #001A30 #001220 | #001628 #99D9D9 #E9072B #004985 #328686 |
+| nhl-teams | St. Louis Blues | #002F87 #FCB514 #041E42 #00328F #002C7F | #002F87 #FCB514 #041E42 #2F2204 #D0DBF1 |
+| nhl-teams | Tampa Bay Lightning | #002868 #FFFFFF #000000 #002B70 #002560 | #002868 #FFFFFF #000000 #5986CF #A8C0E6 |
+| nhl-teams | Toronto Maple Leafs | #00205B #FFFFFF #C0C0C0 #002363 #001D53 | #00205B #FFFFFF #5B84B8 #375880 #A8BEE6 |
+| nhl-teams | Utah Mammoth | #000000 #6CACE4 #FFFFFF #040404 #000000 | #000000 #6CACE4 #FFFFFF #133049 #42739E |
+| nhl-teams | Vancouver Canucks | #00205B #00843D #041C2C #002363 #001D53 | #00205B #00843D #041C2C #0041B8 #D0F1DF |
+| nhl-teams | Vegas Golden Knights | #B4975A #333F42 #C8102E #B69A5F #B29455 | #B4975A #333F42 #C8102E #221C11 #DEE2E3 |
+| nhl-teams | Washington Capitals | #041E42 #C8102E #FFFFFF #042149 #041B3B | #041E42 #C8102E #FFFFFF #2C070D #608BC8 |
+| nhl-teams | Winnipeg Jets | #041E42 #004C97 #AC162C #042149 #041B3B | #041E42 #004C97 #AC162C #2A090E #D1DEEF |
+| nocturne-circuit | Nightshift Interface | #0C0E19 #362661 #865DB9 #14BCC0 #E3ED64 | #100D19 #331B52 #865AC0 #D6447D #F6CA46 |
+| nocturne-circuit | Infrared Dream | #111924 #1D4969 #187281 #2AD9B6 #CCF180 | #070816 #244671 #653280 #E17B84 #F7CA77 |
+| nocturne-circuit | Deep Space Terminal | #1F172B #401E43 #AD4484 #FF6D83 #FBAE40 | #0A0810 #28295A #5E959F #ED3D4D #A5E568 |
+| nocturne-circuit | Prism Firewall | #060B15 #223972 #4973D2 #7B51F5 #57D8DB | #141823 #3B2445 #B056BA #1FEBB3 #EFCD77 |
+| nocturne-circuit | Static Cathedral | #111118 #3F3F4E #614B78 #D14685 #6FD4C5 | #101019 #212862 #3A6A6C #FB62E2 #32EAF6 |
+| nocturne-circuit | Obsidian Pulse | #111525 #402B6D #724AAA #16CFCE #E9EF73 | #101122 #46314A #872FB8 #E0110A #E2905E |
+| nocturne-circuit | Hologram District | #16222F #16384E #1B7990 #38DBB7 #C2EE61 | #231A2C #364B64 #4A1C86 #2794B3 #49FBE8 |
+| nocturne-circuit | Dark Matter Radio | #0F0B15 #4A234F #B84A88 #FF4B6A #FBB151 | #0E1927 #583056 #6F8CA8 #E11562 #F9C264 |
+| nocturne-circuit | Spectral Grid | #0A1223 #26427F #3163C8 #8E61F6 #65DEDE | #090B1F #32466A #522EC5 #21B499 #A2E24F |
+| nocturne-circuit | Zero Hour | #181822 #2F2F3B #685182 #D45388 #55CCB8 | #110D14 #38545C #8035A4 #31E195 #EADA73 |
+| premier-league | AFC Bournemouth | #DA291C #000000 #FFFFFF #E12A1D #D3281B | #DA291C #000000 #FFFFFF #2A0B09 #4A4A4A |
+| premier-league | Arsenal | #EF0107 #FFFFFF #063672 #F70107 #E70107 | #EF0107 #FFFFFF #063672 #2F0405 #5F8EC9 |
+| premier-league | Aston Villa | #670E36 #95BFE5 #FDE100 #6E0F3A #600D32 | #670E36 #95BFE5 #FDE100 #0C1A27 #C1678F |
+| premier-league | Brentford | #E30613 #FFFFFF #000000 #EA0614 #DC0612 | #E30613 #FFFFFF #000000 #2E0507 #D88388 |
+| premier-league | Brighton & Hove Albion | #0057B8 #FFCD00 #FFFFFF #005BC0 #0053B0 | #0057B8 #FFCD00 #FFFFFF #04182F #856B00 |
+| premier-league | Chelsea | #034694 #FFFFFF #D1A35A #034A9B #03428D | #034694 #FFFFFF #D1A35A #05182E #906828 |
+| premier-league | Coventry City | #059DD9 #FFFFFF #1B2A5B #05A2E0 #0598D2 | #059DD9 #FFFFFF #1B2A5B #035E82 #7483B4 |
+| premier-league | Crystal Palace | #1B458F #C4122E #FFFFFF #1C4895 #1A4289 | #1B458F #C4122E #FFFFFF #0B1528 #C56372 |
+| premier-league | Everton | #003399 #FFFFFF #000000 #0036A1 #003091 | #003399 #FFFFFF #FFBF00 #04122F #E6D6A8 |
+| premier-league | Fulham | #000000 #FFFFFF #CC0000 #040404 #000000 | #000000 #FFFFFF #CC0000 #2F0404 #CF5959 |
+| premier-league | Hull City | #F18A01 #000000 #FFFFFF #F98E01 #E98601 | #F18A01 #000000 #FFFFFF #553307 #DAB481 |
+| premier-league | Ipswich Town | #0033A0 #FFFFFF #D71920 #0035A8 #003198 | #0033A0 #FFFFFF #D71920 #04122F #D18A8C |
+| premier-league | Leeds United | #1D428A #FFCD00 #FFFFFF #1E4590 #1C3F84 | #1D428A #FFCD00 #FFFFFF #0B1528 #E6DAA8 |
+| premier-league | Liverpool | #C8102E #FFFFFF #00B2A9 #CF1130 #C10F2C | #C8102E #FFFFFF #00B2A9 #2C070D #A8E6E3 |
+| premier-league | Manchester City | #6CABDD #1C2C5B #FFFFFF #72AFDE #66A7DC | #6CABDD #1C2C5B #FFFFFF #226295 #B7BFD7 |
+| premier-league | Manchester United | #DA291C #FBE122 #000000 #E12A1D #D3281B | #DA291C #FBE122 #000000 #2A0B09 #827302 |
+| premier-league | Newcastle United | #241F20 #FFFFFF #00AEEF #282324 #201B1C | #241F20 #FFFFFF #00AEEF #074055 #A8D5E6 |
+| premier-league | Nottingham Forest | #DD0000 #FFFFFF #000000 #E50000 #D50000 | #DD0000 #FFFFFF #FFCD00 #2F0404 #856B00 |
+| premier-league | Sunderland | #EB172B #FFFFFF #000000 #EC1E31 #E61428 | #EB172B #FFFFFF #000000 #6E242B #D3888F |
+| premier-league | Tottenham Hotspur | #132257 #FFFFFF #00A3E0 #14245D #122051 | #FFFFFF #132257 #FFE100 #2F2A04 #6E7FBA |
+| solar-collision | Electric Caldera | #311C25 #85282D #D77446 #EAA132 #F2DA8E | #160A19 #863973 #8D362F #F7AC38 #F9EE6F |
 
 ## GENARTLAB decisions (supersede earlier trait/palette notes below)
 
