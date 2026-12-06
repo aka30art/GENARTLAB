@@ -83,7 +83,7 @@ function luminance(hex) {
   const f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
   return 0.2126 * f(n >> 16 & 255) + 0.7152 * f(n >> 8 & 255) + 0.0722 * f(n & 255);
 }
-function render(ctx, size, rng, options) {
+function render(ctx, width, height, rng, options) {
   let bgColour, paletteName;
   if (options && Array.isArray(options.palette) && options.palette.length) {
     bgColour = options.palette[0];
@@ -98,7 +98,7 @@ function render(ctx, size, rng, options) {
   ctx.save();
   try {
     ctx.fillStyle = bgColour;
-    ctx.fillRect(0, 0, size, size);
+    ctx.fillRect(0, 0, width, height);
   } finally { ctx.restore(); }
   return {
     density: null,

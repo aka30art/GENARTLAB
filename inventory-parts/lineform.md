@@ -102,3 +102,6 @@ density 65–140, `discPercent: null`), further seeds to exercise Möbius Strip
 and Orbital Flower (all 23 families seen, all colours used), 3-colour
 palette, internal-palette fallback, and same-seed determinism (identical
 recorded draw-op hash and return value). No visual/browser check performed.
+
+## Aspect handling
+`render(ctx,width,height,rng,options)`. Logical space expands along the long axis (short edge stays 1800, uniform ctx scale; W/H/CX/CY are per-render state), so the centred radial motif is never stretched or cropped. Non-square frames get an elliptical contour backdrop field (radii from W and H separately, ring count scaled by logical area) filling the long-axis bands, and the clip becomes the corresponding ellipse. At 1:1 no backdrop is drawn, the clip radius is the original 820, and output/rng consumption are exactly as before. Identity flag: the backdrop is a new aspect-only layer in the engine's contour language; the 23 families themselves are unchanged.

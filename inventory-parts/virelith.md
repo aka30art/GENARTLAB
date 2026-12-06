@@ -42,3 +42,6 @@ Moderate. Geometry, flow behaviour and alpha layering are untouched, and water/l
 
 ## Verification
 `node --check` passes. Node stub-canvas smoke test (seeded rng with `range`/`int`/`pick`): 3 seeds at 512px with a 5-colour palette — first fill is the lightest palette colour, all 5 colours present in recorded fill/stroke styles, identical call-log hash on re-render with the same seed; internal-palette and 2-colour-palette renders also pass. 40-seed sweep at 384px with a 6-colour palette: all 4 modes produced, `coloursUsed` complete every time, no errors.
+
+## Aspect handling
+`render(ctx,width,height,rng,options)`. W/H are the frame dimensions; pixel parameters scale by S=shortEdge/900 and positions/extents use W and H separately. Field counts (strata, streams, trees, major ribbons, branches, contours, microcells, filaments, eddies) scale by long/short so density per short-edge square is constant; the river variable was renamed `riverWidth` to avoid colliding with the width parameter. At 1:1 S, counts and rng consumption are exactly as before (stub-canvas op hash identical to the pre-change square render). Tree Islands trait reports the actual (aspect-scaled) tree count.

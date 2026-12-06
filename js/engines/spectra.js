@@ -4,7 +4,13 @@
    unlimited random palette generation (see inventory); with no external
    palette the original Oklch/Oklab palette generator runs unchanged.
    Card frame, titles, swatches, rarity text and exports were shell and are
-   not included. The central 860x785 composition fills the square. */
+   not included. Aspect: the logical composition space expands along the
+   long axis from its 860x785 square-frame size (landscape: H=785,
+   W=785*aspect; portrait: W=860, H=860/aspect) and is drawn with a uniform
+   scale, so circles/squares are never stretched. Anchors spread with W/H,
+   grid-like motifs gain columns/rows along the long axis, and the shape
+   budget scales with logical area. At 1:1 W/H, budget, anchors and the
+   original scale are exactly as before. */
 (function () {
 "use strict";
 const RARITY=[{name:"Common",family:1,weight:40},{name:"Uncommon",family:2,weight:25},{name:"Rare",family:3,weight:18},{name:"Epic",family:4,weight:12},{name:"Legendary",family:5,weight:5}];
@@ -161,18 +167,22 @@ function paletteNameAndMood(r,palette){
  const first=pick(r,v.words),second=pick(r,v.nouns);
  return {name:first+" "+second,descriptor:[pick(r,mood),p.family.toUpperCase(),p.C>.17?"HIGH CHROMA":p.C<.065?"LOW CHROMA":"CONTROLLED CHROMA"],profile:p};
 }
-function makeComposition(r,family,palette){
- const W=860,H=785,C=i=>palette[i%palette.length];
+function makeComposition(r,family,palette,aspect){
+ aspect=aspect||1;
+ const W=aspect>=1?785*aspect:860,H=aspect>=1?785:860/aspect;
+ const fx=W/860,fy=H/785; // anchor spread factors; 1,1 at 1:1
+ const C=i=>palette[i%palette.length];
  const motif=integer(r,0,30); // 31 valid motif functions: indices 0–30.
- const budget=[8,11,16,31,40][family-1]; // User-requested +2 geometry elements at every rarity tier.
+ const budget=Math.round([8,11,16,31,40][family-1]*fx*fy); // +2 geometry elements at every rarity tier, scaled by logical area
  const shapes=[],strokes=[];
  const addShape=(type,attrs)=>{if(shapes.length<budget)shapes.push({type,...attrs})};
  const R=(x,y,w,h,c,rx=0)=>addShape("rect",{x,y,w,h,fill:C(c),rx});
  const D=(x,y,rad,c)=>addShape("circle",{x,y,r:rad,fill:C(c)});
  const P=(d,c)=>addShape("path",{d,fill:C(c)});
  const L=(x1,y1,x2,y2,c,width=3)=>strokes.push({x1,y1,x2,y2,stroke:C(c),width});
- const x=between(r,230,630),y=between(r,190,590),rad=between(r,145,255);
- const left=between(r,90,330),right=between(r,510,770),top=between(r,90,290),bottom=between(r,490,690);
+ const x=between(r,230*fx,630*fx),y=between(r,190*fy,590*fy),rad=between(r,145,255);
+ const left=between(r,90*fx,330*fx),right=between(r,510*fx,770*fx),top=between(r,90*fy,290*fy),bottom=between(r,490*fy,690*fy);
+ const colsX=n=>Math.max(n,Math.round(n*fx)),rowsY=n=>Math.max(n,Math.round(n*fy));
  const half=(side,cx,cy,rr,colour)=>{
    if(side===0)P(`M ${cx-rr} ${cy} A ${rr} ${rr} 0 0 1 ${cx+rr} ${cy} L ${cx-rr} ${cy} Z`,colour);
    if(side===1)P(`M ${cx} ${cy-rr} A ${rr} ${rr} 0 0 1 ${cx} ${cy+rr} L ${cx} ${cy-rr} Z`,colour);
@@ -193,37 +203,37 @@ function makeComposition(r,family,palette){
  };
  const diamond=(cx,cy,rx,ry,c)=>P(`M${cx} ${cy-ry} L${cx+rx} ${cy} L${cx} ${cy+ry} L${cx-rx} ${cy}Z`,c);
  const motifs=[
-  ()=>{R(0,top,430,H-top,1);half(0,right,top+120,rad,2);D(left+100,bottom-80,rad*.62,1);},
-  ()=>{R(0,0,860,top,1);P(`M${left} ${H} V${bottom} Q${left} ${top} ${left+rad} ${top} H${right-rad} Q${right} ${top} ${right} ${bottom} V${H}Z`,2);},
+  ()=>{R(0,top,W/2,H-top,1);half(0,right,top+120,rad,2);D(left+100,bottom-80,rad*.62,1);},
+  ()=>{R(0,0,W,top,1);P(`M${left} ${H} V${bottom} Q${left} ${top} ${left+rad} ${top} H${right-rad} Q${right} ${top} ${right} ${bottom} V${H}Z`,2);},
   ()=>{arcBand(x,y,rad,rad-42,0,1);arcBand(x,y,rad-62,rad-104,0,2);arcBand(x,y,rad-124,rad-166,0,1);},
   ()=>{D(x,y,rad,1);D(x,y,rad*.68,2);D(x,y,rad*.34,1);},
   ()=>{D(x-rad*.36,y,rad*.64,1);D(x+rad*.36,y,rad*.64,2);},
-  ()=>{for(let i=0;i<3;i++)P(`M0 ${top+i*105} Q${x} ${top-110+i*105} 860 ${top+i*105} L860 ${top+38+i*105} Q${x} ${top-72+i*105} 0 ${top+143+i*105}Z`,i+1);},
+  ()=>{for(let i=0;i<3;i++)P(`M0 ${top+i*105} Q${x} ${top-110+i*105} ${W} ${top+i*105} L${W} ${top+38+i*105} Q${x} ${top-72+i*105} 0 ${top+143+i*105}Z`,i+1);},
   ()=>{D(x,y,rad,1);for(let i=0;i<3;i++){const a=i*Math.PI/3;L(x,y,x+rad*1.55*Math.cos(a),y+rad*1.55*Math.sin(a),2,5);}},
-  ()=>{for(let row=0;row<2;row++)for(let col=0;col<3;col++)R(left+col*150,top+row*150,150,150,(row+col)%2+1);},
-  ()=>{for(let i=0;i<3;i++)R(left+i*145,top+(i%2)*120,145,270-i*35,i+1);},
+  ()=>{for(let row=0;row<rowsY(2);row++)for(let col=0;col<colsX(3);col++)R(left+col*150,top+row*150,150,150,(row+col)%2+1);},
+  ()=>{for(let i=0;i<colsX(3);i++)R(left+i*145,top+(i%2)*120,145,270-(i%3)*35,i+1);},
   ()=>{diamond(x,y,rad,rad,1);diamond(x,y,rad*.68,rad*.68,2);},
-  ()=>{for(let i=0;i<3;i++)L(left+i*150,0,left+i*150,H,i+1,4);for(let i=0;i<2;i++)L(0,top+i*220,860,top+i*220,2,4);},
+  ()=>{for(let i=0;i<colsX(3);i++)L(left+i*150,0,left+i*150,H,i+1,4);for(let i=0;i<rowsY(2);i++)L(0,top+i*220,W,top+i*220,2,4);},
   ()=>{for(let i=0;i<3;i++){L(left+i*80,top,left+i*80+210,bottom,1,4);L(left+i*80+210,top,left+i*80,bottom,2,4);}},
-  ()=>{for(let i=0;i<3;i++)P(`M${left+i*160} ${bottom} L${left+80+i*160} ${top} L${left+160+i*160} ${bottom}Z`,i+1);},
+  ()=>{for(let i=0;i<colsX(3);i++)P(`M${left+i*160} ${bottom} L${left+80+i*160} ${top} L${left+160+i*160} ${bottom}Z`,i+1);},
   ()=>{D(x,y,rad,1);for(let i=0;i<6;i++){const a=i*Math.PI/3;D(x+Math.cos(a)*rad*.72,y+Math.sin(a)*rad*.72,rad*.32,i%2+1);}},
   ()=>{for(let i=0;i<3;i++)R(left+i*90,top+i*90,430-i*180,110, i%2+1);},
   ()=>{D(left+100,y,rad*.7,1);for(let i=0;i<3;i++)L(right-240+i*55,top,right-240+i*55,bottom,2,7);},
-  ()=>{for(let i=0;i<3;i++)half(i%2,left+120+i*210,bottom-80,rad*.62,i+1);},
-  ()=>{for(let row=0;row<2;row++)for(let col=0;col<3;col++)D(left+col*150,top+row*230,rad*.34,(row+col)%2+1);},
+  ()=>{for(let i=0;i<colsX(3);i++)half(i%2,left+120+i*210,bottom-80,rad*.62,i+1);},
+  ()=>{for(let row=0;row<rowsY(2);row++)for(let col=0;col<colsX(3);col++)D(left+col*150,top+row*230,rad*.34,(row+col)%2+1);},
   ()=>{for(let i=0;i<4;i++)arcBand(x,y,rad-i*34,rad-i*34-17,i%4,i%2+1);},
   ()=>{for(let i=0;i<3;i++)R(left+i*100,top+i*85,430-i*200,430-i*170,i%2+1);},
   ()=>{for(let i=0;i<3;i++){D(x,y,rad-i*55,1+i%2);D(x+rad*.48,y,rad*.34,2);}},
-  ()=>{for(let i=0;i<4;i++)P(`M${left+i*75} ${top} L${left+150+i*75} ${top} L${left+225+i*75} ${top+90} L${left+150+i*75} ${top+180} L${left+i*75} ${top+180} L${left-75+i*75} ${top+90}Z`,i%2+1);},
+  ()=>{for(let i=0;i<colsX(4);i++)P(`M${left+i*75} ${top} L${left+150+i*75} ${top} L${left+225+i*75} ${top+90} L${left+150+i*75} ${top+180} L${left+i*75} ${top+180} L${left-75+i*75} ${top+90}Z`,i%2+1);},
   ()=>{D(x,y,rad,1);for(let i=0;i<8;i++){const a=i*Math.PI/4;P(`M${x} ${y} L${x+rad*1.45*Math.cos(a-.12)} ${y+rad*1.45*Math.sin(a-.12)} L${x+rad*1.45*Math.cos(a+.12)} ${y+rad*1.45*Math.sin(a+.12)}Z`,i%2+1);}},
-  ()=>{for(let i=0;i<3;i++)for(let j=0;j<3;j++)D(left+100+i*190,top+75+j*190,38,(i+j)%2+1);},
-  ()=>{for(let i=0;i<3;i++)half(i%2,left+120+i*230,bottom-40,rad*.7,i%2+1);},
-  ()=>{for(let i=0;i<4;i++)P(`M${left+i*75} 0 L${left+35+i*75} 0 L${right+35+i*75} ${H} L${right+i*75} ${H}Z`,i%2+1);},
+  ()=>{for(let i=0;i<colsX(3);i++)for(let j=0;j<rowsY(3);j++)D(left+100+i*190,top+75+j*190,38,(i+j)%2+1);},
+  ()=>{for(let i=0;i<colsX(3);i++)half(i%2,left+120+i*230,bottom-40,rad*.7,i%2+1);},
+  ()=>{for(let i=0;i<colsX(4);i++)P(`M${left+i*75} 0 L${left+35+i*75} 0 L${right+35+i*75} ${H} L${right+i*75} ${H}Z`,i%2+1);},
   ()=>{R(left,top,280,280,1);R(left+280,top+150,300,300,2);R(left+120,top+300,250,180,1);},
   ()=>{D(x,y,rad,1);D(x+rad*.8,y,rad*.45,2);D(x-rad*.8,y,rad*.3,2);},
   ()=>{for(let i=0;i<4;i++)arcBand(x,y,rad-i*40,rad-i*40-20,i%2,i%2+1);},
   ()=>{for(let i=0;i<3;i++)R(left+i*130,top+i*100,400-i*150,90,1+i%2);},
-  ()=>{R(0,0,430,H,1);R(430,0,430,H,2);D(430,top+180,rad,1);D(430,bottom-120,rad*.55,2);}
+  ()=>{R(0,0,W/2,H,1);R(W/2,0,W/2,H,2);D(W/2,top+180,rad,1);D(W/2,bottom-120,rad*.55,2);}
  ];
  if(typeof motifs[motif]!=="function"){
    throw new Error(`Invalid geometric blueprint index ${motif}. Check the motif catalogue.`);
@@ -246,21 +256,21 @@ function makeComposition(r,family,palette){
      D(x+(k%2?rad*.48:0),y+(k%3===0?rad*.12:0),rr,k%2+1);
    }else if(motif===7||motif===8||motif===10||motif===11||motif===12||motif===23){
      // Modular systems use repeated subdivisions and alternating diagonals.
-     const xx=left+(k%5)*92, yy=top+Math.floor(k/5)*82;
+     const xx=left+(k%5)*92*fx, yy=top+Math.floor(k/5)*82*fy;
      if(k%3===0)L(xx,yy,xx+82,yy+82,k%2+1,2.5);
      else if(k%3===1)R(xx,yy,72,72,k%2+1);
      else R(xx+18,yy+18,36,36,k%2+1,0);
    }else if(motif===9||motif===21||motif===25){
      // Diamond systems build nested lozenges and directional repetition.
-     diamond(left+85+(k%4)*145,top+85+Math.floor(k/4)*112,42+(k%2)*12,58+(k%3)*9,k%2+1);
+     diamond(left+85+(k%4)*145*fx,top+85+Math.floor(k/4)*112*fy,42+(k%2)*12,58+(k%3)*9,k%2+1);
    }else if(motif===5){
      // Parallel wave bands must add drawable shapes here. Adding only strokes
      // leaves shapes.length unchanged and causes the detail loop to run forever.
-     const yy=top+65+(k%8)*48;
-     P(`M0 ${yy} Q${x} ${yy-28} 860 ${yy} L860 ${yy+12} Q${x} ${yy-16} 0 ${yy+12}Z`,k%2+1);
+     const yy=top+65+(k%8)*48*fy;
+     P(`M0 ${yy} Q${x} ${yy-28} ${W} ${yy} L${W} ${yy+12} Q${x} ${yy-16} 0 ${yy+12}Z`,k%2+1);
    }else{
      // General systems use paired geometric modules with controlled scale shifts.
-     const xx=left+(k%4)*125,yy=top+Math.floor(k/4)*112;
+     const xx=left+(k%4)*125*fx,yy=top+Math.floor(k/4)*112*fy;
      if(k%3===0)D(xx,yy,Math.max(18,rad*.18),k%2+1);
      else if(k%3===1)R(xx,yy,Math.max(42,rad*.28),Math.max(42,rad*.28),k%2+1);
      else diamond(xx,yy,Math.max(28,rad*.16),Math.max(38,rad*.2),k%2+1);
@@ -269,20 +279,20 @@ function makeComposition(r,family,palette){
  // Fail safely rather than allowing a future motif bug to lock the browser.
  while(shapes.length<budget){
    const k=shapes.length;
-   const xx=left+(k%4)*125,yy=top+Math.floor(k/4)*112;
+   const xx=left+(k%4)*125*fx,yy=top+Math.floor(k/4)*112*fy;
    D(xx,yy,Math.max(18,rad*.16),k%2+1);
  }
  // Fine construction lines: +50% linework density, rounded up at each rarity tier.
- const lineCount=[2,3,5,8,11][family-1];
+ const lineCount=Math.round([2,3,5,8,11][family-1]*Math.sqrt(fx*fy));
  for(let i=0;i<lineCount;i++){
    const yy=between(r,top,Math.min(H-40,bottom+80));
-   const xx=between(r,35,620);
-   const span=between(r,130,360);
-   L(xx,yy,Math.min(840,xx+span),yy,i+1,family>=4?3:2);
+   const xx=between(r,35*fx,620*fx);
+   const span=between(r,130*fx,360*fx);
+   L(xx,yy,Math.min(W-20,xx+span),yy,i+1,family>=4?3:2);
    // Selected parallel companion lines strengthen rhythm without adding clutter.
    if(i%3===0 && strokes.length < lineCount+Math.ceil(lineCount/3)){
      const offset=between(r,8,18);
-     L(xx,yy+offset,Math.min(840,xx+span),yy+offset,i+1,family>=4?1.8:1.4);
+     L(xx,yy+offset,Math.min(W-20,xx+span),yy+offset,i+1,family>=4?1.8:1.4);
    }
  }
 
@@ -346,7 +356,7 @@ function normalisePalette(palette){
   }
   return out.length?out:null;
 }
-function render(ctx,size,rng,options){
+function render(ctx,width,height,rng,options){
   const opts=options||{};
   const rarity=weightedRarity(rng);
   let family=rarity.family;
@@ -368,12 +378,15 @@ function render(ctx,size,rng,options){
     palette=generateAlgorithmicPalette(rng);
     paletteName=paletteNameAndMood(rng,palette).name;
   }
-  const composition=makeComposition(rng,family,palette);
+  const composition=makeComposition(rng,family,palette,width/height);
   ctx.save();
   ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
-  ctx.fillStyle=palette[0];ctx.fillRect(0,0,size,size);
-  ctx.beginPath();ctx.rect(0,0,size,size);ctx.clip();
-  ctx.scale(size/860,size/785);
+  ctx.fillStyle=palette[0];ctx.fillRect(0,0,width,height);
+  ctx.beginPath();ctx.rect(0,0,width,height);ctx.clip();
+  // Uniform scale from the expanded logical space (original 860x785
+  // mapping preserved exactly at 1:1).
+  if(width===height)ctx.scale(width/860,height/785);
+  else{const s=width>=height?height/785:width/860;ctx.scale(s,s);}
   for(const s of composition.shapes){
     ctx.fillStyle=s.fill;
     if(s.type==="rect"){

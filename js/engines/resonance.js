@@ -280,7 +280,7 @@
       var ratios = rng.pick([[0.2, 0.3, 0.5], [0.4, 0.2, 0.4], [0.3, 0.45, 0.25], [0.25, 0.25, 0.5]]);
       var x = 0;
       ratios.forEach(function (qq) {
-        var w = W * qq, n = rng.int(3, 8), yy = 0;
+        var w = W * qq, n = rng.int(Math.max(2, Math.round(3 * Math.sqrt(H / W))), Math.max(3, Math.round(8 * Math.sqrt(H / W)))), yy = 0;
         for (var i = 0; i < n; i++) {
           var h = i === n - 1 ? H - yy : H / n * rng.range(0.65, 1.35);
           h = Math.min(h, H - yy);
@@ -292,26 +292,32 @@
       var lx = 0, ly = 0, lw = W, lh = H;
       for (var i = 0; i < 7; i++) {
         var s = Math.min(lw, lh);
-        if (s < 0.05 * W) break;
+        if (s < 0.05 * Math.min(W, H)) break;
         out.push({ x: lx, y: ly, w: s, h: s });
         if (lw >= lh) { lx += s; lw -= s; } else { ly += s; lh -= s; }
         if (i % 4 === 3) { var tmp = lw; lw = lh; lh = tmp; }
       }
       if (lw > 10 && lh > 10) out.push({ x: lx, y: ly, w: lw, h: lh });
     } else if (layout === 'Tertiary Grid') {
-      var cw = W / 3, rh = H / 3, used = [];
-      for (var u = 0; u < 9; u++) used.push(false);
-      for (var j = 0; j < 3; j++) for (var i2 = 0; i2 < 3; i2++) {
-        var k = j * 3 + i2;
+      // Aspect: grid dims scale with sqrt(aspect) (3x3 at 1:1, e.g. 4x2
+      // at 16:9, 2x4 at 9:16) so cells keep near-square proportions.
+      var tCols = Math.max(2, Math.round(3 * Math.sqrt(W / H)));
+      var tRows = Math.max(2, Math.round(3 / Math.sqrt(W / H)));
+      var cw = W / tCols, rh = H / tRows, used = [];
+      for (var u = 0; u < tCols * tRows; u++) used.push(false);
+      for (var j = 0; j < tRows; j++) for (var i2 = 0; i2 < tCols; i2++) {
+        var k = j * tCols + i2;
         if (used[k]) continue;
         var ww = 1, hh = 1;
-        if (i2 < 2 && !used[k + 1] && rng() < 0.5) ww = 2;
-        if (j < 2 && !used[k + 3] && rng() < 0.33) hh = 2;
-        for (var y2 = 0; y2 < hh; y2++) for (var x2 = 0; x2 < ww; x2++) used[(j + y2) * 3 + i2 + x2] = true;
+        if (i2 < tCols - 1 && !used[k + 1] && rng() < 0.5) ww = 2;
+        if (j < tRows - 1 && !used[k + tCols] && rng() < 0.33) hh = 2;
+        for (var y2 = 0; y2 < hh; y2++) for (var x2 = 0; x2 < ww; x2++) used[(j + y2) * tCols + i2 + x2] = true;
         out.push({ x: i2 * cw, y: j * rh, w: ww * cw, h: hh * rh });
       }
     } else { // Orthogonal
-      var cols = 6, rows = 9, cw2 = W / cols, rh2 = H / rows, used2 = [];
+      // Aspect: cols/rows scale with sqrt(aspect) so module proportions
+      // and total module count stay close to the square 6x9 grid.
+      var cols = Math.max(3, Math.round(6 * Math.sqrt(W / H))), rows = Math.max(3, Math.round(9 / Math.sqrt(W / H))), cw2 = W / cols, rh2 = H / rows, used2 = [];
       for (var u2 = 0; u2 < cols * rows; u2++) used2.push(false);
       for (var j2 = 0; j2 < rows; j2++) for (var i3 = 0; i3 < cols; i3++) {
         var k2 = j2 * cols + i3;
@@ -333,7 +339,7 @@
     for (var j = 0; j < n; j++) {
       var y = H * rng.range(0.15, 0.85);
       var amp = H * rng.range(0.025, 0.12);
-      var freq = rng.range(1, 4);
+      var freq = rng.range(1, 4) * Math.sqrt(W / H); // wavelength follows short edge
       var phase = rng() * 6.28;
       g.beginPath();
       for (var x = 0; x <= W; x += W / 180) {
@@ -342,7 +348,7 @@
       }
       g.strokeStyle = rng.pick(colors.slice(1));
       g.globalAlpha = 0.65;
-      g.lineWidth = rng.range(W * 0.002, W * 0.009);
+      g.lineWidth = rng.range(Math.min(W, H) * 0.002, Math.min(W, H) * 0.009);
       g.stroke(); g.globalAlpha = 1;
     }
   }
@@ -355,7 +361,7 @@
       var rad = Math.min(W, H) * rng.range(0.025, 0.11);
       g.strokeStyle = rng.pick(colors.slice(1));
       g.globalAlpha = 0.85;
-      g.lineWidth = Math.max(2, W * 0.004);
+      g.lineWidth = Math.max(2, Math.min(W, H) * 0.004);
       var rings = rng.int(1, 3);
       for (var j = 0; j < rings; j++) {
         g.beginPath(); g.arc(x, y, rad * (1 + j * 0.28), 0, Math.PI * 2); g.stroke();
@@ -368,7 +374,7 @@
   function grain(g, W, H, rng, texture, lightColour, darkColour) {
     if (texture === 'clean') return;
     g.save();
-    var count = Math.round(W * H * (W > 1000 ? 0.012 : 0.018));
+    var count = Math.round(W * H * (Math.max(W, H) > 1000 ? 0.012 : 0.018));
     for (var i = 0; i < count; i++) {
       var v = rng() > 0.667;
       g.globalAlpha = v ? 0.015 : 0.03;
@@ -427,19 +433,19 @@
     var marks = rng.int(7, 14);
     g.globalAlpha = texture === 'grain' ? 0.16 : 0.11;
     g.strokeStyle = colors[2] || '#222';
-    g.lineWidth = Math.max(1, W * 0.0012);
+    g.lineWidth = Math.max(1, Math.min(W, H) * 0.0012);
     for (var i = 0; i < marks; i++) {
-      var x = rng() * W, y = rng() * H, len = W * rng.range(0.004, 0.016);
+      var x = rng() * W, y = rng() * H, len = Math.min(W, H) * rng.range(0.004, 0.016);
       g.beginPath();
       if (rng() < 0.5) { g.moveTo(x - len, y); g.lineTo(x + len, y); }
       else { g.moveTo(x, y - len); g.lineTo(x, y + len); }
       g.stroke();
     }
-    var flecks = Math.round(W * H * (W > 1000 ? 0.000018 : 0.00006));
+    var flecks = Math.round(W * H * (Math.max(W, H) > 1000 ? 0.000018 : 0.00006));
     for (var j = 0; j < flecks; j++) {
       g.globalAlpha = rng.range(0.025, 0.10);
       g.fillStyle = rng() < 0.65 ? lightColour : darkColour;
-      var z = rng.range(1, W * 0.0012);
+      var z = rng.range(1, Math.min(W, H) * 0.0012);
       g.fillRect(rng() * W, rng() * H, z, z);
     }
     g.restore();
@@ -455,8 +461,8 @@
     return { lightest: lightest, second: second, darkest: darkest };
   }
 
-  function renderLayer(g, size, rng, external, overlayMode) {
-    var W = size, H = size;
+  function renderLayer(g, width, height, rng, external, overlayMode) {
+    var W = width, H = height;
     // Original random-mode order: palette, layout, rings mode, texture, density.
     var pal = external ? null : rng.pick(PALETTES);
     var layout = rng.pick(LAYOUTS);
@@ -522,7 +528,7 @@
           if (Math.min(w, h) > 45 && rng() < 0.72) microDetail(g, b, moduleColors(island), rng);
           g.strokeStyle = colors[2] || '#222';
           g.globalAlpha = 0.62 * ALPHA;
-          g.lineWidth = Math.max(1, W * 0.0018);
+          g.lineWidth = Math.max(1, Math.min(W, H) * 0.0018);
           g.strokeRect(x, y, w, h);
           g.restore();
           used += w * h;
@@ -552,7 +558,7 @@
         }
         g.strokeStyle = colors[2] || '#222';
         g.globalAlpha = index === 0 ? 0.9 : 0.62;
-        g.lineWidth = Math.max(1, W * (index === 0 ? 0.004 : 0.0022));
+        g.lineWidth = Math.max(1, Math.min(W, H) * (index === 0 ? 0.004 : 0.0022));
         g.strokeRect(box.x, box.y, box.w, box.h);
         g.globalAlpha = 1;
       });
@@ -561,7 +567,7 @@
         g.beginPath(); g.rect(focal.x, focal.y, focal.w, focal.h); g.clip();
         g.globalAlpha = 0.28;
         g.strokeStyle = colors[1] || '#fff';
-        g.lineWidth = Math.max(1, W * 0.002);
+        g.lineWidth = Math.max(1, Math.min(W, H) * 0.002);
         g.strokeRect(focal.x + focal.w * 0.08, focal.y + focal.h * 0.08, focal.w * 0.84, focal.h * 0.84);
         g.restore();
       }
@@ -570,7 +576,7 @@
         g.globalAlpha = 0.12;
         g.fillStyle = rng.pick(colors.slice(1));
         if (rng() < 0.5) {
-          g.beginPath(); g.arc(rng() * W, rng() * H, W * rng.range(0.12, 0.3), 0, Math.PI * 2); g.fill();
+          g.beginPath(); g.arc(rng() * W, rng() * H, Math.min(W, H) * rng.range(0.12, 0.3), 0, Math.PI * 2); g.fill();
         } else {
           g.translate(W / 2, H / 2); g.rotate(rng() * Math.PI);
           g.fillRect(-W * 0.7, -H * 0.025, W * 1.4, H * 0.05);
@@ -599,16 +605,16 @@
     name: 'RESONANCE',
     supportsExternalPalette: true,
     traits: { density: true, disc: false },
-    render: function (ctx, size, rng, options) {
+    render: function (ctx, width, height, rng, options) {
       options = options || {};
       var external = (options.palette && options.palette.length) ? options.palette.slice() : null;
       USED_BASE = {};
       ALPHA = 1;
       ctx.globalAlpha = 1;
-      var base = renderLayer(ctx, size, rng, external, false);
+      var base = renderLayer(ctx, width, height, rng, external, false);
       ALPHA = LAYER_OPACITY;
       ctx.globalAlpha = LAYER_OPACITY;
-      var overlay = renderLayer(ctx, size, rng, external, true);
+      var overlay = renderLayer(ctx, width, height, rng, external, true);
       ALPHA = 1;
       ctx.globalAlpha = 1;
       if (external) {
@@ -619,11 +625,11 @@
         // language of this engine). No-op for typical 5-6 colour palettes.
         external.forEach(function (col) {
           if (USED_BASE[col]) return;
-          var x = rng.range(size * 0.08, size * 0.92);
-          var y = rng.range(size * 0.08, size * 0.92);
-          var rad = size * rng.range(0.02, 0.045);
+          var x = rng.range(width * 0.08, width * 0.92);
+          var y = rng.range(height * 0.08, height * 0.92);
+          var rad = Math.min(width, height) * rng.range(0.02, 0.045);
           ctx.globalAlpha = 0.85;
-          circle(ctx, x, y, rad, col, false, Math.max(2, size * 0.004));
+          circle(ctx, x, y, rad, col, false, Math.max(2, Math.min(width, height) * 0.004));
           ctx.globalAlpha = 1;
           circle(ctx, x, y, Math.max(2, rad * 0.18), col);
         });

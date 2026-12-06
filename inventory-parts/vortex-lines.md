@@ -87,3 +87,6 @@ Module: `~/workspace/genesis-universal/js/engines/vortex-lines.js`
   size 512, 6-colour external palette): all palette colours used, lightest
   as background, identical return value + draw-op counts on re-render with
   same seed; null-palette fallback also exercised.
+
+## Aspect handling
+`render(ctx,width,height,rng,options)`. Diagonal stripes span the full frame diagonal at any ratio, with stripe/dot/tick scale following the short edge so stripe count adapts to aspect; vortex rings stay circular (radius from min(w,h), never stretched into ellipses) and the paper-grain pass covers width x height. At 1:1 all values and rng consumption are exactly as before.

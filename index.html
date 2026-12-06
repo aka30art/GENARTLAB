@@ -17,6 +17,7 @@
   <div class="controls">
     <select id="engine" aria-label="Engine"></select>
     <select id="paletteSet" aria-label="Palette set"></select>
+    <select id="aspectRatio" aria-label="Aspect ratio"></select>
     <button id="generate">Generate</button>
   </div>
 
@@ -31,13 +32,15 @@
   <p id="coloursUsed"></p>
 
   <div class="controls">
-    <button id="downloadSingle" class="secondary">Download PNG (4096)</button>
+    <button id="downloadSingle" class="secondary">Download PNG (4K)</button>
     <input id="batchSize" type="number" min="1" max="1000" value="10" aria-label="Batch size (1 to 1000)">
     <button id="downloadBatch" class="secondary">Download Batch ZIP (4K)</button>
   </div>
   <progress id="progressBar" value="0" max="100"></progress>
   <p id="progress"></p>
-  <p class="note">Batch: 1–1000 artworks, each 4096×4096, auto-downloaded as one ZIP with
+  <p class="note">Batch: 1–1000 artworks, each 4K on the long edge at the chosen aspect ratio
+     (1:1 4096×4096, 16:9 4096×2304, 9:16 2304×4096, 4:3 4096×3072, 3:4 3072×4096,
+     7:5 4096×2926, 5:7 2926×4096), auto-downloaded as one ZIP with
      traits.json and traits.csv. A 1000×4K batch is large and takes a while — keep this tab open.
      Duplicates are rejected by fingerprint and rendered-pixel hash, in the batch and across the session.</p>
 
@@ -76,6 +79,10 @@
 <script src="js/engines/gradient-morphism.js"></script>
 <script src="js/engines/grids.js"></script>
 <script src="js/engines/resonance.js"></script>
+<script src="js/engines/finite-infinity.js"></script>
+<script src="js/engines/grid-signal.js"></script>
+<script src="js/engines/airfield.js"></script>
+<script src="js/engines/monolith.js"></script>
 
 <script src="js/universal/app.js"></script>
 </body>

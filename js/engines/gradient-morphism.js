@@ -46,7 +46,10 @@ function pathOrganic(ctx,x,y,rx,ry,rot,lobes,warp,phase){
  ctx.closePath();ctx.restore();
 }
 function drawField(ctx,f,cfg,pal,w,h){
- const x=f.x*w,y=f.y*h,rx=f.rx*w,ry=f.ry*h;
+ // Aspect: centres spread over w x h; radii use the area scale
+ // sqrt(w*h) (= w = h at 1:1) so field shapes keep their proportions
+ // instead of stretching with the frame.
+ const base=Math.sqrt(w*h),x=f.x*w,y=f.y*h,rx=f.rx*base,ry=f.ry*base;
  ctx.save();ctx.translate(x,y);ctx.rotate(f.angle);
  const grad=ctx.createRadialGradient(0,0,0,0,0,Math.max(rx,ry));
  const c1=pal.hex[f.colour],c2=pal.hex[f.secondary];
@@ -71,7 +74,7 @@ function drawBackground(ctx,cfg,pal,w,h){
 }
 function drawForms(ctx,cfg,pal,w,h){
  for(const f of cfg.forms){
-  const x=f.x*w,y=f.y*h,rx=f.rx*w,ry=f.ry*h;ctx.save();ctx.translate(x,y);ctx.rotate(f.rotation);
+  const base=Math.sqrt(w*h),x=f.x*w,y=f.y*h,rx=f.rx*base,ry=f.ry*base;ctx.save();ctx.translate(x,y);ctx.rotate(f.rotation);
   const col=pal.hex[f.colour];ctx.globalCompositeOperation="screen";
   const grad=ctx.createRadialGradient(-rx*.2,-ry*.2,0,0,0,Math.max(rx,ry)*1.2);
   grad.addColorStop(0,cssColor(col,f.alpha));grad.addColorStop(.65,cssColor(col,f.alpha*.52));grad.addColorStop(1,cssColor(col,0));
@@ -81,20 +84,20 @@ function drawForms(ctx,cfg,pal,w,h){
   }else if(f.kind==="ellipse"){ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,Math.PI*2);ctx.fill();}
   else{pathOrganic(ctx,0,0,rx,ry,0,f.lobes,f.warp,f.rotation);ctx.fill();}
   // Fine internal contour: restrained and palette-derived.
-  ctx.globalAlpha=.16;ctx.strokeStyle=cssColor(col,.5);ctx.lineWidth=Math.max(1,w*.0008);
+  ctx.globalAlpha=.16;ctx.strokeStyle=cssColor(col,.5);ctx.lineWidth=Math.max(1,Math.sqrt(w*h)*.0008);
   ctx.beginPath();ctx.ellipse(0,0,rx*.76,ry*.72,0,.15,Math.PI*1.7);ctx.stroke();
   ctx.restore();
  }
 }
 function applyGlass(ctx,g,cfg,pal,w,h){
- const x=g.x*w,y=g.y*h,ww=g.w*w,hh=g.h*h;
+ const base=Math.sqrt(w*h),x=g.x*w,y=g.y*h,ww=g.w*base,hh=g.h*base;
  const pad=Math.ceil(Math.max(ww,hh)*.12),sx=Math.max(0,Math.floor(x-ww/2-pad)),sy=Math.max(0,Math.floor(y-hh/2-pad));
  const sw=Math.min(w-sx,Math.ceil(ww+pad*2)),sh=Math.min(h-sy,Math.ceil(hh+pad*2));
  if(sw<2||sh<2)return;
  const snap=makeCanvas(sw,sh),sc=snap.getContext("2d");
  sc.drawImage(ctx.canvas,sx,sy,sw,sh,0,0,sw,sh);
  const blurCanvas=makeCanvas(Math.max(2,Math.round(sw/2)),Math.max(2,Math.round(sh/2))),bc=blurCanvas.getContext("2d");
- bc.filter=`blur(${Math.max(1,g.blur*w/1000)}px)`;bc.drawImage(snap,0,0,blurCanvas.width,blurCanvas.height);bc.filter="none";
+ bc.filter=`blur(${Math.max(1,g.blur*Math.sqrt(w*h)/1000)}px)`;bc.drawImage(snap,0,0,blurCanvas.width,blurCanvas.height);bc.filter="none";
  const refr=makeCanvas(sw,sh),rc=refr.getContext("2d");
  // Low-cost deterministic displacement: shifted, differently scaled local samples.
  rc.drawImage(snap,g.refraction*1.7,-g.refraction*.8,sw,sh);
@@ -113,14 +116,14 @@ function applyGlass(ctx,g,cfg,pal,w,h){
  ctx.globalCompositeOperation="screen";ctx.globalAlpha=g.alpha*.55;
  const tint=ctx.createLinearGradient(-ww/2,-hh/2,ww/2,hh/2);tint.addColorStop(0,cssColor(pal.hex[g.colour],.2));tint.addColorStop(.5,cssColor(pal.hex[g.colour],.02));tint.addColorStop(1,cssColor(pal.hex[g.colour],.13));
  ctx.fillStyle=tint;ctx.fillRect(-ww/2,-hh/2,ww,hh);
- ctx.globalAlpha=g.edge;ctx.lineWidth=Math.max(1,w*.0012);ctx.strokeStyle=cssColor(pal.hex[g.colour],.6);ctx.stroke(shape);
+ ctx.globalAlpha=g.edge;ctx.lineWidth=Math.max(1,Math.sqrt(w*h)*.0012);ctx.strokeStyle=cssColor(pal.hex[g.colour],.6);ctx.stroke(shape);
  // broad, soft edge illumination rather than a neon outline
- ctx.globalAlpha=g.edge*.45;ctx.lineWidth=Math.max(2,w*.004);ctx.filter=`blur(${Math.max(1,w*.0015)}px)`;ctx.stroke(shape);ctx.filter="none";
+ ctx.globalAlpha=g.edge*.45;ctx.lineWidth=Math.max(2,Math.sqrt(w*h)*.004);ctx.filter=`blur(${Math.max(1,Math.sqrt(w*h)*.0015)}px)`;ctx.stroke(shape);ctx.filter="none";
  ctx.restore();
 }
 function applyLighting(ctx,cfg,pal,w,h){
  ctx.save();ctx.globalCompositeOperation="screen";
- for(const l of cfg.lighting){const x=l.x*w,y=l.y*h,rad=l.radius*Math.max(w,h),g=ctx.createRadialGradient(x,y,0,x,y,rad);g.addColorStop(0,cssColor(pal.hex[l.colour],l.alpha));g.addColorStop(.5,cssColor(pal.hex[l.colour],l.alpha*.34));g.addColorStop(1,cssColor(pal.hex[l.colour],0));ctx.fillStyle=g;ctx.fillRect(0,0,w,h);}
+ for(const l of cfg.lighting){const x=l.x*w,y=l.y*h,rad=l.radius*Math.sqrt(w*h),g=ctx.createRadialGradient(x,y,0,x,y,rad);g.addColorStop(0,cssColor(pal.hex[l.colour],l.alpha));g.addColorStop(.5,cssColor(pal.hex[l.colour],l.alpha*.34));g.addColorStop(1,cssColor(pal.hex[l.colour],0));ctx.fillStyle=g;ctx.fillRect(0,0,w,h);}
  ctx.restore();
 }
 function diffuseZones(ctx,cfg,w,h){
@@ -147,7 +150,7 @@ function normalisePalette(palette){
   }
   return out.length?out:null;
 }
-function render(ctx,size,rng,options){
+function render(ctx,width,height,rng,options){
   const opts=options||{};
   const external=normalisePalette(opts.palette);
   const pal=external
@@ -156,12 +159,12 @@ function render(ctx,size,rng,options){
   const cfg=buildConfig(rng,pal);
   ctx.save();
   ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
-  drawBackground(ctx,cfg,pal,size,size);
-  drawForms(ctx,cfg,pal,size,size);
-  for(const g of cfg.glass)applyGlass(ctx,g,cfg,pal,size,size);
-  diffuseZones(ctx,cfg,size,size);
-  applyLighting(ctx,cfg,pal,size,size);
-  addGrain(ctx,cfg,size,size,rng);
+  drawBackground(ctx,cfg,pal,width,height);
+  drawForms(ctx,cfg,pal,width,height);
+  for(const g of cfg.glass)applyGlass(ctx,g,cfg,pal,width,height);
+  diffuseZones(ctx,cfg,width,height);
+  applyLighting(ctx,cfg,pal,width,height);
+  addGrain(ctx,cfg,width,height,rng);
   ctx.restore();
   return {
     density:cfg.fields.length+cfg.forms.length+cfg.glass.length,

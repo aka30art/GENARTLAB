@@ -19,9 +19,10 @@ INVENTORY.md                per-file extraction inventory + palette-set audit
 inventory-parts/            per-engine inventory fragments
 ```
 
-Engines loaded by the shell (9): Virelith, Generative Geometric Art
+Engines loaded by the shell (13): Virelith, Generative Geometric Art
 (Cool_shit_Gen), Contour Field, Vortex Lines, LINEFORM, SPECTRA, Gradient
-Morphism, GRIDS, RESONANCE.
+Morphism, GRIDS, RESONANCE, Finite Infinity, Grid Signal, AIRFIELD,
+MONOLITH.
 
 Extracted but **not loaded** (1): `lines-and-circles` — its source file is a
 fragment containing palette data only and no drawing engine. See
@@ -38,9 +39,11 @@ window.GenesisEngines['my-engine'] = {
   id: 'my-engine',
   name: 'My Engine',
   supportsExternalPalette: true,
-  render(ctx, size, rng, options) {
-    // ctx: CanvasRenderingContext2D; size: square edge in px.
-    // Draw synchronously, fill the whole square.
+  render(ctx, width, height, rng, options) {
+    // ctx: CanvasRenderingContext2D; width/height: frame size in px
+    // (aspect ratios 1:1, 16:9, 9:16, 4:3, 3:4, 7:5, 5:7).
+    // Draw synchronously, fill the whole frame without distortion/cropping:
+    // adapt layout counts/spacing/extent to width and height.
     // rng: seeded rng() -> [0,1), rng.range(a,b), rng.int(a,b), rng.pick(arr).
     //      Use rng for ALL randomness (never Math.random) so a seed reproduces.
     // options: { palette: [hex, ...], paletteName: string }
@@ -82,12 +85,18 @@ Collections do not all share the same traits. Each engine reports exactly
 | Gradient Morphism | Family | Palette | Elements | Glass Panels |
 | GRIDS | Composition | Palette | Symmetry | Background |
 | RESONANCE | Layout | Palette | Density | Texture |
+| Finite Infinity | Category | Palette | Fusion | Radius |
+| Grid Signal | Layout | Palette | Bands | Marks |
+| AIRFIELD | Composition | Palette | Flow behaviour | Vortex personality |
+| MONOLITH | System | Palette | Frame | Rings |
 
 Traits are shown under the artwork (labels change per engine), in gallery
 captions, and in batch ZIPs. Batch `traits.json` entries are
-`{file, engine, engineName, palette, traits: [{name, value} × 4]}`.
+`{file, engine, engineName, palette, aspectRatio, width, height, traits: [{name, value} × 4]}`
+(aspect ratio/dimensions are file metadata, not a 5th trait).
 Batch `traits.csv` columns are
-`file,engine,palette,trait1_name,trait1_value,trait2_name,trait2_value,trait3_name,trait3_value,trait4_name,trait4_value`.
+`file,engine,palette,aspect_ratio,width,height,trait1_name,trait1_value,trait2_name,trait2_value,trait3_name,trait3_value,trait4_name,trait4_value`.
+Batch and single-export filenames include the ratio, e.g. `001-grids-atelier-16x9.png`.
 
 ## Palette application per engine
 
@@ -108,12 +117,21 @@ documented grain/post effects):
 | Gradient Morphism | Supplied order preserved; every colour is a stop of the base gradient, fields/forms/glass/lighting pick from the palette |
 | GRIDS | Lightest = light neutral, darkest = dark neutral, original 50/50 dark/light background flip restored; accents cycle through all colours |
 | RESONANCE | Lightest = background/light role, second-lightest = secondary light, darkest = ink; module bases cycle through all colours |
+| Finite Infinity | Darkest ground when genuinely dark, otherwise lightest; ink = opposite extreme (frame + lead motif); remaining colours cycle through motifs; guarantee discs for any colour a sparse category misses |
+| Grid Signal | Lightest = paper ground (light-sheet identity); all other colours = ink, second-lightest doubles as grid colour at low alpha |
+| AIRFIELD | Darkest = deep ground; remaining colours = currents ordered by contrast vs ground with original weighting; guarantee streamlines for every colour |
+| MONOLITH | Lightest = ground, darkest = ink; remaining colours cycle through accent slots (mostly on ink); guarantee instrument cells for unused accents |
 
 ## Universal system behaviour
 
 - **Fully random** outputs, no generation controls. Only choices: engine
   (or Random), palette set (or Fully Random — All Palettes Combined, 249),
-  Generate, single export, batch export.
+  aspect ratio, Generate, single export, batch export.
+- **Aspect ratios**: 1:1, 16:9, 9:16, 4:3, 3:4, 7:5, 5:7. Applies to
+  preview, single export and batch. Changing the ratio re-renders the
+  current artwork (same seed/engine/palette) at the new aspect. Every
+  engine adapts layout counts/spacing/extent to width/height (see
+  INVENTORY.md per engine) — no stretched or cropped square compositions.
 - **Palette sets (11 sets, 249 palettes)**: Three-Colour (16), Original 30,
   Vibrant Neon 30, Colour Palette Collection (30), its Neon/Oversaturated
   edition (30), Vivid Tonal (20), Five New Duos (5), Lifestyle Duos (8),
@@ -122,9 +140,12 @@ documented grain/post effects):
   palette (accent colours repeat by design; 6 unique colours in Matte,
   5 in Pastel). The two Master Prompt PDFs contained no concrete palettes
   (0 HEX values) — no set was fabricated from them.
-- **Export**: single PNG at 4096×4096; batch 1–1000 as one auto-downloaded
-  ZIP of 4096×4096 PNGs with progress, a duplicates-prevented counter, and
-  `traits.json` + `traits.csv`.
+- **Export**: single PNG at 4K on the long edge; batch 1–1000 as one
+  auto-downloaded ZIP of 4K-long-edge PNGs with progress, a
+  duplicates-prevented counter, and `traits.json` + `traits.csv`.
+  Dimensions (short edge scaled by ratio, rounded to nearest px):
+  1:1 4096×4096, 16:9 4096×2304, 9:16 2304×4096, 4:3 4096×3072,
+  3:4 3072×4096, 7:5 4096×2926, 5:7 2926×4096.
 - **Duplicates**: each artwork gets a 128-bit internal seed; engines use
   continuous parameters from the seeded rng. Every generated artwork is
   fingerprinted (engine + palette + seed) and pixel-hashed (128×128
@@ -160,14 +181,19 @@ this environment, so **no visual/browser render check**):
 
 - Palette registry loads 11 sets / 249 palettes; Matte 30 and Pastel 30
   verified at 30 palettes × 14 source slots each against `GRIDS_FULL.html`.
-- All 9 loaded engines × 4 palettes (Matte, Pastel, Three-Colour, Vibrant
-  Neon) × 3 seeds at 256px: non-blank draw-op logs, same seed reproduces
-  identical op-log hash, different seeds differ, every unique palette colour
-  present in recorded fills/strokes/gradient stops (including offscreen
-  canvases), and each engine reports exactly 4 traits with real values.
+- All 13 loaded engines × 7 aspect ratios (1:1, 16:9, 9:16, 4:3, 3:4,
+  7:5, 5:7; long edge 512) × 2 palettes (2-colour and 6-colour) × 2 seeds,
+  each rendered twice for the same-seed check: non-blank draw-op logs,
+  same seed+dims reproduces identical op-log hash, different seeds differ,
+  every unique palette colour present in recorded fills/strokes/gradient
+  stops (including offscreen canvases), and each engine reports exactly
+  4 traits with real values. 0 failures. New-engine extraction workers and
+  the existing-engine aspect refactor ran additional sweeps (see
+  INVENTORY.md / inventory-parts/).
 - Dedupe simulation: 1,000,000 accepted spec fingerprints, 0 duplicates.
-- ZIP writer output opened and CRC-validated with Python `zipfile`;
-  `traits.json`/`traits.csv` parsed back in the new per-collection format.
+- ZIP writer output (including a non-square 16:9 entry with aspect
+  metadata) opened and CRC-validated with Python `zipfile`;
+  `traits.json`/`traits.csv` parsed back in the per-collection format.
 - `node --check` passes on every JS file.
 
 Not verified: real browser rendering/pixels, actual 4096 PNG download,
@@ -178,10 +204,12 @@ GitHub Pages serving (until enabled in repo settings).
 
 - `Lines_and_circles.html` is a fragment with no engine; it is excluded
   until a complete file is supplied.
-- GRIDS is originally 500×750 portrait; the square universal format runs it
-  in a 500×500 logical space with portrait layout counts scaled, so square
-  pieces have fewer, squarer modules than the portrait originals. No
-  distortion or cropping.
+- GRIDS is originally 500×750 portrait; the universal format runs it with
+  logical short edge 500 and long edge expanded by aspect, module counts
+  adapted, so non-portrait pieces differ from the portrait originals. No
+  distortion or cropping. LINEFORM non-square frames add an elliptical
+  contour backdrop filling the long-axis bands (radial motif undistorted);
+  SPECTRA logical space expands along the long axis. See INVENTORY.md.
 - Universal palettes still change colour relationships versus each engine's
   internal palettes (see INVENTORY.md per engine), even with the per-engine
   role adjustment above. SPECTRA's unlimited random-palette generator is

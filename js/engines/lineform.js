@@ -12,7 +12,14 @@
 // All randomness goes through the supplied seeded rng.
 (function () {
 'use strict';
-const W = 1800, H = 1800, CX = W / 2, CY = H / 2;
+// Aspect: logical space expands along the long axis (short edge stays
+// 1800, uniform ctx scale), so the centred radial motif is never stretched
+// or cropped. W/H/CX/CY are per-render state reset in render(). A
+// non-square frame also gets an elliptical contour backdrop field (radii
+// from W and H separately, ring count scaled by area) filling the long-axis
+// bands the circular motif does not reach; at 1:1 no backdrop is drawn and
+// output/rng consumption are exactly as before.
+let W = 1800, H = 1800, CX = W / 2, CY = H / 2;
 const families=[
  {name:'Radial Field',desc:'Radial interference · graphite on warm paper',draw:radialSpokes},
  {name:'Quiet Orbit',desc:'Sparse circular contours · porcelain and graphite',draw:orbit},
@@ -423,8 +430,32 @@ function drawSignatureFinish(){
  ctx.restore();ctx.globalAlpha=1;
 }
 
-function render(ctxIn, size, rngIn, options) {
+function drawAspectBackdrop() {
+  if (W === H) return;
+  ctx.save(); ctx.translate(CX, CY);
+  const rings = Math.round(34 * (W * H) / (1800 * 1800));
+  const phase = rr(0, Math.PI * 2), lobes = ri(3, 8);
+  for (let k = 1; k <= rings; k++) {
+    const f = k / rings;
+    const rx = (W / 2 - 30) * f, ry = (H / 2 - 30) * f;
+    ctx.beginPath();
+    for (let i = 0; i <= 360; i++) {
+      const a = i / 360 * Math.PI * 2;
+      const wob = 1 + Math.sin(a * lobes + phase + k * 0.07) * 0.012;
+      const x = Math.cos(a) * rx * wob, y = Math.sin(a) * ry * wob;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    lineStyle(0.05 + 0.13 * f, rr(0.6, 1.6));
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function render(ctxIn, width, height, rngIn, options) {
   ctx = ctxIn; rng = rngIn;
+  W = 1800 * Math.max(1, width / height);
+  H = 1800 * Math.max(1, height / width);
+  CX = W / 2; CY = H / 2;
   coloursUsed = new Set(); strokeCycle = 0;
   const family = families[ri(0, families.length - 1)];
   activePalette = resolvePalette(options || {});
@@ -437,12 +468,13 @@ function render(ctxIn, size, rngIn, options) {
   setup();
   ctx.save();
   try {
-    ctx.scale(size / W, size / H);
+    ctx.scale(Math.min(width, height) / 1800, Math.min(width, height) / 1800);
     bg();
     ctx.save();
     ctx.translate(CX, CY); ctx.scale(voidFactor, voidFactor); ctx.translate(-CX, -CY);
     ctx.transform(1, 0, asymmetryFactor * 0.12, 1, 0, 0);
-    ctx.beginPath(); ctx.arc(CX, CY, 820, 0, Math.PI * 2); ctx.clip();
+    ctx.beginPath(); ctx.ellipse(CX, CY, W === H ? 820 : W / 2 - 20, W === H ? 820 : H / 2 - 20, 0, 0, Math.PI * 2); ctx.clip();
+    drawAspectBackdrop();
     family.draw();
     drawSignatureFinish();
     ctx.restore();

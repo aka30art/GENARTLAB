@@ -41,3 +41,6 @@ Good, but stateful: the engine leaned on closure globals (`ctx`, `NUM_BLOCKS`, `
 
 ## Verification
 `node --check` passes. Node stub-canvas smoke test (seeded rng with `range`/`int`/`pick`, stub includes `ctx.canvas`): 3 seeds at 512px with a 5-colour palette — first fill is the lightest palette colour, all 5 colours present in recorded fill/stroke styles, identical call-log hash on re-render with the same seed; internal-palette and 2-colour-palette renders also pass. 80-seed sweep at 384px with a 6-colour palette: all 14 layouts produced, `coloursUsed` complete every time, no errors.
+
+## Aspect handling
+`render(ctx,width,height,rng,options)`. Grid Size remains blocks along the short edge; COLS/ROWS expand along the long axis (rounded) so blocks stay near square and tile the full frame exactly, with per-axis block/unit sizes (`macroBlockPxX/Y`, `unitSizeX/Y`) differing only by rounding. All 14 layouts use COLS/ROWS (meta-diagonal/quarter normalised, circular rings elliptically normalised, agent/noise grids rectangular); post-effect scale follows the short edge and the vignette radius the diagonal. At 1:1 COLS=ROWS=gridSize and geometry/rng consumption are as before.

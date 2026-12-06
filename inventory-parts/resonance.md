@@ -117,3 +117,6 @@
   14-colour edge palettes. Not visually rendered in a browser.
 - Performance note: grain draws ~1.2% of pixel count as 1px rects
   (~200k at 4096²) when texture is not "clean" — same as the original.
+
+## Aspect handling
+`render(ctx,width,height,rng,options)`; both layers receive width/height. Layouts already split by W/H; Orthogonal cols/rows and Tertiary Grid dims now scale with sqrt(aspect) so module proportions and counts stay close to the square grid, Staggered row counts adapt to frame orientation, wave frequency follows the short edge, and W-based line widths/radii use min(w,h). Grain/fleck counts remain area-based. At 1:1 all counts, values and rng consumption are exactly as before.

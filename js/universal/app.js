@@ -1,6 +1,6 @@
 // GENARTLAB universal shell: one generating system for every extracted engine.
 // Fully random generation (no generation controls). The only choices are
-// engine, palette set, Generate, single export and batch export.
+// engine, palette set, aspect ratio, Generate, single export and batch export.
 // External palettes are applied universally to ALL engines; every artwork
 // uses ALL colours in its palette (engines guarantee this; shell verifies
 // via the coloursUsed metadata they return).
@@ -11,6 +11,23 @@
   var current = null; // {engineId, seed, palette, paletteName, setName, meta}
   var gallery = [];
   var duplicatesPrevented = 0;
+  // Aspect ratios: [widthUnits, heightUnits]. Export is 4K on the long
+  // edge, short edge scaled by ratio and rounded to the nearest pixel:
+  // 1:1 4096x4096, 16:9 4096x2304, 9:16 2304x4096, 4:3 4096x3072,
+  // 3:4 3072x4096, 7:5 4096x2926, 5:7 2926x4096.
+  var RATIOS = {
+    '1:1': [1, 1], '16:9': [16, 9], '9:16': [9, 16], '4:3': [4, 3],
+    '3:4': [3, 4], '7:5': [7, 5], '5:7': [5, 7]
+  };
+  function dimsFor(aspect, longEdge) {
+    var r = RATIOS[aspect] || RATIOS['1:1'];
+    if (r[0] >= r[1]) return { width: longEdge, height: Math.round(longEdge * r[1] / r[0]) };
+    return { width: Math.round(longEdge * r[0] / r[1]), height: longEdge };
+  }
+  function chosenAspect() {
+    var el = $('aspectRatio');
+    return (el && RATIOS[el.value]) ? el.value : '1:1';
+  }
 
   // --- duplicate registry: seed fingerprints + rendered-pixel hashes ---
   var registry = new Set();
@@ -28,18 +45,21 @@
     } catch (e) { /* ignore */ }
   }
   function pixelHash(canvas) {
+    var scale = 128 / Math.max(canvas.width, canvas.height);
+    var sw = Math.max(1, Math.round(canvas.width * scale));
+    var sh = Math.max(1, Math.round(canvas.height * scale));
     var small = document.createElement('canvas');
-    small.width = 128; small.height = 128;
+    small.width = sw; small.height = sh;
     var sctx = small.getContext('2d');
-    sctx.drawImage(canvas, 0, 0, 128, 128);
-    var data = sctx.getImageData(0, 0, 128, 128).data;
+    sctx.drawImage(canvas, 0, 0, sw, sh);
+    var data = sctx.getImageData(0, 0, sw, sh).data;
     var h = 2166136261;
     for (var i = 0; i < data.length; i += 4) {
       h ^= data[i]; h = Math.imul(h, 16777619);
       h ^= data[i + 1]; h = Math.imul(h, 16777619);
       h ^= data[i + 2]; h = Math.imul(h, 16777619);
     }
-    return 'px' + (h >>> 0).toString(16);
+    return 'px' + canvas.width + 'x' + canvas.height + '-' + (h >>> 0).toString(16);
   }
 
   function $(id) { return document.getElementById(id); }
@@ -66,15 +86,17 @@
     return engineIds[idx];
   }
 
+  // size = long edge in px; actual width/height follow spec.aspect.
   function renderSpec(spec, size) {
+    var dims = dimsFor(spec.aspect, size);
     var canvas = document.createElement('canvas');
-    canvas.width = size; canvas.height = size;
+    canvas.width = dims.width; canvas.height = dims.height;
     var ctx = canvas.getContext('2d');
     var rng = window.GenesisRng.makeRng(spec.seed + '|' + spec.engineId);
-    var meta = engines[spec.engineId].render(ctx, size, rng, {
+    var meta = engines[spec.engineId].render(ctx, dims.width, dims.height, rng, {
       palette: spec.palette, paletteName: spec.paletteName
     }) || {};
-    return { canvas: canvas, meta: meta };
+    return { canvas: canvas, meta: meta, width: dims.width, height: dims.height };
   }
 
   // Generate one fresh random spec, rejecting duplicates by fingerprint
@@ -84,10 +106,11 @@
       var engineId = chosenEngineId();
       var pal = chosenPalette();
       var seed = window.GenesisRng.randomSeed(); // 128-bit internal seed
-      var fingerprint = engineId + '|' + pal.setId + '|' + pal.name + '|' + seed;
+      var aspect = chosenAspect();
+      var fingerprint = engineId + '|' + pal.setId + '|' + pal.name + '|' + aspect + '|' + seed;
       if (registry.has(fingerprint)) { duplicatesPrevented++; continue; }
       var spec = {
-        engineId: engineId, seed: seed, fingerprint: fingerprint,
+        engineId: engineId, seed: seed, fingerprint: fingerprint, aspect: aspect,
         palette: pal.colours, paletteName: pal.name, setName: pal.setName
       };
       var preview = renderSpec(spec, 512);
@@ -129,7 +152,7 @@
     var out = renderSpec(spec, 1024);
     spec.meta = out.meta;
     var view = $('artwork');
-    view.width = 1024; view.height = 1024;
+    view.width = out.width; view.height = out.height;
     view.getContext('2d').drawImage(out.canvas, 0, 0);
     var meta = spec.meta || {};
     traitList(spec).forEach(function (t, i) {
@@ -158,9 +181,10 @@
       var item = document.createElement('div');
       item.className = 'gallery-item';
       var thumb = document.createElement('canvas');
-      thumb.width = 256; thumb.height = 256;
-      thumb.title = engines[s.engineId].name + ' · ' + s.paletteName;
-      thumb.getContext('2d').drawImage(renderSpec(s, 256).canvas, 0, 0);
+      var rendered = renderSpec(s, 256);
+      thumb.width = rendered.width; thumb.height = rendered.height;
+      thumb.title = engines[s.engineId].name + ' · ' + s.paletteName + ' · ' + s.aspect;
+      thumb.getContext('2d').drawImage(rendered.canvas, 0, 0);
       thumb.addEventListener('click', function () { showSpec(s); });
       var caption = document.createElement('div');
       caption.className = 'gallery-caption';
@@ -185,7 +209,7 @@
   }
 
   function setBusy(busy) {
-    ['generate', 'downloadSingle', 'downloadBatch', 'engine', 'paletteSet', 'batchSize']
+    ['generate', 'downloadSingle', 'downloadBatch', 'engine', 'paletteSet', 'aspectRatio', 'batchSize']
       .forEach(function (id) { $(id).disabled = busy; });
   }
 
@@ -201,6 +225,21 @@
     }).join('') + '<option value="__all__">Fully Random — All Palettes Combined (' +
       window.GenesisAllPalettes().length + ')</option>';
     palSel.value = '__all__';
+    var aspectSel = $('aspectRatio');
+    aspectSel.innerHTML = Object.keys(RATIOS).map(function (r) {
+      return '<option value="' + r + '">' + r + '</option>';
+    }).join('');
+    aspectSel.value = '1:1';
+    // Changing ratio re-renders the current artwork (same seed/engine/
+    // palette) at the new aspect; it is not a generation control.
+    aspectSel.addEventListener('change', function () {
+      if (!current) return;
+      current.aspect = chosenAspect();
+      current.fingerprint = current.engineId + '|' + current.paletteName +
+        '|' + current.aspect + '|' + current.seed;
+      registry.add(current.fingerprint); persistRegistry();
+      showSpec(current);
+    });
 
     $('generate').addEventListener('click', function () {
       var spec = freshSpec();
@@ -210,7 +249,8 @@
       if (!current) return;
       var out = renderSpec(current, 4096);
       canvasPng(out.canvas).then(function (blob) {
-        download(blob, 'genartlab-' + current.engineId + '-' + slug(current.paletteName) + '.png');
+        download(blob, 'genartlab-' + current.engineId + '-' + slug(current.paletteName) +
+          '-' + current.aspect.replace(':', 'x') + '.png');
       });
     });
     $('downloadBatch').addEventListener('click', function () {
@@ -225,9 +265,9 @@
         if (i >= n) {
           zip.addText('traits.json', JSON.stringify(traits, null, 1));
           zip.addText('traits.csv',
-            'file,engine,palette,trait1_name,trait1_value,trait2_name,trait2_value,' +
+            'file,engine,palette,aspect_ratio,width,height,trait1_name,trait1_value,trait2_name,trait2_value,' +
             'trait3_name,trait3_value,trait4_name,trait4_value\n' + traits.map(function (t) {
-              var cells = [t.file, t.engine, t.palette];
+              var cells = [t.file, t.engine, t.palette, t.aspectRatio, t.width, t.height];
               t.traits.forEach(function (tr) { cells.push(tr.name, tr.value); });
               return cells.map(csvCell).join(',');
             }).join('\n') + '\n');
@@ -246,13 +286,16 @@
         }).then(function (buf) {
           i++;
           var file = String(i).padStart(3, '0') + '-' + spec.engineId + '-' +
-            slug(spec.paletteName) + '.png';
+            slug(spec.paletteName) + '-' + spec.aspect.replace(':', 'x') + '.png';
           zip.add(file, new Uint8Array(buf));
           traits.push({
             file: file,
             engine: spec.engineId,
             engineName: engines[spec.engineId].name,
             palette: spec.paletteName + ' (' + spec.setName + ')',
+            aspectRatio: spec.aspect,
+            width: out.width,
+            height: out.height,
             traits: traitList(spec)
           });
           if (i === n || i % 5 === 0) { showSpec(spec); }

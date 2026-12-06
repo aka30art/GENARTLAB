@@ -80,3 +80,6 @@ Module: `~/workspace/genesis-universal/js/engines/contour-field.js`
   size 512, 6-colour external palette): all palette colours used, lightest
   as background, identical return value + draw-op counts on re-render with
   same seed; null-palette fallback also exercised.
+
+## Aspect handling
+`render(ctx,width,height,rng,options)`. Contour radii are elliptical (sx from width, sy from height) and centres/extents use w and h separately, so both contour systems fill any frame; stroke width, bend and accent-bar length use the area scale sqrt(w*h)/1000. At 1:1 all values and rng consumption are exactly as before.

@@ -1,6 +1,8 @@
 # INVENTORY — GENARTLAB
 
-Extraction of the pure art engines from the user's 10 uploaded HTML files.
+Extraction of the pure art engines from the user's uploaded HTML files
+(first 10, plus 4 more added 6 Dec 2026: Finite Infinity, Grid Signal,
+AIRFIELD, MONOLITH).
 Originals in `workspace/user/files/` are untouched. Each engine module in
 `js/engines/` contains only art generation/drawing logic — no page UI, no
 DOM controls, no download code — adapted to the universal adapter interface
@@ -25,6 +27,10 @@ genuinely changes an engine's identity.
 | gradient_morphism_engine_v1.html | gradient-morphism | Canvas 2D | Yes | Yes | Family, Palette, Elements, Glass Panels |
 | GRIDS_DENZA.html | grids | Canvas 2D (500×750 portrait) | Yes | Yes | Composition, Palette, Symmetry, Background |
 | RESONANCE.html | resonance | Canvas 2D | Yes | Yes | Layout, Palette, Density, Texture |
+| FiniteInfinity_QUZENU_v2.8_OUTPUT_NAMING.html | finite-infinity | Canvas 2D | Yes | Yes | Category, Palette, Fusion, Radius |
+| grid_signal_batch_engine__1.html | grid-signal | Seeded SVG builder, replayed on Canvas 2D | Yes | Yes | Layout, Palette, Bands, Marks |
+| AIRFIELD_Pure_SVG_Studio_3_1_4K_PNG__2.html | airfield | SVG paths, replayed on Canvas 2D via Path2D | Yes | Yes | Composition, Palette, Flow behaviour, Vortex personality |
+| MONOLITH_Structural_Intelligence_v1.3_4K_SVG.html | monolith | Canvas 2D (SVG export was a PNG wrapper) | Yes | Yes | System, Palette, Frame, Rings |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
 (68 lines) contains `<!-- ... existing code ... -->` placeholders and palette
@@ -33,8 +39,8 @@ invented for it; its module preserves the palette data verbatim but is **not
 loaded by the shell** (see index.html) so batches cannot contain
 blank/placeholder output. It needs the complete original file from the user.
 `GRIDS_FULL.html` was the same kind of fragment; the user then supplied the
-complete `GRIDS_DENZA.html`, and GRIDS is now extracted and loaded (9 of 10
-engines in the shell). The fragment's MATTE/PASTEL palette data is now also
+complete `GRIDS_DENZA.html`, and GRIDS is now extracted and loaded. With the
+4 engines added 6 Dec 2026, 13 engines are in the shell. The fragment's MATTE/PASTEL palette data is now also
 extracted as the Matte 30 and Pastel 30 palette sets (user decision,
 GENARTLAB).
 
@@ -102,6 +108,18 @@ lightest-background / darkest-ink roles. All colours in every individual
 palette are used visibly in all engines. Earlier per-engine sections below
 are the extraction record; where they describe lightest-as-background or
 Density/Disc-only traits, this section and README.md supersede them.
+
+## Aspect ratios (6 Dec 2026)
+
+Adapter is now `render(ctx, width, height, rng, options)`. Selector ratios:
+1:1, 16:9, 9:16, 4:3, 3:4, 7:5, 5:7; export long edge 4096, short edge
+scaled and rounded (16:9 4096×2304, 9:16 2304×4096, 4:3 4096×3072,
+3:4 3072×4096, 7:5 4096×2926, 5:7 2926×4096). Each engine adapts layout
+counts/spacing/extent to width/height without stretching or cropping a
+square composition; per-engine method and identity flags are in
+inventory-parts/<engine>.md ("Aspect handling" sections) and README.md.
+Aspect ratio is part of the spec/fingerprint and batch traits metadata
+(aspectRatio/width/height, not a 5th trait).
 
 ---
 
@@ -813,3 +831,413 @@ palette fills with the lightest colour and returns the supplied
   14-colour edge palettes. Not visually rendered in a browser.
 - Performance note: grain draws ~1.2% of pixel count as 1px rects
   (~200k at 4096²) when texture is not "clean" — same as the original.
+
+
+---
+
+# Finite Infinity (`finite-infinity`)
+
+Source: `~/workspace/user/files/FiniteInfinity_QUZENU_v2.8_OUTPUT_NAMING.html`
+("FINITE INFINITY — QUZENU Generative Art Engine"; page header says
+VERSION 2.6, filename says v2.8)
+Module: `~/workspace/genesis-universal/js/engines/finite-infinity.js`
+Adapter: new aspect-ratio signature
+`render(ctx, width, height, rng, options)` returning
+`{pattern, paletteName, coloursUsed, traitList[4]}`.
+
+## What the engine is
+
+A framed geometric-poster generator. Each artwork picks one of 32 named
+categories (Concentric Arch Portal, Twin Opposing Corner Arches, Vertical
+Hairpin Ribbon, Horizontal Interference Waves, Pinched Dumbbell
+Constellation, Quarter-Circle Pinwheel Lattice, Vesica Flower Network,
+Overlapping Striped Discs, Horizon-Split Pinstripe Disc, Vertical
+Bisection Disc, Layered Radial Curtain, Rising Sunburst, Serpentine
+Contour Capsules, Variable Horizontal Wave Field, Horizontal Bar
+Gradation, Concentric Target System, Alternating Half-Disc Moiré Tiles,
+Expanded Circle-Flower Lattice, Dumbbell and Dot Constellation,
+Parallel-Line Elbow, Semicircle Block Mosaic, Vertical S-Wave Zebra,
+Perspective Checkerboard Tunnel, Diamond Compression Field, Nested Square
+Spiral, Modular Grid Interruption, Orthogonal Crosshatch, Curved Modular
+Tessellation, Warped Checkerboard, Outlined Vesica Matrix, Concentric
+Orbital Grid, Interlocking Circle Rosette), one of 3 unnamed "fusion"
+accents, a centre (`cx` 32–68% of inner width, `cy` 30–70% of inner
+height) and a radius `R` (23–35% of the inner field's short edge).
+Original canvas 400×500 portrait: ground fill, motif clipped to the inner
+rectangle (42, 42, 316, 416), fusion accent, then a double-rule frame
+(insets 14 and 21, line widths 3 and 1) in the ink colour. Helper
+primitives `rect` / `circle` / `line` / `wave`; `line` and `wave` carry a
+deterministic line-width "rhythm" derived from coordinates and the seed.
+
+## Rendering tech
+
+Vanilla Canvas2D only, no dependencies, no images, no gradients, no
+alpha/grain. Uses `arc`, `ellipse`, `bezierCurveTo`, `roundRect`
+(with `rect` fallback), `clip`, `save/restore/translate/rotate`,
+`fillRect/strokeRect`. No DOM at all in the module (not even an offscreen
+canvas). All randomness comes from the supplied seeded `rng`
+(`rng()`, `rng.range`, `rng.int`); never `Math.random`. The original
+seed-derived line/wave rhythm terms (`seed % 997`, `seed % 31`) become
+two rng-drawn phases so a seed reproduces exactly.
+
+## Original controls / shell removed
+
+Batch generation UI (output count 1–1,000), palette-set selector
+(Random / Vibrant Neon / A30 Original / SPECTRA Chromatic Atlas /
+SPECTRA Chromatic Anomalies), PNG/SVG/collage export checkboxes,
+GENERATE BATCH / DOWNLOAD ZIP, progress bar, hero preview, thumbnail
+grid, metadata line, exact-image fingerprint dedupe, ZIP writer, SVG
+wrapper (embedded PNG), collage builder, and all output-naming code.
+Only `createArtwork`'s drawing logic was extracted.
+
+## Original colours removed
+
+110 internal palettes: A30 Original (30), Vibrant Neon (30), SPECTRA —
+The Chromatic Atlas (20), SPECTRA — Chromatic Anomalies (30). Original
+role order was `bg=p[0]`, `a=p[1]`, `ink=p[2]||p[1]`, `b=p[3]||p[2]`,
+`d=p[4]||p[1]` — a sixth palette colour was never drawn. One original
+palette (A30 "Atelier") is retained only as fallback when no external
+palette is supplied; the universal shell always supplies one.
+
+## Palette role assignment (external palette)
+
+Universal palettes are not authored in the original role order, so roles
+are reassigned for ground/contrast identity (same house convention as
+Vortex Lines / Contour Field):
+
+- **Ground (`bg`)**: darkest colour when the palette has a genuinely
+  dark colour (luminance < 64) — dark-ground pieces stay dark —
+  otherwise the lightest colour.
+- **Ink**: the opposite extreme; draws the double-rule frame and leads
+  the motif colour cycle, so frame/motif contrast against the ground is
+  maximal.
+- **`a`, `b`, `d`, …**: every remaining colour in supplied order,
+  following ink in the motif cycle. Original fixed 3-/4-colour cycles
+  (`[ink,a,b]`, `[ink,a,b,d]`) now cycle through all non-ground colours,
+  so large palettes distribute naturally. Original specific-role uses are
+  kept where they carry identity (two-colour checkerboard `[ink,a]`,
+  crosshatch `[ink,a]`/`[b,d]`, pinstripe `[bg,a,b]`, accent dots `d`,
+  fusion accents `a`/`b`).
+- **Guarantee pass**: sparse categories (e.g. the two-colour
+  checkerboard, the 4-quarter pinwheel) cannot naturally reach every
+  colour of a large palette. Any colour not yet drawn is added as a
+  small disc in a row along the bottom of the inner field, ringed in the
+  ground colour — the same accent language as the original fusion
+  dot/disc. Ground is always visible (margin outside the clip) and ink
+  always visible (frame).
+- No non-palette colours anywhere; this engine has no alpha/grain
+  blending to document. Duplicate palette entries are deduped
+  (case-insensitive); `coloursUsed` returns the unique palette colours
+  actually drawn, in supplied order.
+
+Identity flag (honest): ground selection by luminance extreme can invert
+a palette whose authored ground was a mid/saturated colour (e.g. some
+Vibrant Neon or pastel sets become dark-ground with light ink, or
+light-ground). Category geometry, frame, fusion accents and rhythm are
+unchanged.
+
+## Traits (exactly 4, all real)
+
+| Trait | Value |
+|---|---|
+| Category | The drawn category name (one of the original 32); also returned as `pattern` |
+| Palette | `options.paletteName` |
+| Fusion | Which original fusion accent was drawn: 0 = "Orbit Dot", 1 = "Baseline Rules", 2 = "Corner Disc" (names added by the adapter to describe the unnamed original accents; the drawn element is the original one) |
+| Radius | `R` as % of the inner field's short edge, rounded (original range 23–35%) |
+
+## Aspect-ratio handling
+
+Fills the full `width × height` at 1:1, 16:9, 9:16, 4:3, 3:4, 7:5, 5:7
+(and any other ratio) with no distortion or cropping of the composition:
+
+- Frame insets and inner-field margin scale with the short edge
+  (original 42/400 margin, 14/400 and 21/400 frame insets), so the
+  framed-poster identity holds at every ratio; the inner field itself
+  fills the remaining width × height.
+- Stroke widths and radial-motif sizes scale with
+  `s = min(W/316, H/416)` (original inner field 316×416), so circles,
+  discs, arches, rosettes, targets and nested squares stay undistorted;
+  centred radial motifs sit in the field like the original poster
+  centrepiece.
+- Spreading motifs use field fractions: ribbons/S-waves span the height
+  with x-spacing as a width fraction, waves/bars span the width, elbows
+  and capsules spread by width/height fractions, dumbbell/disc/dot rows
+  spread horizontally with undistorted radii.
+- Counts adapt: grid/tile/mosaic/checkerboard/tessellation columns and
+  rows scale with the square root of the aspect change relative to the
+  original 316×416 field (cells keep roughly original proportions);
+  wave/bar row counts grow for taller-than-original fields; crosshatch
+  line counts adapt per axis at original spacing. Cell-sized elements
+  (half-discs, semicircles, checker circles, tessellation ellipses)
+  size from the adapted cell.
+- Original quirks preserved: pinstripe lines extend past the disc onto
+  the ground, elbow/diamond/vesica motifs clip at the inner field edge,
+  fusion accents sit at fixed field fractions.
+
+## Verification
+
+- `node --check` passes; no `Math.random`, no `document`/DOM in module.
+- Stub-canvas harness (records fill/stroke colours and all path ops,
+  supports `ellipse`/`bezierCurveTo`/`roundRect`/`clip`/transforms):
+  all 7 ratios (long edge 512) × 2 palettes (2-colour duo, 6-colour)
+  × 2 seeds, plus an 800-render sweep at 410×512 and 512×288 with both
+  palettes — 828 renders total, 0 failures: non-blank op logs, same seed
+  identical op hash and identical return value, different seeds differ,
+  every unique palette colour present in recorded fills/strokes, no
+  non-palette colours, exactly 4 traits with Palette =
+  `options.paletteName`, `coloursUsed` = all unique palette colours.
+  All 32 categories were exercised across the sweep. Null-palette
+  fallback also exercised (Atelier, all 6 colours used).
+- Not verified: real browser rendering/pixels (no headless browser in
+  this environment); visual check of the guarantee-disc row and of
+  landscape centred motifs still owed in a browser.
+
+
+---
+
+# Grid Signal (`grid-signal`)
+
+Source: `~/workspace/user/files/grid_signal_batch_engine__1.html` (read-only, unmodified)
+Module: `~/workspace/genesis-universal/js/engines/grid-signal.js`
+
+## What the engine is
+- "Randomized geometric signal compositions inspired by technical grids,
+  symbol bands, fragmented marks and printmaking." A light paper sheet
+  (originally 900×1200 portrait) with a fine (8px) + major (40px)
+  technical grid inside a thin border, horizontal signal bands filled with
+  small geometric marks, waveform traces across bands, mark clusters and
+  scatter marks. Six named layouts; the two column layouts
+  (`Columnar notation`, `Interrupted signal columns`) add a column pass of
+  vertical bars + stacked marks before the bands. Honest flag: in the
+  original the other four layout names do not change the drawing procedure
+  at all — every layout then gets the same bands + clusters + scatter.
+  That behaviour is preserved, not "fixed".
+- 10 mark types (original `mark()`): outlined rect, plus, X, diagonal,
+  zigzag, nested squares, solid block, 3 vertical ticks, 4-line asterisk,
+  corner/L. Original probabilities/ranges kept: band height 16–53,
+  band density 0.28–0.9, band block 30%, dash 13%, waveform 60%,
+  clusters 10–24 of 3–13 marks, scatter 30–79 marks, column bars 65%.
+
+## Rendering tech (original → adapted)
+- Original: seeded SVG string builder (`artwork(seed, index)`), rasterised
+  to PNG 2400×3200 via `Image` + canvas for export; SVG also exported.
+- Adapted: the same geometry drawn synchronously with Canvas2D on the
+  supplied `ctx` at `render(ctx, width, height, rng, options)`. Grid
+  `<pattern>` fills become clipped grid lines; SVG opacity attributes
+  become `globalAlpha`. No offscreen canvas, no `document` anywhere.
+
+## Shell removed
+- Whole batch shell: page/panels/CSS, batch count + export checkboxes,
+  generate/export/collage buttons, progress bar, thumbnail grid, collage
+  builder, ZIP writer (crc32), PNG/SVG/JSON/TXT export, `crypto` seed
+  generation and the internal FNV/Mulberry-style `rng(seed)` — replaced by
+  the supplied seeded `rng` (`rng()`, `rng.range`, `rng.int`, `rng.pick`)
+  for ALL randomness. No `Math.random`.
+
+## Palette roles
+- Original: fixed paper ground `#f7f7f2`, grid lines `#e4e6df`/`#d5d9d1`,
+  marks/bars/border picked randomly from one of 6 internal 5-colour
+  palettes (kept as fallback only when no external palette is passed).
+- External palette (`supportsExternalPalette: true`): lightest colour =
+  paper ground (preserves the light-sheet identity; a dark-ground palette
+  therefore renders as its lightest colour on paper — identity flag);
+  every other colour is mark/bar/border ink. The second-lightest colour
+  doubles as the technical-grid colour at alpha 0.22 (fine) / 0.38
+  (major) over the ground. No non-palette colours are introduced; the only
+  blending is alpha of palette colours (grid, border 0.65, bars 0.88,
+  band blocks / solid marks 0.9), as in the original opacities.
+- All unique palette colours visibly used in every render: first colour
+  picks cycle a shuffled queue of all ink colours, then random pick; a
+  final guarantee pass draws a solid signal block inside the frame for any
+  colour still unused (normally a no-op). Ground covers the full canvas.
+
+## Traits (exactly 4, real values)
+| Trait | Source |
+|---|---|
+| Layout | The layout name actually drawn (`pattern` returns the same) |
+| Palette | `options.paletteName` (internal palette name on fallback) |
+| Bands | Counted horizontal signal bands actually drawn |
+| Marks | Counted `mark()` calls actually drawn (columns + bands + clusters + scatter) |
+
+## Aspect handling
+- Fills full `width × height` at 1:1, 16:9, 9:16, 4:3, 3:4, 7:5, 5:7.
+  One geometric scale `sqrt(width·height / (900·1200))` sizes every module
+  (marks, band heights, grid spacing, stroke widths), so nothing is
+  stretched or cropped; the frame margins scale per-axis (22/900 of width,
+  22/1200 of height) and counts adapt instead: column count scales with
+  width (column width stays at the original scaled size, clamped 4–40),
+  bands run until the frame bottom (more bands when tall), marks run
+  until the frame right edge (more per band when wide). Column bar heights
+  are fractions of frame height (original 250–780 of 1200 ≈ 0.21–0.65).
+  Cluster/scatter counts are unchanged (area-preserving scale).
+
+## Identity flags
+- Light-paper identity is kept even for dark palettes (lightest = ground);
+  grid tint comes from the palette instead of the original fixed greys, so
+  a saturated second-lightest colour tints the grid.
+- Four of six layout names remain procedural no-ops, as in the original.
+- Stroke widths have a 0.5px floor and grid lines are skipped below 1.5px
+  spacing, so very small renders stay legible rather than exact-scale.
+
+## Verification
+- `node --check` passes.
+- Stub-canvas harness (universal `GenesisRng`), long edge 512, all 7
+  ratios (1:1, 16:9, 9:16, 4:3, 3:4, 7:5, 5:7) × 2 palettes (2-colour,
+  6-colour) × 2 seeds: 197 checks, 0 failures — non-blank (≈7.8k–9.3k
+  draw ops), same seed identical op-log + return value, different seeds
+  differ, every palette colour in `coloursUsed` and in recorded draw ops,
+  exactly 4 traits with Palette = `options.paletteName`. No-palette
+  fallback also exercised. No visual/browser render check.
+
+
+---
+
+# AIRFIELD (`airfield`)
+
+Source: `~/workspace/user/files/AIRFIELD_Pure_SVG_Studio_3_1_4K_PNG__2.html`
+("AIRFIELD — Pure SVG Studio", Adaptive Atmospheric Flow; read-only, unmodified)
+Module: `~/workspace/genesis-universal/js/engines/airfield.js`
+Adapter: `render(ctx, width, height, rng, options)` (aspect-ratio signature)
+
+## Engine description
+
+Hundreds of thin streamlines integrated step-by-step through a flow field
+(base current direction + 1–4 vortices + composition/behaviour terms +
+turbulence), drawn as round-capped strokes over a deep ground, with a
+protected organic "island" of negative space that streamlines cannot enter.
+Seven compositions (The Wall, The Passage, The Drift, The Basin, The Break,
+The Convergence, The Expanse) set density, seeding pattern and field terms;
+six flow behaviours (Laminar flow, Shear layers, Localized turbulence,
+Recirculation, Divergent streams, Confluence) and four vortex personalities
+(Tight rotational core, Broad bending field, Elongated spiral, Displaced
+eddy) shape the field. Five line-weight classes (×2.56 multiplier in the
+original), stroke opacity 0.72–0.99, rare events: "Accent current" (first
+line in the rarest colour) and "Long uninterrupted current" (first line
+460 steps) change the drawing; "Double eddy" and "Asymmetric pressure
+pocket" were metadata labels with no geometric effect in the original, so
+rare event is not reported as a trait.
+
+## Tech (original → module)
+
+- Original: native inline SVG on a fixed 600×750 (4:5 portrait) viewBox —
+  background `<rect>` plus one `<path d="M…L…">` per streamline, seeded
+  mulberry-style RNG, 15 built-in palettes (deep ground + 4 vivid currents).
+  No external dependencies, libraries or fonts.
+- Module: the same geometry replayed synchronously on Canvas2D — each
+  streamline's point list becomes an SVG path string drawn via
+  `ctx.stroke(new Path2D(d))` (the SPECTRA replay style), `globalAlpha` for
+  stroke opacity, clipped to the canvas like the original SVG viewport.
+  No DOM at all (not even offscreen canvas).
+- Randomness: all draws from the supplied `rng` / `rng.range` / `rng.int` /
+  `rng.pick`; no `Math.random`. Original turbulence phases derived from the
+  integer seed (`sin(x*0.045+seed)`); the supplied rng exposes no seed, so
+  equivalent uniform phases are drawn from `rng` instead.
+
+## Shell removed
+
+Page layout/header, collector-metadata panel, palette name/swatches,
+generation controls, batch export studio (count, SVG format, include
+options), the hand-rolled ZIP writer, SVG→4K PNG rasterisation, collage
+PNG, TXT/JSON metadata records, download code, unique-seed registry and
+all event listeners. Only `generate()`'s art logic (palette roles,
+archetype/behaviour/vortex parameters, island, throat, field, streamline
+integration, weight classes, opacity) was extracted. The 15 internal
+palettes are kept only as the no-external-palette fallback.
+
+## Palette roles
+
+`supportsExternalPalette: true`. Original identity is a deep near-black
+ground with four currents weighted 43/27/19/11%. External palette:
+darkest unique colour = ground (deepest available, preserving the dark
+ground); every remaining unique colour is a current, ordered by contrast
+against the ground so the most legible colour carries the primary current.
+Weights keep the original decay (43/27/19/11, extended 7/5/4/3… for more
+than four currents, renormalised for fewer — a 2-colour palette is ground +
+one current at 100%). Guarantee: the first successfully drawn streamlines
+take one colour each from a queue of all currents, and a guarantee pass
+after the main loop integrates a dedicated streamline for any current still
+unused (plain sine current across the canvas only as a last resort), so
+every unique palette colour is visibly used every render. No non-palette
+colours are introduced; the only colour mixing is the original stroke
+opacity blending currents over the ground/each other. Duplicate palette
+slots are de-duplicated (first occurrence/casing kept) for role assignment
+and `coloursUsed`.
+
+## Traits (exactly 4, real parameters)
+
+| Trait | Value |
+|---|---|
+| Composition | archetype name drawn (e.g. "The Wall"); also returned as `pattern` |
+| Palette | `options.paletteName` (internal palette name on fallback) |
+| Flow behaviour | behaviour drawn, drives field terms |
+| Vortex personality | vortex type drawn, drives vortex radius/elongation |
+
+All four are original collector-metadata titles with real values for the
+render; coverage/pressure/negative-space/rare-event metadata not reported
+(rare event is partly label-only in the original — see above).
+
+## Aspect handling
+
+Fills the full `width × height` at 1:1, 16:9, 9:16, 4:3, 3:4, 7:5, 5:7
+(and beyond) with no silent distortion or cropping:
+
+- Lengths (stroke widths, integration step, margin, vortex radius, Basin
+  seeding radius, Break exclusion radius, Passage throat width) scale by
+  `u = shortEdge/600`, so currents keep their thickness/step character
+  relative to the short edge instead of stretching anisotropically.
+- Positions and extents (composition centre, vortex/island placement,
+  seeding patterns, island `rx`/`ry`) are fractions of the real width and
+  height, so the field extent adapts to the canvas shape.
+- Streamline attempts scale from the original `round(430·density)` by
+  `(W·H)/(600·750·u²)` = `0.8·longEdge/shortEdge` (0.8× at 1:1, ≈1.42× at
+  16:9 and 9:16), keeping coverage constant as currents get thinner/more
+  numerous in elongated formats.
+- Per-pixel field coefficients are divided by `u` and the vortex strength
+  factor uses the short edge, so the field shape is size/aspect invariant;
+  terms already normalised by W/H keep the original form.
+
+## Identity flags
+
+- With a light external palette the ground is only as deep as the darkest
+  supplied colour — the original near-black ground and neon-on-black
+  contrast soften accordingly (unavoidable under universal palettes; role
+  assignment minimises the loss).
+- Currents are reordered by contrast vs the ground rather than supplied
+  order, so the primary current is always the most legible colour.
+- A 2-colour palette collapses the four-current chromatic interplay to a
+  single current colour (geometry/field identity unchanged).
+- The guarantee queue gives each current one early streamline, slightly
+  flattening the original weighting for the rarest colour.
+- Island ellipse extents follow canvas aspect (rx∝W, ry∝H), so the island
+  is wider in landscape formats than in the portrait original.
+
+## Verification
+
+Stub-canvas Node harness (records fill/stroke ops, supports `Path2D`),
+long edge 512 at all 7 ratios (512×512, 512×288, 288×512, 512×384,
+384×512, 512×366, 366×512) × 2 palettes (2-colour duo, 6-colour) × 2 seeds
+= 28 runs: non-blank (92–559 streamlines per run), ground fill covers the
+full canvas, every palette colour present in recorded fill/stroke styles
+and in `coloursUsed`, exactly 4 traits with Palette = `options.paletteName`,
+all path coordinates inside the canvas, same seed → identical op-log hash,
+different seeds differ. Plus: 200-seed sweep across ratios with the
+6-colour palette (colour guarantee held every run), no-palette fallback
+exercised (internal palette, 5 colours used), 4096×2304 stub render ≈55 ms.
+`node --check` passes; no `Math.random` in the module. No real
+browser/pixel render check (stub canvas only).
+
+
+---
+
+## MONOLITH (`monolith`)
+
+- **Source:** `MONOLITH_Structural_Intelligence_v1.3_4K_SVG.html` — "MONOLITH — Structural Intelligence" (page title says v1.2), standalone HTML, no external dependencies. A mechanical/orbital instrument plate: concentric/eccentric/lattice/binary/fractured orbital assembly (rings, struts, capsule blocks, core + satellite hubs, bridges, cutaway chambers, ticks, filaments) inside one of 5 frame families, over a faint background grid.
+- **Tech:** Despite the filename, the artwork is **Canvas2D** in a 1200×1200 logical space (`drawFrame` / `drawAssembly`); the "Export SVG" button only wraps the 1200px PNG raster in an `<svg><image>` element — there is no vector/SVG geometry to replay, so the original Canvas2D geometry is carried over directly (no `Path2D` needed). 5 orbital systems (Concentric Orbit, Eccentric Orbit, Orbital Lattice, Binary Orbit, Fractured Orbit), 5 frame families (Orbital Bezel, Instrument Panel, Corner Assemblies, Interlocking Arcs, Modular Rails), 30 internal palettes (2–3 colours), and 24 trait draws `L[0..23]`, each a uniform level 0–4 driving real parameters (complexity→ring count 2/3/5/7/9, thickness, scale, recursion, connectivity, symmetry, interruption, negative space→base radius, detail ticks, geometry ellipse factor, focal hubs, integration struts, mass blocks, depth plates, mechanical detail, hierarchy core size, filaments, frame integration, cutaway chambers, tension marks, strata dots, print texture). Two drawn traits, `density` (L[2]) and `interaction` (L[14]), drive nothing in the source; they are still drawn (preserving the draw sequence) but not reported.
+- **Randomness:** Original used `Math.random` throughout (palette/system/frame/trait picks, eccentric/fractured offsets, interrupted-ring arcs, print texture). All replaced by the supplied seeded `rng` / `rng.range` / `rng.int` / `rng.pick`, in the original draw order (system, frame, 24 traits, then assembly draws; the palette pick only happens in fallback mode). No `Math.random`, no DOM.
+- **Colour system (original):** Three roles only — ink/structure `k` = palette[1], ground/paper `p` = palette[2], accent `a` = palette[3] or `p` when absent. Most of the 30 palettes are dark ink on light ground; a few are inverted (e.g. Ghost + Persian). Note the three 3-colour originals list the accent second and the pale ground third, so `a` is actually the pale tone; that is preserved in fallback mode. One hard-coded non-palette colour existed: bolt inner rings were `'#fff'` — replaced with the contrasting role colour (ground, or ink when the bolt itself is ground-coloured).
+- **Shell vs engine:** Shell removed = page layout/CSS, plate counter, system/palette labels, Generate / Export PNG 4K / Export SVG buttons and all export code (including the raster-in-SVG wrapper), and the in-artwork plate inscription text (`M-0001`, `ORBITAL STUDY / ..`). Engine kept = palettes (fallback), systems, frames, trait draws, background grid, tick ring, full assembly drawing.
+- **Adapter:** New aspect-ratio signature `render(ctx, width, height, rng, options)` returning `{pattern, paletteName, coloursUsed, traitList}` with exactly 4 traits. Parent integration still needs to register the script tag / selector entry; no shared files were edited for this extraction.
+- **Palette roles (external):** Lightest colour = ground `p`, darkest = ink `k` (majority polarity of the originals, maximum contrast); every remaining colour joins an accent cycle in supplied order. Accent slots are the original accent elements (core centre, core/hub bolts, binary band + centre, chamber hatch, instrument-panel cells, frame-integration dots, bridge nodes) plus the capsule inner panel (ground in the original; accent when available — sizeable and on ink, so pale accents stay visible). With 2 colours there is no accent and `a` = ground, exactly as the original. **Guarantee pass:** accents are tracked by prominent (sizeable-element) use; any accent never used prominently is drawn as an ink-outlined instrument cell centred along the bottom frame, so every unique palette colour is visibly used at any palette size. No non-palette colours; the only blending is the original inherent alpha (background grid ink at 0.045, print texture ink at 0.1/0.2 over ground). Internal palettes remain fallback only when no palette is passed.
+- **Traits (exactly 4, all real):** System (drawn orbital system name, also returned as `pattern`), Palette (`options.paletteName`, or the fallback palette's name), Frame (drawn frame family name), Rings (actual ring count drawn, from the complexity trait). No density/disc or other faked values.
+- **Aspect handling (1:1, 16:9, 9:16, 4:3, 3:4, 7:5, 5:7):** Drawing is in original units with the **short edge = 1200 units**, uniformly scaled by `min(width,height)/1200` — circles, capsules, bolts and line weights are never distorted or anisotropically stretched. The rectangular instrument frame adapts instead: outer frame rects and corner panels/assemblies sit at the real corners, Modular Rails counts grow with each edge length (segment size unchanged), the background grid and the Orbital Lattice line/node counts extend across the full width/height at unchanged spacing, print texture spreads over the full frame, and non-square formats gain a centreline axis with scale ticks along the long axis behind the assembly. The circular assembly stays centred at short-edge scale and is clipped to the inner frame rect, as the original clipped it to 80..1120; nothing is silently cropped beyond that original clip behaviour. Identity flag: in wide/tall formats the orbital instrument occupies the short-edge extent with frame/grid/axis filling the long axis, rather than the assembly being stretched to fill.
+- **Verification:** `node --check` passes; no `Math.random`/DOM references. Stub-canvas harness (recording ctx, `Path2D` stub provided) at long edge 512 for all 7 ratios × 2 palettes (2-colour and 6-colour) × 2 seeds (28 runs): non-blank (full-frame ground fill + >100 draw ops), same seed byte-identical op log, different seeds differ, every palette colour present in recorded fill/stroke styles, no non-palette styles, exactly 4 traits with `Palette` = supplied name, `coloursUsed` = supplied palette. Extra 300-seed sweep (16:9/9:16, 6-colour) confirmed all colours used every render and all 5 systems, 5 frames and ring counts 2/3/5/7/9 occur. No visual/browser render check was performed.

@@ -67,9 +67,14 @@
     // vortex disc whose diameter is set by scale: both traits are honest.
     traits: { density: true, disc: true },
 
-    render: function (ctx, size, rng, options) {
+    render: function (ctx, width, height, rng, options) {
       options = options || {};
-      var w = size, h = size;
+      var w = width, h = height;
+      // Aspect: diagonal stripes span the full diagonal at any ratio;
+      // stripe/dot/tick scale follows the short edge (= w at 1:1) so
+      // stripe count adapts to aspect; vortex rings stay circular
+      // (radius from min(w,h)) and are never stretched into ellipses.
+      var shortEdge = Math.min(w, h);
 
       // Seed DNA parameters (original calculateSeedParameters). Drawn as
       // continuous values over the original ranges instead of the original
@@ -137,7 +142,7 @@
       var offset = -diagonalBoundary / 2;
 
       while (offset < diagonalBoundary / 2) {
-        var stripeWidth = rng() * (w * 0.12) + (w * 0.015);
+        var stripeWidth = rng() * (shortEdge * 0.12) + (shortEdge * 0.015);
         ctx.fillStyle = getColour();
         var stripeType = rng();
         if (stripeType < 0.6) {
@@ -151,8 +156,8 @@
           ctx.clip();
           var subOffsetY = -diagonalBoundary / 2;
           while (subOffsetY < diagonalBoundary / 2) {
-            var subH = rng() * (h * 0.08) + (h * 0.01);
-            var subGap = rng() * (h * 0.04) + 5;
+            var subH = rng() * (shortEdge * 0.08) + (shortEdge * 0.01);
+            var subGap = rng() * (shortEdge * 0.04) + 5;
             ctx.fillStyle = getColour();
             ctx.fillRect(offset, subOffsetY, stripeWidth, subH);
             subOffsetY += subH + subGap;
@@ -161,7 +166,7 @@
         } else {
           // Pointillist stripe (row of beads/dots)
           ctx.save();
-          var dotRadius = rng() * (w * 0.003) + (w * 0.001);
+          var dotRadius = rng() * (shortEdge * 0.003) + (shortEdge * 0.001);
           var colsCount = Math.floor(stripeWidth / (dotRadius * 2.5));
           for (var colIdx = 0; colIdx < colsCount; colIdx++) {
             ctx.fillStyle = getColour();
@@ -176,7 +181,7 @@
           }
           ctx.restore();
         }
-        offset += stripeWidth + (rng() * (w * 0.01));
+        offset += stripeWidth + (rng() * (shortEdge * 0.01));
       }
       ctx.restore();
 
@@ -215,7 +220,7 @@
           }
         } else if (ringStyle < 0.85) {
           // Pointillistic ring (tiny beads/pearls)
-          var beadCount = Math.floor(Math.PI * 2 * currentR / (Math.max(3, w * 0.003)));
+          var beadCount = Math.floor(Math.PI * 2 * currentR / (Math.max(3, shortEdge * 0.003)));
           var angleStep = (Math.PI * 2) / beadCount;
           var beadRadius = Math.max(1, ringWidth * (0.2 + rng() * 0.4));
           for (var b = 0; b < beadCount; b++) {
@@ -231,7 +236,7 @@
           }
         } else {
           // Dual-colour radial tick ring
-          var tickCount = Math.floor(Math.PI * 2 * currentR / (w * 0.012));
+          var tickCount = Math.floor(Math.PI * 2 * currentR / (shortEdge * 0.012));
           var tickAngleStep = (Math.PI * 2) / tickCount;
           var innerR = currentR - ringWidth;
           var outerR = currentR;
@@ -239,7 +244,7 @@
             var tickAngle = t * tickAngleStep;
             ctx.beginPath();
             ctx.strokeStyle = getColour();
-            ctx.lineWidth = Math.max(1.5, w * 0.0015);
+            ctx.lineWidth = Math.max(1.5, shortEdge * 0.0015);
             ctx.moveTo(vortexCX + innerR * Math.cos(tickAngle), vortexCY + innerR * Math.sin(tickAngle));
             ctx.lineTo(vortexCX + outerR * Math.cos(tickAngle), vortexCY + outerR * Math.sin(tickAngle));
             ctx.stroke();

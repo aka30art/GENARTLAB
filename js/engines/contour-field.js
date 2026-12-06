@@ -1,6 +1,8 @@
 // Contour Field — pure art engine extracted from contour_field_engine.html
 // Original: SVG path generation (makeField). Adapted to synchronous Canvas2D
-// drawing on a square canvas. No UI, no DOM, no downloads.
+// drawing on a width x height canvas. No UI, no DOM, no downloads.
+// Aspect: contour radii are elliptical (sx from width, sy from height),
+// centres/extents use w and h separately; stroke scale is area-based.
 (function () {
   'use strict';
 
@@ -70,9 +72,9 @@
     // Original has no named Density parameter and no disc: do not fake either.
     traits: { density: false, disc: false },
 
-    render: function (ctx, size, rng, options) {
+    render: function (ctx, width, height, rng, options) {
       options = options || {};
-      var w = size, h = size;
+      var w = width, h = height;
       var bg, ink, paletteName;
 
       if (options.palette && options.palette.length) {
@@ -116,7 +118,7 @@
 
       // Stroke widths were 1.1-3.2px on a 900-1600px SVG that was then
       // scaled for PNG export, so scale them with canvas size.
-      var sw = size / 1000;
+      var sw = Math.sqrt(w * h) / 1000; // area scale; = size/1000 at 1:1
 
       // Main contour field (original makeField, first system).
       var n = rng.int(38, 67); // original: floor(rand(38,68))
@@ -141,7 +143,7 @@
                          + 0.045 * Math.sin(u * 7 - phase);
           var x = Math.cos(u) * sx * base * ripple;
           var y = Math.sin(u) * sy * base * ripple;
-          var bend = Math.sin(u * 2 + phase) * rng.range(0.015, 0.08) * w;
+          var bend = Math.sin(u * 2 + phase) * rng.range(0.015, 0.08) * Math.sqrt(w * h);
           x += bend * Math.cos(u * 1.3);
           y += bend * Math.sin(u * 1.1);
           var xx = cx + x * cosRot - y * sinRot;
@@ -193,7 +195,7 @@
       for (var m = 0; m < Math.floor(rng.range(3, 8)); m++) {
         var mx = rng.range(w * 0.05, w * 0.95);
         var my = rng.range(h * 0.05, h * 0.95);
-        var len = rng.range(w * 0.012, w * 0.045);
+        var len = rng.range(Math.sqrt(w * h) * 0.012, Math.sqrt(w * h) * 0.045);
         ctx.lineWidth = rng.range(4, 10) * sw;
         ctx.beginPath();
         ctx.moveTo(mx, my);

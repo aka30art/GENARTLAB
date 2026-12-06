@@ -1,7 +1,10 @@
 // Virelith — Living Currents (extracted from VIRELITH.html)
 // Pure art engine: no UI, no DOM, no download code. Original was a 900x1200
-// (3:4) canvas; the universal square is honoured by setting W=H=size and
-// scaling pixel-denominated parameters by S=size/900 (counts unchanged).
+// (3:4) canvas. Aspect: W/H are the frame riverWidth/height, pixel parameters
+// scale by S=shortEdge/900, positions/extents use W and H separately, and
+// field counts (strata, streams, trees, branches, contours, microcells,
+// filaments, eddies) scale by long/short so density per short-edge square
+// is constant. At 1:1 S and every count are exactly as before.
 (function () {
 'use strict';
 const palettes={
@@ -33,8 +36,9 @@ window.GenesisEngines['virelith'] = {
  // disc: tree-islands are many discs of varying radius; there is no single
  // disc diameter, so disc is honestly false/null.
  traits:{density:true, disc:false},
- render(ctx,size,rng,options){
-  const W=size,H=size,S=size/900;
+ render(ctx,width,height,rng,options){
+  const W=width,H=height,S=Math.min(width,height)/900;
+  const areaFactor=Math.max(W,H)/Math.min(W,H), scaled=n=>Math.round(n*areaFactor);
   const rr=(a,b)=>a+rng()*(b-a), pick=a=>a[Math.floor(rng()*a.length)];
   // Balanced colour deck: shuffled cycle through a colour list so every
   // colour in it is visibly used (instead of uniform random picks that can
@@ -98,12 +102,12 @@ window.GenesisEngines['virelith'] = {
   water=[mid,light,dark]; land=[mid,dark,light];
   paletteName=P.name; paletteColours=[...P.colors];
  }
-const width=rr(24,76)*S, streamCount=Math.floor(rr(65,125)), meander=rr(24,105)*1.25*S;
- const detail=rr(.42,.98), treeCount=Math.floor(rr(24,67)), maxTree=Math.floor(rr(2,8)), branch=rr(.32,.82), clearance=rr(7,22)*S;
+const riverWidth=rr(24,76)*S, streamCount=scaled(Math.floor(rr(65,125))), meander=rr(24,105)*1.25*S;
+ const detail=rr(.42,.98), treeCount=scaled(Math.floor(rr(24,67))), maxTree=Math.floor(rr(2,8)), branch=rr(.32,.82), clearance=rr(7,22)*S;
  const mode=pick(['braided','meandering','delta','canyon']), phase=rr(0,6.28), showContours=rng()<.72, showFilaments=rng()<.88;
  usedColours.add(bg);usedColours.add(light);ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
  // Subtle watershed strata behind the river.
- for(let i=0;i<235;i++){
+ for(let i=0;i<scaled(235);i++){
   const y=rr(0,H), x=rr(-100*S,W), len=rr(30,250)*S;
   ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x+len*.3,y+rr(-28,28)*S,x+len*.7,y+rr(-28,28)*S,x+len,y+rr(-12,12)*S);
   ctx.strokeStyle=alpha(pickCol(land),rr(.025,.095));ctx.lineWidth=rr(.35,1.35)*S;ctx.stroke();
@@ -156,7 +160,7 @@ const width=rr(24,76)*S, streamCount=Math.floor(rr(65,125)), meander=rr(24,105)*
  }
  function trace(startX,lineWidth,seedPhase,offset=0){
   let x=startX,y=-4*S,pts=[{x,y}],steps=0;
-  while(y<H+5*S&&steps<700){
+  while(y<H+5*S&&steps<700*areaFactor){
    const f=flowAt(x,y,seedPhase), mag=Math.hypot(f.vx,f.vy)||1;
    let nx=x+f.vx/mag*3.4*S, ny=y+f.vy/mag*3.4*S;
    // Hard projection: inspect only nearby tree obstacles and keep the path outside each exclusion disc.
@@ -178,7 +182,7 @@ const width=rr(24,76)*S, streamCount=Math.floor(rr(65,125)), meander=rr(24,105)*
  // Water paths use multiple widths and nested lines; all flow downward from the top.
  const streams=[];
  for(let i=0;i<streamCount;i++){
-  const x=W*.5+rr(-width*2.9,width*2.9);
+  const x=W*.5+rr(-riverWidth*2.9,riverWidth*2.9);
   const lw=rr(.55,2.8)*(0.45+detail)*S;
   const pts=trace(x,lw,rr(0,6.28));
   streams.push({pts,lw,col:pickCol(water),a:rr(.2,.72)});
@@ -189,9 +193,9 @@ const width=rr(24,76)*S, streamCount=Math.floor(rr(65,125)), meander=rr(24,105)*
   ctx.strokeStyle=alpha(s.col,s.a);ctx.lineWidth=s.lw;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();
  }
  // Larger parallel ribbons ride the current field. These are also traced as collision-aware centre lines.
- const majors=Math.floor(18+detail*26);
+ const majors=scaled(Math.floor(18+detail*26));
  for(let i=0;i<majors;i++){
-  const x=W*.5+rr(-width*2.3,width*2.3), lw=rr(3,10)*(width/(42*S))*S;
+  const x=W*.5+rr(-riverWidth*2.3,riverWidth*2.3), lw=rr(3,10)*(riverWidth/(42*S))*S;
   const pts=trace(x,lw,rr(0,6.28));
   ctx.beginPath();pts.forEach((p,j)=>{if(j===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)});
   ctx.strokeStyle=alpha(pickCol(water),rr(.09,.28));ctx.lineWidth=lw;ctx.lineCap='round';ctx.stroke();
@@ -199,10 +203,10 @@ const width=rr(24,76)*S, streamCount=Math.floor(rr(65,125)), meander=rr(24,105)*
   if(rng()<.7){ctx.beginPath();pts.forEach((p,j)=>{if(j===0)ctx.moveTo(p.x+lw*.12,p.y);else ctx.lineTo(p.x+lw*.12,p.y)});ctx.strokeStyle=alpha(water[water.length-1],.22);ctx.lineWidth=Math.max(.5*S,lw*.12);ctx.stroke()}
  }
  // Branching tributaries split from the main current and rejoin downstream, never crossing tree exclusion zones.
- const branchCount=Math.floor(15+branch*95);
+ const branchCount=scaled(Math.floor(15+branch*95));
  for(let i=0;i<branchCount;i++){
   const y0=rr(0,H*.94), cx=centerAt(y0,phase,meander,mode), side=rng()<.5?-1:1;
-  const x0=clamp(cx+side*rr(width*.35,width*2.4),8*S,W-8*S);
+  const x0=clamp(cx+side*rr(riverWidth*.35,riverWidth*2.4),8*S,W-8*S);
   const pts=trace(x0,rr(.5,1.6)*S,rr(0,6.28));
   // Keep branch strokes local: fade their effective prominence through alpha rather than stopping the downstream path.
   ctx.beginPath();pts.forEach((p,j)=>{if(j===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)});
@@ -210,10 +214,10 @@ const width=rr(24,76)*S, streamCount=Math.floor(rr(65,125)), meander=rr(24,105)*
  }
  // Terrain contours wrap around tree discs and the channel edges, suggesting watershed elevation.
  if(showContours){
-  for(let i=0;i<205;i++){
+  for(let i=0;i<scaled(205);i++){
    const x0=rr(0,W),y0=rr(0,H), rx=rr(14,145)*S,ry=rx*rr(.48,1.8), rot=rr(-.65,.65);
    // Do not draw terrain contours through the river's broad central corridor.
-   if(corridorDistance(x0,y0,phase,meander)<width*2.9)continue;
+   if(corridorDistance(x0,y0,phase,meander)<riverWidth*2.9)continue;
    ctx.beginPath();
    for(let j=0;j<=100;j++){
     const a=j/100*Math.PI*2, ex=Math.cos(a)*rx,ey=Math.sin(a)*ry;
@@ -276,9 +280,9 @@ const width=rr(24,76)*S, streamCount=Math.floor(rr(65,125)), meander=rr(24,105)*
   ctx.restore();
  }
  // Bank foam and microcells are restricted to the water corridor and avoid every tree.
- const micro=Math.floor(800+detail*2600);
+ const micro=scaled(Math.floor(800+detail*2600));
  for(let i=0;i<micro;i++){
-  const y=rr(0,H), cx=centerAt(y,phase,meander,mode), half=width*2.7;
+  const y=rr(0,H), cx=centerAt(y,phase,meander,mode), half=riverWidth*2.7;
   let x=cx+rr(-half,half);
   if(Math.abs(x-cx)>half)continue;
   const tree=nearbyTrees(x,y).find(t=>Math.hypot(x-t.x,y-t.y)<t.r+obstacleGap+2*S);
@@ -291,17 +295,17 @@ const width=rr(24,76)*S, streamCount=Math.floor(rr(65,125)), meander=rr(24,105)*
  }
  // Optional continuous, hairline currents create an engraving-like surface.
  if(showFilaments){
-  for(let i=0;i<Math.floor(42+detail*62);i++){
-   const x=W*.5+rr(-width*2.65,width*2.65), y=rr(0,H);
+  for(let i=0;i<scaled(Math.floor(42+detail*62));i++){
+   const x=W*.5+rr(-riverWidth*2.65,riverWidth*2.65), y=rr(0,H);
    if(nearbyTrees(x,y).some(t=>Math.hypot(x-t.x,y-t.y)<t.r+obstacleGap+2*S))continue;
    const pts=trace(x,.5*S,rr(0,6.28));
    ctx.beginPath();pts.forEach((p,j)=>{if(j===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)});
    ctx.strokeStyle=alpha(pickCol(water),rr(.08,.22));ctx.lineWidth=.45*S;ctx.stroke();
   }
   // Short current curls add local turbulence. Each mark is clipped away from every tree-island.
-  const eddies=Math.floor(45+detail*95);
+  const eddies=scaled(Math.floor(45+detail*95));
   for(let i=0;i<eddies;i++){
-   const y=rr(18*S,H-18*S), cx=centerAt(y,phase,meander,mode), x=cx+rr(-width*2.5,width*2.5);
+   const y=rr(18*S,H-18*S), cx=centerAt(y,phase,meander,mode), x=cx+rr(-riverWidth*2.5,riverWidth*2.5);
    if(nearbyTrees(x,y).some(t=>Math.hypot(x-t.x,y-t.y)<t.r+obstacleGap+5*S))continue;
    const rad=rr(2.5,12)*(0.45+detail)*S, start=rr(0,Math.PI*2), sweep=rr(.65,2.4);
    ctx.beginPath();ctx.arc(x,y,rad,start,start+sweep);

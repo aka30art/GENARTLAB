@@ -104,3 +104,6 @@
   GRIDS traits entry (density/disc null) CRC-validated via Python `zipfile`.
 - Not verified: real browser/pixel rendering, actual 4096 PNG download,
   1000-image batch end-to-end.
+
+## Aspect handling
+`render(ctx,width,height,rng,options)`. Logical space keeps a 500 short edge and expands the long edge with frame aspect (500x500 at 1:1), drawn with a uniform scale, so modules are never distorted or cropped. Orthogonal and TertiaryGrid column/row counts and Staggered column count/row ranges adapt to logical W/H (minimum counts preserve the symmetrical half-width pass at square); Recursive/GoldenRatio/PiDivision/LogSpiral already split by W/H; overlay radius/thickness use the short edge. At 1:1 logical size, counts and rng consumption are exactly as before.

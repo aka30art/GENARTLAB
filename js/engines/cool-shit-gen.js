@@ -63,7 +63,7 @@ window.GenesisEngines['cool-shit-gen'] = {
  // inside blocks and one layout is circular, but there is no single disc
  // diameter parameter, so disc is honestly false/null.
  traits:{density:true, disc:false},
- render(ctx,size,rng,options){
+ render(ctx,width,height,rng,options){
   const externalPalette=(options&&Array.isArray(options.palette)&&options.palette.length)?options.palette:null;
   let externalNoiseColours=null;
   const usedColours=new Set();
@@ -85,10 +85,16 @@ window.GenesisEngines['cool-shit-gen'] = {
   }
   // --- Core Algorithm Parameters ---
   const PATTERN_GRID_SIZE = 4; // Internal 4x4 grid for patterns
-  let NUM_BLOCKS; // 16x16, 5x5, 30x30 etc.
-  let unitSize; // Size of one 'pixel' in the pattern grid
-  let macroBlockPx; // Size of a full macro block in pixels
-  let offsetX, offsetY; // NEW: Global offsets for centering
+  // Aspect: gridSize is blocks along the short edge; COLS/ROWS expand
+  // along the long axis so blocks stay near square and tile the full
+  // frame exactly (macroBlockPxX/Y differ only by rounding). At 1:1
+  // COLS=ROWS=gridSize and every size is exactly as before.
+  let NUM_BLOCKS; // gridSize: blocks along the short edge
+  let COLS, ROWS;
+  let unitSize, unitSizeX, unitSizeY;
+  let macroBlockPx, macroBlockPxX, macroBlockPxY;
+  let offsetX, offsetY;
+  let frameW, frameH;
 
   // --- Color Palette System ---
   let bgColour = '#111111'; // Dark background (replaced by darkest external palette colour when supplied)
@@ -160,7 +166,7 @@ window.GenesisEngines['cool-shit-gen'] = {
       if (!params.usePositionalColor) {
           return pickDeck(currentPalettePrimary);
       }
-      const ratio = by / NUM_BLOCKS;
+      const ratio = by / ROWS;
       if (ratio < 0.3) {
           return pickDeck(currentPalettePrimary);
       } else if (ratio > 0.7) {
@@ -176,7 +182,7 @@ window.GenesisEngines['cool-shit-gen'] = {
           lastSecondaryColor = pickDeck(currentPaletteSecondary);
           return lastSecondaryColor;
       }
-      const ratio = by / NUM_BLOCKS;
+      const ratio = by / ROWS;
       if (ratio < 0.3) {
           lastSecondaryColor = pickDeck(currentPalettePrimary);
       } else if (ratio > 0.7) {
@@ -233,9 +239,9 @@ window.GenesisEngines['cool-shit-gen'] = {
   function applyRotation(bx, by, rotation) {
       ctx.save();
       // Apply global offset first
-      const px = bx * macroBlockPx + offsetX; 
-      const py = by * macroBlockPx + offsetY;
-      const cx = px + macroBlockPx / 2; const cy = py + macroBlockPx / 2;
+      const px = bx * macroBlockPxX + offsetX; 
+      const py = by * macroBlockPxY + offsetY;
+      const cx = px + macroBlockPxX / 2; const cy = py + macroBlockPxY / 2;
       ctx.translate(cx, cy);
       ctx.rotate(rotation); // Now takes radians or 0
       ctx.translate(-cx, -cy);
@@ -276,43 +282,43 @@ window.GenesisEngines['cool-shit-gen'] = {
   // NEW: Replaced drawSolid with drawTexturedFill
   function drawTexturedFill(bx, by, color, rotation) {
       applyRotation(bx, by, rotation);
-      const px = bx * macroBlockPx + offsetX; const py = by * macroBlockPx + offsetY;
+      const px = bx * macroBlockPxX + offsetX; const py = by * macroBlockPxY + offsetY;
       const fillType = rng();
       if (fillType < 0.6) { // 60% chance of solid
-          ctx.fillStyle = color; ctx.fillRect(px, py, macroBlockPx, macroBlockPx);
+          ctx.fillStyle = color; ctx.fillRect(px, py, macroBlockPxX, macroBlockPxY);
       } else if (fillType < 0.75) { // 15% hatching
-          drawHatching(px, py, macroBlockPx, macroBlockPx, color);
+          drawHatching(px, py, macroBlockPxX, macroBlockPxY, color);
       } else if (fillType < 0.9) { // 15% cross-hatching
-          drawCrossHatching(px, py, macroBlockPx, macroBlockPx, color);
+          drawCrossHatching(px, py, macroBlockPxX, macroBlockPxY, color);
       } else { // 10% stippling
-          drawStippling(px, py, macroBlockPx, macroBlockPx, color);
+          drawStippling(px, py, macroBlockPxX, macroBlockPxY, color);
       }
       resetRotation();
   }
   function drawTriangle(bx, by, color, rotation) {
       applyRotation(bx, by, rotation);
-      const px = bx * macroBlockPx + offsetX; const py = by * macroBlockPx + offsetY;
+      const px = bx * macroBlockPxX + offsetX; const py = by * macroBlockPxY + offsetY;
       ctx.fillStyle = color; ctx.beginPath();
       // NEW: Randomly pick one of 4 corners
       const corner = Math.floor(rng() * 4);
       if (corner === 0) { // Top-left
-          ctx.moveTo(px, py); ctx.lineTo(px + macroBlockPx, py); ctx.lineTo(px, py + macroBlockPx);
+          ctx.moveTo(px, py); ctx.lineTo(px + macroBlockPxX, py); ctx.lineTo(px, py + macroBlockPxY);
       } else if (corner === 1) { // Top-right
-          ctx.moveTo(px, py); ctx.lineTo(px + macroBlockPx, py); ctx.lineTo(px + macroBlockPx, py + macroBlockPx);
+          ctx.moveTo(px, py); ctx.lineTo(px + macroBlockPxX, py); ctx.lineTo(px + macroBlockPxX, py + macroBlockPxY);
       } else if (corner === 2) { // Bottom-left
-          ctx.moveTo(px, py); ctx.lineTo(px, py + macroBlockPx); ctx.lineTo(px + macroBlockPx, py + macroBlockPx);
+          ctx.moveTo(px, py); ctx.lineTo(px, py + macroBlockPxY); ctx.lineTo(px + macroBlockPxX, py + macroBlockPxY);
       } else { // Bottom-right
-          ctx.moveTo(px + macroBlockPx, py); ctx.lineTo(px, py + macroBlockPx); ctx.lineTo(px + macroBlockPx, py + macroBlockPx);
+          ctx.moveTo(px + macroBlockPxX, py); ctx.lineTo(px, py + macroBlockPxY); ctx.lineTo(px + macroBlockPxX, py + macroBlockPxY);
       }
       ctx.closePath(); ctx.fill();
       resetRotation();
   }
   function drawSplitDiagonal(bx, by, color1, color2, rotation) {
       applyRotation(bx, by, rotation);
-      const px = bx * macroBlockPx + offsetX; const py = by * macroBlockPx + offsetY;
-      ctx.fillStyle = color2; ctx.fillRect(px, py, macroBlockPx, macroBlockPx);
+      const px = bx * macroBlockPxX + offsetX; const py = by * macroBlockPxY + offsetY;
+      ctx.fillStyle = color2; ctx.fillRect(px, py, macroBlockPxX, macroBlockPxY);
       ctx.fillStyle = color1; ctx.beginPath();
-      ctx.moveTo(px, py); ctx.lineTo(px + macroBlockPx, py); ctx.lineTo(px, py + macroBlockPx);
+      ctx.moveTo(px, py); ctx.lineTo(px + macroBlockPxX, py); ctx.lineTo(px, py + macroBlockPxY);
       ctx.closePath(); ctx.fill();
       resetRotation();
   }
@@ -321,10 +327,9 @@ window.GenesisEngines['cool-shit-gen'] = {
       const step = PATTERN_GRID_SIZE / 2;
       for (let i = 0; i < 2; i++) {
           for (let j = 0; j < 2; j++) {
-              const px = (bx * macroBlockPx) + (i * step * unitSize) + offsetX; 
-              const py = (by * macroBlockPx) + (j * step * unitSize) + offsetY;
-              const pSize = step * unitSize;
-              ctx.fillStyle = (i + j) % 2 === 0 ? color1 : color2; ctx.fillRect(px, py, pSize, pSize);
+              const px = (bx * macroBlockPxX) + (i * step * unitSizeX) + offsetX; 
+              const py = (by * macroBlockPxY) + (j * step * unitSizeY) + offsetY;
+              ctx.fillStyle = (i + j) % 2 === 0 ? color1 : color2; ctx.fillRect(px, py, step * unitSizeX, step * unitSizeY);
           }
       }
       resetRotation();
@@ -334,25 +339,24 @@ window.GenesisEngines['cool-shit-gen'] = {
       const step = PATTERN_GRID_SIZE / 4;
       for (let i = 0; i < 4; i++) {
           for (let j = 0; j < 4; j++) {
-              const px = (bx * macroBlockPx) + (i * step * unitSize) + offsetX; 
-              const py = (by * macroBlockPx) + (j * step * unitSize) + offsetY;
-              const pSize = step * unitSize;
-              ctx.fillStyle = (i + j) % 2 === 0 ? color1 : color2; ctx.fillRect(px, py, pSize, pSize);
+              const px = (bx * macroBlockPxX) + (i * step * unitSizeX) + offsetX; 
+              const py = (by * macroBlockPxY) + (j * step * unitSizeY) + offsetY;
+              ctx.fillStyle = (i + j) % 2 === 0 ? color1 : color2; ctx.fillRect(px, py, step * unitSizeX, step * unitSizeY);
           }
       }
       resetRotation();
   }
   function drawCircle(bx, by, color, rotation) {
       applyRotation(bx, by, rotation);
-      const px = bx * macroBlockPx + macroBlockPx / 2 + offsetX;
-      const py = by * macroBlockPx + macroBlockPx / 2 + offsetY;
+      const px = bx * macroBlockPxX + macroBlockPxX / 2 + offsetX;
+      const py = by * macroBlockPxY + macroBlockPxY / 2 + offsetY;
       const radius = macroBlockPx / 2;
       ctx.fillStyle = color; ctx.beginPath(); ctx.arc(px, py, radius, 0, 2 * Math.PI); ctx.fill();
       resetRotation();
   }
   function drawQuarterCircle(bx, by, color, rotation) {
       applyRotation(bx, by, rotation);
-      const px = bx * macroBlockPx + offsetX; const py = by * macroBlockPx + offsetY;
+      const px = bx * macroBlockPxX + offsetX; const py = by * macroBlockPxY + offsetY;
       const radius = macroBlockPx;
       ctx.fillStyle = color; ctx.beginPath();
       // NEW: Randomly pick one of 4 corners
@@ -360,11 +364,11 @@ window.GenesisEngines['cool-shit-gen'] = {
       if (corner === 0) { // Top-left
           ctx.moveTo(px, py); ctx.arc(px, py, radius, 0, Math.PI / 2);
       } else if (corner === 1) { // Top-right
-          ctx.moveTo(px + macroBlockPx, py); ctx.arc(px + macroBlockPx, py, radius, Math.PI / 2, Math.PI);
+          ctx.moveTo(px + macroBlockPxX, py); ctx.arc(px + macroBlockPxX, py, radius, Math.PI / 2, Math.PI);
       } else if (corner === 2) { // Bottom-left
-          ctx.moveTo(px, py + macroBlockPx); ctx.arc(px, py + macroBlockPx, radius, 1.5 * Math.PI, 0);
+          ctx.moveTo(px, py + macroBlockPxY); ctx.arc(px, py + macroBlockPxY, radius, 1.5 * Math.PI, 0);
       } else { // Bottom-right
-          ctx.moveTo(px + macroBlockPx, py + macroBlockPx); ctx.arc(px + macroBlockPx, py + macroBlockPx, radius, Math.PI, 1.5 * Math.PI);
+          ctx.moveTo(px + macroBlockPxX, py + macroBlockPxY); ctx.arc(px + macroBlockPxX, py + macroBlockPxY, radius, Math.PI, 1.5 * Math.PI);
       }
       ctx.closePath(); ctx.fill();
       resetRotation();
@@ -374,57 +378,57 @@ window.GenesisEngines['cool-shit-gen'] = {
       const step = PATTERN_GRID_SIZE / 4;
       for (let i = 0; i < 4; i++) {
           if (i % 2 === 0) continue;
-          const px = bx * macroBlockPx + offsetX;
-          const py = (by * macroBlockPx) + (i * step * unitSize) + offsetY;
-          ctx.fillStyle = color; ctx.fillRect(px, py, macroBlockPx, step * unitSize);
+          const px = bx * macroBlockPxX + offsetX;
+          const py = (by * macroBlockPxY) + (i * step * unitSizeY) + offsetY;
+          ctx.fillStyle = color; ctx.fillRect(px, py, macroBlockPxX, step * unitSizeY);
       }
       resetRotation();
   }
   function drawFlower(bx, by, color, rotation) {
       applyRotation(bx, by, rotation);
-      const pSize = macroBlockPx; const radius = pSize / 4;
-      const offset = pSize / 4;
-      const blockX = bx * macroBlockPx + offsetX; const blockY = by * macroBlockPx + offsetY;
+      const radius = macroBlockPx / 4;
+      const offX = macroBlockPxX / 4, offY = macroBlockPxY / 4;
+      const blockX = bx * macroBlockPxX + offsetX; const blockY = by * macroBlockPxY + offsetY;
       ctx.fillStyle = color;
-      ctx.beginPath(); ctx.arc(blockX + offset, blockY + offset, radius, 0, 2 * Math.PI); ctx.fill();
-      ctx.beginPath(); ctx.arc(blockX + pSize - offset, blockY + offset, radius, 0, 2 * Math.PI); ctx.fill();
-      ctx.beginPath(); ctx.arc(blockX + offset, blockY + pSize - offset, radius, 0, 2 * Math.PI); ctx.fill();
-      ctx.beginPath(); ctx.arc(blockX + pSize - offset, blockY + pSize - offset, radius, 0, 2 * Math.PI); ctx.fill();
+      ctx.beginPath(); ctx.arc(blockX + offX, blockY + offY, radius, 0, 2 * Math.PI); ctx.fill();
+      ctx.beginPath(); ctx.arc(blockX + macroBlockPxX - offX, blockY + offY, radius, 0, 2 * Math.PI); ctx.fill();
+      ctx.beginPath(); ctx.arc(blockX + offX, blockY + macroBlockPxY - offY, radius, 0, 2 * Math.PI); ctx.fill();
+      ctx.beginPath(); ctx.arc(blockX + macroBlockPxX - offX, blockY + macroBlockPxY - offY, radius, 0, 2 * Math.PI); ctx.fill();
       resetRotation();
   }
   function drawNestedSquare(bx, by, color1, color2, rotation) {
       applyRotation(bx, by, rotation);
-      const px = bx * macroBlockPx + offsetX; const py = by * macroBlockPx + offsetY;
-      ctx.fillStyle = color1; ctx.fillRect(px, py, macroBlockPx, macroBlockPx);
-      ctx.fillStyle = color2; ctx.fillRect(px + unitSize, py + unitSize, macroBlockPx - 2 * unitSize, macroBlockPx - 2 * unitSize);
+      const px = bx * macroBlockPxX + offsetX; const py = by * macroBlockPxY + offsetY;
+      ctx.fillStyle = color1; ctx.fillRect(px, py, macroBlockPxX, macroBlockPxY);
+      ctx.fillStyle = color2; ctx.fillRect(px + unitSizeX, py + unitSizeY, macroBlockPxX - 2 * unitSizeX, macroBlockPxY - 2 * unitSizeY);
       resetRotation();
   }
   function drawCross(bx, by, color1, color2, rotation) {
       applyRotation(bx, by, rotation);
-      const px = bx * macroBlockPx + offsetX; const py = by * macroBlockPx + offsetY;
-      ctx.fillStyle = color2; ctx.fillRect(px, py, macroBlockPx, macroBlockPx);
+      const px = bx * macroBlockPxX + offsetX; const py = by * macroBlockPxY + offsetY;
+      ctx.fillStyle = color2; ctx.fillRect(px, py, macroBlockPxX, macroBlockPxY);
       ctx.fillStyle = color1;
-      ctx.fillRect(px + unitSize, py, unitSize * 2, macroBlockPx);
-      ctx.fillRect(px, py + unitSize, macroBlockPx, unitSize * 2);
+      ctx.fillRect(px + unitSizeX, py, unitSizeX * 2, macroBlockPxY);
+      ctx.fillRect(px, py + unitSizeY, macroBlockPxX, unitSizeY * 2);
       resetRotation();
   }
   function drawHalfSplit(bx, by, color1, color2, rotation) {
       applyRotation(bx, by, rotation);
-      const px = bx * macroBlockPx + offsetX; const py = by * macroBlockPx + offsetY;
-      const halfSize = macroBlockPx / 2;
-      ctx.fillStyle = color1; ctx.fillRect(px, py, macroBlockPx, halfSize);
-      ctx.fillStyle = color2; ctx.fillRect(px, py + halfSize, macroBlockPx, halfSize);
+      const px = bx * macroBlockPxX + offsetX; const py = by * macroBlockPxY + offsetY;
+      const halfSize = macroBlockPxY / 2;
+      ctx.fillStyle = color1; ctx.fillRect(px, py, macroBlockPxX, halfSize);
+      ctx.fillStyle = color2; ctx.fillRect(px, py + halfSize, macroBlockPxX, halfSize);
       resetRotation();
   }
   function drawSineWave(bx, by, color1, color2, rotation) {
       applyRotation(bx, by, rotation);
-      const px = bx * macroBlockPx + offsetX; const py = by * macroBlockPx + offsetY;
-      ctx.fillStyle = color2; ctx.fillRect(px, py, macroBlockPx, macroBlockPx);
+      const px = bx * macroBlockPxX + offsetX; const py = by * macroBlockPxY + offsetY;
+      ctx.fillStyle = color2; ctx.fillRect(px, py, macroBlockPxX, macroBlockPxY);
       ctx.strokeStyle = color1; ctx.lineWidth = unitSize; ctx.beginPath();
-      const freq = rng() * 2 + 1; const amp = macroBlockPx / 4;
-      const midY = py + macroBlockPx / 2;
-      for (let x = 0; x <= macroBlockPx; x += unitSize / 2) {
-          const y = Math.sin((x / macroBlockPx) * Math.PI * freq) * amp;
+      const freq = rng() * 2 + 1; const amp = macroBlockPxY / 4;
+      const midY = py + macroBlockPxY / 2;
+      for (let x = 0; x <= macroBlockPxX; x += unitSize / 2) {
+          const y = Math.sin((x / macroBlockPxX) * Math.PI * freq) * amp;
           if (x === 0) ctx.moveTo(px + x, midY + y);
           else ctx.lineTo(px + x, midY + y);
       }
@@ -433,8 +437,8 @@ window.GenesisEngines['cool-shit-gen'] = {
   }
   function drawSierpinski(bx, by, color1, color2, rotation) {
       applyRotation(bx, by, rotation);
-      const px = bx * macroBlockPx + offsetX; const py = by * macroBlockPx + offsetY;
-      ctx.fillStyle = color2; ctx.fillRect(px, py, macroBlockPx, macroBlockPx);
+      const px = bx * macroBlockPxX + offsetX; const py = by * macroBlockPxY + offsetY;
+      ctx.fillStyle = color2; ctx.fillRect(px, py, macroBlockPxX, macroBlockPxY);
       ctx.fillStyle = color1;
       function drawTri(x, y, size) {
           if (size < unitSize) return;
@@ -488,7 +492,7 @@ window.GenesisEngines['cool-shit-gen'] = {
   function fillRegionWithPatterns(bx, by, w, h, regionColor, params) {
       if (params.useNegativeSpace && rng() < 0.10) {
           ctx.fillStyle = bgColour;
-          ctx.fillRect(bx * macroBlockPx + offsetX, by * macroBlockPx + offsetY, w * macroBlockPx, h * macroBlockPx);
+          ctx.fillRect(bx * macroBlockPxX + offsetX, by * macroBlockPxY + offsetY, w * macroBlockPxX, h * macroBlockPxY);
           return;
       }
 
@@ -511,20 +515,20 @@ window.GenesisEngines['cool-shit-gen'] = {
 
   // --- Layout Engine ---
   function drawOrthogonalComposition(drawCallback, params) {
-      const visited = Array(NUM_BLOCKS).fill(0).map(() => Array(NUM_BLOCKS).fill(false));
-      for (let by = 0; by < NUM_BLOCKS; by++) {
-          for (let bx = 0; bx < NUM_BLOCKS; bx++) {
+      const visited = Array(ROWS).fill(0).map(() => Array(COLS).fill(false));
+      for (let by = 0; by < ROWS; by++) {
+          for (let bx = 0; bx < COLS; bx++) {
               if (visited[by][bx]) continue;
               let w = 1;
-              if (rng() < 0.4 && bx + 1 < NUM_BLOCKS && !visited[by][bx+1]) {
-                  w++; if (rng() < 0.5 && bx + 2 < NUM_BLOCKS && !visited[by][bx+2]) w++;
+              if (rng() < 0.4 && bx + 1 < COLS && !visited[by][bx+1]) {
+                  w++; if (rng() < 0.5 && bx + 2 < COLS && !visited[by][bx+2]) w++;
               }
               let h = 1;
-              if (rng() < 0.3 && by + 1 < NUM_BLOCKS && !visited[by+1][bx]) {
-                  h++; if (rng() < 0.5 && by + 2 < NUM_BLOCKS && !visited[by+2][bx]) h++;
+              if (rng() < 0.3 && by + 1 < ROWS && !visited[by+1][bx]) {
+                  h++; if (rng() < 0.5 && by + 2 < ROWS && !visited[by+2][bx]) h++;
               }
               let canMerge = true;
-              for (let j = 0; j < h; j++) { for (let i = 0; i < w; i++) { if (by + j >= NUM_BLOCKS || bx + i >= NUM_BLOCKS || visited[by+j][bx+i]) canMerge = false; } }
+              for (let j = 0; j < h; j++) { for (let i = 0; i < w; i++) { if (by + j >= ROWS || bx + i >= COLS || visited[by+j][bx+i]) canMerge = false; } }
               if (!canMerge) { w = 1; h = 1; }
               for (let j = 0; j < h; j++) { for (let i = 0; i < w; i++) visited[by+j][bx+i] = true; }
               drawCallback(bx, by, w, h, null, params);
@@ -550,19 +554,19 @@ window.GenesisEngines['cool-shit-gen'] = {
   function drawStaggeredComposition(drawCallback, params) {
       const ratios = [[0.2, 0.3, 0.5], [0.3, 0.5, 0.2], [0.4, 0.2, 0.4], [0.33, 0.33, 0.34]];
       const chosenRatios = ratios[Math.floor(rng() * ratios.length)];
-      let w1 = Math.floor(NUM_BLOCKS * chosenRatios[0]); let w2 = Math.floor(NUM_BLOCKS * chosenRatios[1]);
-      let w3 = NUM_BLOCKS - w1 - w2; const widths = [w1, w2, w3];
+      let w1 = Math.floor(COLS * chosenRatios[0]); let w2 = Math.floor(COLS * chosenRatios[1]);
+      let w3 = COLS - w1 - w2; const widths = [w1, w2, w3];
       let currentBx = 0;
       for (let i = 0; i < 3; i++) {
           const colWidth = widths[i]; if (colWidth <= 0) continue;
           let numRows = Math.floor(rng() * 5) + 3; let currentBy = 0;
           for (let j = 0; j < numRows; j++) {
-              let h = Math.max(1, Math.floor(NUM_BLOCKS / numRows) + Math.floor(rng() * 3) - 1);
-              if (j === numRows - 1) h = NUM_BLOCKS - currentBy;
-              if (currentBy + h > NUM_BLOCKS) h = NUM_BLOCKS - currentBy;
+              let h = Math.max(1, Math.floor(ROWS / numRows) + Math.floor(rng() * 3) - 1);
+              if (j === numRows - 1) h = ROWS - currentBy;
+              if (currentBy + h > ROWS) h = ROWS - currentBy;
               if (h <= 0) continue;
               drawCallback(currentBx, currentBy, colWidth, h, null, params); currentBy += h;
-              if (currentBy >= NUM_BLOCKS) break;
+              if (currentBy >= ROWS) break;
           }
           currentBx += colWidth;
       }
@@ -606,16 +610,17 @@ window.GenesisEngines['cool-shit-gen'] = {
       }
   }
   function drawTertiaryGridComposition(drawCallback, params) {
-      const thirds = [Math.floor(NUM_BLOCKS / 3), Math.floor(NUM_BLOCKS / 3), NUM_BLOCKS - 2 * Math.floor(NUM_BLOCKS / 3)];
+      const thirdsX = [Math.floor(COLS / 3), Math.floor(COLS / 3), COLS - 2 * Math.floor(COLS / 3)];
+      const thirdsY = [Math.floor(ROWS / 3), Math.floor(ROWS / 3), ROWS - 2 * Math.floor(ROWS / 3)];
       const gridCells = [];
       let currentBy = 0;
       for (let j = 0; j < 3; j++) {
           let currentBx = 0;
           for (let i = 0; i < 3; i++) {
-              gridCells.push({ bx: currentBx, by: currentBy, w: thirds[i], h: thirds[j], merged: false, id: j*3+i });
-              currentBx += thirds[i];
+              gridCells.push({ bx: currentBx, by: currentBy, w: thirdsX[i], h: thirdsY[j], merged: false, id: j*3+i });
+              currentBx += thirdsX[i];
           }
-          currentBy += thirds[j];
+          currentBy += thirdsY[j];
       }
       for (let i = 0; i < gridCells.length; i++) {
           if (gridCells[i].merged) continue;
@@ -626,25 +631,25 @@ window.GenesisEngines['cool-shit-gen'] = {
           }
       }
       for (const cell of gridCells) { if (!cell.merged) drawCallback(cell.bx, cell.by, cell.w, cell.h, null, params); }
-      const lineBxs = [thirds[0], thirds[0] + thirds[1]]; const lineBys = [thirds[0], thirds[0] + thirds[1]];
-      ctx.fillStyle = hexToRgba(lastSecondaryColor || getSecondaryColor(NUM_BLOCKS / 2, params), 0.2);
+      const lineBxs = [thirdsX[0], thirdsX[0] + thirdsX[1]]; const lineBys = [thirdsY[0], thirdsY[0] + thirdsY[1]];
+      ctx.fillStyle = hexToRgba(lastSecondaryColor || getSecondaryColor(ROWS / 2, params), 0.2);
       const lineThickness = unitSize * 2;
-      ctx.fillRect(lineBxs[0] * macroBlockPx + offsetX - lineThickness / 2, offsetY, lineThickness, size - 2*offsetY);
-      ctx.fillRect(lineBxs[1] * macroBlockPx + offsetX - lineThickness / 2, offsetY, lineThickness, size - 2*offsetY);
-      ctx.fillRect(offsetX, lineBys[0] * macroBlockPx + offsetY - lineThickness / 2, size - 2*offsetX, lineThickness);
-      ctx.fillRect(offsetX, lineBys[1] * macroBlockPx + offsetY - lineThickness / 2, size - 2*offsetX, lineThickness);
+      ctx.fillRect(lineBxs[0] * macroBlockPxX + offsetX - lineThickness / 2, offsetY, lineThickness, frameH - 2*offsetY);
+      ctx.fillRect(lineBxs[1] * macroBlockPxX + offsetX - lineThickness / 2, offsetY, lineThickness, frameH - 2*offsetY);
+      ctx.fillRect(offsetX, lineBys[0] * macroBlockPxY + offsetY - lineThickness / 2, frameW - 2*offsetX, lineThickness);
+      ctx.fillRect(offsetX, lineBys[1] * macroBlockPxY + offsetY - lineThickness / 2, frameW - 2*offsetX, lineThickness);
   }
 
   function drawMetaLayout(drawCallback, type, params) {
-      const dominantColor = getPrimaryColor(NUM_BLOCKS / 4, params); 
-      const secondDominant = getSecondaryColor(NUM_BLOCKS * 0.75, params);
-      for (let by = 0; by < NUM_BLOCKS; by++) {
-          for (let bx = 0; bx < NUM_BLOCKS; bx++) {
+      const dominantColor = getPrimaryColor(ROWS / 4, params); 
+      const secondDominant = getSecondaryColor(ROWS * 0.75, params);
+      for (let by = 0; by < ROWS; by++) {
+          for (let bx = 0; bx < COLS; bx++) {
               let mainColor;
               switch (type) {
-                  case 'diagonal': mainColor = (bx > by) ? dominantColor : secondDominant; break;
+                  case 'diagonal': mainColor = (bx / COLS > by / ROWS) ? dominantColor : secondDominant; break;
                   case 'checker': mainColor = ((Math.floor(bx / 4) + Math.floor(by / 4)) % 2 === 0) ? dominantColor : secondDominant; break;
-                  case 'quarter': mainColor = (bx < NUM_BLOCKS / 2 && by < NUM_BLOCKS / 2) ? dominantColor : secondDominant; break;
+                  case 'quarter': mainColor = (bx < COLS / 2 && by < ROWS / 2) ? dominantColor : secondDominant; break;
                   default: mainColor = getPrimaryColor(by, params);
               }
               drawCallback(bx, by, 1, 1, mainColor, params);
@@ -652,8 +657,8 @@ window.GenesisEngines['cool-shit-gen'] = {
       }
   }
   function drawGridComposition(drawCallback, params) {
-       for (let by = 0; by < NUM_BLOCKS; by++) {
-          for (let bx = 0; bx < NUM_BLOCKS; bx++) {
+       for (let by = 0; by < ROWS; by++) {
+          for (let bx = 0; bx < COLS; bx++) {
               drawCallback(bx, by, 1, 1, null, params);
           }
       }
@@ -661,17 +666,17 @@ window.GenesisEngines['cool-shit-gen'] = {
   function drawGridDeformationLayout(drawCallback, params) {
       const points = [];
       const jiggle = 0.4;
-      for (let y = 0; y <= NUM_BLOCKS; y++) {
+      for (let y = 0; y <= ROWS; y++) {
           const row = [];
-          for (let x = 0; x <= NUM_BLOCKS; x++) {
-              const jiggleX = (x === 0 || x === NUM_BLOCKS) ? 0 : (rng() - 0.5) * jiggle;
-              const jiggleY = (y === 0 || y === NUM_BLOCKS) ? 0 : (rng() - 0.5) * jiggle;
-              row.push({ x: (x + jiggleX) * macroBlockPx + offsetX, y: (y + jiggleY) * macroBlockPx + offsetY });
+          for (let x = 0; x <= COLS; x++) {
+              const jiggleX = (x === 0 || x === COLS) ? 0 : (rng() - 0.5) * jiggle;
+              const jiggleY = (y === 0 || y === ROWS) ? 0 : (rng() - 0.5) * jiggle;
+              row.push({ x: (x + jiggleX) * macroBlockPxX + offsetX, y: (y + jiggleY) * macroBlockPxY + offsetY });
           }
           points.push(row);
       }
-      for (let y = 0; y < NUM_BLOCKS; y++) {
-          for (let x = 0; x < NUM_BLOCKS; x++) {
+      for (let y = 0; y < ROWS; y++) {
+          for (let x = 0; x < COLS; x++) {
               const p1 = points[y][x]; const p2 = points[y][x+1];
               const p3 = points[y+1][x+1]; const p4 = points[y+1][x];
               ctx.fillStyle = getPrimaryColor(y, params);
@@ -688,11 +693,13 @@ window.GenesisEngines['cool-shit-gen'] = {
   }
   function drawCircularLayout(drawCallback, params) {
       const numRings = 4; const numSectors = 8;
-      const ringSize = NUM_BLOCKS / 2 / numRings; const mid = NUM_BLOCKS / 2;
-      for (let by = 0; by < NUM_BLOCKS; by++) {
-          for (let bx = 0; bx < NUM_BLOCKS; bx++) {
-              const dx = bx - mid; const dy = by - mid;
-              const dist = Math.sqrt(dx*dx + dy*dy); const angle = Math.atan2(dy, dx);
+      const ringSize = NUM_BLOCKS / 2 / numRings;
+      for (let by = 0; by < ROWS; by++) {
+          for (let bx = 0; bx < COLS; bx++) {
+              // Elliptical normalisation: rings follow the frame aspect
+              // (identical to the circular form at 1:1).
+              const dx = (bx - COLS / 2) / (COLS / 2); const dy = (by - ROWS / 2) / (ROWS / 2);
+              const dist = Math.sqrt(dx*dx + dy*dy) * (NUM_BLOCKS / 2); const angle = Math.atan2(dy, dx);
               if (dist < ringSize) { // Center circle
                   drawCallback(bx, by, 1, 1, getPrimaryColor(by, params), params);
               } else if (dist < NUM_BLOCKS / 2) {
@@ -703,7 +710,7 @@ window.GenesisEngines['cool-shit-gen'] = {
               } else {
                   if (params.useNegativeSpace && rng() < 0.1) {
                       ctx.fillStyle = bgColour;
-                      ctx.fillRect(bx * macroBlockPx + offsetX, by * macroBlockPx + offsetY, macroBlockPx, macroBlockPx);
+                      ctx.fillRect(bx * macroBlockPxX + offsetX, by * macroBlockPxY + offsetY, macroBlockPxX, macroBlockPxY);
                   }
               }
           }
@@ -711,14 +718,14 @@ window.GenesisEngines['cool-shit-gen'] = {
   }
   // --- NEW: Agent-Based Layout ---
   function drawAgentLayout(drawCallback, params) {
-      const grid = Array(NUM_BLOCKS).fill(0).map(() => Array(NUM_BLOCKS).fill(null));
+      const grid = Array(ROWS).fill(0).map(() => Array(COLS).fill(null));
       const numAgents = Math.floor(rng() * 3) + 3; // 3-5 agents
       const agents = [];
       for (let i = 0; i < numAgents; i++) {
           agents.push({
-              x: Math.floor(rng() * NUM_BLOCKS),
-              y: Math.floor(rng() * NUM_BLOCKS),
-              color: getPrimaryColor(rng() * NUM_BLOCKS, params),
+              x: Math.floor(rng() * COLS),
+              y: Math.floor(rng() * ROWS),
+              color: getPrimaryColor(rng() * ROWS, params),
               stuck: false
           });
           grid[agents[i].y][agents[i].x] = agents[i].color;
@@ -730,9 +737,9 @@ window.GenesisEngines['cool-shit-gen'] = {
               if (agent.stuck) continue;
               const moves = [];
               if (agent.x > 0 && grid[agent.y][agent.x - 1] === null) moves.push([-1, 0]);
-              if (agent.x < NUM_BLOCKS - 1 && grid[agent.y][agent.x + 1] === null) moves.push([1, 0]);
+              if (agent.x < COLS - 1 && grid[agent.y][agent.x + 1] === null) moves.push([1, 0]);
               if (agent.y > 0 && grid[agent.y - 1][agent.x] === null) moves.push([0, -1]);
-              if (agent.y < NUM_BLOCKS - 1 && grid[agent.y + 1][agent.x] === null) moves.push([0, 1]);
+              if (agent.y < ROWS - 1 && grid[agent.y + 1][agent.x] === null) moves.push([0, 1]);
             
               if (moves.length > 0) {
                   agentsActive = true;
@@ -745,8 +752,8 @@ window.GenesisEngines['cool-shit-gen'] = {
           }
       }
       // Now draw the grid
-      for (let by = 0; by < NUM_BLOCKS; by++) {
-          for (let bx = 0; bx < NUM_BLOCKS; bx++) {
+      for (let by = 0; by < ROWS; by++) {
+          for (let bx = 0; bx < COLS; bx++) {
               if (grid[by][bx]) {
                   drawCallback(bx, by, 1, 1, grid[by][bx], params);
               }
@@ -760,15 +767,23 @@ window.GenesisEngines['cool-shit-gen'] = {
   function drawCanvas(targetCtx, width, height, params) {
       ctx = targetCtx;
       NUM_BLOCKS = params.gridSize;
-      macroBlockPx = width / NUM_BLOCKS;
+      const shortEdge = Math.min(width, height);
+      COLS = Math.max(NUM_BLOCKS, Math.round(NUM_BLOCKS * width / shortEdge));
+      ROWS = Math.max(NUM_BLOCKS, Math.round(NUM_BLOCKS * height / shortEdge));
+      macroBlockPxX = width / COLS;
+      macroBlockPxY = height / ROWS;
+      macroBlockPx = Math.min(macroBlockPxX, macroBlockPxY);
+      unitSizeX = macroBlockPxX / PATTERN_GRID_SIZE;
+      unitSizeY = macroBlockPxY / PATTERN_GRID_SIZE;
       unitSize = macroBlockPx / PATTERN_GRID_SIZE;
+      frameW = width; frameH = height;
       currentPalettePrimary = params.palette1;
       currentPaletteSecondary = params.palette2;
       lastSecondaryColor = currentPaletteSecondary[0]; 
 
       // Calculate offset to center the grid perfectly
-      offsetX = (width - NUM_BLOCKS * macroBlockPx) / 2;
-      offsetY = (height - NUM_BLOCKS * macroBlockPx) / 2;
+      offsetX = (width - COLS * macroBlockPxX) / 2;
+      offsetY = (height - ROWS * macroBlockPxY) / 2;
 
       // Clear canvas with background color
       ctx.fillStyle = bgColour;
@@ -778,11 +793,11 @@ window.GenesisEngines['cool-shit-gen'] = {
       if (params.useFlowFieldRotation) {
           noiseField = [];
           const noiseScale = rng() * 5 + 2; // How "zoomed in" the noise is
-          for (let y = 0; y < NUM_BLOCKS; y++) {
+          for (let y = 0; y < ROWS; y++) {
               const row = [];
-              for (let x = 0; x < NUM_BLOCKS; x++) {
+              for (let x = 0; x < COLS; x++) {
                   // Get noise, map from [-1, 1] to [0, 1]
-                  row.push((simplex.noise2D(x / NUM_BLOCKS * noiseScale, y / NUM_BLOCKS * noiseScale) + 1) / 2);
+                  row.push((simplex.noise2D(x / COLS * noiseScale, y / ROWS * noiseScale) + 1) / 2);
               }
               noiseField.push(row);
           }
@@ -796,11 +811,11 @@ window.GenesisEngines['cool-shit-gen'] = {
     
       switch (layoutType) {
           case 'orthogonal': drawOrthogonalComposition(drawCallback, params); break;
-          case 'recursive': drawRecursiveComposition(0, 0, NUM_BLOCKS, NUM_BLOCKS, 5, drawCallback, params); break;
+          case 'recursive': drawRecursiveComposition(0, 0, COLS, ROWS, 5, drawCallback, params); break;
           case 'staggered': drawStaggeredComposition(drawCallback, params); break;
-          case 'goldenRatio': drawGoldenRatioComposition(0, 0, NUM_BLOCKS, NUM_BLOCKS, 5, drawCallback, params); break;
-          case 'piDivision': drawPiDivisionComposition(0, 0, NUM_BLOCKS, NUM_BLOCKS, 5, drawCallback, params); break;
-          case 'logSpiral': drawLogSpiralComposition(0, 0, NUM_BLOCKS, NUM_BLOCKS, 7, drawCallback, params); break;
+          case 'goldenRatio': drawGoldenRatioComposition(0, 0, COLS, ROWS, 5, drawCallback, params); break;
+          case 'piDivision': drawPiDivisionComposition(0, 0, COLS, ROWS, 5, drawCallback, params); break;
+          case 'logSpiral': drawLogSpiralComposition(0, 0, COLS, ROWS, 7, drawCallback, params); break;
           case 'tertiary': drawTertiaryGridComposition(drawCallback, params); break;
           case 'meta-diagonal': drawMetaLayout(drawCallback, 'diagonal', params); break;
           case 'meta-checker': drawMetaLayout(drawCallback, 'checker', params); break;
@@ -813,7 +828,7 @@ window.GenesisEngines['cool-shit-gen'] = {
     
       // --- Post-Processing ---
       // NEW: Calculate scale factor for effects
-      const scaleFactor = width / 2048; // Base display is 2048px
+      const scaleFactor = Math.min(width, height) / 2048; // Base display is 2048px short edge
 
       applyNoise(currentPalettePrimary, currentPaletteSecondary, width, height, scaleFactor);
       if (params.useVignette) applyVignette(width, height); // Vignette scales OK by default
@@ -874,7 +889,7 @@ window.GenesisEngines['cool-shit-gen'] = {
       // Flow field rotation overrides standard rotation
       if (lastParams.useFlowFieldRotation) lastParams.useRotation = false;
 
-      drawCanvas(ctx, size, size, lastParams);
+      drawCanvas(ctx, width, height, lastParams);
       return lastParams;
   }
 
@@ -902,9 +917,10 @@ window.GenesisEngines['cool-shit-gen'] = {
   }
 
   function applyVignette(width, height) {
+      const diag = Math.hypot(width, height) / Math.SQRT2;
       const gradient = ctx.createRadialGradient(
-          width / 2, height / 2, width / 3,
-          width / 2, height / 2, width / 1.8
+          width / 2, height / 2, diag / 3,
+          width / 2, height / 2, diag / 1.8
       );
       gradient.addColorStop(0, 'rgba(0,0,0,0)');
       gradient.addColorStop(1, 'rgba(0,0,0,0.4)');

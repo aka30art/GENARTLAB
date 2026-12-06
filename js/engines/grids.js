@@ -16,13 +16,14 @@
  * code and probabilities are the original's.
  *
  * Aspect ratio adaptation: the original canvas is 500x750 (2:3
- * portrait). The universal system renders square, so the engine runs
- * in a 500x500 logical space with ctx scaled by size/500 — no shape
- * is distorted or cropped. Layout counts that assumed portrait were
- * scaled to keep modules square: Orthogonal 6x9 -> 6x6, Staggered
- * row ranges scaled by 500/750. The other compositions already adapt
- * to W/H. Portrait proportions are part of the original's identity,
- * so square GRIDS pieces will read differently (fewer, squarer
+ * portrait). The engine runs in a logical space whose short edge is
+ * 500 and whose long edge expands with the frame aspect (500x500 at
+ * 1:1), drawn with a uniform scale — no shape is distorted or
+ * cropped. Orthogonal/Tertiary column and row counts and Staggered
+ * column/row counts adapt to the logical W/H so modules stay near
+ * square; Recursive/Golden/Pi/LogSpiral already split by W/H.
+ * Portrait proportions are part of the original's identity, so
+ * square GRIDS pieces will read differently (fewer, squarer
  * modules) — flagged in INVENTORY.md.
  *
  * Colour system: the original has 8 fixed internal palettes (DAR,
@@ -217,11 +218,11 @@
 
 
         // --- GLOBAL CONSTANTS ---
-        // Original logical canvas was 500x750 (2:3 portrait). The universal
-        // system renders square, so the engine runs in a 500x500 logical
-        // space and ctx is scaled by size/500: shapes are never distorted,
-        // and line widths / grain / min-size thresholds keep their original
-        // logical proportions. See INVENTORY.md for the layout adaptations.
+        // Original logical canvas was 500x750 (2:3 portrait). Logical
+        // short edge stays 500 and the long edge expands with aspect
+        // (per-render LOGICAL_W/H below), ctx scaled uniformly by
+        // shortEdge/500: shapes are never distorted, and line widths /
+        // grain / min-size thresholds keep their logical proportions.
         const LOGICAL_SIZE = 500;
         const GOLDEN_RATIO = 0.618034;
         const PI_RATIO = 0.14159;
@@ -880,7 +881,7 @@
             if (overlayChoice === 1) { 
                 ctx.globalAlpha = globalAlphaValue; 
                 
-                const radius = W * (0.08 + RNG() * 0.04); 
+                const radius = Math.min(W, H) * (0.08 + RNG() * 0.04); 
                 
                 const centerX = W * randFloat(0.1, 0.9);
                 const centerY = H * randFloat(0.1, 0.9);
@@ -901,7 +902,7 @@
                 ctx.globalAlpha = globalAlphaValue; 
                 
                 const isVertical = RNG() < 0.5;
-                const thickness = W / 10; 
+                const thickness = Math.min(W, H) / 10; 
                 const position = isVertical ? W * RNG() : H * RNG();
                 
                 ctx.fillStyle = darkNeutral; 
@@ -937,8 +938,11 @@
         // --- COMPOSITION LAYOUTS (Unchanged) ---
 
         function drawOrthogonalComposition(ctx, W, H, palette, overlapEnabled, isSymmetrical, useSoftGradients) {
-            const cols = 6;
-            const rows = 6; // was 9 rows on the 500x750 portrait canvas; 6x6 keeps modules square
+            // Columns/rows adapt to logical aspect (min 6 each, so the
+            // symmetrical half-width pass keeps its square-frame counts);
+            // modules stay near square at every ratio.
+            const cols = Math.max(6, Math.round(6 * W / LOGICAL_SIZE));
+            const rows = Math.max(6, Math.round(6 * H / LOGICAL_SIZE));
             const moduleW = W / cols; 
             const moduleH = H / rows;
 
@@ -1032,24 +1036,33 @@
         function drawStaggeredComposition(ctx, W, H, palette, overlapEnabled, isSymmetrical, useSoftGradients) {
             const baseW = W; 
 
-            // More distinct ratios
-            const ratios = randItem([
-                [0.2, 0.3, 0.5], 
-                [0.4, 0.2, 0.4], 
-                [0.1, 0.7, 0.2], 
-                [0.33, 0.34, 0.33] 
-            ]);
-            
-            const numCols = 3; 
-            const colWidths = [baseW * ratios[0], baseW * ratios[1], baseW * ratios[2]];
+            // Column count adapts to logical width (3 at 1:1 and in the
+            // symmetrical half pass); wider frames gain columns with
+            // random normalised widths instead of stretching modules.
+            const numCols = Math.max(3, Math.round(3 * W / LOGICAL_SIZE));
+            let ratios;
+            if (numCols === 3) {
+                ratios = randItem([
+                    [0.2, 0.3, 0.5],
+                    [0.4, 0.2, 0.4],
+                    [0.1, 0.7, 0.2],
+                    [0.33, 0.34, 0.33]
+                ]);
+            } else {
+                const weights = [];
+                let totalWeight = 0;
+                for (let i = 0; i < numCols; i++) { const wgt = randFloat(0.6, 1.6); weights.push(wgt); totalWeight += wgt; }
+                ratios = weights.map(wgt => wgt / totalWeight);
+            }
+            const colWidths = ratios.map(ratio => baseW * ratio);
             
             let currentX = 0;
             
             for (let c = 0; c < numCols; c++) {
                 const colW = colWidths[c];
                 // More variation in row counts
-                const colRows = [randInt(3, 5), randInt(4, 8), randInt(3, 6)]; // portrait ranges scaled by 500/750 for square
-                const rows = colRows[c];
+                const rowFactor = H / LOGICAL_SIZE; const colRows = [randInt(Math.round(3 * rowFactor), Math.round(5 * rowFactor)), randInt(Math.round(4 * rowFactor), Math.round(8 * rowFactor)), randInt(Math.round(3 * rowFactor), Math.round(6 * rowFactor))]; // row ranges scale with logical height
+                const rows = colRows[c % 3];
                 const rowH = H / rows;
                 
                 for (let r = 0; r < rows; r++) {
@@ -1066,7 +1079,7 @@
 
             currentX = 0;
             ctx.strokeStyle = palette[12];
-            ctx.lineWidth = W / 300; 
+            ctx.lineWidth = Math.min(W, H) / 300; 
             for(let c = 0; c < numCols - 1; c++) {
                 currentX += colWidths[c];
                 ctx.beginPath();
@@ -1210,12 +1223,15 @@
 
         // --- Tertiary Grid / Rule of Thirds Composition ---
         function drawTertiaryGridComposition(ctx, W, H, palette, overlapEnabled, isSymmetrical, useSoftGradients) {
-            const thirdW = W / 3;
-            const thirdH = H / 3;
+            // Grid dims adapt to logical aspect (3x3 at 1:1, min 3 each
+            // so the symmetrical half pass is unchanged at square).
+            const gridCols = Math.max(3, Math.round(3 * W / LOGICAL_SIZE));
+            const gridRows = Math.max(3, Math.round(3 * H / LOGICAL_SIZE));
+            const thirdW = W / gridCols;
+            const thirdH = H / gridRows;
 
-            // Define a grid of 3x3 blocks
-            for (let i = 0; i < 3; i++) {
-                for (let j = 0; j < 3; j++) {
+            for (let i = 0; i < gridCols; i++) {
+                for (let j = 0; j < gridRows; j++) {
                     const x = i * thirdW;
                     const y = j * thirdH;
                     
@@ -1223,17 +1239,17 @@
                     let currentH = thirdH;
 
                     // 1. Chance to merge horizontally (50% chance if possible)
-                    if (RNG() < 0.5 && i < 2) {
+                    if (RNG() < 0.5 && i < gridCols - 1) {
                         currentW = thirdW * 2;
                         i++; // Skip next column
                     } 
                     
                     // 2. Chance to merge vertically (33% chance if possible)
-                    if (RNG() < 0.33 && j < 2) {
+                    if (RNG() < 0.33 && j < gridRows - 1) {
                         currentH = thirdH * 2;
                         
                         // Check if the current block and the one below are both available (important for horizontal merge case)
-                        if (i > 0 && currentW === thirdW * 2 && j + 1 < 3) {
+                        if (i > 0 && currentW === thirdW * 2 && j + 1 < gridRows) {
                              // This is too complex for this simplified grid. Stick to simple merges.
                         }
                         
@@ -1256,18 +1272,18 @@
 
             // Vertical lines
             ctx.beginPath();
-            ctx.moveTo(thirdW, 0);
-            ctx.lineTo(thirdW, H);
-            ctx.moveTo(thirdW * 2, 0);
-            ctx.lineTo(thirdW * 2, H);
+            for (let i = 1; i < gridCols; i++) {
+                ctx.moveTo(thirdW * i, 0);
+                ctx.lineTo(thirdW * i, H);
+            }
             ctx.stroke();
 
             // Horizontal lines
             ctx.beginPath();
-            ctx.moveTo(0, thirdH);
-            ctx.lineTo(W, thirdH);
-            ctx.moveTo(0, thirdH * 2);
-            ctx.lineTo(W, thirdH * 2);
+            for (let j = 1; j < gridRows; j++) {
+                ctx.moveTo(0, thirdH * j);
+                ctx.lineTo(W, thirdH * j);
+            }
             ctx.stroke();
         }
 
@@ -1299,7 +1315,7 @@
     name: 'GRIDS',
     supportsExternalPalette: true,
     traits: { density: false, disc: false },
-    render: function (ctx, size, rng, options) {
+    render: function (ctx, width, height, rng, options) {
       options = options || {};
       RNG = rng;
       USED = new Set();
@@ -1334,11 +1350,13 @@
       var symmetryMode = rng() < 0.4 ? 'Symmetrical' : 'Asymmetrical';
       var useSoftGradients = rng() < 0.5;
 
-      var scale = size / LOGICAL_SIZE;
+      var logicalW = LOGICAL_SIZE * Math.max(1, width / height);
+      var logicalH = LOGICAL_SIZE * Math.max(1, height / width);
+      var scale = Math.min(width, height) / LOGICAL_SIZE;
       ctx.save();
       try {
         ctx.scale(scale, scale);
-        renderArt(trackedCtx(ctx), LOGICAL_SIZE, LOGICAL_SIZE, {
+        renderArt(trackedCtx(ctx), logicalW, logicalH, {
           palette: palette,
           overlapEnabled: overlapEnabled,
           compositionType: compositionType,
