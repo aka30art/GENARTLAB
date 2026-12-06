@@ -158,6 +158,10 @@ Collections do not all share the same traits. Each engine reports exactly
 | FLYOVER | Interchange | Palette | Decks | Flow % |
 | CROSSROADS | District | Palette | Blocks | Signals |
 | BEADCHAIN | Form | Palette | Beads | Link % |
+| DESORDRE | Pattern | Palette | Disorder % | Clearings % |
+| APOLLONIAN | Generation | Palette | Depth | Balance |
+| ONE TILE | Tile | Palette | Scale | Drift % |
+| VORONOI FLOW | Cells | Palette | Flow % | Relief |
 
 Traits are shown under the artwork (labels change per engine), in gallery
 captions, and in batch ZIPs. Batch `traits.json` entries are
@@ -201,6 +205,10 @@ documented grain/post effects):
 | MANIFOLD | Ground by luminance (darkest if genuinely dark, else lightest paper); ink = opposite extreme draws pipe walls/flanges/caps/gauge rings; other 3 colours cycle pipe bores/valves/nodes/gauges via a bag whose first 3 tokens hold each accent once; loop edges are individually bag-coloured |
 | FLYOVER | Ground by luminance = terrain; darkest (or lightest on dark ground) = asphalt edge of every road; other 3 colours cycle road decks via a bag whose first 3 tokens hold each deck colour once; lightest = lane markings/gantry posts |
 | CROSSROADS | Lightest = paper ground (city-plan identity); darkest = street ink; other 3 colours cycle block tints/buildings/signals via bags whose first tokens hold each accent once |
+| DESORDRE | Lightest = ground; darkest = ink (outer frames, first quad); other 4 colours cycle grid elements via a bag whose first tokens hold each colour once |
+| APOLLONIAN | Lightest = ground; darkest = ink (bounding ring/baseline/outlines); other colours cycle by generation via a bag whose first tokens hold each colour once |
+| ONE TILE | Lightest = ground; other 4 colours cycle tile fills via a bag whose first tokens hold each colour once; arcs/outlines in darkest ink |
+| VORONOI FLOW | Lightest = ground, shows through as channels between cells; other 4 colours fill cells via a bag whose first tokens hold each non-ground colour once; flow lines cycle non-ground colours, rings use darkest at low alpha |
 
 ## Universal system behaviour
 
@@ -420,6 +428,21 @@ this environment, so **no visual/browser render check**):
   in verification: BEADCHAIN Ring stopped after 2 beads (angle loop
   compared against an absolute threshold instead of a full revolution
   from its start angle); fixed to traverse aStart + 2π.
+- GART engines sweep (6 Dec 2026, local only, NOT pushed): DESORDRE,
+  APOLLONIAN, ONE TILE, VORONOI FLOW, every family forced (4×4=16) ×
+  3 palettes (NHL Teams Toronto Maple Leafs, Abyssal Bloom Kelp
+  Cathedral, Candy Static Bubblegum Frequency) × 3 ratios (1:1, 16:9,
+  9:16) × 2 seeds, each twice plus different-seed — forced-family
+  runs 2,308 checks, 0 failures; total harness checks 6,457, 0
+  failures: non-blank, same seed reproduces, different seeds differ,
+  all 5 palette colours recorded, exactly 4 traits. APOLLONIAN
+  tangency verified numerically in self-test (every filled circle
+  tangent to ≥3 partners within 1e-4 × short edge, zero overlaps).
+  1,000-seed distribution sweeps per engine across all 282 palettes
+  (cycled): every family 236–259, 0 colour misses. Regression:
+  Virelith/GRIDS/MONOLITH/AIRFIELD/Genesis/BLUELINE/RIBBONCURRENT/
+  SUBDIVISION/BEADCHAIN pass; registry 11 sets / 282, 28 engines,
+  dedupe simulation 1,000,000 / 0 duplicates.
 - `node --check` passes on every JS file.
 
 Not verified: real browser rendering/pixels, actual 4096 PNG download,

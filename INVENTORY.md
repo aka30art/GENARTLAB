@@ -41,6 +41,10 @@ genuinely changes an engine's identity.
 | Designed in-house (pipeline routes) | manifold | Canvas 2D, 4 route families | Original engine, no source file | Yes (added 6 Dec 2026) | Route, Palette, Pressure %, Junctions |
 | Designed in-house (highway interchanges) | flyover | Canvas 2D, 4 interchange families | Original engine, no source file | Yes (added 6 Dec 2026) | Interchange, Palette, Decks, Flow % |
 | Designed in-house (urban intersections) | crossroads | Canvas 2D, 4 district families | Original engine, no source file | Yes (added 6 Dec 2026) | District, Palette, Blocks, Signals |
+| GART study (gartbook.com, "1% disorder") | desordre | Canvas 2D, 4 families | Original engine, no source file | Yes (added 6 Dec 2026) | Pattern, Palette, Disorder %, Clearings % |
+| GART study (Descartes / Apollonian gasket) | apollonian | Canvas 2D, 4 families, exact tangency | Original engine, no source file | Yes (added 6 Dec 2026) | Generation, Palette, Depth, Balance |
+| GART study (Truchet / aperiodic tiling) | one-tile | Canvas 2D, 4 families | Original engine, no source file | Yes (added 6 Dec 2026) | Tile, Palette, Scale, Drift % |
+| GART study (Voronoi cells / flow) | voronoi-flow | Canvas 2D, 4 families | Original engine, no source file | Yes (added 6 Dec 2026) | Cells, Palette, Flow %, Relief |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
 (68 lines) contains `<!-- ... existing code ... -->` placeholders and palette
@@ -60,7 +64,11 @@ routes / highways / intersections — "Yeah design them"): MANIFOLD,
 FLYOVER and CROSSROADS — 23 engines are now in the shell. A 24th
 engine, BEADCHAIN, was added later the same day from the user's
 watercolour bubble references (see "Genesis reference patterns,
-complex RIBBONCURRENT, BEADCHAIN" at the end of this file).
+complex RIBBONCURRENT, BEADCHAIN" at the end of this file). Four
+further engines were built the same day from the gart_173 study
+(inventory-parts/gart-173-study.md): DESORDRE, APOLLONIAN, ONE TILE
+and VORONOI FLOW — 28 engines are now in the shell (see "GART
+engines" at the end of this file).
 
 ## Palette sets
 
@@ -1834,3 +1842,94 @@ its start angle, so a late start angle broke the loop almost
 immediately); fixed to stop at aStart + 2π, re-verified (28 beads on
 that seed, 0 colour misses). Not verified: real-browser pixel
 rendering / visual read; Pages live status (push pending).
+
+## GART engines — DESORDRE, APOLLONIAN, ONE TILE, VORONOI FLOW (6 Dec 2026)
+
+Built locally from the gart_173 study (inventory-parts/gart-173-study.md:
+gartbook.com, "Mathematical Instruments for Generative Art" — one
+mathematical idea per pattern, strict order + a tiny dose of disorder,
+exact tangency, aperiodic systems, fine engraved linework). NOT pushed —
+push awaits the user's explicit go-ahead. 28 engines in the shell.
+The monochrome-ink inspiration was translated into full palette colour
+(all 5 colours used visibly in every engine, per the universal rule);
+GART's interactive sliders became traits, since generation is fully
+random with no controls.
+
+### DESORDRE (from Vera Molnár's "1% de désordre")
+
+Strict grid, each element tilted/shifted by a small seeded amount.
+Disorder typically 1–12%; rare Frozen (0%, ~5%) and rare Breaking
+(18–30%, ~5%) states. A smooth seeded value-noise field carves
+clustered blank clearings (pools, not dust). Families: Interruptions
+(tilted short strokes), DesOrdres (nested square frames per cell),
+Quadrilaterals (stacked offset quads), Clearings (clearing-led).
+Traits: Pattern, Palette, Disorder %, Clearings % (real cleared-cell
+share). Palette: lightest = ground, darkest = ink, other 4 cycle via
+a bag whose first tokens hold each colour once. See
+inventory-parts/desordre.md.
+
+### APOLLONIAN (Descartes' theorem, exact tangency)
+
+Real exact tangency, not approximate placement: kissing circles
+computed with Descartes' curvature theorem
+(k4 = k1+k2+k3 ± 2√(k1k2+k2k3+k3k1)) plus the complex Descartes
+formula for centres; gaps filled generation after generation down
+to a minimum radius, cap 600 circles. Tangency verified numerically
+in self-test (every filled circle tangent to ≥3 partners within
+1e-4 × short edge, zero overlaps). Families: Gasket, Orbital, Ford
+Row (exact Ford rule 1/√r4 = 1/√r1 + 1/√r2), Steiner Ring. One fix
+during build: Orbital's bounding ring was a tangent Steiner chain
+identical to Steiner, so Orbital's ring is now a non-tangent frame
+10% beyond the ring. Traits: Generation, Palette, Depth (max
+generation), Balance (% of bounding area covered, exact area sum).
+Palette: lightest = ground, darkest = ink, other colours cycle by
+generation. See inventory-parts/apollonian.md.
+
+### ONE TILE (Truchet / aperiodic tiling)
+
+One tile, turned at random. Families: Truchet Arcs (two quarter-circle
+arcs per cell, seeded rotation, arcs join into wandering paths),
+Multi-scale (~35% of cells subdivide into 2×2 Truchet cells), Hat
+Field (square + notched-hexagon shapes by a seeded Sturmian/Beatty
+word), Penrose Stars (36°/72° rhombi by a Sturmian word, 3–5 five-arm
+star motifs). Honesty: Hat Field / Penrose Stars are
+aperiodic-flavoured original systems inspired by the hat and Penrose
+tilings, not exact reproductions (documented in the engine header
+and inventory-part). Traits: Tile, Palette, Scale (cells across long
+edge), Drift % (counted from tiles actually drawn). Palette:
+lightest = ground, other 4 cycle tile fills via a bag whose first
+tokens hold each colour once, arcs/outlines in darkest ink. See
+inventory-parts/one-tile.md.
+
+### VORONOI FLOW (cellular islands + currents)
+
+Seeds 40–70; each cell = bounding box clipped by perpendicular-
+bisector half-planes of its 14 nearest neighbours (O(n²), no
+per-pixel work, no ImageData). Cells drawn inset so the lightest
+ground shows through as fine channels; flow lines walk channel
+segments via shared-edge adjacency; some cells carry nested contour
+rings. Families: Islands, Channels (cells pale, flow dominates),
+Rings, Drift (cells elongated along a flow direction). Traits:
+Cells (count drawn), Palette, Flow % (channel segments walked /
+all), Relief (ringed cells). Palette: lightest = ground/channels,
+other 4 fill cells via a bag, flow lines cycle non-ground colours.
+See inventory-parts/voronoi-flow.md.
+
+### Verification (local only, harness /tmp/genartlab-harness-gart.js)
+
+Stub-canvas Node harness: all 16 families forced × 3 palettes (NHL
+Teams Toronto Maple Leafs, Abyssal Bloom Kelp Cathedral, Candy Static
+Bubblegum Frequency) × 3 ratios (1:1, 16:9, 9:16) × 2 seeds, each
+twice plus different-seed — forced-family runs 2,308 checks, 0
+failures: non-blank, same seed reproduces, different seeds differ,
+all 5 palette colours recorded, exactly 4 traits with expected
+names. 1,000-seed distribution sweeps per engine across all 282
+palettes (cycled): every family 236–259, 0 colour misses.
+Regression: Virelith/GRIDS/MONOLITH/AIRFIELD/Genesis/BLUELINE/
+RIBBONCURRENT/SUBDIVISION/BEADCHAIN pass. Registry 11 sets / 282,
+28 engine script tags in index.html, `node --check` all JS, dedupe
+simulation 1,000,000 / 0 duplicates. Total harness checks 6,457,
+0 failures. Max ops at test sizes ~5.8k (DESORDRE DesOrdres).
+Download / full-set code untouched. Not verified: real-browser pixel
+rendering / visual read; Pages live status (push pending — push
+awaits the user's explicit go-ahead).
