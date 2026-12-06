@@ -22,6 +22,22 @@
 //   Resurface        — resurfacing serpentine bands, wet/dry ice
 //   Impact Fracture  — puck-impact cracks, shards, fracture rings
 //
+// Elevation (6 Dec 2026, reference-alignment round): layered systems
+// now run across all seven families at family-specific intensities —
+// recursive partition zone panels (subtle alpha) under the markings,
+// flow-ribbon skate trajectories with collision-aware spacing,
+// string / tangent geometry around the faceoff dots and centre
+// circle, a density hierarchy (graded intense slot at the attacking
+// end vs a quiet hatched zone at the far end), and probabilistic
+// colour emphasis (the lead accent is chosen weighted by saturation,
+// so team-colour emphasis varies piece to piece). Rare states occur
+// in ~3% bands each where the play allows them — Empty Net
+// (breakout / power play / shot chart), Breakaway (breakout / carve
+// / faceoff) and Overtime (any family) — drawn as an honest overlay
+// (extra attacker + empty crease, lone skater vs goalie, 3-on-3
+// centre-ice triangle) and reflected in the Play trait / pattern as
+// a suffix, e.g. "Breakout Lanes · Empty Net".
+//
 // CANVAS IS RINK (user rule, 6 Dec 2026): the rink fills the ENTIRE
 // canvas at every aspect ratio and in every family. Ice extends to all
 // four canvas edges, the boards/kickplate sits on the canvas edge
@@ -46,7 +62,8 @@
 // long axis, so they never become ellipses. (The rink's proportions
 // follow the chosen aspect ratio — that is the canvas-is-rink rule.)
 //
-// Traits (exactly 4, real): Play (family), Palette, Tempo % (drives
+// Traits (exactly 4, real): Play (family, plus rare-state suffix
+// when one occurs), Palette, Tempo % (drives
 // node/trail/mark counts), Markings % (scale of circles/nodes/line
 // weights; replaced Rink % when the rink became the full canvas, since
 // rink scale no longer varies). Seeded rng only, no Math.random, no
@@ -157,6 +174,260 @@
     if (ang !== null && ang !== undefined) {
       ctx.strokeStyle = ringColour; ctx.lineWidth = Math.max(1, r * R.s * 0.18);
       line(ctx, R, u, v, u + Math.cos(ang) * r * 2.1, v + Math.sin(ang) * r * 2.1);
+    }
+  }
+
+
+  /* ---------- elevation layers (across all families) ---------- */
+  var LAYERS = {
+    faceoff:   { ribbons: 4, string: 1.00, slot: 0.35 },
+    breakout:  { ribbons: 6, string: 0.50, slot: 0.70 },
+    shotchart: { ribbons: 4, string: 0.60, slot: 1.00 },
+    carve:     { ribbons: 7, string: 0.35, slot: 0.30 },
+    powerplay: { ribbons: 5, string: 0.80, slot: 0.85 },
+    resurface: { ribbons: 2, string: 0.25, slot: 0.20 },
+    fracture:  { ribbons: 3, string: 0.40, slot: 0.45 }
+  };
+
+  /* recursive partition zone panels: subtle alpha subdivision of the
+     whole rink rect, depth bounded (<= 8 leaf panels) */
+  function partitionPanels(ctx, R, P, rng, prm) {
+    var leaf = 0;
+    function split(u0, v0, u1, v1, depth) {
+      if (depth === 0 || (depth < 3 && rng() < 0.22)) {
+        if (rng() < 0.78) {
+          path(ctx, R, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], true);
+          ctx.fillStyle = alpha(pickC(P.accents, leaf),
+                                0.04 + rng() * 0.07);
+          ctx.fill();
+        }
+        ctx.strokeStyle = alpha(P.ink, 0.10);
+        ctx.lineWidth = Math.max(1, R.s * 0.0022);
+        path(ctx, R, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], true);
+        ctx.stroke();
+        leaf++;
+        return;
+      }
+      var frac = 0.35 + rng() * 0.30;
+      if ((u1 - u0) / 2 >= (v1 - v0) / 0.85) {
+        var um = u0 + (u1 - u0) * frac;
+        split(u0, v0, um, v1, depth - 1);
+        split(um, v0, u1, v1, depth - 1);
+      } else {
+        var vm = v0 + (v1 - v0) * frac;
+        split(u0, v0, u1, vm, depth - 1);
+        split(u0, vm, u1, v1, depth - 1);
+      }
+    }
+    split(-1, -0.425, 1, 0.425, prm.tempo > 0.45 ? 3 : 2);
+  }
+
+  /* density hierarchy: graded intense slot at the attacking end,
+     quiet hatched zone at the far end */
+  function slotHierarchy(ctx, R, P, prm, scale) {
+    var f = prm.flip, i;
+    for (i = 0; i < 5; i++) {
+      var u0 = f * (0.42 + i * 0.10), u1 = f * 0.99;
+      var vv = 0.32 - i * 0.048;
+      path(ctx, R, [[u0, -vv], [u1, -vv], [u1, vv], [u0, vv]], true);
+      ctx.fillStyle = alpha(pickC(P.accents, 1), (0.025 + i * 0.022) * scale);
+      ctx.fill();
+    }
+    ctx.strokeStyle = alpha(P.ink, 0.07 * scale + 0.02);
+    ctx.lineWidth = Math.max(1, R.s * 0.0025);
+    for (i = 0; i < 6; i++) {
+      var qu = -f * (0.55 + i * 0.075);
+      line(ctx, R, qu, -0.40, qu - f * 0.16, 0.40);
+    }
+  }
+
+  /* flow-ribbon skate trajectories: S-curve ribbons end to end with
+     collision-aware spacing (candidate ribbons that crowd earlier
+     ones are resampled, bounded attempts), paired blade lines */
+  function flowRibbons(ctx, R, P, rng, prm, baseCount) {
+    var count = Math.max(1, Math.round(baseCount * (0.6 + prm.tempo * 0.7)));
+    var placed = [], i, attempt, t;
+    for (i = 0; i < count; i++) {
+      var pts = null;
+      for (attempt = 0; attempt < 6; attempt++) {
+        var v0 = (rng() - 0.5) * 0.62;
+        var amp = 0.08 + rng() * 0.20;
+        var freq = 1 + Math.floor(rng() * 3);
+        var phase = rng() * Math.PI * 2;
+        var cand = [];
+        for (t = 0; t <= 18; t++) {
+          var fr = t / 18;
+          var u = prm.flip * (-0.98 + fr * 1.96);
+          var v = v0 * (1 - fr * 0.35) +
+                  Math.sin(fr * Math.PI * freq + phase) * amp * Math.sin(fr * Math.PI);
+          cand.push([u, clampV(v)]);
+        }
+        var crowded = false;
+        for (var a = 0; a < cand.length && !crowded; a += 3)
+          for (var b = 0; b < placed.length; b++) {
+            var du = cand[a][0] - placed[b][0];
+            var dv = (cand[a][1] - placed[b][1]) * 2.35;
+            if (du * du + dv * dv < 0.13 * 0.13) { crowded = true; break; }
+          }
+        pts = cand;
+        if (!crowded) break;
+      }
+      for (t = 0; t < pts.length; t += 3) placed.push(pts[t]);
+      /* ribbon polygon in px space so width is true at any ratio */
+      var px = pts.map(function (q) { return R.P(q[0], q[1]); });
+      var halfW = R.s * (0.010 + rng() * 0.014);
+      var left = [], right = [];
+      for (t = 0; t < px.length; t++) {
+        var p0 = px[Math.max(0, t - 1)], p1 = px[Math.min(px.length - 1, t + 1)];
+        var dx = p1[0] - p0[0], dy = p1[1] - p0[1];
+        var len = Math.sqrt(dx * dx + dy * dy) || 1;
+        left.push([px[t][0] - dy / len * halfW, px[t][1] + dx / len * halfW]);
+        right.push([px[t][0] + dy / len * halfW, px[t][1] - dx / len * halfW]);
+      }
+      var col = pickC(P.accents, i);
+      ctx.beginPath();
+      left.forEach(function (q, k) {
+        if (k === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
+      });
+      for (t = right.length - 1; t >= 0; t--) ctx.lineTo(right[t][0], right[t][1]);
+      ctx.closePath();
+      ctx.fillStyle = alpha(col, 0.10 + rng() * 0.08);
+      ctx.fill();
+      /* paired blade lines inside the ribbon */
+      [-0.45, 0.45].forEach(function (off) {
+        ctx.strokeStyle = alpha(P.ink, 0.32);
+        ctx.lineWidth = Math.max(1, R.s * 0.0028);
+        ctx.beginPath();
+        px.forEach(function (q, k) {
+          var lx = left[k][0] + (right[k][0] - left[k][0]) * (0.5 + off / 2);
+          var ly = left[k][1] + (right[k][1] - left[k][1]) * (0.5 + off / 2);
+          if (k === 0) ctx.moveTo(lx, ly); else ctx.lineTo(lx, ly);
+        });
+        ctx.stroke();
+      });
+      ctx.strokeStyle = alpha(col, 0.55);
+      ctx.lineWidth = Math.max(1, R.s * 0.0035);
+      ctx.beginPath();
+      px.forEach(function (q, k) {
+        if (k === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
+      });
+      ctx.stroke();
+    }
+  }
+  function clampV(v) { return v < -0.40 ? -0.40 : (v > 0.40 ? 0.40 : v); }
+
+  /* string / tangent geometry around faceoff dots and centre circle,
+     computed in px space so tangents touch true circles */
+  function stringGeometry(ctx, R, P, rng, prm, intensity) {
+    var spots = [[-0.69, -0.22], [-0.69, 0.22], [0.69, -0.22], [0.69, 0.22]];
+    var centre = R.P(0, 0), rad = 0.15 * R.s, i, k;
+    ctx.lineWidth = Math.max(1, R.s * 0.0025);
+    /* chords joining the four faceoff spots */
+    ctx.strokeStyle = alpha(pickC(P.accents, 0), 0.16 + intensity * 0.20);
+    ctx.beginPath();
+    var order = [0, 2, 3, 1, 0];
+    order.forEach(function (idx, n) {
+      var p = R.P(spots[idx][0], spots[idx][1]);
+      if (n === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+    });
+    ctx.stroke();
+    /* tangents from centre ice to each faceoff circle */
+    for (i = 0; i < spots.length; i++) {
+      var c = R.P(spots[i][0], spots[i][1]);
+      var dx = centre[0] - c[0], dy = centre[1] - c[1];
+      var d = Math.sqrt(dx * dx + dy * dy);
+      if (d <= rad) continue;
+      var baseAng = Math.atan2(dy, dx);
+      var offAng = Math.acos(rad / d);
+      ctx.strokeStyle = alpha(pickC(P.accents, i + 1), 0.22 + intensity * 0.30);
+      [-1, 1].forEach(function (sgn) {
+        var ta = baseAng + sgn * offAng;
+        ctx.beginPath();
+        ctx.moveTo(centre[0], centre[1]);
+        ctx.lineTo(c[0] + Math.cos(ta) * rad, c[1] + Math.sin(ta) * rad);
+        ctx.stroke();
+      });
+    }
+    /* string art between the two end faceoff circles on each side */
+    var strings = Math.round(4 + intensity * 9);
+    var shift = 1 + Math.floor(rng() * 3);
+    [-0.69, 0.69].forEach(function (su, side) {
+      var cA = R.P(su, -0.22), cB = R.P(su, 0.22);
+      for (k = 0; k < strings; k++) {
+        var a0 = (k / strings) * Math.PI * 2 + prm.warp * 0.6;
+        var a1 = ((k + shift) / strings) * Math.PI * 2 + prm.warp * 0.6;
+        ctx.strokeStyle = alpha(pickC(P.accents, side + k), 0.14 + intensity * 0.18);
+        ctx.beginPath();
+        ctx.moveTo(cA[0] + Math.cos(a0) * rad, cA[1] + Math.sin(a0) * rad);
+        ctx.lineTo(cB[0] + Math.cos(a1) * rad, cB[1] + Math.sin(a1) * rad);
+        ctx.stroke();
+      }
+    });
+    /* inscribed polygon around the centre circle */
+    var sides = 5 + Math.floor(rng() * 4);
+    ctx.strokeStyle = alpha(pickC(P.accents, 1), 0.25 + intensity * 0.30);
+    ctx.beginPath();
+    for (k = 0; k <= sides; k++) {
+      var pa = (k / sides) * Math.PI * 2 + prm.warp * Math.PI;
+      var pp = [centre[0] + Math.cos(pa) * rad, centre[1] + Math.sin(pa) * rad];
+      if (k === 0) ctx.moveTo(pp[0], pp[1]); else ctx.lineTo(pp[0], pp[1]);
+    }
+    ctx.stroke();
+  }
+
+  /* rare-state overlay, drawn honestly and named in the Play trait */
+  function rareOverlay(ctx, R, P, rng, prm) {
+    if (!prm.rare) return;
+    var f = prm.flip;
+    if (prm.rare === 'Empty Net') {
+      ring(ctx, R, f * 0.89, 0, 0.13, pickC(P.accents, 0),
+           Math.max(2, R.s * 0.009));
+      ctx.strokeStyle = P.ink;
+      ctx.lineWidth = Math.max(2, R.s * 0.008);
+      ctx.setLineDash([R.s * 0.02, R.s * 0.014]);
+      path(ctx, R, [[f * 0.89, -0.05], [f * 0.95, -0.05],
+                    [f * 0.95, 0.05], [f * 0.89, 0.05]], true);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      node(ctx, R, f * 0.55, 0.18, 0.026, pickC(P.accents, 0), P.ink, null);
+      ctx.strokeStyle = pickC(P.accents, 1);
+      ctx.lineWidth = Math.max(2, R.s * 0.007);
+      ctx.setLineDash([R.s * 0.026, R.s * 0.016]);
+      curve(ctx, R, [-f * 0.30, -0.12], [f * 0.30, 0.10], [f * 0.89, 0]);
+      ctx.setLineDash([]);
+      arrowHead(ctx, R, f * 0.89, 0, f > 0 ? 0 : Math.PI, 0.04,
+                pickC(P.accents, 1));
+    } else if (prm.rare === 'Overtime') {
+      ring(ctx, R, 0, 0, 0.20, pickC(P.accents, 0), Math.max(2, R.s * 0.008));
+      ring(ctx, R, 0, 0, 0.245, alpha(pickC(P.accents, 1), 0.7),
+           Math.max(1.5, R.s * 0.005));
+      for (var i = 0; i < 6; i++) {
+        var a = (i / 6) * Math.PI * 2 + prm.warp;
+        var u = Math.cos(a) * 0.30, v = Math.sin(a) * 0.30;
+        if (i % 2 === 0)
+          node(ctx, R, u, v, 0.024, pickC(P.accents, i), P.ink, a + Math.PI / 2);
+        else
+          node(ctx, R, u, v, 0.024, P.ink, pickC(P.accents, i), a - Math.PI / 2);
+      }
+      dot(ctx, R, 0, 0, 0.022, P.ink);
+    } else if (prm.rare === 'Breakaway') {
+      for (var side = -1; side <= 1; side += 2) {
+        ctx.strokeStyle = alpha(pickC(P.accents, 0), 0.8);
+        ctx.lineWidth = Math.max(1.5, R.s * 0.005);
+        curve(ctx, R, [-f * 0.55, side * 0.05], [f * 0.05, side * 0.16],
+              [f * 0.52, side * 0.02]);
+      }
+      node(ctx, R, f * 0.52, 0, 0.028, pickC(P.accents, 0), P.ink,
+           f > 0 ? 0 : Math.PI);
+      node(ctx, R, f * 0.18, 0.14, 0.024, P.ink, pickC(P.accents, 1), null);
+      node(ctx, R, f * 0.855, (rng() - 0.5) * 0.05, 0.027, P.ink,
+           pickC(P.accents, 1), null);
+      ctx.strokeStyle = pickC(P.accents, 1);
+      ctx.lineWidth = Math.max(2, R.s * 0.007);
+      ctx.setLineDash([R.s * 0.024, R.s * 0.015]);
+      line(ctx, R, f * 0.55, 0, f * 0.89, (rng() - 0.5) * 0.06);
+      ctx.setLineDash([]);
+      dot(ctx, R, f * 0.60, 0, 0.015, P.ink);
     }
   }
 
@@ -635,18 +906,47 @@
         scuffRng: rng
       };
       var P = buildRoles(palette);
+      /* probabilistic colour emphasis: lead accent weighted by
+         saturation, rotated to the front for the whole piece */
+      var weights = P.accents.map(function (c) { return satOf(c) + 0.12; });
+      var wTotal = weights.reduce(function (a, b) { return a + b; }, 0);
+      var wRoll = rng() * wTotal, lead = 0;
+      while (lead < weights.length - 1 && wRoll > weights[lead]) {
+        wRoll -= weights[lead]; lead++;
+      }
+      P.accents = P.accents.slice(lead).concat(P.accents.slice(0, lead));
+      /* rare states: ~3% bands, only where the play allows them */
+      var rareRoll = rng();
+      prm.rare = null;
+      if (rareRoll < 0.03 &&
+          (fam.id === 'breakout' || fam.id === 'powerplay' ||
+           fam.id === 'shotchart'))
+        prm.rare = 'Empty Net';
+      else if (rareRoll >= 0.03 && rareRoll < 0.06 &&
+               (fam.id === 'breakout' || fam.id === 'carve' ||
+                fam.id === 'faceoff'))
+        prm.rare = 'Breakaway';
+      else if (rareRoll >= 0.06 && rareRoll < 0.09)
+        prm.rare = 'Overtime';
+      var playName = fam.name + (prm.rare ? ' \u00b7 ' + prm.rare : '');
       var R = makeRink(width, height, prm);
+      var layers = LAYERS[fam.id];
       ctx.save();
       iceBase(ctx, width, height, R, P, prm);   /* ice: full canvas */
+      partitionPanels(ctx, R, P, rng, prm);
+      slotHierarchy(ctx, R, P, prm, layers.slot);
+      flowRibbons(ctx, R, P, rng, prm, layers.ribbons);
       DRAW[fam.id](ctx, width, height, R, P, rng, prm);
+      stringGeometry(ctx, R, P, rng, prm, layers.string);
+      rareOverlay(ctx, R, P, rng, prm);
       edgeBoards(ctx, width, height, R, P);     /* boards on the edge */
       ctx.restore();
       return {
-        pattern: fam.name,
+        pattern: playName,
         paletteName: paletteName,
         coloursUsed: palette.slice(),
         traitList: [
-          { name: 'Play', value: fam.name },
+          { name: 'Play', value: playName },
           { name: 'Palette', value: paletteName },
           { name: 'Tempo %', value: Math.round(20 + prm.tempo * 80) + '%' },
           { name: 'Markings %', value: Math.round(prm.markScale * 100) + '%' }

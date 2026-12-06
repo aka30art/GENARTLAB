@@ -23,16 +23,24 @@ Engines loaded by the shell (20): Virelith, Generative Geometric Art
 (Cool_shit_Gen), Contour Field, Vortex Lines, LINEFORM, SPECTRA, Gradient
 Morphism, GRIDS, RESONANCE, Finite Infinity, Grid Signal, AIRFIELD,
 MONOLITH, Genesis, BLUELINE (original ice-hockey engine designed
-in-house 6 Dec 2026 — rule-bound rink/playbook geometry; see
-inventory-parts/blueline.md), plus five original gallery-level engines
-added 6 Dec 2026 after analysis of landmark generative-art NFT
-collections (principles only — single strong system, thumbnail
-silhouette, palette discipline, negative space, trait structure; no
-collection's algorithm, artwork, name or trade dress copied):
-FOLDLINE (monumental folded beam sculpture), LEXICON (invented
-monumental sign language), SECTIONAL (architectural cutaway),
-LOOMSTATE (woven tapestry/aperture), VESSEL (abstract vessel still
-life). See INVENTORY.md research section + inventory-parts/.
+in-house 6 Dec 2026 — rule-bound rink/playbook geometry, canvas is
+rink; elevated 6 Dec 2026 in the reference-alignment round with
+layered partition panels, flow-ribbon trajectories, string/tangent
+geometry, density hierarchy and rare Empty Net/Overtime/Breakaway
+states; see inventory-parts/blueline.md), plus five engines REBUILT
+ENTIRELY 6 Dec 2026 from the user's reference list — Fidenza (Tyler
+Hobbs), Ringers (Dmitri Cherniak), Wavelength (Kaleb Johnston),
+Meridian (Matt DesLauriers), Archetype (Kjetil Golid), Quine (Larva
+Labs), and the overall work of Cherniak, Hobbs and Golid. Principles
+and visual-language alignment only; no algorithm, artwork, name or
+trade dress copied. The previous five (FOLDLINE, LEXICON, SECTIONAL,
+LOOMSTATE, VESSEL) were discarded at the user's direction ("far from
+what I imagined") and replaced by: RIBBONCURRENT (dense flow-ribbon
+packing), TENSIONWORK (peg-and-string tangent wrapping), STRATAFIELD
+(stratified landform bands + contour strokes), SUBDIVISION (recursive
+partition, repeated motif, raised blocks), SELFSCRIPT
+(self-describing neural/code-grid generations). See INVENTORY.md
+research section + inventory-parts/.
 Genesis is the Genesis Engine space's pattern system, added
 6 Dec 2026; expanded the same day from 7 to 19 patterns with 12
 optical-illusion families — Café Wall, Hermann Grid, Fraser Spiral,
@@ -108,11 +116,11 @@ Collections do not all share the same traits. Each engine reports exactly
 | MONOLITH | System | Palette | Frame | Rings |
 | Genesis | Pattern | Palette | Density | Disc % |
 | BLUELINE | Play | Palette | Tempo % | Markings % |
-| FOLDLINE | Form | Palette | Tension % | Eclipse % |
-| LEXICON | Script | Palette | Strokes | Seal % |
-| SECTIONAL | Structure | Palette | Storeys | Void % |
-| LOOMSTATE | Weave | Palette | Threads | Aperture % |
-| VESSEL | Form | Palette | Bands | Height % |
+| RIBBONCURRENT | Current | Palette | Scale | Turbulence % |
+| TENSIONWORK | Wrap | Palette | Pegs | Tension % |
+| STRATAFIELD | Terrain | Palette | Frequency | Zoom |
+| SUBDIVISION | Layout | Palette | Depth | Scene |
+| SELFSCRIPT | Generation | Palette | Agents | Chaos % |
 
 Traits are shown under the artwork (labels change per engine), in gallery
 captions, and in batch ZIPs. Batch `traits.json` entries are
@@ -147,11 +155,11 @@ documented grain/post effects):
 | MONOLITH | Lightest = ground, darkest = ink; remaining colours cycle through accent slots (mostly on ink); guarantee instrument cells for unused accents |
 | Genesis | Lightest = frame/background; field elements cycle through all remaining colours in palette order; disc elements cycle the same colours shifted by one (disc reads as re-coloured field); grout outlines = background |
 | BLUELINE | Canvas is rink: lightest = ice filling the whole canvas edge to edge (no surround/margin); darkest = boards edge/ink/puck; remaining colours cycle through lines, zones, nodes and trails (most saturated accent leads); segmented kickplate stripe on the canvas edge itself uses every accent solidly |
-| FOLDLINE | Darkest = gallery ground; lightest = shadow silhouette/eclipse disc/ticks; 3 middle accents cycle faceted plate faces |
-| LEXICON | Lightest = paper ground; darkest = glyph ink/frames; accents on selected strokes, marginal glyphs, seal and plinth segments |
-| SECTIONAL | Lightest = paper/voids; darkest = structure ink/shadow voids; accents round-robin through rooms, arches, roof and disc |
-| LOOMSTATE | Darkest = warp shadow/ground edge; lightest = weft highlight threads; accents cycle warp/weft bands and motif levels |
-| VESSEL | Lightest = gallery ground; darkest = shadow/ink outline/foot; accents fill vessel bands, shards and sun disc |
+| RIBBONCURRENT | Ground by luminance (darkest if genuinely dark, else lightest paper); other 4 colours segmented along ribbons via shuffled probabilistic bag, occasional ground breaks |
+| TENSIONWORK | Ground by luminance; other 4 colours cycle string passes/pegs/body via shuffled bag, every colour in multiple passes |
+| STRATAFIELD | Colours ordered by luminance cycling 11 equal-area elevation bands (each colour 2–3 bands); strokes neighbouring stratum by light/shadow side |
+| SUBDIVISION | Lightest or darkest = ground/gutter; full palette on block tops under Cluster/Lead/Scatter/Mono colouring; faces shaded toward extremes |
+| SELFSCRIPT | Darkest = ground; lightest = ink/focal; middle accents + ink in cells/agents via shuffled bag; header palette row draws all 5 |
 
 ## Universal system behaviour
 
@@ -310,16 +318,28 @@ this environment, so **no visual/browser render check**):
   assertion — first fill is ice fillRect(0,0,W,H), no full-canvas
   non-ice fill, boards strokes touch all four edges; 1,400-seed sweep
   families 179–222 each; dedupe 1M/0.
-- Five gallery engines sweep (6 Dec 2026): FOLDLINE/LEXICON/SECTIONAL/
-  LOOMSTATE/VESSEL, every family forced (4 each) × 3 palettes (NHL
-  Teams Anaheim Ducks, Abyssal Bloom Kelp Cathedral, Candy Static
-  Bubblegum Frequency) × 3 ratios (1:1, 16:9, 9:16) × 2 seeds, each
-  twice plus different-seed (1,080 runs) — 0 failures: same seed
-  reproduces, different seeds differ, all 5 palette colours recorded,
-  exactly 4 traits. 1,000-seed distribution per engine: families
-  227–273 each, all colours used every time. Registry 11 sets / 282,
-  20 engines in shell, regression Genesis/BLUELINE/Virelith/GRIDS/
-  MONOLITH/AIRFIELD pass, dedupe simulation 1,000,000 / 0 duplicates.
+- Five gallery engines sweep (6 Dec 2026, superseded same day — see
+  rebuild below): the discarded FOLDLINE/LEXICON/SECTIONAL/LOOMSTATE/
+  VESSEL passed 1,080 forced-family runs before the user rejected the
+  direction and ordered a rebuild from named references.
+- Reference-alignment rebuild sweep (6 Dec 2026): RIBBONCURRENT,
+  TENSIONWORK, STRATAFIELD, SUBDIVISION, SELFSCRIPT and elevated
+  BLUELINE, every family forced (4+4+4+4+6+7=29) × 3 palettes (NHL
+  Anaheim Ducks, Abyssal Kelp Cathedral, Candy Bubblegum Frequency)
+  × 3 ratios (1:1, 16:9, 9:16) × 2 seeds, each twice plus
+  different-seed, with Genesis/Virelith/MONOLITH/AIRFIELD regression
+  — 1,782 runs, 0 failures: non-blank, same seed reproduces,
+  different seeds differ, all 5 palette colours recorded, exactly
+  4 traits, BLUELINE first fill full-canvas ice with no full-canvas
+  non-ice fill. 1,000-seed distributions: RIBBONCURRENT Drift 627/
+  Snap 170/Still 147/Spiral 56; TENSIONWORK Orbit 426/Weave 272/
+  Body 160/Sparse 142; STRATAFIELD Ridge 331/Delta 313/Basin 304/
+  Eclipse 52; SUBDIVISION Chaos 324/Order 310/Balance 301/Tower 65;
+  SELFSCRIPT 1-Gen 267/3-Gen 248/5-Gen 231/7-Gen 183/Pseudo 36/
+  Perfect 35; BLUELINE 7 families 119–156 plus rare Empty Net/
+  Overtime/Breakaway suffix states; 0 colour misses in 6,000
+  distribution renders. Registry 11 sets / 282, 20 engines,
+  dedupe simulation 1,000,000 / 0 duplicates.
 - `node --check` passes on every JS file.
 
 Not verified: real browser rendering/pixels, actual 4096 PNG download,

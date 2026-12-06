@@ -1508,90 +1508,136 @@ scale no longer varies).
 
 ---
 
-# Five gallery-level engines (added 6 Dec 2026) — NFT generative-art analysis
+# Five rebuilt engines (6 Dec 2026) — reference-alignment round
 
-User request: "Analyse the most popular NFT COLLECTIONS in Generative
-art category, combine with my style and come up with brand new 5 very
-distinctive very sophisticated gallery level engines".
+User direction, verbatim in substance: the first five gallery engines
+(FOLDLINE, LEXICON, SECTIONAL, LOOMSTATE, VESSEL) were "far from what
+I imagined"; rebuild them entirely from the reference list — Fidenza,
+Ringers, Wavelength, Meridian, Archetype, Quine, and overall Dmitri
+Cherniak, Tyler Hobbs, Kjetil Golid — and readjust BLUELINE to the
+same alignment. No screenshots: research the named collections.
 
-## Collections analysed (principles only)
+## Research per reference (principles adopted)
 
-Landmark generative-art NFT collections researched: Autoglyphs
-(Larva Labs, 2019, 512 — first fully on-chain generative art; extreme
-constraint, the algorithm as artwork), Chromie Squiggle (Snowfro,
-Art Blocks #0 — one instantly recognisable gesture, trait types),
-Fidenza (Tyler Hobbs — structured curves/blocks, scale/turbulence/
-palette features, wide range inside one system), Ringers (Dmitri
-Cherniak — strings around pegs; peg count/layout/wrap traits),
-Archetype (Kjetil Golid — repetition as counterweight to chaotic
-partition structure), Meridian (Matt DesLauriers — stratified
-landforms from many small strokes, print-first detail), Fragments of
-an Infinite Field (Monica Rizzolli — idealised plant species, season
-as macro parameter, figure/background colour confusion).
-Sources: larvalabs.com/autoglyphs; artblocks.io collection/article
-pages (Meridian, Fragments, Archetype conversation); rarible.beehiiv
-"Art Blocks, Explained in 10 Collections"; chaincatcher Art Blocks
-report (Fidenza/Chromie Squiggle/Ringers top-selling curated);
-sothebys.com Fragments note; meridian.mattdesl.com.
+- **Fidenza — Tyler Hobbs (Art Blocks Curated, 2021, 999).** Flow
+  field producing organic non-overlapping curves, drawn as thick
+  curved rectangles with collision checks; probabilistic palettes
+  (colour probabilities per palette); seven scales (Micro-uniform to
+  Jumbo XL, weighted); turbulence none/low/medium/high; spiral,
+  outlined, soft-shape and super-block special states; margin trait.
+  Lesson: dense packing with ground channels, scale/turbulence as
+  collection-defining axes, rare states stacked by probability.
+  Source: tylerxhobbs.com/words/fidenza.
+- **Ringers — Dmitri Cherniak (Art Blocks Curated, 2021, 1,000).**
+  One question — how many ways can a string wrap around a set of
+  pegs? Peg count/scale/arrangement/wrap direction/colour vary;
+  tangent-arc string geometry; spare outlines to dense grids in one
+  system; automation as medium, distribution tested over full set.
+  Sources: dmitricherniak.com/works/ringers; Toledo Museum Infinite
+  Images Ringers #109.
+- **Wavelength — Kaleb Johnston (1,111).** Brain electrical activity:
+  seeded-noise agents sparking neural connections; traits include
+  Chaos/Chaos Strength, Population, Number of Agents/Passes, Noise
+  Type (Perlin/Simplex), Range, line thickness, colour space/count.
+  Lesson: agent population + chaos strength as expressive axes.
+  Source: OpenSea Wavelength collection/trait listings.
+- **Meridian — Matt DesLauriers (Art Blocks Playground, 2021,
+  1,000).** Stratified landforms from hundreds of thousands of small
+  colour strokes; token hash as coordinate in multidimensional
+  parameter space ("longitudes"); traits Chromaticity, Frequency,
+  Palette, Structure, Style, Zoom; print-first stroke detail.
+  Sources: meridian.mattdesl.com; Right Click Save interview.
+- **Archetype — Kjetil Golid (Art Blocks Curated, 2021, 600).**
+  Rectangle partitioning: sections divided into cell grids, one
+  sub-partition repeated in every cell — repetition fighting chaotic
+  structure; isometric raised blocks; features Framed, Shading,
+  Scene (Flat/Corner/Cube), Palette (42), Coloring Strategy
+  (Group/Main/Random/Single), Layout (Order/Balance/Chaos).
+  Sources: kjetil-golid.medium.com Archetype 101; Art Blocks
+  conversation with Golid.
+- **Quine — Larva Labs (Art Blocks Curated finale, 2025).** Code as
+  composition: each work contains the program that generates it on a
+  78×148 code grid; self-replication across generations (3/5/7/11-
+  Quines), rare Perfect-Quines (only recreate themselves) and
+  Pseudo-Quines (endless sequence). Lesson: self-description as
+  visual system, generation count as rarity structure.
+  Sources: Right Click Save Larva Labs Quine interview; OpenSea
+  conversation.
+- **Artists overall.** Hobbs: flow fields, probabilistic colour,
+  order/chaos balance, incomplete control, plotter/hand merge.
+  Cherniak: automation as medium, simple rule systems with vast
+  outcome space, crisp graphic geometry. Golid: functional systems
+  turning numbers into visuals, emergent complexity from few inputs,
+  chaos/structure balance, deterministic rules (cellular automata,
+  grammars, partitions).
 
-Principles adopted: (1) one strong system idea per engine,
-recognisable at thumbnail size; (2) narrow vocabulary, wide
-variation — continuous seeded parameters inside a disciplined
-grammar; (3) palette discipline with clear ground/ink/accent roles;
-(4) composition hierarchy and controlled negative space over
-all-over noise; (5) real trait structure (family + two measured
-parameters) giving rarity thinking; (6) print/gallery quality at 4K.
-Combined with the user's GENARTLAB style: flat hard-edged geometric
-abstraction, all 5 palette colours used, framed/composed fields,
-optical-illusion energy, rule-bound systems, fully random yet
-curated-feeling outputs.
+**Originality boundary:** system principles and visual-language
+alignment only. No collection's algorithm code, artwork, name or
+trade dress copied; all five engines below are original
+implementations combined with the user's style (flat hard-edged, all
+5 palette colours, composed fields, illusion energy, trait rarity).
 
-**Originality boundary:** no collection's algorithm, artwork, name or
-trade dress was copied. The five engines below are original systems
-occupying territory the existing 15 do not: existing engines cover
-flow fields, contours, rings/vortex/orbital systems, module grids,
-gradient/glass, motifs, technical diagrams, illusion pattern fields
-and the rule-bound rink. Free territory was monumental single-object
-composition, invented sign systems, architectural section, textile
-logic and still life.
+## Mapping reference -> rebuilt engine
 
-## The five engines
+- **RIBBONCURRENT** (`ribboncurrent`) <- Fidenza/Hobbs. Dense
+  flow-ribbon packing: analytic seeded flow field, ribbons walked
+  both ways from jittered seeds, spatial-grid collision avoidance,
+  segmented probabilistic colour along ribbons, hero ribbons, quiet
+  zone. Currents: Drift ~62%, Snap ~17%, Still ~15%, Spiral ~6%
+  (rare). Scale Micro/Fine/Chunky/Monumental weighted. Traits:
+  Current, Palette, Scale, Turbulence %. See
+  inventory-parts/ribboncurrent.md.
+- **TENSIONWORK** (`tensionwork`) <- Ringers/Cherniak. Peg subset +
+  true external-tangent string wrapping at growing offsets, peg
+  finishes, layouts grid/scatter/recursive/ring. Wrap: Orbit ~42%,
+  Weave ~28%, Body ~16%, Sparse ~14%. Traits: Wrap, Palette, Pegs,
+  Tension %. See inventory-parts/tensionwork.md.
+- **STRATAFIELD** (`stratafield`) <- Meridian/DesLauriers. Seeded
+  analytic heightfield sliced into 11 equal-area elevation bands,
+  thousands of contour-tangent strokes coloured by neighbouring
+  stratum and light side, sparse contour lines. Terrain: Ridge,
+  Basin, Delta, Eclipse rare ~6%. Traits: Terrain, Palette,
+  Frequency, Zoom. See inventory-parts/stratafield.md.
+- **SUBDIVISION** (`subdivision`) <- Archetype/Golid. Recursive
+  guillotine sections, cell grids, one motif partition repeated per
+  cell, raised oblique blocks, Cluster/Lead/Scatter/Mono colouring.
+  Layout: Order, Balance, Chaos, Tower rare ~7%. Traits: Layout,
+  Palette, Depth, Scene. See inventory-parts/subdivision.md.
+- **SELFSCRIPT** (`selfscript`) <- Wavelength + Quine. Code-listing
+  cell grid that literally encodes its own parameters (generation,
+  chaos byte, agents byte, palette index pattern, checksum) in
+  abstract glyphs, replicated across generation panels with
+  mutation, neural agent trails sparking between clusters.
+  Generation: 1/3/5/7, Perfect Self-Mirror rare ~4%, Pseudo Drift
+  rare ~4%. Traits: Generation, Palette, Agents, Chaos %. See
+  inventory-parts/selfscript.md.
+- **BLUELINE readjustment** <- all references. Canvas-is-rink rule
+  kept absolute; layered systems added across all 7 families:
+  recursive partition zone panels, collision-aware flow-ribbon
+  skate trajectories, string/tangent geometry around faceoff
+  circles, graded slot density hierarchy vs quiet zone,
+  saturation-weighted probabilistic colour emphasis, rare Empty
+  Net / Overtime / Breakaway states in the Play trait. Traits
+  unchanged: Play, Palette, Tempo %, Markings %. See
+  inventory-parts/blueline.md.
 
-- **FOLDLINE** (`foldline`) — one monumental folded beam of joined
-  trapezoidal plates with sharp architectural turns, flat offset
-  shadow, eclipse disc, huge negative space on a dark gallery
-  ground. Families: Orbit, Fold, Ascent, Return. Traits: Form,
-  Palette, Tension %, Eclipse %. Darkest = ground, lightest =
-  shadow/disc/ticks, accents cycle plate faces. See
-  inventory-parts/foldline.md.
-- **LEXICON** (`lexicon`) — invented monumental sign language: one
-  huge glyph from a seeded stroke grammar (spines, bars, arcs,
-  wedges, dots; sometimes mirrored), marginal glyphs, segmented
-  seal, museum-plate frame. Not ASCII, not real letters. Families:
-  Monogram, Column, Triptych, Seal. Traits: Script, Palette,
-  Strokes, Seal %. Lightest = paper, darkest = ink, accents on
-  strokes/marginals/seal/plinth. See inventory-parts/lexicon.md.
-- **SECTIONAL** (`sectional`) — architectural cutaway elevation:
-  stacked storeys, voids, stairs, arches, columns, roofline, disc,
-  horizon. Families: Tower, Arcade, Stair, Pavilion. Traits:
-  Structure, Palette, Storeys, Void %. Lightest = paper/voids,
-  darkest = ink/shadow, accents round-robin rooms/arches/roof/disc.
-  See inventory-parts/sectional.md.
-- **LOOMSTATE** (`loomstate`) — woven tapestry: varying warp/weft
-  bands with over-under rules, central motif or aperture revealing
-  layered colour, frayed edges, one slipped-thread disruption.
-  Families: Plain Weave, Twill, Tapestry, Aperture. Traits: Weave,
-  Palette, Threads, Aperture %. Darkest = warp shadow/ground,
-  lightest = weft highlights, accents cycle bands/motif. See
-  inventory-parts/loomstate.md.
-- **VESSEL** (`vessel`) — abstract still life of monumental vessels:
-  seeded profile silhouettes (neck/shoulder/belly/foot), patterned
-  bands, flat shadow, horizon, sun disc, negative space. Families:
-  Amphora, Pair, Totem, Fragment. Traits: Form, Palette, Bands,
-  Height %. Lightest = gallery ground, darkest = shadow/ink,
-  accents fill bands/shards/disc. See inventory-parts/vessel.md.
+Discarded: FOLDLINE, LEXICON, SECTIONAL, LOOMSTATE, VESSEL modules
+and inventory fragments removed locally and no longer loaded;
+snapshot push cannot delete remote files, so their old copies remain
+in the GitHub repo unreferenced (like pastel-30.js), as do their
+inventory-parts fragments remotely.
 
-All five: seeded rng only, no Math.random/DOM/offscreen/ImageData/
-gradients, flat solid palette colours, all 5 colours visibly used,
-exactly 4 real traits, aspect adaptation per-axis (counts/layout
-switch by orientation, circles true), bounded op counts.
+## Verification (rebuild round)
+
+Stub-canvas harness, every family of the 5 rebuilt engines +
+BLUELINE forced (29 families) x 3 palettes (NHL Anaheim Ducks,
+Abyssal Kelp Cathedral, Candy Bubblegum Frequency) x 3 ratios
+(1:1, 16:9, 9:16) x 2 seeds, each twice plus different-seed, plus
+Genesis/Virelith/MONOLITH/AIRFIELD regression: 1,782 runs, 0
+failures — non-blank, same seed reproduces, different seeds differ,
+all 5 palette colours recorded, exactly 4 traits; BLUELINE
+full-canvas rink assertion passes (first fill ice fillRect(0,0,W,H),
+no full-canvas non-ice fill). 1,000-seed distribution per engine
+with 0 colour misses (counts in README). Registry 11 sets / 282,
+20 engines, node --check all JS, dedupe simulation 1,000,000 / 0.
+Not verified: real-browser pixel rendering / visual read.
