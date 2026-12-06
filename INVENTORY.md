@@ -32,6 +32,7 @@ genuinely changes an engine's identity.
 | AIRFIELD_Pure_SVG_Studio_3_1_4K_PNG__2.html | airfield | SVG paths, replayed on Canvas 2D via Path2D | Yes | Yes | Composition, Palette, Flow behaviour, Vortex personality |
 | MONOLITH_Structural_Intelligence_v1.3_4K_SVG.html | monolith | Canvas 2D (SVG export was a PNG wrapper) | Yes | Yes | System, Palette, Frame, Rings |
 | Genesis Engine space (ts-spaces/genesis-engine/index.html) | genesis | Canvas 2D, 7 pattern systems | Yes, exact code recovered | Yes (added 6 Dec 2026) | Pattern, Palette, Density, Disc % |
+| Designed in-house (ice hockey / NHL) | blueline | Canvas 2D, 7 play families | Original engine, no source file | Yes (added 6 Dec 2026) | Play, Palette, Tempo %, Rink % |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
 (68 lines) contains `<!-- ... existing code ... -->` placeholders and palette
@@ -41,7 +42,8 @@ loaded by the shell** (see index.html) so batches cannot contain
 blank/placeholder output. It needs the complete original file from the user.
 `GRIDS_FULL.html` was the same kind of fragment; the user then supplied the
 complete `GRIDS_DENZA.html`, and GRIDS is now extracted and loaded. With the
-4 engines added 6 Dec 2026, plus Genesis later that day — 14 engines are in the shell. The fragment's MATTE/PASTEL palette data was extracted as palette sets
+4 engines added 6 Dec 2026, plus Genesis and the original BLUELINE
+hockey engine later that day — 15 engines are in the shell. The fragment's MATTE/PASTEL palette data was extracted as palette sets
 at the time, but those sets were removed in the 6 Dec 2026 wholesale
 palette replacement (see Palette sets).
 
@@ -1472,3 +1474,23 @@ errors with busy always cleared, 60s object-URL lifetime, persisted
 current artwork/selectors restored on load, engine offscreen release
 (Gradient Morphism, GRIDS), Vortex Lines strip-wise grain. 4K long-edge
 dimensions unchanged. See README.md "Download / memory fix".
+
+
+---
+
+# BLUELINE (`blueline`) — original ice-hockey engine
+
+Designed in-house 6 Dec 2026 (user: "Analyse the engines and come up with
+a new engine with main topic as ice hockey/NHL"); full analysis, family
+descriptions, palette roles, aspect handling and verification are in
+`inventory-parts/blueline.md`. Summary: the other 14 engines cover flow
+fields, contours, vortex/ring/orbital systems, module grids,
+gradient/glass, motifs and illusion pattern fields; BLUELINE fills the
+free territory of a rule-bound arena — rink markings, playbook formations
+and passing lanes, shot vectors, paired skate-carve arcs, resurfacing
+bands and impact fracture — in 7 families (Faceoff Geometry, Breakout
+Lanes, Shot Chart, Carve Trails, Power Play, Resurface, Impact
+Fracture). Lightest colour = ice, darkest = arena/ink, accents cycle
+through lines/zones/nodes with a segmented kickplate guaranteeing all
+colours; rink long axis follows frame long axis at one uniform scale
+(circles stay circles). Traits: Play, Palette, Tempo %, Rink %.

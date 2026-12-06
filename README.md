@@ -19,16 +19,20 @@ INVENTORY.md                per-file extraction inventory + palette-set audit
 inventory-parts/            per-engine inventory fragments
 ```
 
-Engines loaded by the shell (14): Virelith, Generative Geometric Art
+Engines loaded by the shell (15): Virelith, Generative Geometric Art
 (Cool_shit_Gen), Contour Field, Vortex Lines, LINEFORM, SPECTRA, Gradient
 Morphism, GRIDS, RESONANCE, Finite Infinity, Grid Signal, AIRFIELD,
-MONOLITH, Genesis (the Genesis Engine space's pattern system, added
+MONOLITH, Genesis, BLUELINE (original ice-hockey engine designed
+in-house 6 Dec 2026 — rule-bound rink/playbook geometry: Faceoff
+Geometry, Breakout Lanes, Shot Chart, Carve Trails, Power Play,
+Resurface, Impact Fracture; see inventory-parts/blueline.md).
+Genesis is the Genesis Engine space's pattern system, added
 6 Dec 2026; expanded the same day from 7 to 19 patterns with 12
 optical-illusion families — Café Wall, Hermann Grid, Fraser Spiral,
 Peripheral Drift, Moiré, Hering Lines, Zöllner Lines, Ebbinghaus,
 Ponzo, Orbison Checker, Kanizsa Contour, Pinna Rings — plus seeded
 variation axes: warp amount, twist direction, colour-cycle inversion,
-shape variant).
+shape variant.
 
 Extracted but **not loaded** (1): `lines-and-circles` — its source file is a
 fragment containing palette data only and no drawing engine. See
@@ -96,6 +100,7 @@ Collections do not all share the same traits. Each engine reports exactly
 | AIRFIELD | Composition | Palette | Flow behaviour | Vortex personality |
 | MONOLITH | System | Palette | Frame | Rings |
 | Genesis | Pattern | Palette | Density | Disc % |
+| BLUELINE | Play | Palette | Tempo % | Rink % |
 
 Traits are shown under the artwork (labels change per engine), in gallery
 captions, and in batch ZIPs. Batch `traits.json` entries are
@@ -129,6 +134,7 @@ documented grain/post effects):
 | AIRFIELD | Darkest = deep ground; remaining colours = currents ordered by contrast vs ground with original weighting; guarantee streamlines for every colour |
 | MONOLITH | Lightest = ground, darkest = ink; remaining colours cycle through accent slots (mostly on ink); guarantee instrument cells for unused accents |
 | Genesis | Lightest = frame/background; field elements cycle through all remaining colours in palette order; disc elements cycle the same colours shifted by one (disc reads as re-coloured field); grout outlines = background |
+| BLUELINE | Lightest = ice; darkest = arena surround/boards ink/puck; remaining colours cycle through lines, zones, nodes and trails (most saturated accent leads); segmented kickplate stripe uses every accent solidly |
 
 ## Universal system behaviour
 
@@ -270,6 +276,14 @@ this environment, so **no visual/browser render check**):
   Peripheral Drift). Regression: Virelith/GRIDS/MONOLITH/RESONANCE/
   AIRFIELD pass; registry 11 sets / 282; dedupe simulation 1,000,000
   fingerprints, 0 duplicates.
+- BLUELINE sweep (6 Dec 2026): every one of the 7 hockey families forced
+  × 3 palettes (NHL Teams Toronto Maple Leafs, Abyssal Bloom Kelp
+  Cathedral, Candy Static Bubblegum Frequency) × 3 ratios (1:1, 16:9,
+  9:16) × 2 seeds, each twice (252 runs) — non-blank, same seed
+  reproduces, different seeds differ, all palette colours recorded,
+  exactly 4 traits (Play/Palette/Tempo %/Rink %), 0 failures. 1,400-seed
+  distribution sweep: families 179–222 each, all colours used every
+  time. Regression Genesis/Virelith/GRIDS/MONOLITH/AIRFIELD pass.
 - `node --check` passes on every JS file.
 
 Not verified: real browser rendering/pixels, actual 4096 PNG download,
