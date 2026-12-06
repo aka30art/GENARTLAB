@@ -38,6 +38,7 @@ function buildConfig(r,palette){
  return cfg;
 }
 function makeCanvas(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;return c;}
+function releaseCanvas(c){try{c.width=0;c.height=0;}catch(e){}} // free backing store now (iOS canvas-memory budget)
 function pathOrganic(ctx,x,y,rx,ry,rot,lobes,warp,phase){
  ctx.save();ctx.translate(x,y);ctx.rotate(rot);const pts=[];
  for(let i=0;i<lobes*3;i++){const a=i/(lobes*3)*Math.PI*2;const mod=1+warp*(Math.sin(a*3+phase)*.55+Math.cos(a*5-phase)*.3+Math.sin(a*7+phase*.4)*.15);pts.push([Math.cos(a)*rx*mod,Math.sin(a)*ry*mod]);}
@@ -70,7 +71,7 @@ function drawBackground(ctx,cfg,pal,w,h){
  // A very soft field-level diffusion pass, performed at reduced resolution.
  const small=makeCanvas(Math.max(2,Math.round(w/5)),Math.max(2,Math.round(h/5))),s=small.getContext("2d");
  s.filter="blur(5px)";s.drawImage(ctx.canvas,0,0,small.width,small.height);s.filter="none";
- ctx.save();ctx.globalAlpha=.28;ctx.globalCompositeOperation="screen";ctx.drawImage(small,0,0,w,h);ctx.restore();
+ ctx.save();ctx.globalAlpha=.28;ctx.globalCompositeOperation="screen";ctx.drawImage(small,0,0,w,h);ctx.restore();releaseCanvas(small);
 }
 function drawForms(ctx,cfg,pal,w,h){
  for(const f of cfg.forms){
@@ -120,6 +121,7 @@ function applyGlass(ctx,g,cfg,pal,w,h){
  // broad, soft edge illumination rather than a neon outline
  ctx.globalAlpha=g.edge*.45;ctx.lineWidth=Math.max(2,Math.sqrt(w*h)*.004);ctx.filter=`blur(${Math.max(1,Math.sqrt(w*h)*.0015)}px)`;ctx.stroke(shape);ctx.filter="none";
  ctx.restore();
+ releaseCanvas(snap);releaseCanvas(blurCanvas);releaseCanvas(refr);releaseCanvas(pathCanvas);releaseCanvas(off);
 }
 function applyLighting(ctx,cfg,pal,w,h){
  ctx.save();ctx.globalCompositeOperation="screen";
@@ -130,14 +132,14 @@ function diffuseZones(ctx,cfg,w,h){
  // Multi-scale low-resolution diffusion, blended conservatively to preserve focal definition.
  const low=makeCanvas(Math.max(2,Math.round(w*.18)),Math.max(2,Math.round(h*.18))),lc=low.getContext("2d");
  lc.filter="blur(2px)";lc.drawImage(ctx.canvas,0,0,low.width,low.height);lc.filter="none";
- ctx.save();ctx.globalCompositeOperation="screen";ctx.globalAlpha=.13;ctx.drawImage(low,0,0,w,h);ctx.restore();
+ ctx.save();ctx.globalCompositeOperation="screen";ctx.globalAlpha=.13;ctx.drawImage(low,0,0,w,h);ctx.restore();releaseCanvas(low);
 }
 function addGrain(ctx,cfg,w,h,r){
  const step=Math.max(1,Math.round(Math.min(w,h)/900));
  // Pixel-level grain uses a seeded buffer and restrained alpha; no unseeded randomness.
  const gw=Math.ceil(w/step),gh=Math.ceil(h/step),c=makeCanvas(gw,gh),cc=c.getContext("2d"),im=cc.createImageData(gw,gh);
  for(let i=0;i<im.data.length;i+=4){const n=(r()-.5)*255*cfg.grain.amount*4;im.data[i]=128+n;im.data[i+1]=128+n;im.data[i+2]=128+n;im.data[i+3]=Math.round(255*cfg.grain.amount*2.2);}
- cc.putImageData(im,0,0);ctx.save();ctx.globalCompositeOperation="soft-light";ctx.globalAlpha=.42;ctx.imageSmoothingEnabled=true;ctx.drawImage(c,0,0,w,h);ctx.restore();
+ cc.putImageData(im,0,0);ctx.save();ctx.globalCompositeOperation="soft-light";ctx.globalAlpha=.42;ctx.imageSmoothingEnabled=true;ctx.drawImage(c,0,0,w,h);ctx.restore();releaseCanvas(c);
 }
 
 function normalisePalette(palette){

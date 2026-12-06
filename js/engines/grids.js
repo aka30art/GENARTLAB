@@ -399,6 +399,7 @@
                 ctx.scale(-1, 1);
                 ctx.drawImage(tempCanvas, 0, 0, halfW, H);
                 ctx.restore();
+                try { tempCanvas.width = 0; tempCanvas.height = 0; } catch (e) {} // free backing store (iOS)
             } else {
                 drawComposition(ctx, W, H, data);
             }

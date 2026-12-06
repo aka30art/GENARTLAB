@@ -281,3 +281,34 @@ GitHub Pages serving is live at https://aka30art.github.io/GENARTLAB/.
 - Trait values are engine-native and not comparable across engines.
 - Duplicate registry persists only in the same browser (localStorage,
   capped); there is no cross-device/server registry.
+
+## Download / memory fix (6 Dec 2026, iOS reset bug)
+
+Reported on iPhone: tapping download reset the whole app instead of
+downloading. A 4096×4096 canvas is exactly iOS Safari's 16,777,216px
+per-canvas cap (64MB backing store) and iOS also budgets total canvas
+memory per page; the old pipeline created a fresh 4K canvas per item and
+never released it, re-rendered gallery/preview during batches, retained a
+JS byte copy of every PNG in the ZIP, and had no null-blob/error handling
+(a null `toBlob` result crashed the handler with busy state stuck).
+
+Fix, with 4K long-edge output unchanged: one pooled work canvas and one
+pooled export canvas reused for every encode and explicitly released
+(`width=height=0`) afterwards; throwaway/hash/gallery canvases released
+immediately; gallery updates incrementally (one thumbnail, not nine
+re-renders); no preview re-renders during a batch; ZIP entries stored as
+Blob parts (bytes read once transiently for CRC, then dropped); yield
+between batch items; `toBlob` null/empty retried once after a yield, then
+a clear in-app error (never a null download, busy always cleared, failed
+item named); download object URL kept alive 60s; current artwork +
+selector choices persisted to localStorage and restored on load so an
+iOS tab reload returns to the same piece. Engine offscreens released
+after use (Gradient Morphism, GRIDS mirror); Vortex Lines grain is now
+strip-wise instead of a full-frame 64MB ImageData at 4K.
+
+Verified with a stub-DOM harness running the real app.js: single PNG
+(incl. null-once retry), batch of 3, NHL full set exactly 32/32 unique
+palettes, null-always single/batch produce an in-app error with no
+download and busy cleared, state save/restore round-trip; ZIPs
+CRC-validated with Python `zipfile`, traits.json/csv parsed. Not
+verified: real iPhone Safari download (needs user re-test).

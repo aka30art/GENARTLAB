@@ -266,16 +266,26 @@
 
       // 4. Paper noise texture overlay (original formula, deterministic).
       if (paperNoiseStr > 0) {
-        var noiseData = ctx.getImageData(0, 0, w, h);
-        var data = noiseData.data;
-        for (var idx = 0; idx < data.length; idx += 4) {
-          var randNoise = (Math.sin(idx * 0.0001) * 43758.5453) % 1;
-          var noiseFactor = (randNoise - 0.5) * paperNoiseStr * 0.45;
-          data[idx] = Math.min(255, Math.max(0, data[idx] + noiseFactor));
-          data[idx + 1] = Math.min(255, Math.max(0, data[idx + 1] + noiseFactor));
-          data[idx + 2] = Math.min(255, Math.max(0, data[idx + 2] + noiseFactor));
+        // Strip-wise (256 rows at a time) with the identical per-pixel
+        // formula via the global index: a full-frame ImageData at
+        // 4096x4096 is a 64MB array on top of the 64MB canvas (iOS).
+        var stripH = 256;
+        for (var y0 = 0; y0 < h; y0 += stripH) {
+          var rows = Math.min(stripH, h - y0);
+          var noiseData = ctx.getImageData(0, y0, w, rows);
+          var data = noiseData.data;
+          var baseIdx = y0 * w * 4;
+          for (var j = 0; j < data.length; j += 4) {
+            var idx = baseIdx + j;
+            var randNoise = (Math.sin(idx * 0.0001) * 43758.5453) % 1;
+            var noiseFactor = (randNoise - 0.5) * paperNoiseStr * 0.45;
+            data[j] = Math.min(255, Math.max(0, data[j] + noiseFactor));
+            data[j + 1] = Math.min(255, Math.max(0, data[j + 1] + noiseFactor));
+            data[j + 2] = Math.min(255, Math.max(0, data[j + 2] + noiseFactor));
+          }
+          ctx.putImageData(noiseData, 0, y0);
+          noiseData = null; data = null;
         }
-        ctx.putImageData(noiseData, 0, 0);
       }
 
       return {

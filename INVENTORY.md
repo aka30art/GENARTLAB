@@ -1456,3 +1456,13 @@ regenerate the seed, never drop/duplicate a palette. One auto-downloaded
 ZIP with 4K PNGs + traits.json/csv, same as batch. Verified through the
 real app.js with a stub DOM (32/25/282 exact, ZIP CRC-valid, traits
 parse) — see README.md verification.
+
+## Download / memory fix (6 Dec 2026)
+
+iOS reset-on-download fix: pooled/released canvases (one work, one
+export), Blob-part ZIP entries (no retained PNG byte copies), incremental
+gallery, no mid-batch preview renders, null-`toBlob` retry + in-app
+errors with busy always cleared, 60s object-URL lifetime, persisted
+current artwork/selectors restored on load, engine offscreen release
+(Gradient Morphism, GRIDS), Vortex Lines strip-wise grain. 4K long-edge
+dimensions unchanged. See README.md "Download / memory fix".

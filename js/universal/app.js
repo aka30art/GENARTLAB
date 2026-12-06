@@ -11,6 +11,27 @@
   var current = null; // {engineId, seed, palette, paletteName, setName, meta}
   var gallery = [];
   var duplicatesPrevented = 0;
+  // Memory discipline (iOS Safari): a 4096x4096 canvas is exactly the
+  // 16,777,216px per-canvas cap and a 64MB backing store, and iOS also
+  // budgets TOTAL canvas memory per page. So: one pooled work canvas for
+  // previews/hashes/thumbnails, one pooled export canvas reused for every
+  // 4K encode and explicitly released (width=height=0) afterwards, and
+  // every throwaway canvas released immediately instead of waiting for GC.
+  var workCanvas = null;
+  var exportCanvas = null;
+  function releaseCanvas(canvas) {
+    if (!canvas) return;
+    try { canvas.width = 0; canvas.height = 0; } catch (e) { /* ignore */ }
+  }
+  function pooledCanvas(existing, width, height) {
+    var canvas = existing || document.createElement('canvas');
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    return canvas;
+  }
+  function yieldToBrowser(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms || 0); });
+  }
   // Aspect ratios: [widthUnits, heightUnits]. Export is 4K on the long
   // edge, short edge scaled by ratio and rounded to the nearest pixel:
   // 1:1 4096x4096, 16:9 4096x2304, 9:16 2304x4096, 4:3 4096x3072,
@@ -53,6 +74,7 @@
     var sctx = small.getContext('2d');
     sctx.drawImage(canvas, 0, 0, sw, sh);
     var data = sctx.getImageData(0, 0, sw, sh).data;
+    releaseCanvas(small); // backing store freed now, not at GC time
     var h = 2166136261;
     for (var i = 0; i < data.length; i += 4) {
       h ^= data[i]; h = Math.imul(h, 16777619);
@@ -64,6 +86,41 @@
 
   function $(id) { return document.getElementById(id); }
   function slug(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+
+  // --- state survival: if iOS reloads the tab under memory pressure, the
+  // app restores the current artwork + selector choices instead of
+  // resetting to a fresh random piece. ---
+  var STATE_KEY = 'genartlab-state-v1';
+  function saveState() {
+    try {
+      var state = {
+        engine: $('engine') ? $('engine').value : null,
+        paletteSet: $('paletteSet') ? $('paletteSet').value : null,
+        aspect: chosenAspect(),
+        batchMode: $('batchMode') ? $('batchMode').value : null,
+        batchSize: $('batchSize') ? $('batchSize').value : null,
+        current: current ? {
+          engineId: current.engineId, seed: current.seed,
+          palette: current.palette, paletteName: current.paletteName,
+          setName: current.setName, aspect: current.aspect,
+          fingerprint: current.fingerprint, pixelHash: current.pixelHash
+        } : null
+      };
+      localStorage.setItem(STATE_KEY, JSON.stringify(state));
+    } catch (e) { /* storage unavailable/full: app still works */ }
+  }
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(STATE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+  function validRestoredSpec(s) {
+    return !!(s && engines[s.engineId] && typeof s.seed === 'string' &&
+      Array.isArray(s.palette) && s.palette.length &&
+      s.palette.every(function (c) { return typeof c === 'string'; }) &&
+      typeof s.paletteName === 'string' && RATIOS[s.aspect]);
+  }
 
   // Palettes of the currently selected set (or all 282 combined), in set
   // order, each tagged with its set. Full-set mode walks this list once.
@@ -109,11 +166,15 @@
   }
 
   // size = long edge in px; actual width/height follow spec.aspect.
-  function renderSpec(spec, size) {
+  // Pass a pooled canvas to reuse its backing store across renders.
+  function renderSpec(spec, size, target) {
     var dims = dimsFor(spec.aspect, size);
-    var canvas = document.createElement('canvas');
-    canvas.width = dims.width; canvas.height = dims.height;
+    var canvas = pooledCanvas(target, dims.width, dims.height);
     var ctx = canvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, dims.width, dims.height);
     var rng = window.GenesisRng.makeRng(spec.seed + '|' + spec.engineId);
     var meta = engines[spec.engineId].render(ctx, dims.width, dims.height, rng, {
       palette: spec.palette, paletteName: spec.paletteName
@@ -138,7 +199,8 @@
         engineId: engineId, seed: seed, fingerprint: fingerprint, aspect: aspect,
         palette: pal.colours, paletteName: pal.name, setName: pal.setName
       };
-      var preview = renderSpec(spec, 512);
+      var preview = renderSpec(spec, 512, workCanvas);
+      workCanvas = preview.canvas;
       var ph = pixelHash(preview.canvas);
       if (registry.has(ph)) { duplicatesPrevented++; continue; }
       spec.pixelHash = ph;
@@ -174,7 +236,8 @@
 
   function showSpec(spec) {
     current = spec;
-    var out = renderSpec(spec, 1024);
+    var out = renderSpec(spec, 1024, workCanvas);
+    workCanvas = out.canvas;
     spec.meta = out.meta;
     var view = $('artwork');
     view.width = out.width; view.height = out.height;
@@ -195,42 +258,86 @@
       return '<span class="swatch" title="' + c + '" style="background:' + c + '"></span>' +
         '<span class="hex">' + c + '</span>';
     }).join('');
+    saveState();
   }
 
   function addToGallery(spec) {
+    // Incremental: render only the new thumbnail (previously every add
+    // re-rendered all 9 gallery pieces — needless canvas churn on iOS).
     gallery.unshift(spec);
-    if (gallery.length > 9) gallery.pop();
     var strip = $('gallery');
-    strip.innerHTML = '';
-    gallery.forEach(function (s) {
-      var item = document.createElement('div');
-      item.className = 'gallery-item';
-      var thumb = document.createElement('canvas');
-      var rendered = renderSpec(s, 256);
-      thumb.width = rendered.width; thumb.height = rendered.height;
-      thumb.title = engines[s.engineId].name + ' · ' + s.paletteName + ' · ' + s.aspect;
-      thumb.getContext('2d').drawImage(rendered.canvas, 0, 0);
-      thumb.addEventListener('click', function () { showSpec(s); });
-      var caption = document.createElement('div');
-      caption.className = 'gallery-caption';
-      caption.textContent = traitList(s).map(function (t) {
-        return t.name + ': ' + t.value;
-      }).join(' · ');
-      item.appendChild(thumb);
-      item.appendChild(caption);
-      strip.appendChild(item);
-    });
+    var item = document.createElement('div');
+    item.className = 'gallery-item';
+    var thumb = document.createElement('canvas');
+    var rendered = renderSpec(spec, 256, workCanvas);
+    workCanvas = rendered.canvas;
+    thumb.width = rendered.width; thumb.height = rendered.height;
+    thumb.title = engines[spec.engineId].name + ' \u00b7 ' + spec.paletteName + ' \u00b7 ' + spec.aspect;
+    thumb.getContext('2d').drawImage(rendered.canvas, 0, 0);
+    thumb.addEventListener('click', function () { showSpec(spec); });
+    var caption = document.createElement('div');
+    caption.className = 'gallery-caption';
+    caption.textContent = traitList(spec).map(function (t) {
+      return t.name + ': ' + t.value;
+    }).join(' \u00b7 ');
+    item.appendChild(thumb);
+    item.appendChild(caption);
+    if (strip.firstChild) strip.insertBefore(item, strip.firstChild);
+    else strip.appendChild(item);
+    while (gallery.length > 9) {
+      gallery.pop();
+      var last = strip.lastChild;
+      if (!last) break;
+      var oldThumb = last.querySelector ? last.querySelector('canvas') : null;
+      releaseCanvas(oldThumb);
+      strip.removeChild(last);
+    }
   }
 
   function download(blob, filename) {
+    if (!blob || !blob.size) {
+      throw new Error('Nothing to download: the file could not be created.');
+    }
+    var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
+    a.href = url;
     a.download = filename;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    // Keep anchor + object URL alive well past the click: revoking after
+    // 5s can kill a large download still being handed off on iOS Safari.
+    setTimeout(function () {
+      URL.revokeObjectURL(url);
+      if (a.parentNode) a.parentNode.removeChild(a);
+    }, 60000);
   }
   function canvasPng(canvas) {
-    return new Promise(function (resolve) { canvas.toBlob(resolve, 'image/png'); });
+    return new Promise(function (resolve) {
+      try { canvas.toBlob(resolve, 'image/png'); }
+      catch (e) { resolve(null); }
+    });
+  }
+  // Encode at full 4K. iOS can return a null/empty blob under canvas
+  // memory pressure: yield so memory can be reclaimed, retry once, then
+  // fail with a clear message instead of crashing or downloading null.
+  // Resolution is never silently reduced.
+  function encodePng(canvas) {
+    return canvasPng(canvas).then(function (blob) {
+      if (blob && blob.size) return blob;
+      return yieldToBrowser(250).then(function () {
+        return canvasPng(canvas);
+      }).then(function (retry) {
+        if (retry && retry.size) return retry;
+        throw new Error('PNG encoding failed at 4K (the browser returned ' +
+          'no image, likely canvas memory pressure). Close other tabs ' +
+          'and try again, or choose a non-square aspect ratio.');
+      });
+    });
+  }
+  function showProgress(message) {
+    var el = $('progress');
+    if (el) el.textContent = message;
   }
 
   function setBusy(busy) {
@@ -251,37 +358,78 @@
     }).join('') + '<option value="__all__">Fully Random — All Palettes Combined (' +
       window.GenesisAllPalettes().length + ')</option>';
     palSel.value = '__all__';
-    palSel.addEventListener('change', updateBatchModeUI);
-    $('batchMode').addEventListener('change', updateBatchModeUI);
-    updateBatchModeUI();
     var aspectSel = $('aspectRatio');
     aspectSel.innerHTML = Object.keys(RATIOS).map(function (r) {
       return '<option value="' + r + '">' + r + '</option>';
     }).join('');
     aspectSel.value = '1:1';
+
+    // Restore selector choices + current artwork from before a possible
+    // iOS tab reload, instead of resetting to a fresh random piece.
+    var saved = loadState();
+    if (saved) {
+      if (saved.engine && (saved.engine === '__random__' || engines[saved.engine])) {
+        engineSel.value = saved.engine;
+      }
+      if (saved.paletteSet && (saved.paletteSet === '__all__' ||
+          window.GenesisPaletteSets.some(function (s) { return s.id === saved.paletteSet; }))) {
+        palSel.value = saved.paletteSet;
+      }
+      if (saved.aspect && RATIOS[saved.aspect]) aspectSel.value = saved.aspect;
+      if (saved.batchMode === 'fullset' || saved.batchMode === 'random') {
+        $('batchMode').value = saved.batchMode;
+      }
+      var savedSize = parseInt(saved.batchSize, 10);
+      if (savedSize >= 1 && savedSize <= 1000) $('batchSize').value = savedSize;
+    }
+
+    palSel.addEventListener('change', function () { updateBatchModeUI(); saveState(); });
+    $('batchMode').addEventListener('change', function () { updateBatchModeUI(); saveState(); });
+    engineSel.addEventListener('change', saveState);
+    $('batchSize').addEventListener('change', saveState);
+    updateBatchModeUI();
     // Changing ratio re-renders the current artwork (same seed/engine/
     // palette) at the new aspect; it is not a generation control.
     aspectSel.addEventListener('change', function () {
-      if (!current) return;
+      if (!current) { saveState(); return; }
       current.aspect = chosenAspect();
       current.fingerprint = current.engineId + '|' + current.paletteName +
         '|' + current.aspect + '|' + current.seed;
       registry.add(current.fingerprint); persistRegistry();
-      showSpec(current);
+      showSpec(current); // also saves state
     });
 
     $('generate').addEventListener('click', function () {
-      var spec = freshSpec();
-      showSpec(spec); addToGallery(spec);
+      try {
+        var spec = freshSpec();
+        showSpec(spec); addToGallery(spec);
+      } catch (err) {
+        showProgress('Generate failed: ' + (err && err.message ? err.message : err));
+      }
     });
+
     $('downloadSingle').addEventListener('click', function () {
       if (!current) return;
-      var out = renderSpec(current, 4096);
-      canvasPng(out.canvas).then(function (blob) {
-        download(blob, 'genartlab-' + current.engineId + '-' + slug(current.paletteName) +
-          '-' + current.aspect.replace(':', 'x') + '.png');
+      var spec = current;
+      setBusy(true);
+      showProgress('Preparing 4K PNG…');
+      // Yield first so the busy/progress UI paints before the heavy render.
+      yieldToBrowser(30).then(function () {
+        var out = renderSpec(spec, 4096, exportCanvas);
+        exportCanvas = out.canvas;
+        return encodePng(out.canvas);
+      }).then(function (blob) {
+        download(blob, 'genartlab-' + spec.engineId + '-' + slug(spec.paletteName) +
+          '-' + spec.aspect.replace(':', 'x') + '.png');
+        showProgress('Download started: 4K PNG (' + spec.paletteName + ').');
+      }).catch(function (err) {
+        showProgress('Download failed: ' + (err && err.message ? err.message : err));
+      }).then(function () {
+        releaseCanvas(exportCanvas); exportCanvas = null;
+        setBusy(false);
       });
     });
+
     $('downloadBatch').addEventListener('click', function () {
       // Full-set mode: exactly one output per palette in the selected set,
       // in set order (NHL Teams = 32, one per team; combined = 282).
@@ -289,60 +437,91 @@
       var n = pool ? pool.length
         : Math.max(1, Math.min(1000, parseInt($('batchSize').value, 10) || 0));
       if (!n) return;
+      saveState();
       setBusy(true);
       var zip = new window.GenesisZip.ZipWriter();
       var traits = [];
-      var i = 0;
       var before = duplicatesPrevented;
-      function step() {
-        if (i >= n) {
-          zip.addText('traits.json', JSON.stringify(traits, null, 1));
-          zip.addText('traits.csv',
-            'file,engine,palette,aspect_ratio,width,height,trait1_name,trait1_value,trait2_name,trait2_value,' +
-            'trait3_name,trait3_value,trait4_name,trait4_value\n' + traits.map(function (t) {
-              var cells = [t.file, t.engine, t.palette, t.aspectRatio, t.width, t.height];
-              t.traits.forEach(function (tr) { cells.push(tr.name, tr.value); });
-              return cells.map(csvCell).join(',');
-            }).join('\n') + '\n');
-          var stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-          download(zip.blob(), (pool ? 'genartlab-full-set-' : 'genartlab-batch-') + stamp + '.zip');
-          $('progress').textContent = (pool ? 'Full set done: ' : 'Batch done: ') + n +
-            ' artworks · duplicates prevented: ' + (duplicatesPrevented - before);
-          setBusy(false);
-          return;
-        }
-        var spec = freshSpec(pool ? pool[i] : null);
-        var out = renderSpec(spec, 4096);
-        spec.meta = out.meta;
-        canvasPng(out.canvas).then(function (blob) {
-          return blob.arrayBuffer();
-        }).then(function (buf) {
-          i++;
-          var file = String(i).padStart(3, '0') + '-' + spec.engineId + '-' +
-            slug(spec.paletteName) + '-' + spec.aspect.replace(':', 'x') + '.png';
-          zip.add(file, new Uint8Array(buf));
-          traits.push({
-            file: file,
-            engine: spec.engineId,
-            engineName: engines[spec.engineId].name,
-            palette: spec.paletteName + ' (' + spec.setName + ')',
-            aspectRatio: spec.aspect,
-            width: out.width,
-            height: out.height,
-            traits: traitList(spec)
-          });
-          if (i === n || i % 5 === 0) { showSpec(spec); }
-          $('progress').textContent = 'Generating ' + i + ' / ' + n +
-            ' · duplicates prevented: ' + (duplicatesPrevented - before);
-          $('progressBar').value = i; $('progressBar').max = n;
-          setTimeout(step, 0);
-        });
+      var lastSpec = null;
+      var failedAt = null;
+      $('progressBar').value = 0; $('progressBar').max = n;
+      showProgress('Generating 0 / ' + n + '…');
+
+      // Sequential, memory-lean: ONE reused 4K export canvas, PNG kept
+      // only as a Blob part in the ZIP, yield between items so GC/UI run,
+      // no preview re-renders during the run.
+      var chain = yieldToBrowser(30);
+      for (var idx = 0; idx < n; idx++) {
+        (function (i) {
+          chain = chain.then(function () {
+            var spec = freshSpec(pool ? pool[i] : null);
+            lastSpec = spec;
+            var out = renderSpec(spec, 4096, exportCanvas);
+            exportCanvas = out.canvas;
+            spec.meta = out.meta;
+            return encodePng(out.canvas).then(function (blob) {
+              var file = String(i + 1).padStart(3, '0') + '-' + spec.engineId + '-' +
+                slug(spec.paletteName) + '-' + spec.aspect.replace(':', 'x') + '.png';
+              return zip.addBlob(file, blob).then(function () {
+                traits.push({
+                  file: file,
+                  engine: spec.engineId,
+                  engineName: engines[spec.engineId].name,
+                  palette: spec.paletteName + ' (' + spec.setName + ')',
+                  aspectRatio: spec.aspect,
+                  width: out.width,
+                  height: out.height,
+                  traits: traitList(spec)
+                });
+                showProgress('Generating ' + (i + 1) + ' / ' + n +
+                  ' · duplicates prevented: ' + (duplicatesPrevented - before));
+                $('progressBar').value = i + 1; $('progressBar').max = n;
+              });
+            }).catch(function (err) {
+              failedAt = (i + 1) + ' of ' + n + ' (' + spec.paletteName + ')';
+              throw err;
+            });
+          }).catch(function (err) {
+            if (!failedAt) {
+              failedAt = (i + 1) + ' of ' + n + (pool ? ' (' + pool[i].name + ')' : '');
+            }
+            throw err;
+          }).then(function () { return yieldToBrowser(0); });
+        })(idx);
       }
-      step();
+      chain.then(function () {
+        zip.addText('traits.json', JSON.stringify(traits, null, 1));
+        zip.addText('traits.csv',
+          'file,engine,palette,aspect_ratio,width,height,trait1_name,trait1_value,trait2_name,trait2_value,' +
+          'trait3_name,trait3_value,trait4_name,trait4_value\n' + traits.map(function (t) {
+            var cells = [t.file, t.engine, t.palette, t.aspectRatio, t.width, t.height];
+            t.traits.forEach(function (tr) { cells.push(tr.name, tr.value); });
+            return cells.map(csvCell).join(',');
+          }).join('\n') + '\n');
+        var stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+        download(zip.blob(), (pool ? 'genartlab-full-set-' : 'genartlab-batch-') + stamp + '.zip');
+        showProgress((pool ? 'Full set done: ' : 'Batch done: ') + n +
+          ' artworks · duplicates prevented: ' + (duplicatesPrevented - before) +
+          ' · download started.');
+        if (lastSpec) showSpec(lastSpec);
+      }).catch(function (err) {
+        showProgress('Batch stopped' + (failedAt ? ' at item ' + failedAt : '') +
+          ': ' + (err && err.message ? err.message : err) +
+          ' No ZIP was downloaded. Try a smaller batch or a non-square aspect ratio.');
+      }).then(function () {
+        releaseCanvas(exportCanvas); exportCanvas = null;
+        zip = null; traits = null;
+        setBusy(false);
+      });
     });
 
-    var first = freshSpec();
-    showSpec(first); addToGallery(first);
+    if (saved && validRestoredSpec(saved.current)) {
+      showSpec(saved.current);
+      addToGallery(saved.current);
+    } else {
+      var first = freshSpec();
+      showSpec(first); addToGallery(first);
+    }
   }
   document.addEventListener('DOMContentLoaded', init);
 })();
