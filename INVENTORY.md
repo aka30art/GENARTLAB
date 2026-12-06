@@ -1437,9 +1437,15 @@ browser/pixel render check (stub canvas only).
 Source: the Genesis Engine space built earlier
 (`~/workspace/ts-spaces/genesis-engine/index.html`, duplicate-proof
 version); exact generator code recovered and extracted to
-`js/engines/genesis.js` — see inventory-parts/genesis.md. Seven patterns
-(Scales, Vortex, Pill Bars, Zigzag Rings, Lens Columns, Triangles, Warped
-Grid), framed field + re-colouring disc, flat hard-edged. Palette roles:
+`js/engines/genesis.js` — see inventory-parts/genesis.md. Nineteen
+patterns: the original seven (Scales, Vortex, Pill Bars, Zigzag Rings,
+Lens Columns, Triangles, Warped Grid) plus 12 optical-illusion families
+added 6 Dec 2026 at the user's request (Café Wall, Hermann Grid, Fraser
+Spiral, Peripheral Drift, Moiré, Hering Lines, Zöllner Lines,
+Ebbinghaus, Ponzo, Orbison Checker, Kanizsa Contour, Pinna Rings), all
+framed field + re-colouring disc, flat hard-edged. Seeded variation axes
+on every pattern: warp amount, twist direction, colour-cycle inversion,
+shape variant, plus continuous phase/rotation/scale. Palette roles:
 lightest = frame/background, field cycles all remaining colours in order,
 disc cycles the same colours shifted by one. Aspect: margin from short
 edge, field fills W×H, disc a true circle (Disc % of short field edge),

@@ -22,8 +22,13 @@ inventory-parts/            per-engine inventory fragments
 Engines loaded by the shell (14): Virelith, Generative Geometric Art
 (Cool_shit_Gen), Contour Field, Vortex Lines, LINEFORM, SPECTRA, Gradient
 Morphism, GRIDS, RESONANCE, Finite Infinity, Grid Signal, AIRFIELD,
-MONOLITH, Genesis (the Genesis Engine space's 7-pattern system, added
-6 Dec 2026).
+MONOLITH, Genesis (the Genesis Engine space's pattern system, added
+6 Dec 2026; expanded the same day from 7 to 19 patterns with 12
+optical-illusion families — Café Wall, Hermann Grid, Fraser Spiral,
+Peripheral Drift, Moiré, Hering Lines, Zöllner Lines, Ebbinghaus,
+Ponzo, Orbison Checker, Kanizsa Contour, Pinna Rings — plus seeded
+variation axes: warp amount, twist direction, colour-cycle inversion,
+shape variant).
 
 Extracted but **not loaded** (1): `lines-and-circles` — its source file is a
 fragment containing palette data only and no drawing engine. See
@@ -255,6 +260,16 @@ this environment, so **no visual/browser render check**):
   Abyssal Bloom = 25/25, Fully Random Combined = 282/282, each palette
   exactly once, count locked in the UI; ZIPs CRC-validated with Python
   `zipfile`, traits.json/csv parsed, counts match.
+- Genesis expansion sweep (6 Dec 2026): every one of the 19 patterns
+  forced × 2 palettes (NHL Teams, Candy Static) × 3 ratios (1:1, 16:9,
+  9:16) × 2 seeds, each twice (228 runs) — non-blank, same seed
+  reproduces, different seeds differ, all palette colours recorded,
+  exactly 4 traits, 0 failures. 2,000-seed distribution sweep: all 19
+  patterns occur 86–125 times each (no pattern dominating or absent),
+  all colours used every time. 4K op counts bounded (max ~24k ops,
+  Peripheral Drift). Regression: Virelith/GRIDS/MONOLITH/RESONANCE/
+  AIRFIELD pass; registry 11 sets / 282; dedupe simulation 1,000,000
+  fingerprints, 0 duplicates.
 - `node --check` passes on every JS file.
 
 Not verified: real browser rendering/pixels, actual 4096 PNG download,

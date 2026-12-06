@@ -1,9 +1,16 @@
 // Genesis — pure art engine extracted from the Genesis Engine space we built
-// (~/workspace/ts-spaces/genesis-engine/index.html, duplicate-proof version).
-// Seven pattern systems: Scales, Vortex, Pill Bars, Zigzag Rings,
-// Lens Columns, Triangles, Warped Grid. Square artwork with a frame, one
-// geometric field filling the frame, a large disc re-colouring the field
-// elements inside it. Flat, hard-edged, no gradients or texture.
+// (~/workspace/ts-spaces/genesis-engine/index.html, duplicate-proof version),
+// expanded 6 Dec 2026 at the user's request ("bit repetitive... the art
+// works on a way of optic illusions kind of"): the 7 original pattern
+// systems (Scales, Vortex, Pill Bars, Zigzag Rings, Lens Columns,
+// Triangles, Warped Grid) plus 12 optical-illusion families (Café Wall,
+// Hermann Grid, Fraser Spiral, Peripheral Drift, Moiré, Hering Lines,
+// Zöllner Lines, Ebbinghaus, Ponzo, Orbison Checker, Kanizsa Contour,
+// Pinna Rings) = 19 patterns, all in the same DNA: framed field, large
+// disc re-colouring the field elements inside it, flat hard-edged, no
+// gradients or texture. Seeded variation axes (warp amount, twist
+// direction, colour-cycle inversion, shape variant) vary every pattern so
+// the same pattern rarely looks the same twice.
 // No UI, no DOM, no downloads, no Math.random: all randomness comes from
 // the supplied seeded rng (continuous disc centre/size, phase, rotation
 // and element scale, as in the original).
@@ -31,7 +38,20 @@
     { id: 'zigzag',    name: 'Zigzag Rings' },
     { id: 'lens',      name: 'Lens Columns' },
     { id: 'triangles', name: 'Triangles' },
-    { id: 'warped',    name: 'Warped Grid' }
+    { id: 'warped',    name: 'Warped Grid' },
+    /* optical-illusion families (added 6 Dec 2026) */
+    { id: 'cafewall',  name: 'Café Wall' },
+    { id: 'hermann',   name: 'Hermann Grid' },
+    { id: 'fraser',    name: 'Fraser Spiral' },
+    { id: 'drift',     name: 'Peripheral Drift' },
+    { id: 'moire',     name: 'Moiré' },
+    { id: 'hering',    name: 'Hering Lines' },
+    { id: 'zollner',   name: 'Zöllner Lines' },
+    { id: 'ebbinghaus', name: 'Ebbinghaus' },
+    { id: 'ponzo',     name: 'Ponzo' },
+    { id: 'orbison',   name: 'Orbison Checker' },
+    { id: 'kanizsa',   name: 'Kanizsa Contour' },
+    { id: 'pinna',     name: 'Pinna Rings' }
   ];
 
   function lumOf(hex) {
@@ -79,7 +99,7 @@
     var r = cell * 0.58;
     var stepY = cell * 0.60;
     var sw = prm.stroke * (S / 1024);
-    var twist = 0.4 + prm.variation / 45;
+    var twist = (0.4 + prm.variation / 45) * (0.6 + prm.warp) * prm.twistDir;
     var jit = prm.variation / 100 * 0.10;
     var rows = Math.ceil(F.h / stepY) + 3;
     var cols = Math.ceil(F.w / cell) + 3;
@@ -135,7 +155,7 @@
     }
     /* vortex rings of crescent scales, outer first */
     var ringStep = cell * 0.52;
-    var spin = prm.variation / 100 * 1.4;
+    var spin = prm.variation / 100 * 1.4 * prm.twistDir * (0.6 + prm.warp);
     for (var rr = outerR; rr > holeR * 0.9; rr -= ringStep) {
       var ringIdx = Math.round((outerR - rr) / ringStep);
       var count = Math.max(6, Math.floor((Math.PI * 2 * rr) / (cell * 0.92)));
@@ -219,7 +239,7 @@
     }
   }
   function drawZigzag(ctx, F, P, S, rng, d, prm) {
-    var rot = (prm.variation / 100) * 0.9 + rng() * 0.15 + prm.rotation / (Math.PI * 2);
+    var rot = ((prm.variation / 100) * 0.9 + rng() * 0.15) * prm.twistDir + prm.rotation / (Math.PI * 2);
     drawZigzagPass(ctx, F, d, prm, P.field, rot);
     ctx.save();
     circlePath(ctx, d.cx, d.cy, d.r); ctx.clip();
@@ -240,7 +260,7 @@
   }
   function drawLensLayer(ctx, F, prm, colors, xOffFrac, yOffFrac) {
     var baseW = F.short * 2.3 / prm.density * prm.scaleF;
-    var decay = 0.90 - prm.variation / 100 * 0.07;
+    var decay = 0.93 - prm.variation / 100 * 0.07 - prm.warp * 0.06;
     var x = F.x - baseW * 0.18 + xOffFrac * baseW, w = baseW, colIdx = 0, ci = 0;
     while (x < F.x + F.w && w > F.short * 0.0035) {
       var h = Math.min(F.h * 1.02, Math.max(F.h * 0.055, w * 6.2));
@@ -335,7 +355,7 @@
     var ax = F.w / F.short, ay = F.h / F.short;
     var fx = ((d.cx - F.x) / F.w * 2 - 1) * ax + (prm.phaseX - 0.5) * 0.3;
     var fy = ((d.cy - F.y) / F.h * 2 - 1) * ay + (prm.phaseY - 0.5) * 0.3;
-    var swirl = prm.variation / 100 * 1.15;
+    var swirl = prm.variation / 100 * 1.15 * prm.twistDir * (0.4 + prm.warp * 1.2);
     function warp(u, v) {
       var px = u - fx, py = v - fy;
       var r = Math.hypot(px, py);
@@ -372,13 +392,433 @@
     }
   }
 
+  /* ---------- optical-illusion families (added 6 Dec 2026) ----------
+     Same DNA: generative field filling the frame, redrawn inside the
+     disc with the shifted colour cycle and a phase offset, so the disc
+     zone re-colours/misaligns. Every element cycles through the colour
+     list, so all palette colours appear in both zones. Variation axes:
+     prm.warp (0-1 illusion strength), prm.twistDir (+/-1), prm.variant
+     (0-2 shape variant), phase/rotation/scaleF as before. Element
+     counts are bounded (density-driven, per-axis) for 4K performance. */
+  function discOverlay(ctx, d, fn) {
+    ctx.save();
+    circlePath(ctx, d.cx, d.cy, d.r); ctx.clip();
+    fn();
+    ctx.restore();
+  }
+  function line(ctx, x0, y0, x1, y1, w, col) {
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+    ctx.lineWidth = w; ctx.strokeStyle = col; ctx.stroke();
+  }
+
+  /* 8 — CAFÉ WALL: offset brick rows with mortar gaps; straight rows
+     look slanted. Brick width/row offset/mortar vary; variant = brick
+     corner radius (square / soft / pill). */
+  function cafePass(ctx, F, P, S, prm, colors, phase) {
+    var rows = Math.max(5, Math.round(prm.density * 0.62 * F.h / F.short));
+    var rowH = F.h / rows;
+    var brickW = rowH * (1.7 + prm.warp * 1.1) * prm.scaleF;
+    var mortar = Math.max(1, rowH * (0.05 + prm.stroke * 0.02));
+    var rad = prm.variant === 0 ? 0 : (prm.variant === 1 ? rowH * 0.14 : rowH * 0.42);
+    var ci = 0;
+    for (var r = -1; r <= rows; r++) {
+      var y = F.y + r * rowH + phase * rowH;
+      var off = ((r % 2 + 2) % 2) * brickW * (0.32 + prm.warp * 0.3) + prm.phaseX * brickW;
+      for (var x = F.x - brickW + off; x < F.x + F.w; x += brickW) {
+        rrPath(ctx, x + mortar / 2, y + mortar / 2, brickW - mortar, rowH - mortar, rad);
+        ctx.fillStyle = pickC(colors, ci++); ctx.fill();
+      }
+    }
+  }
+  function drawCafeWall(ctx, F, P, S, rng, d, prm) {
+    cafePass(ctx, F, P, S, prm, P.field, prm.phaseY);
+    discOverlay(ctx, d, function () { cafePass(ctx, F, P, S, prm, P.disc, prm.phaseY + 0.5); });
+  }
+
+  /* 9 — HERMANN GRID: colour squares separated by background streets,
+     scintillating dots at the intersections (variant: dot / ring /
+     diamond). Street width and dot size vary with warp. */
+  function hermannPass(ctx, F, P, S, prm, colors, phase) {
+    var n0 = Math.max(5, Math.round(prm.density * 0.58));
+    var nx = Math.max(4, Math.round(n0 * F.w / F.short));
+    var ny = Math.max(4, Math.round(n0 * F.h / F.short));
+    var sx = F.w / nx, sy = F.h / ny;
+    var street = Math.min(sx, sy) * (0.14 + prm.warp * 0.16);
+    var ci = 0, gx, gy;
+    for (gy = 0; gy < ny; gy++) for (gx = 0; gx < nx; gx++) {
+      var x = F.x + gx * sx + street / 2 + (phase - 0.5) * street;
+      var y = F.y + gy * sy + street / 2;
+      ctx.fillStyle = pickC(colors, ci++);
+      ctx.fillRect(x, y, sx - street, sy - street);
+    }
+    var dr = street * (0.30 + prm.warp * 0.22);
+    for (gy = 1; gy < ny; gy++) for (gx = 1; gx < nx; gx++) {
+      var cx = F.x + gx * sx + (phase - 0.5) * street, cy = F.y + gy * sy;
+      ctx.fillStyle = pickC(colors, ci++);
+      if (prm.variant === 1) {
+        circlePath(ctx, cx, cy, dr); ctx.fill();
+        circlePath(ctx, cx, cy, dr * 0.45); ctx.fillStyle = P.bg; ctx.fill();
+      } else if (prm.variant === 2) {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - dr); ctx.lineTo(cx + dr, cy);
+        ctx.lineTo(cx, cy + dr); ctx.lineTo(cx - dr, cy);
+        ctx.closePath(); ctx.fill();
+      } else { circlePath(ctx, cx, cy, dr); ctx.fill(); }
+    }
+  }
+  function drawHermann(ctx, F, P, S, rng, d, prm) {
+    hermannPass(ctx, F, P, S, prm, P.field, prm.phaseX);
+    discOverlay(ctx, d, function () { hermannPass(ctx, F, P, S, prm, P.disc, prm.phaseX + 0.5); });
+  }
+
+  /* 10 — FRASER SPIRAL: concentric rings of twisted arc segments read
+     as a spiral that is not there. Segment tilt/twist direction, ring
+     spacing and segment length vary. Rings centred on the disc. */
+  function fraserPass(ctx, F, P, S, prm, colors, phase) {
+    var step = F.short / (prm.density * 0.95) * prm.scaleF;
+    var maxR = Math.hypot(Math.max(d0x(F, prm), F.x + F.w - d0x(F, prm)),
+                          Math.max(d0y(F, prm), F.y + F.h - d0y(F, prm))) + step;
+    var cx = d0x(F, prm), cy = d0y(F, prm);
+    var ci = 0, ring = 0;
+    for (var r = step * 0.8; r < maxR; r += step, ring++) {
+      var count = Math.max(8, Math.floor(Math.PI * 2 * r / (step * (1.5 + prm.warp))));
+      var tilt = (0.35 + prm.warp * 0.45) * prm.twistDir;
+      for (var i = 0; i < count; i++) {
+        var a = (i / count) * Math.PI * 2 + ring * 0.22 * prm.twistDir + phase;
+        var x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+        var segL = step * (0.85 + prm.variant * 0.22);
+        var ta = a + Math.PI / 2 + tilt;
+        line(ctx, x - Math.cos(ta) * segL / 2, y - Math.sin(ta) * segL / 2,
+             x + Math.cos(ta) * segL / 2, y + Math.sin(ta) * segL / 2,
+             step * 0.42, pickC(colors, ci++));
+      }
+    }
+    circlePath(ctx, cx, cy, step * 0.34); ctx.fillStyle = pickC(colors, ci); ctx.fill();
+  }
+  function d0x(F, prm) { return F.x + F.w * prm.discX; }
+  function d0y(F, prm) { return F.y + F.h * prm.discY; }
+  function drawFraser(ctx, F, P, S, rng, d, prm) {
+    fraserPass(ctx, F, P, S, prm, P.field, prm.rotation);
+    discOverlay(ctx, d, function () { fraserPass(ctx, F, P, S, prm, P.disc, prm.rotation + 0.35 * prm.twistDir); });
+  }
+
+  /* 11 — PERIPHERAL DRIFT: grid of segmented ring clusters that seem
+     to move in peripheral vision. Segment count, ring count (variant)
+     and rotation step vary; cluster counts adapt per axis. */
+  function driftPass(ctx, F, P, S, prm, colors, phase) {
+    var n0 = Math.max(3, Math.round(prm.density * 0.34));
+    var nx = Math.max(3, Math.round(n0 * F.w / F.short));
+    var ny = Math.max(3, Math.round(n0 * F.h / F.short));
+    var sx = F.w / nx, sy = F.h / ny;
+    var R = Math.min(sx, sy) * 0.46 * prm.scaleF;
+    var rings = 2 + prm.variant;
+    var ci = 0;
+    for (var gy = 0; gy < ny; gy++) for (var gx = 0; gx < nx; gx++) {
+      var cx = F.x + (gx + 0.5) * sx, cy = F.y + (gy + 0.5) * sy;
+      for (var ring = 0; ring < rings; ring++) {
+        var rr = R * (1 - ring * 0.30);
+        var segs = 10 + Math.round(prm.warp * 8) + ring * 2;
+        for (var i = 0; i < segs; i++) {
+          var a0 = (i / segs) * Math.PI * 2 + ring * (0.5 + prm.warp) * prm.twistDir + phase;
+          ctx.beginPath();
+          ctx.arc(cx, cy, rr, a0, a0 + (Math.PI * 2 / segs) * 0.72);
+          ctx.lineWidth = R * 0.20; ctx.strokeStyle = pickC(colors, ci++); ctx.stroke();
+        }
+      }
+      circlePath(ctx, cx, cy, R * 0.10); ctx.fillStyle = pickC(colors, ci++); ctx.fill();
+    }
+  }
+  function drawDrift(ctx, F, P, S, rng, d, prm) {
+    driftPass(ctx, F, P, S, prm, P.field, prm.rotation);
+    discOverlay(ctx, d, function () { driftPass(ctx, F, P, S, prm, P.disc, prm.rotation + 0.6 * prm.twistDir); });
+  }
+
+  /* 12 — MOIRÉ: two interference systems (variant: offset concentric
+     rings / crossed line gratings / ring + grating). Offset and angle
+     vary with warp/rotation; line counts bounded. */
+  function moirePass(ctx, F, P, S, prm, colors, phase) {
+    var step = F.short / (prm.density * 1.55) * prm.scaleF;
+    var lw = Math.max(1, step * (0.22 + prm.stroke * 0.05));
+    var ci = 0;
+    var cx = d0x(F, prm), cy = d0y(F, prm);
+    var maxR = Math.hypot(F.w, F.h) * 0.62;
+    function rings(ox, oy) {
+      for (var r = step; r < maxR; r += step) {
+        circlePath(ctx, cx + ox, cy + oy, r);
+        ctx.lineWidth = lw; ctx.strokeStyle = pickC(colors, ci++); ctx.stroke();
+      }
+    }
+    function grating(angle, off) {
+      var diag = Math.hypot(F.w, F.h);
+      var ux = Math.cos(angle), uy = Math.sin(angle);
+      for (var t = -diag / 2 + off; t < diag / 2; t += step) {
+        var mx = F.x + F.w / 2 - uy * t, my = F.y + F.h / 2 + ux * t;
+        line(ctx, mx - ux * diag / 2, my - uy * diag / 2,
+             mx + ux * diag / 2, my + uy * diag / 2, lw, pickC(colors, ci++));
+      }
+    }
+    var off = F.short * (0.05 + prm.warp * 0.13) * prm.twistDir;
+    if (prm.variant === 0) { rings(-off, 0); rings(off, off * 0.4); }
+    else if (prm.variant === 1) {
+      grating(prm.rotation + phase, 0);
+      grating(prm.rotation + phase + 0.10 + prm.warp * 0.30, step * 0.5);
+    } else { rings(0, 0); grating(prm.rotation + phase, step * 0.5); }
+  }
+  function drawMoire(ctx, F, P, S, rng, d, prm) {
+    moirePass(ctx, F, P, S, prm, P.field, 0);
+    discOverlay(ctx, d, function () { moirePass(ctx, F, P, S, prm, P.disc, 0.07 * prm.twistDir); });
+  }
+
+  /* 13 — HERING LINES: radiating lines make two straight parallel
+     bars look bowed. Ray count, bar orientation (variant: vertical /
+     horizontal / diagonal pair) and bar spacing vary. */
+  function heringPass(ctx, F, P, S, prm, colors, phase) {
+    var cx = d0x(F, prm), cy = d0y(F, prm);
+    var rays = Math.round(prm.density * (2.2 + prm.warp * 1.6));
+    var diag = Math.hypot(F.w, F.h);
+    var ci = 0;
+    for (var i = 0; i < rays; i++) {
+      var a = (i / rays) * Math.PI * 2 + phase;
+      line(ctx, cx, cy, cx + Math.cos(a) * diag * 0.6, cy + Math.sin(a) * diag * 0.6,
+           Math.max(1, F.short * 0.004 * prm.stroke), pickC(colors, ci++));
+    }
+    var gap = F.short * (0.13 + prm.warp * 0.10);
+    var bw = F.short * 0.016 * prm.scaleF;
+    var ang = prm.variant === 0 ? 0 : (prm.variant === 1 ? Math.PI / 2 : prm.rotation);
+    var ux = Math.cos(ang), uy = Math.sin(ang);
+    for (var s = -1; s <= 1; s += 2) {
+      var mx = cx - uy * gap * s, my = cy + ux * gap * s;
+      line(ctx, mx - ux * diag * 0.55, my - uy * diag * 0.55,
+           mx + ux * diag * 0.55, my + uy * diag * 0.55, bw, P.bg);
+      line(ctx, mx - ux * diag * 0.55, my - uy * diag * 0.55,
+           mx + ux * diag * 0.55, my + uy * diag * 0.55, bw * 0.45, pickC(colors, ci++));
+    }
+    circlePath(ctx, cx, cy, F.short * 0.022); ctx.fillStyle = pickC(colors, ci); ctx.fill();
+  }
+  function drawHering(ctx, F, P, S, rng, d, prm) {
+    heringPass(ctx, F, P, S, prm, P.field, prm.rotation);
+    discOverlay(ctx, d, function () { heringPass(ctx, F, P, S, prm, P.disc, prm.rotation + 0.12 * prm.twistDir); });
+  }
+
+  /* 14 — ZÖLLNER LINES: parallel lines with alternating short cross
+     hatches look tilted. Line angle, hatch angle/length (warp) and
+     variant (hatches one side / both / chevron) vary. */
+  function zollnerPass(ctx, F, P, S, prm, colors, phase) {
+    var step = F.short / (prm.density * 0.72) * prm.scaleF;
+    var diag = Math.hypot(F.w, F.h);
+    var ang = prm.rotation + phase;
+    var ux = Math.cos(ang), uy = Math.sin(ang);
+    var lw = Math.max(1.2, step * 0.10 * prm.stroke * 0.7);
+    var ci = 0, row = 0;
+    for (var t = -diag / 2; t < diag / 2; t += step, row++) {
+      var mx = F.x + F.w / 2 - uy * t, my = F.y + F.h / 2 + ux * t;
+      line(ctx, mx - ux * diag / 2, my - uy * diag / 2,
+           mx + ux * diag / 2, my + uy * diag / 2, lw, pickC(colors, ci++));
+      var hatchA = ang + (0.55 + prm.warp * 0.5) * (row % 2 ? 1 : -1) * prm.twistDir;
+      var hx = Math.cos(hatchA), hy = Math.sin(hatchA);
+      var hl = step * (0.34 + prm.warp * 0.22);
+      for (var u = -diag / 2; u < diag / 2; u += step * 0.9) {
+        var px = mx + ux * u, py = my + uy * u;
+        if (px < F.x - step || px > F.x + F.w + step || py < F.y - step || py > F.y + F.h + step) continue;
+        var s0 = prm.variant === 0 ? 0 : -hl / 2;
+        line(ctx, px + hx * s0, py + hy * s0, px + hx * (s0 + hl), py + hy * (s0 + hl),
+             lw * 0.8, pickC(colors, ci++));
+        if (prm.variant === 2)
+          line(ctx, px - hx * s0, py - hy * s0, px - hx * (s0 + hl), py - hy * (s0 + hl),
+               lw * 0.8, pickC(colors, ci++));
+      }
+    }
+  }
+  function drawZollner(ctx, F, P, S, rng, d, prm) {
+    zollnerPass(ctx, F, P, S, prm, P.field, 0);
+    discOverlay(ctx, d, function () { zollnerPass(ctx, F, P, S, prm, P.disc, 0.05 * prm.twistDir); });
+  }
+
+  /* 15 — EBBINGHAUS: equal centre circles look different sizes inside
+     rings of large vs small neighbours. Cluster grid adapts per axis;
+     neighbour size ratio (warp) and count (variant) vary. */
+  function ebbingPass(ctx, F, P, S, prm, colors, phase) {
+    var n0 = Math.max(3, Math.round(prm.density * 0.30));
+    var nx = Math.max(3, Math.round(n0 * F.w / F.short));
+    var ny = Math.max(3, Math.round(n0 * F.h / F.short));
+    var sx = F.w / nx, sy = F.h / ny;
+    var cell = Math.min(sx, sy);
+    var centreR = cell * 0.13 * prm.scaleF;
+    var neigh = 5 + prm.variant;
+    var ci = 0;
+    for (var gy = 0; gy < ny; gy++) for (var gx = 0; gx < nx; gx++) {
+      var cx = F.x + (gx + 0.5) * sx, cy = F.y + (gy + 0.5) * sy;
+      var big = ((gx + gy) % 2 === 0);
+      var nr = centreR * (big ? (1.7 + prm.warp * 0.9) : (0.45 + prm.warp * 0.2));
+      var orbit = centreR + nr + cell * 0.045;
+      for (var i = 0; i < neigh; i++) {
+        var a = (i / neigh) * Math.PI * 2 + phase + (big ? 0 : 0.4) * prm.twistDir;
+        circlePath(ctx, cx + Math.cos(a) * orbit, cy + Math.sin(a) * orbit, nr);
+        ctx.fillStyle = pickC(colors, ci++); ctx.fill();
+      }
+      circlePath(ctx, cx, cy, centreR);
+      ctx.fillStyle = pickC(colors, ci++); ctx.fill();
+      circlePath(ctx, cx, cy, centreR * 0.4);
+      ctx.fillStyle = P.bg; ctx.fill();
+    }
+  }
+  function drawEbbinghaus(ctx, F, P, S, rng, d, prm) {
+    ebbingPass(ctx, F, P, S, prm, P.field, prm.rotation);
+    discOverlay(ctx, d, function () { ebbingPass(ctx, F, P, S, prm, P.disc, prm.rotation + 0.5 * prm.twistDir); });
+  }
+
+  /* 16 — PONZO: equal bars between converging lines look different
+     lengths. Convergence point, bar count and orientation (variant:
+     vertical/horizontal/diagonal) vary; bars span the field. */
+  function ponzoPass(ctx, F, P, S, prm, colors, phase) {
+    var cx = F.x + F.w / 2, cy = F.y + F.h / 2;
+    var ang = prm.variant === 0 ? -Math.PI / 2
+            : (prm.variant === 1 ? 0 : prm.rotation);
+    var ux = Math.cos(ang), uy = Math.sin(ang);       /* toward vanishing point */
+    var vx = -uy, vy = ux;                            /* across */
+    var reach = Math.hypot(F.w, F.h) * 0.62;
+    var spread = F.short * (0.30 + prm.warp * 0.22);
+    var ci = 0, s;
+    for (s = -1; s <= 1; s += 2) {
+      line(ctx, cx - ux * reach + vx * spread * s, cy - uy * reach + vy * spread * s,
+           cx + ux * reach + vx * spread * 0.06 * s, cy + uy * reach + vy * spread * 0.06 * s,
+           Math.max(1.2, F.short * 0.006 * prm.stroke), pickC(colors, ci++));
+    }
+    /* inner converging pair for depth */
+    for (s = -1; s <= 1; s += 2) {
+      line(ctx, cx - ux * reach + vx * spread * 0.45 * s, cy - uy * reach + vy * spread * 0.45 * s,
+           cx + ux * reach + vx * spread * 0.03 * s, cy + uy * reach + vy * spread * 0.03 * s,
+           Math.max(1, F.short * 0.0035 * prm.stroke), pickC(colors, ci++));
+    }
+    var bars = Math.max(4, Math.round(prm.density * 0.42));
+    var barLen = F.short * (0.34 + prm.warp * 0.14) * prm.scaleF;
+    var bw = F.short * 0.020 * prm.scaleF;
+    for (var i = 0; i < bars; i++) {
+      var t = -0.42 + (i / Math.max(1, bars - 1)) * 0.84 + (phase - 0.5) * 0.05;
+      var mx = cx + ux * reach * t * 1.15, my = cy + uy * reach * t * 1.15;
+      line(ctx, mx - vx * barLen / 2, my - vy * barLen / 2,
+           mx + vx * barLen / 2, my + vy * barLen / 2, bw, pickC(colors, ci++));
+      circlePath(ctx, mx, my, bw * 0.55); ctx.fillStyle = P.bg; ctx.fill();
+    }
+  }
+  function drawPonzo(ctx, F, P, S, rng, d, prm) {
+    ponzoPass(ctx, F, P, S, prm, P.field, prm.phaseX);
+    discOverlay(ctx, d, function () { ponzoPass(ctx, F, P, S, prm, P.disc, prm.phaseX + 0.5); });
+  }
+
+  /* 17 — ORBISON CHECKER: checker squares over radiating lines look
+     warped/tilted. Square tilt alternates; ray density and tilt
+     (warp) vary; variant = square / diamond / rounded cells. */
+  function orbisonPass(ctx, F, P, S, prm, colors, phase) {
+    var cx = d0x(F, prm), cy = d0y(F, prm);
+    var diag = Math.hypot(F.w, F.h);
+    var ci = 0;
+    var rays = Math.round(prm.density * 2.6);
+    for (var i = 0; i < rays; i++) {
+      var a = (i / rays) * Math.PI * 2 + phase;
+      line(ctx, cx, cy, cx + Math.cos(a) * diag * 0.6, cy + Math.sin(a) * diag * 0.6,
+           Math.max(1, F.short * 0.0035 * prm.stroke), pickC(colors, ci++));
+    }
+    var n0 = Math.max(5, Math.round(prm.density * 0.52));
+    var nx = Math.max(4, Math.round(n0 * F.w / F.short));
+    var ny = Math.max(4, Math.round(n0 * F.h / F.short));
+    var sx = F.w / nx, sy = F.h / ny;
+    var cell = Math.min(sx, sy);
+    for (var gy = 0; gy < ny; gy++) for (var gx = 0; gx < nx; gx++) {
+      if ((gx + gy) % 2) continue;
+      var x = F.x + (gx + 0.5) * sx, y = F.y + (gy + 0.5) * sy;
+      var tilt = ((gx % 2) ? 1 : -1) * (0.10 + prm.warp * 0.22) * prm.twistDir;
+      var hs = cell * 0.40 * prm.scaleF;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(tilt + (prm.variant === 1 ? Math.PI / 4 : 0));
+      ctx.fillStyle = pickC(colors, ci++);
+      if (prm.variant === 2) { rrPath(ctx, -hs, -hs, hs * 2, hs * 2, hs * 0.45); ctx.fill(); }
+      else ctx.fillRect(-hs, -hs, hs * 2, hs * 2);
+      ctx.restore();
+    }
+  }
+  function drawOrbison(ctx, F, P, S, rng, d, prm) {
+    orbisonPass(ctx, F, P, S, prm, P.field, prm.rotation);
+    discOverlay(ctx, d, function () { orbisonPass(ctx, F, P, S, prm, P.disc, prm.rotation + 0.1 * prm.twistDir); });
+  }
+
+  /* 18 — KANIZSA CONTOUR: pac-man inducers imply bright shapes that
+     are not drawn. Inducer grid adapts per axis; wedge angle (warp)
+     and implied shape orientation (variant) vary. */
+  function kanizsaPass(ctx, F, P, S, prm, colors, phase) {
+    var n0 = Math.max(3, Math.round(prm.density * 0.34));
+    var nx = Math.max(3, Math.round(n0 * F.w / F.short));
+    var ny = Math.max(3, Math.round(n0 * F.h / F.short));
+    var sx = F.w / nx, sy = F.h / ny;
+    var R = Math.min(sx, sy) * 0.40 * prm.scaleF;
+    var wedge = 0.55 + prm.warp * 0.55;
+    var ci = 0;
+    for (var gy = 0; gy < ny; gy++) for (var gx = 0; gx < nx; gx++) {
+      var cx = F.x + (gx + 0.5) * sx, cy = F.y + (gy + 0.5) * sy;
+      /* wedge faces the implied shape centre of each 2x2 block */
+      var bx = (gx % 2) ? -1 : 1, by = (gy % 2) ? -1 : 1;
+      var face = Math.atan2(by, bx) + phase * 0.15 * prm.twistDir +
+                 (prm.variant === 2 ? Math.PI / 4 : 0);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, R, face + wedge / 2, face - wedge / 2 + Math.PI * 2);
+      ctx.closePath();
+      ctx.fillStyle = pickC(colors, ci++); ctx.fill();
+      if (prm.variant === 1) {
+        circlePath(ctx, cx, cy, R * 0.16); ctx.fillStyle = P.bg; ctx.fill();
+      }
+    }
+  }
+  function drawKanizsa(ctx, F, P, S, rng, d, prm) {
+    kanizsaPass(ctx, F, P, S, prm, P.field, prm.phaseX);
+    discOverlay(ctx, d, function () { kanizsaPass(ctx, F, P, S, prm, P.disc, prm.phaseX + 1); });
+  }
+
+  /* 19 — PINNA RINGS: concentric rings of tilted diamonds/squares
+     seem to rotate against each other. Tilt alternates per ring;
+     ring spacing, tilt (warp) and cell shape (variant) vary. */
+  function pinnaPass(ctx, F, P, S, prm, colors, phase) {
+    var cx = d0x(F, prm), cy = d0y(F, prm);
+    var step = F.short / (prm.density * 0.85) * prm.scaleF;
+    var maxR = Math.hypot(Math.max(cx - F.x, F.x + F.w - cx),
+                          Math.max(cy - F.y, F.y + F.h - cy)) + step;
+    var ci = 0, ring = 0;
+    for (var r = step * 0.9; r < maxR; r += step, ring++) {
+      var count = Math.max(8, Math.floor(Math.PI * 2 * r / (step * 1.05)));
+      var tilt = (ring % 2 ? 1 : -1) * (0.35 + prm.warp * 0.4) * prm.twistDir;
+      for (var i = 0; i < count; i++) {
+        var a = (i / count) * Math.PI * 2 + ring * 0.18 + phase;
+        var x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+        var hs = step * 0.34;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(a + tilt);
+        ctx.fillStyle = pickC(colors, ci++);
+        if (prm.variant === 0) ctx.fillRect(-hs, -hs * 0.62, hs * 2, hs * 1.24);
+        else if (prm.variant === 1) {
+          ctx.beginPath();
+          ctx.moveTo(0, -hs); ctx.lineTo(hs, 0); ctx.lineTo(0, hs); ctx.lineTo(-hs, 0);
+          ctx.closePath(); ctx.fill();
+        } else { circlePath(ctx, 0, 0, hs * 0.8); ctx.fill(); }
+        ctx.restore();
+      }
+    }
+    circlePath(ctx, cx, cy, step * 0.30); ctx.fillStyle = pickC(colors, ci); ctx.fill();
+  }
+  function drawPinna(ctx, F, P, S, rng, d, prm) {
+    pinnaPass(ctx, F, P, S, prm, P.field, prm.rotation);
+    discOverlay(ctx, d, function () { pinnaPass(ctx, F, P, S, prm, P.disc, prm.rotation + 0.3 * prm.twistDir); });
+  }
+
   var DRAW = { scales: drawScales, vortex: drawVortex, pill: drawPill, zigzag: drawZigzag,
-               lens: drawLens, triangles: drawTriangles, warped: drawWarped };
+               lens: drawLens, triangles: drawTriangles, warped: drawWarped,
+               cafewall: drawCafeWall, hermann: drawHermann, fraser: drawFraser,
+               drift: drawDrift, moire: drawMoire, hering: drawHering,
+               zollner: drawZollner, ebbinghaus: drawEbbinghaus, ponzo: drawPonzo,
+               orbison: drawOrbison, kanizsa: drawKanizsa, pinna: drawPinna };
 
   window.GenesisEngines = window.GenesisEngines || {};
   window.GenesisEngines['genesis'] = {
     id: 'genesis',
     name: 'Genesis',
+    patterns: MODES.map(function (m) { return m.name; }),
     supportsExternalPalette: true,
     render: function (ctx, width, height, rng, options) {
       options = options || {};
@@ -386,12 +826,17 @@
         ? options.palette.slice()
         : ['#D8CFA6', '#22221E', '#E8491D']; // original reference DNA fallback
       var paletteName = options.paletteName || 'Genesis Reference';
-      var P = buildRoles(palette);
 
       /* Artwork parameters, drawn from the seeded rng in the original's
          ranges: pattern, density 10-22, disc 35-65% of the field,
-         continuous centre/phase/rotation/scale, variation, grout stroke. */
+         continuous centre/phase/rotation/scale, variation, grout stroke.
+         Expansion axes (6 Dec 2026): warp 0-1 illusion strength, twist
+         direction, colour-cycle inversion, shape variant 0-2. */
       var mode = MODES[Math.floor(rng() * MODES.length)];
+      if (options.forcePattern) { /* test harness only; shell never sets it */
+        for (var mi = 0; mi < MODES.length; mi++)
+          if (MODES[mi].id === options.forcePattern) mode = MODES[mi];
+      }
       var prm = {
         density: 10 + Math.floor(rng() * 13),
         discSize: 0.35 + rng() * 0.30,
@@ -402,8 +847,17 @@
         rotation: rng() * Math.PI * 2,
         scaleF: 0.88 + rng() * 0.24,
         variation: Math.floor(rng() * 71),
-        stroke: 0.75 + rng() * 1.75
+        stroke: 0.75 + rng() * 1.75,
+        warp: rng(),
+        twistDir: rng() < 0.5 ? -1 : 1,
+        invert: rng() < 0.5,
+        variant: Math.floor(rng() * 3)
       };
+      var P = buildRoles(palette);
+      if (prm.invert) { /* reverse cycle order in both zones */
+        P.field = P.field.slice().reverse();
+        P.disc = P.field.slice(1).concat(P.field.slice(0, 1));
+      }
 
       var shortEdge = Math.min(width, height);
       var m = shortEdge * 0.045;

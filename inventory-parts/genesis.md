@@ -51,3 +51,45 @@ NHL Teams, Candy Static) × 7 ratios × 2 seeds, each twice (84 runs) —
 non-blank, same seed reproduces identical op-log hash, different seeds
 differ, all palette colours recorded, exactly 4 traits; 200-seed coverage
 sweep produced all 7 patterns with all colours used every time.
+
+## Expansion — optical illusions (6 Dec 2026)
+
+User: "Could you somehow expand Genesis engine in our app? Seems bit
+repetitive for now. The art works on a way of optic illusions kind of."
+
+19 patterns total, uniform pool weighting. Original 7 kept recognisable:
+Scales, Vortex, Pill Bars, Zigzag Rings, Lens Columns, Triangles, Warped
+Grid. New illusion families, each a generative field redrawn inside the
+disc with the shifted colour cycle + phase offset:
+
+| Pattern | Illusion | Variation axes |
+|---|---|---|
+| Café Wall | offset bricks, straight rows look slanted | brick width/offset/mortar (warp), corner variant square/soft/pill |
+| Hermann Grid | scintillating dots at street intersections | street width/dot size (warp), dot/ring/diamond variant |
+| Fraser Spiral | concentric twisted arcs read as false spiral | segment tilt (warp), twist direction, segment length variant |
+| Peripheral Drift | segmented ring clusters seem to move | segment count/rotation step (warp), 2–4 rings variant |
+| Moiré | interference | offset/angle (warp), rings/gratings/ring+grating variant |
+| Hering Lines | radiating lines bow straight bars | ray count/bar spacing (warp), bar orientation variant |
+| Zöllner Lines | hatched parallels look tilted | hatch angle/length (warp), hatch-side variant |
+| Ebbinghaus | equal centres, different neighbour sizes | size ratio (warp), neighbour count variant |
+| Ponzo | equal bars, converging lines | spread/bar length (warp), orientation variant |
+| Orbison Checker | checker over rays looks warped | square tilt (warp), square/diamond/rounded variant |
+| Kanizsa Contour | pac-man inducers imply unseen shapes | wedge angle (warp), centre-dot/rotated variant |
+| Pinna Rings | tilted ring cells counter-rotate | tilt (warp), rectangle/diamond/circle variant |
+
+Global seeded variation axes on all 19 patterns: warp 0–1 (illusion
+strength; also scales Scales twist, Vortex spin, Lens decay, Warped Grid
+swirl), twist direction ±1, colour-cycle inversion (field/disc cycles
+reversed), shape variant 0–2, plus original continuous phase/rotation/
+scale/disc centre+size. Traits unchanged: Pattern, Palette, Density,
+Disc %. Aspect: counts adapt per axis, disc a true circle, no stretching.
+All palette colours cycle through every element in both zones. No
+offscreen canvases or ImageData (download memory fix not regressed);
+4K op counts bounded (max ~24k, Peripheral Drift).
+
+Verification (6 Dec 2026): all 19 patterns forced (`options.forcePattern`,
+test-only, shell never sets it) × 2 palettes × 3 ratios (1:1/16:9/9:16)
+× 2 seeds, each twice (228 runs) — 0 failures. 2,000-seed sweep: each
+pattern 86–125 occurrences, all colours used every time. Registry
+11/282, other-engine regression pass, dedupe 1M/0. No real-browser
+pixel render check.
