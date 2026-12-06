@@ -33,6 +33,11 @@ genuinely changes an engine's identity.
 | MONOLITH_Structural_Intelligence_v1.3_4K_SVG.html | monolith | Canvas 2D (SVG export was a PNG wrapper) | Yes | Yes | System, Palette, Frame, Rings |
 | Genesis Engine space (ts-spaces/genesis-engine/index.html) | genesis | Canvas 2D, 7 pattern systems | Yes, exact code recovered | Yes (added 6 Dec 2026) | Pattern, Palette, Density, Disc % |
 | Designed in-house (ice hockey / NHL) | blueline | Canvas 2D, 7 play families | Original engine, no source file | Yes (added 6 Dec 2026) | Play, Palette, Tempo %, Markings % |
+| Original gallery engine (NFT-principles analysis) | foldline | Canvas 2D, 4 forms | Original engine, no source file | Yes (added 6 Dec 2026) | Form, Palette, Tension %, Eclipse % |
+| Original gallery engine (NFT-principles analysis) | lexicon | Canvas 2D, 4 scripts | Original engine, no source file | Yes (added 6 Dec 2026) | Script, Palette, Strokes, Seal % |
+| Original gallery engine (NFT-principles analysis) | sectional | Canvas 2D, 4 structures | Original engine, no source file | Yes (added 6 Dec 2026) | Structure, Palette, Storeys, Void % |
+| Original gallery engine (NFT-principles analysis) | loomstate | Canvas 2D, 4 weaves | Original engine, no source file | Yes (added 6 Dec 2026) | Weave, Palette, Threads, Aperture % |
+| Original gallery engine (NFT-principles analysis) | vessel | Canvas 2D, 4 forms | Original engine, no source file | Yes (added 6 Dec 2026) | Form, Palette, Bands, Height % |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
 (68 lines) contains `<!-- ... existing code ... -->` placeholders and palette
@@ -42,8 +47,9 @@ loaded by the shell** (see index.html) so batches cannot contain
 blank/placeholder output. It needs the complete original file from the user.
 `GRIDS_FULL.html` was the same kind of fragment; the user then supplied the
 complete `GRIDS_DENZA.html`, and GRIDS is now extracted and loaded. With the
-4 engines added 6 Dec 2026, plus Genesis and the original BLUELINE
-hockey engine later that day — 15 engines are in the shell. The fragment's MATTE/PASTEL palette data was extracted as palette sets
+4 engines added 6 Dec 2026, plus Genesis, the original BLUELINE
+hockey engine and five original gallery-level engines later that day —
+20 engines are in the shell. The fragment's MATTE/PASTEL palette data was extracted as palette sets
 at the time, but those sets were removed in the 6 Dec 2026 wholesale
 palette replacement (see Palette sets).
 
@@ -1499,3 +1505,93 @@ guaranteeing all colours; rink long axis follows frame long axis,
 coordinates map onto the full frame, circles stay true circles.
 Traits: Play, Palette, Tempo %, Markings % (replaced Rink % — rink
 scale no longer varies).
+
+---
+
+# Five gallery-level engines (added 6 Dec 2026) — NFT generative-art analysis
+
+User request: "Analyse the most popular NFT COLLECTIONS in Generative
+art category, combine with my style and come up with brand new 5 very
+distinctive very sophisticated gallery level engines".
+
+## Collections analysed (principles only)
+
+Landmark generative-art NFT collections researched: Autoglyphs
+(Larva Labs, 2019, 512 — first fully on-chain generative art; extreme
+constraint, the algorithm as artwork), Chromie Squiggle (Snowfro,
+Art Blocks #0 — one instantly recognisable gesture, trait types),
+Fidenza (Tyler Hobbs — structured curves/blocks, scale/turbulence/
+palette features, wide range inside one system), Ringers (Dmitri
+Cherniak — strings around pegs; peg count/layout/wrap traits),
+Archetype (Kjetil Golid — repetition as counterweight to chaotic
+partition structure), Meridian (Matt DesLauriers — stratified
+landforms from many small strokes, print-first detail), Fragments of
+an Infinite Field (Monica Rizzolli — idealised plant species, season
+as macro parameter, figure/background colour confusion).
+Sources: larvalabs.com/autoglyphs; artblocks.io collection/article
+pages (Meridian, Fragments, Archetype conversation); rarible.beehiiv
+"Art Blocks, Explained in 10 Collections"; chaincatcher Art Blocks
+report (Fidenza/Chromie Squiggle/Ringers top-selling curated);
+sothebys.com Fragments note; meridian.mattdesl.com.
+
+Principles adopted: (1) one strong system idea per engine,
+recognisable at thumbnail size; (2) narrow vocabulary, wide
+variation — continuous seeded parameters inside a disciplined
+grammar; (3) palette discipline with clear ground/ink/accent roles;
+(4) composition hierarchy and controlled negative space over
+all-over noise; (5) real trait structure (family + two measured
+parameters) giving rarity thinking; (6) print/gallery quality at 4K.
+Combined with the user's GENARTLAB style: flat hard-edged geometric
+abstraction, all 5 palette colours used, framed/composed fields,
+optical-illusion energy, rule-bound systems, fully random yet
+curated-feeling outputs.
+
+**Originality boundary:** no collection's algorithm, artwork, name or
+trade dress was copied. The five engines below are original systems
+occupying territory the existing 15 do not: existing engines cover
+flow fields, contours, rings/vortex/orbital systems, module grids,
+gradient/glass, motifs, technical diagrams, illusion pattern fields
+and the rule-bound rink. Free territory was monumental single-object
+composition, invented sign systems, architectural section, textile
+logic and still life.
+
+## The five engines
+
+- **FOLDLINE** (`foldline`) — one monumental folded beam of joined
+  trapezoidal plates with sharp architectural turns, flat offset
+  shadow, eclipse disc, huge negative space on a dark gallery
+  ground. Families: Orbit, Fold, Ascent, Return. Traits: Form,
+  Palette, Tension %, Eclipse %. Darkest = ground, lightest =
+  shadow/disc/ticks, accents cycle plate faces. See
+  inventory-parts/foldline.md.
+- **LEXICON** (`lexicon`) — invented monumental sign language: one
+  huge glyph from a seeded stroke grammar (spines, bars, arcs,
+  wedges, dots; sometimes mirrored), marginal glyphs, segmented
+  seal, museum-plate frame. Not ASCII, not real letters. Families:
+  Monogram, Column, Triptych, Seal. Traits: Script, Palette,
+  Strokes, Seal %. Lightest = paper, darkest = ink, accents on
+  strokes/marginals/seal/plinth. See inventory-parts/lexicon.md.
+- **SECTIONAL** (`sectional`) — architectural cutaway elevation:
+  stacked storeys, voids, stairs, arches, columns, roofline, disc,
+  horizon. Families: Tower, Arcade, Stair, Pavilion. Traits:
+  Structure, Palette, Storeys, Void %. Lightest = paper/voids,
+  darkest = ink/shadow, accents round-robin rooms/arches/roof/disc.
+  See inventory-parts/sectional.md.
+- **LOOMSTATE** (`loomstate`) — woven tapestry: varying warp/weft
+  bands with over-under rules, central motif or aperture revealing
+  layered colour, frayed edges, one slipped-thread disruption.
+  Families: Plain Weave, Twill, Tapestry, Aperture. Traits: Weave,
+  Palette, Threads, Aperture %. Darkest = warp shadow/ground,
+  lightest = weft highlights, accents cycle bands/motif. See
+  inventory-parts/loomstate.md.
+- **VESSEL** (`vessel`) — abstract still life of monumental vessels:
+  seeded profile silhouettes (neck/shoulder/belly/foot), patterned
+  bands, flat shadow, horizon, sun disc, negative space. Families:
+  Amphora, Pair, Totem, Fragment. Traits: Form, Palette, Bands,
+  Height %. Lightest = gallery ground, darkest = shadow/ink,
+  accents fill bands/shards/disc. See inventory-parts/vessel.md.
+
+All five: seeded rng only, no Math.random/DOM/offscreen/ImageData/
+gradients, flat solid palette colours, all 5 colours visibly used,
+exactly 4 real traits, aspect adaptation per-axis (counts/layout
+switch by orientation, circles true), bounded op counts.
