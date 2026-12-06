@@ -22,24 +22,35 @@
 //   Resurface        — resurfacing serpentine bands, wet/dry ice
 //   Impact Fracture  — puck-impact cracks, shards, fracture rings
 //
+// CANVAS IS RINK (user rule, 6 Dec 2026): the rink fills the ENTIRE
+// canvas at every aspect ratio and in every family. Ice extends to all
+// four canvas edges, the boards/kickplate sits on the canvas edge
+// itself, and there is NO arena surround, margin or background band
+// outside the rink. Edge of canvas = edge of rink, always.
+//
 // Universal palette roles (no hardcoded hockey colours): lightest colour
-// = ice; darkest = arena surround / boards ink / puck; the remaining
-// colours cycle through lines, zones, nodes and trails. A segmented
-// kickplate stripe along the boards uses every accent colour solidly, so
-// all 5 palette colours are always visibly present. NHL team palettes
-// read especially well (white/light ice, dark ink, team-colour lines)
-// but every set works the same way.
+// = ice filling the whole canvas; darkest = boards edge / ink / puck;
+// the remaining colours cycle through lines, zones, nodes and trails. A
+// segmented kickplate stripe on the canvas edge itself (all four edges,
+// drawn last) uses every accent colour solidly, so all 5 palette
+// colours are always visibly present. NHL team palettes read especially
+// well (white/light ice, dark ink, team-colour lines) but every set
+// works the same way.
 //
 // Aspect handling: the rink's long axis follows the frame's long axis
-// (landscape = horizontal rink, portrait = vertical rink). One uniform
-// scale maps rink coordinates to px, so faceoff circles/creases stay
-// true circles and the rink never stretches; Rink % is that scale as a
-// percentage of the largest rink that fits. Surround bands/dots adapt
-// counts to the frame so the whole frame is filled at every ratio.
+// (landscape/square = horizontal rink, portrait = vertical rink) and
+// rink coordinates map onto the FULL frame: u -1..1 spans the whole
+// long axis edge to edge, v -0.425..0.425 spans the whole short axis
+// edge to edge. Positions therefore always span the full canvas;
+// circles/creases/nodes are drawn as true circles with radius from the
+// long axis, so they never become ellipses. (The rink's proportions
+// follow the chosen aspect ratio — that is the canvas-is-rink rule.)
 //
 // Traits (exactly 4, real): Play (family), Palette, Tempo % (drives
-// node/trail/mark counts), Rink % (rink scale). Seeded rng only, no
-// Math.random, no DOM, no offscreens, bounded op counts.
+// node/trail/mark counts), Markings % (scale of circles/nodes/line
+// weights; replaced Rink % when the rink became the full canvas, since
+// rink scale no longer varies). Seeded rng only, no Math.random, no
+// DOM, no offscreens, bounded op counts.
 (function () {
   'use strict';
 
@@ -85,23 +96,25 @@
   }
   function pickC(arr, i) { return arr[((i % arr.length) + arr.length) % arr.length]; }
 
-  /* ---------- rink coordinate system ----------
-     Local rink coords: u in [-1, 1] (goal to goal), v in [-0.425, 0.425]
-     (boards to boards; real rink ratio 200x85). One uniform scale s. */
+  /* ---------- rink coordinate system: CANVAS IS RINK ----------
+     Local rink coords: u in [-1, 1] (goal to goal), v in
+     [-0.425, 0.425] (boards to boards). They map onto the FULL canvas:
+     u spans the entire long axis (edge to edge), v spans the entire
+     short axis (edge to edge). No inset, no surround, no rotation or
+     shift — the canvas edge is the boards. R.s (long-axis half-length
+     in px, scaled by Markings %) sizes radii and line weights, so
+     circles/creases stay true circles at every ratio. */
   function makeRink(W, H, prm) {
     var portrait = H > W;
-    var fit = portrait ? Math.min(H / 2.14, W / 0.98) : Math.min(W / 2.14, H / 0.98);
-    var s = fit * prm.rinkScale;
-    var ang = (portrait ? Math.PI / 2 : 0) + prm.rotation;
-    var ex = [Math.cos(ang), Math.sin(ang)];
-    var ey = [-Math.sin(ang), Math.cos(ang)];
-    var cx = W / 2 + prm.shiftX * Math.min(W, H);
-    var cy = H / 2 + prm.shiftY * Math.min(W, H);
+    var longHalf = Math.max(W, H) / 2;
+    var shortHalf = Math.min(W, H) / 2;
     return {
-      s: s, cx: cx, cy: cy, ex: ex, ey: ey, portrait: portrait,
+      s: longHalf * prm.markScale, portrait: portrait, W: W, H: H,
       P: function (u, v) {
-        return [cx + (u * ex[0] + v * ey[0]) * s,
-                cy + (u * ex[1] + v * ey[1]) * s];
+        if (portrait) return [W / 2 + (v / 0.425) * shortHalf,
+                              H / 2 + u * longHalf];
+        return [W / 2 + u * longHalf,
+                H / 2 + (v / 0.425) * shortHalf];
       }
     };
   }
@@ -126,19 +139,6 @@
   function ring(ctx, R, u, v, r, colour, lw) {
     circle(ctx, R, u, v, r); ctx.strokeStyle = colour; ctx.lineWidth = lw; ctx.stroke();
   }
-  /* rounded-rect rink outline path in rink coords */
-  function rinkOutline(ctx, R, hu, hv, rad) {
-    var pts = [];
-    var corners = [[hu - rad, hv - rad, 0], [-(hu - rad), hv - rad, Math.PI / 2],
-                   [-(hu - rad), -(hv - rad), Math.PI], [hu - rad, -(hv - rad), Math.PI * 1.5]];
-    for (var c = 0; c < 4; c++) {
-      for (var i = 0; i <= 10; i++) {
-        var a = corners[c][2] + (i / 10) * Math.PI / 2;
-        pts.push([corners[c][0] + Math.cos(a) * rad, corners[c][1] + Math.sin(a) * rad]);
-      }
-    }
-    path(ctx, R, pts, true);
-  }
   function curve(ctx, R, p0, p1, p2) {
     var a = R.P(p0[0], p0[1]), b = R.P(p1[0], p1[1]), c = R.P(p2[0], p2[1]);
     ctx.beginPath(); ctx.moveTo(a[0], a[1]);
@@ -160,58 +160,47 @@
     }
   }
 
-  /* ---------- shared rink base ---------- */
-  function surround(ctx, W, H, P, R, rng, prm) {
-    ctx.fillStyle = P.ink; ctx.fillRect(0, 0, W, H);
-    /* arena light bands + crowd speckle in the surround, counts adapt */
-    var bands = 5 + Math.round(prm.tempo * 5);
-    for (var i = 0; i < bands; i++) {
-      var t = i / bands;
-      ctx.strokeStyle = alpha(pickC(P.accents, i), 0.10 + 0.10 * rng());
-      ctx.lineWidth = Math.min(W, H) * (0.004 + rng() * 0.010);
-      ctx.beginPath();
-      if (R.portrait) { ctx.moveTo(W * t, 0); ctx.lineTo(W * t, H); }
-      else { ctx.moveTo(0, H * t); ctx.lineTo(W, H * t); }
-      ctx.stroke();
-    }
-    var speck = Math.round((W * H) / 90000 * (0.5 + prm.tempo));
-    speck = Math.min(420, Math.max(40, speck));
-    for (var j = 0; j < speck; j++) {
-      ctx.fillStyle = alpha(pickC(P.all, j), 0.16 + rng() * 0.30);
-      var r = Math.min(W, H) * (0.0016 + rng() * 0.0035);
-      ctx.beginPath(); ctx.arc(rng() * W, rng() * H, r, 0, Math.PI * 2); ctx.fill();
-    }
-  }
-
-  function iceSheet(ctx, R, P, prm) {
-    /* boards shadow, ice, boards line, segmented kickplate (all accents) */
-    rinkOutline(ctx, R, 1.035, 0.460, 0.150);
-    ctx.fillStyle = alpha(pickC(P.accents, 0), 0.55); ctx.fill();
-    rinkOutline(ctx, R, 1.0, 0.425, 0.140);
-    ctx.fillStyle = P.ice; ctx.fill();
-    rinkOutline(ctx, R, 1.0, 0.425, 0.140);
-    ctx.strokeStyle = P.ink; ctx.lineWidth = Math.max(1.5, R.s * 0.012); ctx.stroke();
-    /* kickplate: segments along both long boards, every accent solid */
-    var segs = 14;
-    for (var side = -1; side <= 1; side += 2) {
-      for (var i = 0; i < segs; i++) {
-        var u0 = -0.86 + (i / segs) * 1.72, u1 = -0.86 + ((i + 1) / segs) * 1.72;
-        ctx.strokeStyle = pickC(P.accents, i + (side > 0 ? 1 : 0));
-        ctx.lineWidth = Math.max(2, R.s * 0.020);
-        line(ctx, R, u0, side * 0.425, u1, side * 0.425);
-      }
-    }
-    /* skate-scuff arcs on the ice, faint ink */
+  /* ---------- shared rink base: canvas is rink ---------- */
+  function iceBase(ctx, W, H, R, P, prm) {
+    /* ice fills the ENTIRE canvas, edge to edge — first op, full rect */
+    ctx.fillStyle = P.ice; ctx.fillRect(0, 0, W, H);
+    /* skate-scuff arcs on the ice, faint ink, anywhere on the sheet */
     ctx.lineWidth = Math.max(1, R.s * 0.0035);
     var scuffs = Math.round(10 + prm.tempo * 26);
     for (var k = 0; k < scuffs; k++) {
       ctx.strokeStyle = alpha(P.ink, 0.05 + 0.07 * prm.scuffRng());
-      var u = -0.95 + prm.scuffRng() * 1.9, v = -0.38 + prm.scuffRng() * 0.76;
+      var u = -1 + prm.scuffRng() * 2, v = -0.425 + prm.scuffRng() * 0.85;
       var rr = 0.05 + prm.scuffRng() * 0.22, a0 = prm.scuffRng() * Math.PI * 2;
       var p = R.P(u, v);
       ctx.beginPath(); ctx.arc(p[0], p[1], rr * R.s, a0, a0 + 0.7 + prm.scuffRng() * 1.6);
       ctx.stroke();
     }
+  }
+
+  function edgeBoards(ctx, W, H, R, P) {
+    /* boards/kickplate ON the canvas edge itself, drawn last so no
+       family element can cover it: segmented stripe flush with all
+       four edges, every accent solid (guarantees all colours), plus a
+       dark ink line just inside it. No surround outside this edge —
+       the edge of the canvas is the edge of the rink. */
+    var lw = Math.max(3, Math.min(W, H) * 0.014);
+    var segs = 16, i, t0, t1;
+    ctx.lineWidth = lw;
+    for (i = 0; i < segs; i++) {
+      t0 = i / segs; t1 = (i + 1) / segs;
+      ctx.strokeStyle = pickC(P.accents, i);
+      ctx.beginPath(); ctx.moveTo(t0 * W, lw / 2); ctx.lineTo(t1 * W, lw / 2); ctx.stroke();
+      ctx.strokeStyle = pickC(P.accents, i + 1);
+      ctx.beginPath(); ctx.moveTo(t0 * W, H - lw / 2); ctx.lineTo(t1 * W, H - lw / 2); ctx.stroke();
+      ctx.strokeStyle = pickC(P.accents, i + 2);
+      ctx.beginPath(); ctx.moveTo(lw / 2, t0 * H); ctx.lineTo(lw / 2, t1 * H); ctx.stroke();
+      ctx.strokeStyle = pickC(P.accents, i + 3);
+      ctx.beginPath(); ctx.moveTo(W - lw / 2, t0 * H); ctx.lineTo(W - lw / 2, t1 * H); ctx.stroke();
+    }
+    ctx.strokeStyle = P.ink;
+    ctx.lineWidth = Math.max(1.5, lw * 0.35);
+    ctx.strokeRect(lw + ctx.lineWidth / 2, lw + ctx.lineWidth / 2,
+                   W - 2 * lw - ctx.lineWidth, H - 2 * lw - ctx.lineWidth);
   }
 
   function zoneLines(ctx, R, P, alphaMul) {
@@ -246,7 +235,7 @@
     /* goal crease semicircle + goal frame + trapezoid, dir = attacking side */
     var gu = dir * 0.89, r = 0.09 * (scale || 1);
     var p = R.P(gu, 0);
-    var baseAng = Math.atan2(R.ex[1], R.ex[0]) + (dir > 0 ? Math.PI : 0);
+    var baseAng = (R.portrait ? Math.PI / 2 : 0) + (dir > 0 ? Math.PI : 0);
     ctx.beginPath();
     ctx.arc(p[0], p[1], r * R.s, baseAng - Math.PI / 2, baseAng + Math.PI / 2);
     ctx.closePath();
@@ -266,8 +255,6 @@
   /* ---------- families ---------- */
 
   function famFaceoff(ctx, W, H, R, P, rng, prm) {
-    surround(ctx, W, H, P, R, rng, prm);
-    iceSheet(ctx, R, P, prm);
     /* zone tints */
     var zones = [[-1, -0.25, 0], [-0.25, 0.25, 1], [0.25, 1, 2]];
     for (var z = 0; z < 3; z++) {
@@ -297,8 +284,6 @@
   }
 
   function famBreakout(ctx, W, H, R, P, rng, prm) {
-    surround(ctx, W, H, P, R, rng, prm);
-    iceSheet(ctx, R, P, prm);
     zoneLines(ctx, R, P, 0.35);
     crease(ctx, R, P, -prm.flip, pickC(P.accents, 0), 1);
     var f = prm.flip;
@@ -349,8 +334,6 @@
   }
 
   function famShotChart(ctx, W, H, R, P, rng, prm) {
-    surround(ctx, W, H, P, R, rng, prm);
-    iceSheet(ctx, R, P, prm);
     zoneLines(ctx, R, P, 0.28);
     var f = prm.flip;
     /* slot shading: high-danger area in front of the net */
@@ -391,8 +374,6 @@
   }
 
   function famCarve(ctx, W, H, R, P, rng, prm) {
-    surround(ctx, W, H, P, R, rng, prm);
-    iceSheet(ctx, R, P, prm);
     /* ghost faceoff architecture under the carving */
     faceoffCircle(ctx, R, P, 0, 0, 0.15, alpha(pickC(P.accents, 1), 0.35),
                   Math.max(1.5, R.s * 0.006), false);
@@ -400,7 +381,7 @@
     /* paired blade arcs: each carve is two close parallel curves */
     var carves = Math.round(14 + prm.tempo * 34);
     for (var i = 0; i < carves; i++) {
-      var cu = (rng() - 0.5) * 1.7, cv = (rng() - 0.5) * 0.66;
+      var cu = (rng() - 0.5) * 1.9, cv = (rng() - 0.5) * 0.80;
       var ang = rng() * Math.PI * 2;
       var len = 0.22 + rng() * 0.55;
       var bend = (rng() - 0.5) * (0.25 + prm.warp * 0.55);
@@ -442,8 +423,6 @@
   }
 
   function famPowerPlay(ctx, W, H, R, P, rng, prm) {
-    surround(ctx, W, H, P, R, rng, prm);
-    iceSheet(ctx, R, P, prm);
     zoneLines(ctx, R, P, 0.30);
     var f = prm.flip;
     faceoffCircle(ctx, R, P, f * 0.69, -0.22, 0.15, alpha(pickC(P.accents, 0), 0.75),
@@ -502,17 +481,15 @@
   }
 
   function famResurface(ctx, W, H, R, P, rng, prm) {
-    surround(ctx, W, H, P, R, rng, prm);
-    iceSheet(ctx, R, P, prm);
-    /* serpentine resurfacing lanes clipped to the ice */
+    /* serpentine resurfacing lanes across the full-canvas ice */
     ctx.save();
-    rinkOutline(ctx, R, 1.0, 0.425, 0.140); ctx.clip();
+    ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
     var lanes = Math.round(6 + prm.tempo * 6);
     var laneH = 0.85 / lanes;
     for (var i = 0; i < lanes; i++) {
       var v0 = -0.425 + i * laneH;
       var wet = i % 2 === 0;
-      path(ctx, R, [[-1.02, v0], [1.02, v0], [1.02, v0 + laneH], [-1.02, v0 + laneH]], true);
+      path(ctx, R, [[-1, v0], [1, v0], [1, v0 + laneH], [-1, v0 + laneH]], true);
       ctx.fillStyle = wet ? alpha(pickC(P.accents, i), 0.20 + prm.warp * 0.14)
                           : alpha(P.ice, 0.55);
       ctx.fill();
@@ -530,7 +507,7 @@
     /* fresh-ice sparkle streaks */
     var streaks = Math.round(16 + prm.tempo * 40);
     for (var s2 = 0; s2 < streaks; s2++) {
-      var su = (rng() - 0.5) * 1.9, sv = (rng() - 0.5) * 0.80;
+      var su = (rng() - 0.5) * 1.95, sv = (rng() - 0.5) * 0.84;
       ctx.strokeStyle = alpha(pickC(P.all, s2), 0.35 + rng() * 0.4);
       ctx.lineWidth = Math.max(1, R.s * 0.003);
       line(ctx, R, su, sv, su + 0.05 + rng() * 0.16, sv + (rng() - 0.5) * 0.02);
@@ -561,13 +538,11 @@
   }
 
   function famFracture(ctx, W, H, R, P, rng, prm) {
-    surround(ctx, W, H, P, R, rng, prm);
-    iceSheet(ctx, R, P, prm);
     zoneLines(ctx, R, P, 0.20);
     crease(ctx, R, P, prm.flip, alpha(pickC(P.accents, 0), 0.8), 1);
     var impacts = 2 + Math.round(prm.tempo * 3);
     for (var i = 0; i < impacts; i++) {
-      var iu = (rng() - 0.5) * 1.55, iv = (rng() - 0.5) * 0.58;
+      var iu = (rng() - 0.5) * 1.8, iv = (rng() - 0.5) * 0.72;
       var col = pickC(P.accents, i);
       /* incoming puck vector */
       var ia = rng() * Math.PI * 2;
@@ -653,10 +628,7 @@
       }
       var prm = {
         tempo: rng(),                       /* counts driver */
-        rinkScale: 0.80 + rng() * 0.20,     /* of largest fitting rink */
-        rotation: (rng() - 0.5) * 0.10,
-        shiftX: (rng() - 0.5) * 0.05,
-        shiftY: (rng() - 0.5) * 0.05,
+        markScale: 0.75 + rng() * 0.50,     /* Markings %: circle/line scale */
         warp: rng(),
         flip: rng() < 0.5 ? -1 : 1,
         variant: Math.floor(rng() * 3),
@@ -665,7 +637,9 @@
       var P = buildRoles(palette);
       var R = makeRink(width, height, prm);
       ctx.save();
+      iceBase(ctx, width, height, R, P, prm);   /* ice: full canvas */
       DRAW[fam.id](ctx, width, height, R, P, rng, prm);
+      edgeBoards(ctx, width, height, R, P);     /* boards on the edge */
       ctx.restore();
       return {
         pattern: fam.name,
@@ -675,7 +649,7 @@
           { name: 'Play', value: fam.name },
           { name: 'Palette', value: paletteName },
           { name: 'Tempo %', value: Math.round(20 + prm.tempo * 80) + '%' },
-          { name: 'Rink %', value: Math.round(prm.rinkScale * 100) + '%' }
+          { name: 'Markings %', value: Math.round(prm.markScale * 100) + '%' }
         ]
       };
     }

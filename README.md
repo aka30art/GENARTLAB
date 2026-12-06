@@ -100,7 +100,7 @@ Collections do not all share the same traits. Each engine reports exactly
 | AIRFIELD | Composition | Palette | Flow behaviour | Vortex personality |
 | MONOLITH | System | Palette | Frame | Rings |
 | Genesis | Pattern | Palette | Density | Disc % |
-| BLUELINE | Play | Palette | Tempo % | Rink % |
+| BLUELINE | Play | Palette | Tempo % | Markings % |
 
 Traits are shown under the artwork (labels change per engine), in gallery
 captions, and in batch ZIPs. Batch `traits.json` entries are
@@ -134,7 +134,7 @@ documented grain/post effects):
 | AIRFIELD | Darkest = deep ground; remaining colours = currents ordered by contrast vs ground with original weighting; guarantee streamlines for every colour |
 | MONOLITH | Lightest = ground, darkest = ink; remaining colours cycle through accent slots (mostly on ink); guarantee instrument cells for unused accents |
 | Genesis | Lightest = frame/background; field elements cycle through all remaining colours in palette order; disc elements cycle the same colours shifted by one (disc reads as re-coloured field); grout outlines = background |
-| BLUELINE | Lightest = ice; darkest = arena surround/boards ink/puck; remaining colours cycle through lines, zones, nodes and trails (most saturated accent leads); segmented kickplate stripe uses every accent solidly |
+| BLUELINE | Canvas is rink: lightest = ice filling the whole canvas edge to edge (no surround/margin); darkest = boards edge/ink/puck; remaining colours cycle through lines, zones, nodes and trails (most saturated accent leads); segmented kickplate stripe on the canvas edge itself uses every accent solidly |
 
 ## Universal system behaviour
 
@@ -284,6 +284,15 @@ this environment, so **no visual/browser render check**):
   exactly 4 traits (Play/Palette/Tempo %/Rink %), 0 failures. 1,400-seed
   distribution sweep: families 179–222 each, all colours used every
   time. Regression Genesis/Virelith/GRIDS/MONOLITH/AIRFIELD pass.
+- BLUELINE canvas-is-rink revision (6 Dec 2026, user rule: edge of
+  canvas = edge of rink, always): rink fills the entire canvas at every
+  ratio/family, ice to all four edges, boards/kickplate on the canvas
+  edge, no arena surround/margin; trait Rink % replaced by Markings %
+  (75–125% circle/line scale). Re-verified: 7 families × 3 palettes ×
+  all 7 ratios × 2 seeds (294 configurations, 0 failures) plus geometric
+  assertion — first fill is ice fillRect(0,0,W,H), no full-canvas
+  non-ice fill, boards strokes touch all four edges; 1,400-seed sweep
+  families 179–222 each; dedupe 1M/0.
 - `node --check` passes on every JS file.
 
 Not verified: real browser rendering/pixels, actual 4096 PNG download,

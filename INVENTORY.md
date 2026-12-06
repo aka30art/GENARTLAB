@@ -32,7 +32,7 @@ genuinely changes an engine's identity.
 | AIRFIELD_Pure_SVG_Studio_3_1_4K_PNG__2.html | airfield | SVG paths, replayed on Canvas 2D via Path2D | Yes | Yes | Composition, Palette, Flow behaviour, Vortex personality |
 | MONOLITH_Structural_Intelligence_v1.3_4K_SVG.html | monolith | Canvas 2D (SVG export was a PNG wrapper) | Yes | Yes | System, Palette, Frame, Rings |
 | Genesis Engine space (ts-spaces/genesis-engine/index.html) | genesis | Canvas 2D, 7 pattern systems | Yes, exact code recovered | Yes (added 6 Dec 2026) | Pattern, Palette, Density, Disc % |
-| Designed in-house (ice hockey / NHL) | blueline | Canvas 2D, 7 play families | Original engine, no source file | Yes (added 6 Dec 2026) | Play, Palette, Tempo %, Rink % |
+| Designed in-house (ice hockey / NHL) | blueline | Canvas 2D, 7 play families | Original engine, no source file | Yes (added 6 Dec 2026) | Play, Palette, Tempo %, Markings % |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
 (68 lines) contains `<!-- ... existing code ... -->` placeholders and palette
@@ -1490,7 +1490,12 @@ free territory of a rule-bound arena — rink markings, playbook formations
 and passing lanes, shot vectors, paired skate-carve arcs, resurfacing
 bands and impact fracture — in 7 families (Faceoff Geometry, Breakout
 Lanes, Shot Chart, Carve Trails, Power Play, Resurface, Impact
-Fracture). Lightest colour = ice, darkest = arena/ink, accents cycle
-through lines/zones/nodes with a segmented kickplate guaranteeing all
-colours; rink long axis follows frame long axis at one uniform scale
-(circles stay circles). Traits: Play, Palette, Tempo %, Rink %.
+Fracture). **Canvas is rink** (user rule 6 Dec 2026): the rink fills the
+entire canvas at every ratio/family — ice to all four edges, boards/
+kickplate on the canvas edge itself, no arena surround or margin.
+Lightest colour = ice filling the canvas, darkest = boards edge/ink,
+accents cycle through lines/zones/nodes with the edge kickplate
+guaranteeing all colours; rink long axis follows frame long axis,
+coordinates map onto the full frame, circles stay true circles.
+Traits: Play, Palette, Tempo %, Markings % (replaced Rink % — rink
+scale no longer varies).
