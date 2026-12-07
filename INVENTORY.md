@@ -1933,3 +1933,75 @@ simulation 1,000,000 / 0 duplicates. Total harness checks 6,457,
 Download / full-set code untouched. Not verified: real-browser pixel
 rendering / visual read; Pages live status (push pending — push
 awaits the user's explicit go-ahead).
+
+## Fixes from user feedback — FLYOVER, MANIFOLD, BEADCHAIN, APOLLONIAN (6 Dec 2026, local only, push pending)
+
+User verdict on the live build: "Flyover is absolutely bad and sloppy
+made. Manifold is nonsense. Beadchain is plain as hell. Apolonian needs
+more textures." All four were fixed in parallel by four agents, each
+rendering REAL PNGs with node-canvas (768px, several seeds/palettes)
+and reading them back visually — not stub op counts — iterating until
+each read correctly at thumbnail size. The coordinator also spot-read
+one after-PNG per engine (FLYOVER Cloverleaf / Toronto Maple Leafs,
+MANIFOLD Trunk / NHL, BEADCHAIN Ring, APOLLONIAN Gasket) and confirms
+the verdicts below.
+
+- **FLYOVER (rebuilt road system):** root cause was ramp endpoints
+  computed from random angles/radii with no relation to the
+  carriageways — loops, flyovers and braids ended in mid-air, the
+  "shadow" was a full-width ghost duplicate road, edge lines traced
+  the centre path, gantries were hidden under roads. Now every ramp
+  is built from the carriageway centrelines (270° loop arcs, tangent
+  beziers, control reach clamped in-frame), real edge lines hugging
+  the deck rim, tight displaced shadows, chevrons at merge points
+  (t=0.80/0.92) along the tangent, gantries drawn last squared to
+  the road, 6–8 roads/render with one hero interchange. Visual:
+  textbook four-loop cloverleaf, wide-sweeping stack flyovers.
+  Verified: 1,720 stub checks 0 failures; 1,000-seed distribution
+  231–273/family, 0 colour misses.
+- **MANIFOLD (rewritten as a connected graph):** trunks wandered on
+  random elbows and ended mid-frame bare; branches ran backwards
+  over the trunk; caps sat mid-pipe; valves centred on junctions;
+  loops self-intersected. Now monotone stepped trunks run
+  edge-to-edge, branches split perpendicularly at flanged
+  T-junctions (diameter ×0.62/depth), header straight with drops
+  alternating sides, valve stations on a jittered grid joined by
+  orthogonal L-runs in a spanning tree, loops on evenly spaced
+  vertex angles in separate zones, valves/gauges on stems off the
+  pipe, caps inside the frame, chevrons along travel direction.
+  New in-engine connectivity assertion (every endpoint must connect
+  to a junction/cap/valve/gauge, another pipe or a frame edge):
+  0 unconnected on all 72 harness runs and on a 200-seed sweep.
+  Visual: reads as built pipework in all 4 families.
+- **BEADCHAIN (richness pass):** beads were flat uniform discs,
+  ground totally blank, links hairline and often hidden, edge beads
+  half-clipped, 12–14 beads. Now double wash blobs + pale highlight
+  + inner ring + double rim + satellite dots + mini-bead clusters on
+  ~1/3 of medium/large beads, patterned hero bead (concentric rings,
+  6-dot ring, ink centre), straight/curved/dotted links, 7 faint
+  wash blooms + 150 speckle dots on the ground, 4 size tiers, cap
+  30 → 44 beads, everything clamped inside the frame. Sparse
+  constellation identity kept. Visual: beads have visible depth,
+  hero bead anchors each render, ground alive without filling.
+  Verified: 721/722 real-canvas checks (1 false positive — a regex
+  matched the engine's own header comment); bead counts 20–44.
+- **APOLLONIAN (texture layers):** circles were flat solid discs,
+  ground a flat void (Orbital ~60% empty, Ford two-thirds empty
+  sky). Added, all in the draw phase, packing untouched: background
+  fine concentric engraving rings, 1–3 seeded hatch rings inside
+  every circle, cross-hatch on circles >10% of short edge, up to
+  700 stipple dots landing only on bare ground, tangent-point
+  rivets at every recorded tangency. Visual: every family reads as
+  engraved; Ford sky and Orbital crescents no longer voids.
+  Tangency numeric self-test still passes (tangencyBad = 0,
+  overlaps = 0 in every config); Depth/Balance per seed identical
+  before vs after, confirming textures consume rng only after
+  packing.
+
+Combined verification: `node --check` passes on all JS files;
+registry 11 sets / 282 palettes; dedupe simulation 1,000,000
+specs / 0 duplicates; traits unchanged (4 real each); no
+`Math.random`, DOM, offscreens or ImageData in the four engines;
+download / full-set code untouched. Not verified: real-browser
+pixel rendering; Pages live status (push pending — push awaits the
+user's explicit go-ahead).

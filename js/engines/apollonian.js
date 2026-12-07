@@ -53,7 +53,18 @@
 // composition is centred, so circles stay TRUE circles at any aspect
 // (no stretching or cropping); the Ford row spans width fractions
 // with radii from the short edge. Draw ops are count-bounded
-// (circles capped at 600).
+// (circles capped at 600; texture layers add only a bounded number
+// of extra strokes/dots per render).
+//
+// Texture (engraved, never painted over the geometry): fine
+// concentric rings on the bare ground before any circle is drawn;
+// inside every circle, seeded concentric hatch rings (more rings on
+// bigger circles) plus cross-hatch on the largest circles, clipped
+// to the circle and coloured to contrast with its fill (ground on
+// dark fills, ink on light fills); a stipple field of seeded dots
+// that lands only on bare ground outside every circle; and a tiny
+// rivet at each recorded tangency point. Tangency itself is
+// untouched — textures are drawn, never computed into, the packing.
 //
 // Traits (exactly 4, real): Generation (family), Palette, Depth (max
 // generation reached), Balance (% of the bounding area — bounding
@@ -221,6 +232,28 @@
         if (!seenGap[key]) { seenGap[key] = 1; gaps.push([a, b, c]); }
       }
 
+      /* Tangent-point markers: recorded as circles are placed (seeds
+         and gap fills alike), drawn later as tiny rivets exactly
+         where two circles kiss. r = the smaller partner's radius, so
+         markers between dust circles can be thinned at draw time. */
+      var tangentMarks = [];
+      function markTangent(a, b) {
+        var dx = b.x - a.x, dy = b.y - a.y;
+        var d = Math.sqrt(dx * dx + dy * dy) || 1;
+        var t = a.r / d;
+        tangentMarks.push({ x: a.x + dx * t, y: a.y + dy * t,
+                            r: Math.min(a.r, b.r) });
+      }
+      function markTangentBound(boundC, inner) {
+        var dx = inner.x - boundC.x, dy = inner.y - boundC.y;
+        var d = Math.sqrt(dx * dx + dy * dy) || 1;
+        tangentMarks.push({ x: boundC.x + dx / d * boundC.r,
+                            y: boundC.y + dy / d * boundC.r, r: inner.r });
+      }
+      function markTangentLine(c, lineY) {
+        tangentMarks.push({ x: c.x, y: lineY, r: c.r });
+      }
+
       /* A candidate is accepted only if it is a real circle above the
          minimum radius, fits inside the bounding region, and overlaps
          no existing circle (tangency, within EPS, is allowed). */
@@ -258,6 +291,9 @@
         var g1 = addCircle(cx - R / 2, cy, R / 2, 0, false);
         var g2 = addCircle(cx + R / 2, cy, R / 2, 0, false);
         pushGap(bi, g1, g2);
+        markTangent(circles[g1], circles[g2]);
+        markTangentBound(bound, circles[g1]);
+        markTangentBound(bound, circles[g2]);
       } else if (fam.id === 'orbital') {
         /* centre circle + ring of n mutually tangent circles around
            it; only the INNER gaps (centre + two ring circles) are
@@ -281,6 +317,8 @@
         }
         for (i = 0; i < n; i++) {
           pushGap(oc, ring[i], ring[(i + 1) % n]);
+          markTangent(circles[oc], circles[ring[i]]);
+          markTangent(circles[ring[i]], circles[ring[(i + 1) % n]]);
         }
       } else if (fam.id === 'ford') {
         /* row of circles sitting on a baseline, each tangent to its
@@ -298,9 +336,13 @@
         var row = [];
         for (i = 0; i < n; i++) {
           row.push(addCircle(x, y0 - radii[i], radii[i], 0, false));
+          markTangentLine(circles[row[i]], y0);
           if (i < n - 1) x += 2 * Math.sqrt(radii[i] * radii[i + 1]);
         }
-        for (i = 0; i < n - 1; i++) pushGap(LINE, row[i], row[i + 1]);
+        for (i = 0; i < n - 1; i++) {
+          pushGap(LINE, row[i], row[i + 1]);
+          markTangent(circles[row[i]], circles[row[i + 1]]);
+        }
       } else { /* steiner */
         /* chain of n circles between two concentric circles, each
            tangent to both and to its neighbours */
@@ -323,6 +365,9 @@
           pushGap(si, sc, chain[i]);
           pushGap(si, chain[i], chain[(i + 1) % n]);
           pushGap(sc, chain[i], chain[(i + 1) % n]);
+          markTangentBound(bound, circles[chain[i]]);
+          markTangent(circles[sc], circles[chain[i]]);
+          markTangent(circles[chain[i]], circles[chain[(i + 1) % n]]);
         }
       }
 
@@ -349,6 +394,11 @@
           if (!valid(cands[ci])) continue;
           var ni = addCircle(cands[ci].x, cands[ci].y, cands[ci].r, gen, false);
           if (ni < 0) continue;
+          for (var p = 0; p < 3; p++) {
+            if (t[p] === LINE) markTangentLine(cands[ci], y0);
+            else if (circles[t[p]].bound) markTangentBound(circles[t[p]], cands[ci]);
+            else markTangent(circles[t[p]], cands[ci]);
+          }
           pushGap(t[0], t[1], ni);
           pushGap(t[1], t[2], ni);
           pushGap(t[2], t[0], ni);
@@ -376,14 +426,99 @@
       ctx.save();
       ctx.fillStyle = P.ground;
       ctx.fillRect(0, 0, W, H);
-      /* circles generation by generation; colour cycles via the bag */
+      /* Background fine-line engraving: concentric rings around the
+         composition centre, drawn FIRST so every circle covers them.
+         They texture the bare ground (Orbital's crescents, the whole
+         sky above the Ford row) and never touch a circle. */
+      ctx.strokeStyle = alpha(P.ink, 0.05);
+      ctx.lineWidth = Math.max(1, S * 0.0006);
+      var ringStep = S * 0.028;
+      var maxRing = Math.sqrt(W * W + H * H) / 2 + ringStep;
+      for (var rr = ringStep; rr < maxRing; rr += ringStep) {
+        ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI * 2); ctx.stroke();
+      }
+      /* circles generation by generation; colour cycles via the bag.
+         Each circle gets engraved texture clipped inside it: fine
+         concentric hatch rings, and cross-hatch on the largest
+         circles. The texture colour contrasts with the fill (ground
+         on dark fills, ink on light fills), so it reads on every
+         palette colour and never spills past the circle edge. */
+      var hatchAngle = rng() * Math.PI;
+      var hatchCos = Math.cos(hatchAngle), hatchSin = Math.sin(hatchAngle);
       ctx.lineWidth = Math.max(1, S * 0.0016);
       ctx.strokeStyle = alpha(P.ink, 0.30);
       for (var d = 0; d < filled.length; d++) {
         var c = filled[d];
+        var fill = bag.next();
         ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
-        ctx.fillStyle = bag.next(); ctx.fill();
-        ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = fill; ctx.fill();
+        var tex = lumOf(fill) < 0.30 ? P.ground : P.ink;
+        ctx.save();
+        ctx.beginPath(); ctx.arc(c.x, c.y, c.r * 0.985, 0, Math.PI * 2);
+        ctx.clip();
+        if (c.r > S * 0.10) {
+          /* largest circles: cross-hatch both ways, then rings */
+          var spacing = S * 0.022;
+          ctx.strokeStyle = alpha(tex, 0.07);
+          ctx.lineWidth = Math.max(1, S * 0.0007);
+          var span = c.r * 2;
+          var nLines = Math.floor(span / spacing);
+          for (var hl = -nLines; hl <= nLines; hl++) {
+            var off = hl * spacing;
+            ctx.beginPath();
+            ctx.moveTo(c.x - hatchCos * span - hatchSin * off,
+                       c.y - hatchSin * span + hatchCos * off);
+            ctx.lineTo(c.x + hatchCos * span - hatchSin * off,
+                       c.y + hatchSin * span + hatchCos * off);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(c.x + hatchSin * span - hatchCos * off,
+                       c.y - hatchCos * span - hatchSin * off);
+            ctx.lineTo(c.x - hatchSin * span - hatchCos * off,
+                       c.y + hatchCos * span - hatchSin * off);
+            ctx.stroke();
+          }
+        }
+        if (c.r > S * 0.008) {
+          /* engraved hatch rings: seeded radii, more rings on bigger
+             circles; the smallest dust circles get a single ring */
+          var nRings = c.r > S * 0.05 ? 3 : (c.r > S * 0.02 ? 2 : 1);
+          ctx.strokeStyle = alpha(tex, 0.14);
+          ctx.lineWidth = Math.max(1, S * 0.0008);
+          for (var rg = 0; rg < nRings; rg++) {
+            var frac = (0.78 - rg * 0.26) + (rng() - 0.5) * 0.08;
+            ctx.beginPath();
+            ctx.arc(c.x, c.y, Math.max(c.r * 0.08, c.r * frac), 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+        ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+        ctx.strokeStyle = alpha(P.ink, 0.30);
+        ctx.lineWidth = Math.max(1, S * 0.0016);
+        ctx.stroke();
+      }
+      /* Stipple / speckle field in the gaps: seeded dots that land
+         only on bare ground (outside every filled circle, with a
+         small margin), so the curvilinear gaps and open ground get a
+         grain without ever covering a circle. Bounded attempts. */
+      var stippled = 0, stipTries = 0;
+      ctx.fillStyle = alpha(P.ink, 0.28);
+      while (stippled < 700 && stipTries < 1600) {
+        stipTries++;
+        var px = rng() * W, py = rng() * H;
+        var hit = false;
+        for (var sp = 0; sp < filled.length; sp++) {
+          var fc = filled[sp];
+          var ddx = px - fc.x, ddy = py - fc.y;
+          var m = fc.r + S * 0.002;
+          if (ddx * ddx + ddy * ddy < m * m) { hit = true; break; }
+        }
+        if (hit) continue;
+        stippled++;
+        ctx.beginPath();
+        ctx.arc(px, py, Math.max(0.8, S * 0.0011), 0, Math.PI * 2);
+        ctx.fill();
       }
       /* bounding ring or baseline, in full ink */
       ctx.strokeStyle = P.ink;
@@ -396,6 +531,18 @@
         ctx.moveTo(xMin - S * 0.02, y0);
         ctx.lineTo(xMax + S * 0.02, y0);
         ctx.stroke();
+      }
+      /* Tangent-point markers: a tiny rivet exactly where two
+         circles kiss (ink dot with a ground pin). Only tangencies
+         between circles above dust size, so dense rims stay clean. */
+      for (var tm = 0; tm < tangentMarks.length; tm++) {
+        var mk = tangentMarks[tm];
+        if (mk.r < S * 0.008) continue;
+        var mr = Math.max(1, S * 0.0018);
+        ctx.beginPath(); ctx.arc(mk.x, mk.y, mr, 0, Math.PI * 2);
+        ctx.fillStyle = alpha(P.ink, 0.55); ctx.fill();
+        ctx.beginPath(); ctx.arc(mk.x, mk.y, mr * 0.45, 0, Math.PI * 2);
+        ctx.fillStyle = alpha(P.ground, 0.9); ctx.fill();
       }
       ctx.restore();
 

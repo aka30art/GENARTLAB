@@ -500,3 +500,21 @@ palettes, null-always single/batch produce an in-app error with no
 download and busy cleared, state save/restore round-trip; ZIPs
 CRC-validated with Python `zipfile`, traits.json/csv parsed. Not
 verified: real iPhone Safari download (needs user re-test).
+
+## Fixes from user feedback (6 Dec 2026, local only, push pending)
+
+User verdict: "Flyover is absolutely bad and sloppy made. Manifold is
+nonsense. Beadchain is plain as hell. Apolonian needs more textures."
+Fixed with real node-canvas PNG renders read back visually, not stub
+counts: FLYOVER's road system rebuilt so every ramp connects
+(tangent loops/beziers from the carriageway centrelines, real edge
+lines, tight shadows, gantries drawn last); MANIFOLD rewritten as a
+connected graph (edge-to-edge trunks, perpendicular flanged branches,
+valves/gauges on stems, loops that cannot self-intersect, plus a
+built-in connectivity assertion — 0 unconnected endpoints);
+BEADCHAIN given depth (double rims, inner rings, highlights,
+satellite clusters, patterned hero bead, varied links, speckle and
+wash blooms, up to 44 beads) while staying sparse; APOLLONIAN given
+five texture layers (background engraving, hatch rings, cross-hatch
+on large circles, gap stipple, tangent rivets) with exact tangency
+untouched. See INVENTORY.md + inventory-parts for each engine.
