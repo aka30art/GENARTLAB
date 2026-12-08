@@ -162,6 +162,12 @@ Collections do not all share the same traits. Each engine reports exactly
 | APOLLONIAN | Generation | Palette | Depth | Balance |
 | ONE TILE | Tile | Palette | Scale | Drift % |
 | VORONOI FLOW | Cells | Palette | Flow % | Relief |
+| CHEVRONFIELD | Family | Palette | Apex ° | Rows |
+| SOLAR FAN | Fan | Palette | Disc % | Lines |
+| COLUMN CITY | Pattern | Palette | Columns | Height % |
+| DIAMOND NEST | Pattern | Palette | Cells | Rings |
+| LUNAR GRID | Pattern | Palette | Grid | Full % |
+| ORBITAL | Pattern | Palette | Rings | Bodies |
 
 Traits are shown under the artwork (labels change per engine), in gallery
 captions, and in batch ZIPs. Batch `traits.json` entries are
@@ -209,6 +215,12 @@ documented grain/post effects):
 | APOLLONIAN | Lightest = ground; darkest = ink (bounding ring/baseline/outlines); other colours cycle by generation via a bag whose first tokens hold each colour once |
 | ONE TILE | Lightest = ground; other 4 colours cycle tile fills via a bag whose first tokens hold each colour once; arcs/outlines in darkest ink |
 | VORONOI FLOW | Lightest = ground, shows through as channels between cells; other 4 colours fill cells via a bag whose first tokens hold each non-ground colour once; flow lines cycle non-ground colours, rings use darkest at low alpha |
+| CHEVRONFIELD | Darkest = ground; lightest = cream tips/arms; most vivid of the rest = dominant chevron colour; remaining two = signal rows / apex dots |
+| SOLAR FAN | Darkest = ground; lightest = fan lines; most vivid of the rest = hero disc; remaining two = echo disc + accent fan lines / disc ring + corner ticks |
+| COLUMN CITY | Darkest = ground; lightest = lines/most tops; other 3 ordered by saturation as accents via a bag whose first tokens hold each once |
+| DIAMOND NEST | Darkest = ground; lightest = outlines; other 3 by saturation as accents (accent cells, solid cores, accent rings) |
+| LUNAR GRID | Lightest = ground; darkest = disc body; most saturated middle = main crescent accent; other two middles = seeded patch clusters (crescent + thin highlight ring) |
+| ORBITAL | Darkest = ground; lightest = rings/hero planet/light moons; most saturated middle = textured hero planet; other two middles = a seeded subset of rings + two moons + speckles in the hero planet |
 
 ## Universal system behaviour
 
@@ -443,6 +455,33 @@ this environment, so **no visual/browser render check**):
   Virelith/GRIDS/MONOLITH/AIRFIELD/Genesis/BLUELINE/RIBBONCURRENT/
   SUBDIVISION/BEADCHAIN pass; registry 11 sets / 282, 28 engines,
   dedupe simulation 1,000,000 / 0 duplicates.
+- Reference-image engines sweep (8 Dec 2026, local only, NOT pushed):
+  CHEVRONFIELD, SOLAR FAN, COLUMN CITY, DIAMOND NEST, LUNAR GRID,
+  ORBITAL — six full standalone engines from the user's six reference
+  images (chevron stack; sun disc over fanning kinked lines; isometric
+  column city; nested diamond tessellation; eclipse-disc grid; orbit
+  rings + engraved planets). Each is deeper than the Genesis pattern
+  of the same name (Chevron Lines, Sun Disc Lines, Isometric Columns,
+  Nested Diamonds, Eclipse Discs) — stated in each engine header and
+  inventory part. Every family forced (6×4=24) × 3 palettes (NHL Teams
+  Toronto Maple Leafs, Abyssal Bloom Kelp Cathedral, Candy Static
+  Bubblegum Frequency) × 3 ratios (1:1, 16:9, 9:16) × 2 seeds, each
+  twice plus different-seed, on real node-canvas PNGs read back
+  visually — 5,524 checks, 0 failures: non-blank, same seed
+  reproduces (byte-identical PNG), different seeds differ, all 5
+  palette colours present in pixels, exactly 4 traits. 1,000-seed
+  distribution sweeps per engine across all 282 palettes (cycled):
+  every family 226–273, 0 colour misses. All 7 ratios forced per
+  family, 0 failures. Real bugs found and fixed from visual reads:
+  CHEVRONFIELD v1 pointed sideways (rebuilt up/down); SOLAR FAN
+  random kinks made a messy web (one shared smooth bend band) and
+  its first disc swallowed the fan (shrunk); COLUMN CITY tops
+  ballooned in landscape (short-edge-based); DIAMOND NEST cores in
+  off-canvas cells missed a colour (cores now frame-centred only);
+  LUNAR GRID accent patches overlapped (kept ≥3.4 cells apart);
+  ORBITAL ring cap left part of the frame empty (cap raised to 300).
+  Regression: existing engines untouched; registry 11 sets / 282,
+  34 engines, dedupe simulation 1,000,000 / 0 duplicates.
 - `node --check` passes on every JS file.
 
 Not verified: real browser rendering/pixels, actual 4096 PNG download,

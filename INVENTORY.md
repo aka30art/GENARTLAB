@@ -45,6 +45,12 @@ genuinely changes an engine's identity.
 | GART study (Descartes / Apollonian gasket) | apollonian | Canvas 2D, 4 families, exact tangency | Original engine, no source file | Yes (added 6 Dec 2026) | Generation, Palette, Depth, Balance |
 | GART study (Truchet / aperiodic tiling) | one-tile | Canvas 2D, 4 families | Original engine, no source file | Yes (added 6 Dec 2026) | Tile, Palette, Scale, Drift % |
 | GART study (Voronoi cells / flow) | voronoi-flow | Canvas 2D, 4 families | Original engine, no source file | Yes (added 6 Dec 2026) | Cells, Palette, Flow %, Relief |
+| User reference images (8 Dec 2026) | chevronfield | Canvas 2D, 4 envelope families | Original engine, no source file | Yes (added 8 Dec 2026) | Family, Palette, Apex °, Rows |
+| User reference images (8 Dec 2026) | solarfan | Canvas 2D, 4 fan families | Original engine, no source file | Yes (added 8 Dec 2026) | Fan, Palette, Disc %, Lines |
+| User reference images (8 Dec 2026) | columncity | Canvas 2D, 4 height-profile families | Original engine, no source file | Yes (added 8 Dec 2026) | Pattern, Palette, Columns, Height % |
+| User reference images (8 Dec 2026) | diamondnest | Canvas 2D, 4 cell-geometry families | Original engine, no source file | Yes (added 8 Dec 2026) | Pattern, Palette, Cells, Rings |
+| User reference images (8 Dec 2026) | lunar-grid | Canvas 2D, 4 phase-field families | Original engine, no source file | Yes (added 8 Dec 2026) | Pattern, Palette, Grid, Full % |
+| User reference images (8 Dec 2026) | orbital | Canvas 2D, 4 centre-position families | Original engine, no source file | Yes (added 8 Dec 2026) | Pattern, Palette, Rings, Bodies |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
 (68 lines) contains `<!-- ... existing code ... -->` placeholders and palette
@@ -68,7 +74,11 @@ complex RIBBONCURRENT, BEADCHAIN" at the end of this file). Four
 further engines were built the same day from the gart_173 study
 (inventory-parts/gart-173-study.md): DESORDRE, APOLLONIAN, ONE TILE
 and VORONOI FLOW — 28 engines are now in the shell (see "GART
-engines" at the end of this file).
+engines" at the end of this file). Six further engines were built
+8 Dec 2026 from the user's six reference images (see "Reference-image
+engines" at the end of this file): CHEVRONFIELD, SOLAR FAN, COLUMN
+CITY, DIAMOND NEST, LUNAR GRID and ORBITAL — 34 engines are now in
+the shell.
 
 ## Palette sets
 
@@ -2005,3 +2015,82 @@ specs / 0 duplicates; traits unchanged (4 real each); no
 download / full-set code untouched. Not verified: real-browser
 pixel rendering; Pages live status (push pending — push awaits the
 user's explicit go-ahead).
+
+## Reference-image engines — CHEVRONFIELD, SOLAR FAN, COLUMN CITY, DIAMOND NEST, LUNAR GRID, ORBITAL (8 Dec 2026)
+
+User instruction: "Each image represent different art engine. Analyse
+adapt implement Deploy." Six reference images, one engine each, built
+in parallel by three agents, each rendering REAL PNGs with node-canvas
+and reading them back visually against its reference — not stub op
+counts — iterating until each read as its reference at thumbnail size.
+
+- **CHEVRONFIELD** (stacked parallel chevrons, pointed silhouette):
+  2–3 offset strokes per row, apex 75–115°, drifting apex column,
+  segmented arms (accent main run + cream tip), signal rows, apex
+  dots. Families Pointed / Stepped / Wave / Split. Traits Family,
+  Palette, Apex °, Rows. Visual: Pointed reads as the reference.
+  Fix: v1 chevrons pointed sideways and read as a diagonal lattice —
+  rebuilt up/down with arms splaying both sides of a central apex.
+- **SOLAR FAN** (big disc over fanning lines): two fans from two
+  frame origins, every line kinking on one seeded diagonal bend band,
+  hero disc occluding lines with near lines pushed around its rim and
+  crossing lines redrawn across it kinked, echo disc, corner ticks.
+  Families Diagonal / Edge / Corner Pair / Sweep. Traits Fan,
+  Palette, Disc %, Lines. Visual: Diagonal reads as the reference.
+  Fixes: per-line random kinks → one shared smooth band; first disc
+  swallowed the fan → shrunk to 13–19% radius.
+- **COLUMN CITY** (isometric columns): full isometric city on a
+  jittered grid, real 3D boxes (diamond top, vertical edges to a
+  ground line), heights from a smooth field forming districts,
+  towers, small tops, antenna pins, sparse accent diamonds.
+  Families Skyline / Low Rise / Spires / Terraces. Traits Pattern,
+  Palette, Columns, Height %. Visual: reads as the reference across
+  13 PNGs. Fixes: tops short-edge-based (were cell-width-based, so
+  landscape diamonds ballooned); Low Rise height range raised.
+- **DIAMOND NEST** (nested outline tessellation): edge-to-edge
+  tessellation of varied-size cells, concentric outlines down to a
+  tiny core per cell, interstitial nested diamond sets in corner
+  voids, 1–2 accent cells, solid accent cores. Families Diamonds /
+  Triangles / Hexagons / Mixed. Traits Pattern, Palette, Cells,
+  Rings. Visual: reads as the reference. Fixes: cells enlarged with
+  outer rings touching cell edges; cores only in frame-centred cells
+  (a 1-in-1000 colour miss); nests skipped where a merged cell
+  touches the intersection.
+- **LUNAR GRID** (eclipse-disc grid): full-frame grid on the
+  lightest colour, each disc a dark body over an accent disc shifted
+  so the accent shows as a crescent; phase and crescent direction
+  from one smooth seeded field, so phase rolls in a wave and fully
+  accent discs form where the field peaks. Families Wave / Radial /
+  Tide / Halo. Traits Pattern, Palette, Grid, Full %. Visual: reads
+  as the reference — dark discs, red crescents, smooth phase roll,
+  fully-red block. Fixes: accent patches kept ≥3.4 cells apart
+  (they overlapped and shadowed a colour out); patch radius shrunk
+  to 1.1–1.6 cells.
+- **ORBITAL** (planets + orbit rings): fine concentric rings from an
+  off-frame centre sweeping as great arcs, large engraved hero
+  planet (horizontal latitude lines, curved terminator shadow),
+  textured accent planet (dark blotches + diagonal hatch), 3–5 small
+  engraved moons snapped to ring radii. Families Corner / Edge /
+  Deep / Close. Traits Pattern, Palette, Rings, Bodies. Visual:
+  reads as the reference. Fixes: ring cap raised 160 → 300 (Close
+  left ~40% of a 16:9 frame empty); terminator shadow narrowed to a
+  ~30% crescent.
+
+All six are full standalone engines, distinct from the Genesis
+patterns of the same names (single tiled patterns inside a 24-pattern
+system) — deeper dedicated systems with their own families, palette
+roles and geometry; no geometry shared. Palette rule in all six: the
+reference's dark/cream/accent dominate, and the remaining two palette
+colours are used as secondary accents, so all 5 colours appear in
+every render.
+
+Verification: every family forced (24) × 3 palettes × 3 ratios × 2
+seeds, each twice plus different-seed, on real PNGs — 5,524 checks,
+0 failures (non-blank, same seed byte-identical, different seeds
+differ, all 5 colours in pixels, exactly 4 traits); 1,000-seed
+distribution sweeps per engine across all 282 palettes, every family
+226–273, 0 colour misses; all 7 ratios forced per family, 0 failures.
+`node --check` passes on all six files; no `Math.random`, DOM,
+offscreen canvas, `ImageData` or gradients. Registry 11 sets / 282,
+34 engines, dedupe simulation 1,000,000 / 0 duplicates. Not verified:
+real-browser pixel rendering; Pages live status (push pending).
