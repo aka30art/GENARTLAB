@@ -24,7 +24,7 @@ Module: `~/workspace/genesis-universal/js/engines/vortex-lines.js`
   geometry. No `Math.random`, no `Date.now`/`performance.now`.
 
 ## Colour system (original)
-- Same 30 "A30" palettes as Contour Field, structured as
+- Same 30 "A30" palettes as the original Contour Field engine (removed 8 Dec 2026), structured as
   `{name, background, colors[]}` — background often dark. Every stripe,
   ring segment, bead, tick and the core picked a random ink colour
   (`getRandomColor()`), so a given colour could be absent by chance.

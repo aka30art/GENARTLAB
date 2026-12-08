@@ -63,7 +63,7 @@
       // b=p[3]||p[2], d=p[4]||p[1] (a sixth colour was never used).
       // Universal palettes are not authored in that order, so roles are
       // reassigned for ground/contrast identity (house convention, as in
-      // Vortex Lines / Contour Field): darkest colour is the ground when
+      // Vortex Lines): darkest colour is the ground when
       // the palette has a genuinely dark colour (luminance < 64), keeping
       // dark-ground pieces dark; otherwise the lightest colour is the
       // ground. Ink (frame + lead motif colour) is the opposite extreme,

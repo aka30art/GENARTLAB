@@ -19,15 +19,10 @@ INVENTORY.md                per-file extraction inventory + palette-set audit
 inventory-parts/            per-engine inventory fragments
 ```
 
-Engines loaded by the shell (24): Virelith, Generative Geometric Art
-(Cool_shit_Gen), Contour Field, Vortex Lines, LINEFORM, SPECTRA, Gradient
+Engines loaded by the shell (26): Virelith, Generative Geometric Art
+(Cool_shit_Gen), Vortex Lines, SPECTRA, Gradient
 Morphism, GRIDS, RESONANCE, Finite Infinity, Grid Signal, AIRFIELD,
-MONOLITH, Genesis, BLUELINE (original ice-hockey engine designed
-in-house 6 Dec 2026 — rule-bound rink/playbook geometry, canvas is
-rink; elevated 6 Dec 2026 in the reference-alignment round with
-layered partition panels, flow-ribbon trajectories, string/tangent
-geometry, density hierarchy and rare Empty Net/Overtime/Breakaway
-states; see inventory-parts/blueline.md), plus five engines REBUILT
+MONOLITH, Genesis, plus five engines REBUILT
 ENTIRELY 6 Dec 2026 from the user's reference list — Fidenza (Tyler
 Hobbs), Ringers (Dmitri Cherniak), Wavelength (Kaleb Johnston),
 Meridian (Matt DesLauriers), Archetype (Kjetil Golid), Quine (Larva
@@ -42,23 +37,35 @@ partition, repeated motif, raised blocks), SELFSCRIPT
 (self-describing neural/code-grid generations). See INVENTORY.md
 research section + inventory-parts/.
 
-Three more original engines designed in-house 6 Dec 2026 at the user's
+Two more original engines designed in-house 6 Dec 2026 at the user's
 request ("next 3 are yours to decide — pipeline routes, highways and
-intersections"): MANIFOLD (branching pipeline routes — trunks, branches,
-manifold headers, valve fields, pressure loops, with flanges, valves,
-gauges and flow chevrons), FLYOVER (layered highway interchanges —
+intersections"): FLYOVER (layered highway interchanges —
 cloverleaf, stack, turbine and spaghetti, with over/under depth order,
 displaced overpass shadows and lane markings) and CROSSROADS (urban
 street plans — downtown grid, diagonal avenues, one-way maze and
 roundabouts, with blocks, buildings, crosswalks and signals). See
-INVENTORY.md + inventory-parts/manifold.md, inventory-parts/flyover.md,
-inventory-parts/crossroads.md. The three are distinct territories:
-MANIFOLD is a route network of walled tubes with junctions and flow
-direction, FLYOVER is a stacked depth hierarchy of carriageways read
+INVENTORY.md + inventory-parts/flyover.md,
+inventory-parts/crossroads.md. The two are distinct territories:
+FLYOVER is a stacked depth hierarchy of carriageways read
 by level, CROSSROADS is a flat city plan whose colour field is its
-blocks — none duplicates BLUELINE's rule-bound arena, Grid Signal's
+blocks — neither duplicates Grid Signal's
 technical sheet, SUBDIVISION's partitions or RIBBONCURRENT's flow
-ribbons.
+ribbons. (The third of the three, MANIFOLD — branching pipeline
+routes — was removed 8 Dec 2026 at the user's direction; see
+"Removed engines" below.)
+## Removed engines (8 Dec 2026)
+
+Removed at the user's direction ("Remove: diamond nest, Chevron field,
+voronoi flow, desordre, manifold, blueline, LINEFORM, contour field"):
+DIAMOND NEST, CHEVRONFIELD, VORONOI FLOW, DESORDRE, MANIFOLD, BLUELINE,
+LINEFORM and CONTOUR FIELD — 34 engines down to 26. Their engine files,
+inventory parts, script tags, traits-table rows and palette-role rows
+are deleted from this snapshot. Earlier verification/history entries
+below that name them describe the app as it was before the removal.
+Note: the Genesis engine's own patterns named Nested Diamonds, Chevron
+Lines, Isometric Columns, Eclipse Discs and Sun Disc Lines are NOT
+removed — they are patterns inside Genesis, not the standalone engines.
+
 Genesis is the Genesis Engine space's pattern system, added
 6 Dec 2026; expanded the same day from 7 to 19 patterns with 12
 optical-illusion families — Café Wall, Hermann Grid, Fraser Spiral,
@@ -136,9 +143,7 @@ Collections do not all share the same traits. Each engine reports exactly
 |---|---|---|---|---|
 | Virelith | Mode | Palette | Detail | Tree Islands |
 | Generative Geometric Art | Layout | Palette | Grid Size | Negative Space |
-| Contour Field | Contours | Palette | Warp | Rotation |
 | Vortex Lines | Density | Palette | Disc % | Stripe Angle |
-| LINEFORM | Family | Palette | Density | Thickness |
 | SPECTRA | Motif | Palette | Shapes | System |
 | Gradient Morphism | Family | Palette | Elements | Glass Panels |
 | GRIDS | Composition | Palette | Symmetry | Background |
@@ -148,24 +153,18 @@ Collections do not all share the same traits. Each engine reports exactly
 | AIRFIELD | Composition | Palette | Flow behaviour | Vortex personality |
 | MONOLITH | System | Palette | Frame | Rings |
 | Genesis | Pattern | Palette | Density | Disc % |
-| BLUELINE | Play | Palette | Tempo % | Markings % |
 | RIBBONCURRENT | Current | Palette | Scale | Turbulence % |
 | TENSIONWORK | Wrap | Palette | Pegs | Tension % |
 | STRATAFIELD | Terrain | Palette | Frequency | Zoom |
 | SUBDIVISION | Layout | Palette | Depth | Scene |
 | SELFSCRIPT | Generation | Palette | Agents | Chaos % |
-| MANIFOLD | Route | Palette | Pressure % | Junctions |
 | FLYOVER | Interchange | Palette | Decks | Flow % |
 | CROSSROADS | District | Palette | Blocks | Signals |
 | BEADCHAIN | Form | Palette | Beads | Link % |
-| DESORDRE | Pattern | Palette | Disorder % | Clearings % |
 | APOLLONIAN | Generation | Palette | Depth | Balance |
 | ONE TILE | Tile | Palette | Scale | Drift % |
-| VORONOI FLOW | Cells | Palette | Flow % | Relief |
-| CHEVRONFIELD | Family | Palette | Apex ° | Rows |
 | SOLAR FAN | Fan | Palette | Disc % | Lines |
 | COLUMN CITY | Pattern | Palette | Columns | Height % |
-| DIAMOND NEST | Pattern | Palette | Cells | Rings |
 | LUNAR GRID | Pattern | Palette | Grid | Full % |
 | ORBITAL | Pattern | Palette | Rings | Bodies |
 
@@ -189,9 +188,7 @@ documented grain/post effects):
 |---|---|
 | Virelith | Original hierarchy preserved: darkest ground 82% / lightest ground 18%; remaining colours are water/land, opposite extreme is the highlight role |
 | Generative Geometric Art | Darkest colour = ground (original near-black ground); remaining colours split into primary/secondary roles + noise |
-| Contour Field | Darkest ground when the palette has a genuinely dark colour, otherwise lightest ground; all other colours are ink, red-accent priority kept |
 | Vortex Lines | Darkest ground when genuinely dark, otherwise lightest ground; all other colours cycle through stripes/rings |
-| LINEFORM | Darkest ground when genuinely dark, otherwise lightest ground; remaining colours cycle for strokes, opposite extreme = ink |
 | SPECTRA | Darkest colour = dominant background/ground; remaining colours keep supplied order, coverage lock distributes all colours across shapes |
 | Gradient Morphism | Supplied order preserved; every colour is a stop of the base gradient, fields/forms/glass/lighting pick from the palette |
 | GRIDS | Lightest = light neutral, darkest = dark neutral, original 50/50 dark/light background flip restored; accents cycle through all colours |
@@ -201,24 +198,18 @@ documented grain/post effects):
 | AIRFIELD | Darkest = deep ground; remaining colours = currents ordered by contrast vs ground with original weighting; guarantee streamlines for every colour |
 | MONOLITH | Lightest = ground, darkest = ink; remaining colours cycle through accent slots (mostly on ink); guarantee instrument cells for unused accents |
 | Genesis | Lightest = frame/background; field elements cycle through all remaining colours in palette order; disc elements cycle the same colours shifted by one (disc reads as re-coloured field); grout outlines = background |
-| BLUELINE | Canvas is rink: lightest = ice filling the whole canvas edge to edge (no surround/margin); darkest = boards edge/ink/puck; remaining colours cycle through lines, zones, nodes and trails (most saturated accent leads); segmented kickplate stripe on the canvas edge itself uses every accent solidly |
 | RIBBONCURRENT | Ground by luminance (darkest if genuinely dark, else lightest paper); other 4 colours segmented along ribbons via shuffled probabilistic bag, occasional ground breaks; dashed flow-field background in ribbon colours at low alpha |
 | BEADCHAIN | Lightest = paper ground; darkest = link ink; other 3 colours cycle beads via a bag whose first tokens hold each bead colour once; beads are flat fills with same-colour wash blob/rim |
 | TENSIONWORK | Ground by luminance; other 4 colours cycle string passes/pegs/body via shuffled bag, every colour in multiple passes |
 | STRATAFIELD | Colours ordered by luminance cycling 11 equal-area elevation bands (each colour 2–3 bands); strokes neighbouring stratum by light/shadow side |
 | SUBDIVISION | Lightest or darkest = ground/gutter; full palette on block tops under Cluster/Lead/Scatter/Mono colouring; faces shaded toward extremes |
 | SELFSCRIPT | Darkest = ground; lightest = ink/focal; middle accents + ink in cells/agents via shuffled bag; header palette row draws all 5 |
-| MANIFOLD | Ground by luminance (darkest if genuinely dark, else lightest paper); ink = opposite extreme draws pipe walls/flanges/caps/gauge rings; other 3 colours cycle pipe bores/valves/nodes/gauges via a bag whose first 3 tokens hold each accent once; loop edges are individually bag-coloured |
 | FLYOVER | Ground by luminance = terrain; darkest (or lightest on dark ground) = asphalt edge of every road; other 3 colours cycle road decks via a bag whose first 3 tokens hold each deck colour once; lightest = lane markings/gantry posts |
 | CROSSROADS | Lightest = paper ground (city-plan identity); darkest = street ink; other 3 colours cycle block tints/buildings/signals via bags whose first tokens hold each accent once |
-| DESORDRE | Lightest = ground; darkest = ink (outer frames, first quad); other 4 colours cycle grid elements via a bag whose first tokens hold each colour once |
 | APOLLONIAN | Lightest = ground; darkest = ink (bounding ring/baseline/outlines); other colours cycle by generation via a bag whose first tokens hold each colour once |
 | ONE TILE | Lightest = ground; other 4 colours cycle tile fills via a bag whose first tokens hold each colour once; arcs/outlines in darkest ink |
-| VORONOI FLOW | Lightest = ground, shows through as channels between cells; other 4 colours fill cells via a bag whose first tokens hold each non-ground colour once; flow lines cycle non-ground colours, rings use darkest at low alpha |
-| CHEVRONFIELD | Darkest = ground; lightest = cream tips/arms; most vivid of the rest = dominant chevron colour; remaining two = signal rows / apex dots |
 | SOLAR FAN | Darkest = ground; lightest = fan lines; most vivid of the rest = hero disc; remaining two = echo disc + accent fan lines / disc ring + corner ticks |
 | COLUMN CITY | Darkest = ground; lightest = lines/most tops; other 3 ordered by saturation as accents via a bag whose first tokens hold each once |
-| DIAMOND NEST | Darkest = ground; lightest = outlines; other 3 by saturation as accents (accent cells, solid cores, accent rings) |
 | LUNAR GRID | Lightest = ground; darkest = disc body; most saturated middle = main crescent accent; other two middles = seeded patch clusters (crescent + thin highlight ring) |
 | ORBITAL | Darkest = ground; lightest = rings/hero planet/light moons; most saturated middle = textured hero planet; other two middles = a seeded subset of rings + two moons + speckles in the hero planet |
 
@@ -495,8 +486,7 @@ GitHub Pages serving is live at https://aka30art.github.io/GENARTLAB/.
 - GRIDS is originally 500×750 portrait; the universal format runs it with
   logical short edge 500 and long edge expanded by aspect, module counts
   adapted, so non-portrait pieces differ from the portrait originals. No
-  distortion or cropping. LINEFORM non-square frames add an elliptical
-  contour backdrop filling the long-axis bands (radial motif undistorted);
+  distortion or cropping.
   SPECTRA logical space expands along the long axis. See INVENTORY.md.
 - Universal palettes still change colour relationships versus each engine's
   internal palettes (see INVENTORY.md per engine), even with the per-engine

@@ -8,10 +8,10 @@ design them").
 ## Analysis: what the other engines already cover
 
 - Natural flow fields: Virelith, AIRFIELD, RIBBONCURRENT.
-- Rule-bound arena: BLUELINE (rink, zones, formations).
+- Rule-bound arena: BLUELINE (rink, zones, formations) — removed 8 Dec 2026.
 - Route network: MANIFOLD (this round — walled pipe tubes with
-  junctions and hardware, flat single-plane routing).
-- Line/curve families: LINEFORM, Vortex Lines (stripes + rings).
+  junctions and hardware, flat single-plane routing) — removed 8 Dec 2026.
+- Line/curve families: Vortex Lines (stripes + rings). (LINEFORM — removed 8 Dec 2026.)
 
 Free territory: **layered depth as the subject** — highways stacked
 over and under one another, where the composition is read by level:
@@ -21,7 +21,8 @@ markings keeping every route readable. No existing engine orders its
 drawing by a depth hierarchy, draws overpass shadows, or uses
 carriageway/edge-line/centre-dash road construction. FLYOVER does
 not duplicate MANIFOLD (single-plane tubes and hardware, no depth
-stacking) or BLUELINE (a flat arena, no over/under).
+stacking) or BLUELINE (a flat arena, no over/under) — both removed
+8 Dec 2026.
 
 ## Interchange families (4, uniform pool)
 
@@ -172,5 +173,5 @@ few road draws the first draws could miss a deck colour — 5 misses
 in 1,000 distribution renders (Blue Hour Portal, Jellybean Radio,
 Frostline No. 9, VOLTAGE RIOT, Chelsea). The bag now puts each deck
 colour exactly once in its first three tokens (same fix applied to
-MANIFOLD's and CROSSROADS' bags). Integration (script tag,
+MANIFOLD's — removed 8 Dec 2026 — and CROSSROADS' bags). Integration (script tag,
 README/INVENTORY rows) is in the original change.

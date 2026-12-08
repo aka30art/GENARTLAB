@@ -19,9 +19,9 @@ genuinely changes an engine's identity.
 |---|---|---|---|---|---|---|
 | VIRELITH.html | virelith | Canvas 2D | Yes, clean | Yes | Mode, Palette, Detail, Tree Islands |
 | Cool_shit_Gen.html | cool-shit-gen | Canvas 2D | Yes | Yes | Layout, Palette, Grid Size, Negative Space |
-| contour_field_engine.html | contour-field | SVG paths | Yes, replayed on Canvas 2D | Yes | Contours, Palette, Warp, Rotation |
+| contour_field_engine.html | contour-field | SVG paths | Yes, replayed on Canvas 2D | **Removed 8 Dec 2026** | Contours, Palette, Warp, Rotation |
 | VORTEX_LINES.html | vortex-lines | Canvas 2D, seeded | Yes | Yes | Density, Palette, Disc %, Stripe Angle |
-| LINEFORM.html | lineform | Canvas 2D | Yes | Yes | Family, Palette, Density, Thickness |
+| LINEFORM.html | lineform | Canvas 2D | Yes | **Removed 8 Dec 2026** | Family, Palette, Density, Thickness |
 | Lines_and_circles.html | lines-and-circles | — fragment, palettes only, **no drawing code** | **No engine present** | **No — excluded** | — |
 | SPECTRA_Unlimited_Random_Palettes.html | spectra | Procedural SVG | Yes, replayed on Canvas 2D via Path2D | Yes | Motif, Palette, Shapes, System |
 | gradient_morphism_engine_v1.html | gradient-morphism | Canvas 2D | Yes | Yes | Family, Palette, Elements, Glass Panels |
@@ -32,23 +32,23 @@ genuinely changes an engine's identity.
 | AIRFIELD_Pure_SVG_Studio_3_1_4K_PNG__2.html | airfield | SVG paths, replayed on Canvas 2D via Path2D | Yes | Yes | Composition, Palette, Flow behaviour, Vortex personality |
 | MONOLITH_Structural_Intelligence_v1.3_4K_SVG.html | monolith | Canvas 2D (SVG export was a PNG wrapper) | Yes | Yes | System, Palette, Frame, Rings |
 | Genesis Engine space (ts-spaces/genesis-engine/index.html) | genesis | Canvas 2D, 7 pattern systems | Yes, exact code recovered | Yes (added 6 Dec 2026) | Pattern, Palette, Density, Disc % |
-| Designed in-house (ice hockey / NHL) | blueline | Canvas 2D, 7 play families | Original engine, no source file | Yes (added 6 Dec 2026) | Play, Palette, Tempo %, Markings % |
+| Designed in-house (ice hockey / NHL) | blueline | Canvas 2D, 7 play families | Original engine, no source file | **Removed 8 Dec 2026** | Play, Palette, Tempo %, Markings % |
 | Original gallery engine (NFT-principles analysis) | foldline | Canvas 2D, 4 forms | Original engine, no source file | Yes (added 6 Dec 2026) | Form, Palette, Tension %, Eclipse % |
 | Original gallery engine (NFT-principles analysis) | lexicon | Canvas 2D, 4 scripts | Original engine, no source file | Yes (added 6 Dec 2026) | Script, Palette, Strokes, Seal % |
 | Original gallery engine (NFT-principles analysis) | sectional | Canvas 2D, 4 structures | Original engine, no source file | Yes (added 6 Dec 2026) | Structure, Palette, Storeys, Void % |
 | Original gallery engine (NFT-principles analysis) | loomstate | Canvas 2D, 4 weaves | Original engine, no source file | Yes (added 6 Dec 2026) | Weave, Palette, Threads, Aperture % |
 | Original gallery engine (NFT-principles analysis) | vessel | Canvas 2D, 4 forms | Original engine, no source file | Yes (added 6 Dec 2026) | Form, Palette, Bands, Height % |
-| Designed in-house (pipeline routes) | manifold | Canvas 2D, 4 route families | Original engine, no source file | Yes (added 6 Dec 2026) | Route, Palette, Pressure %, Junctions |
+| Designed in-house (pipeline routes) | manifold | Canvas 2D, 4 route families | Original engine, no source file | **Removed 8 Dec 2026** | Route, Palette, Pressure %, Junctions |
 | Designed in-house (highway interchanges) | flyover | Canvas 2D, 4 interchange families | Original engine, no source file | Yes (added 6 Dec 2026) | Interchange, Palette, Decks, Flow % |
 | Designed in-house (urban intersections) | crossroads | Canvas 2D, 4 district families | Original engine, no source file | Yes (added 6 Dec 2026) | District, Palette, Blocks, Signals |
-| GART study (gartbook.com, "1% disorder") | desordre | Canvas 2D, 4 families | Original engine, no source file | Yes (added 6 Dec 2026) | Pattern, Palette, Disorder %, Clearings % |
+| GART study (gartbook.com, "1% disorder") | desordre | Canvas 2D, 4 families | Original engine, no source file | **Removed 8 Dec 2026** | Pattern, Palette, Disorder %, Clearings % |
 | GART study (Descartes / Apollonian gasket) | apollonian | Canvas 2D, 4 families, exact tangency | Original engine, no source file | Yes (added 6 Dec 2026) | Generation, Palette, Depth, Balance |
 | GART study (Truchet / aperiodic tiling) | one-tile | Canvas 2D, 4 families | Original engine, no source file | Yes (added 6 Dec 2026) | Tile, Palette, Scale, Drift % |
-| GART study (Voronoi cells / flow) | voronoi-flow | Canvas 2D, 4 families | Original engine, no source file | Yes (added 6 Dec 2026) | Cells, Palette, Flow %, Relief |
-| User reference images (8 Dec 2026) | chevronfield | Canvas 2D, 4 envelope families | Original engine, no source file | Yes (added 8 Dec 2026) | Family, Palette, Apex °, Rows |
+| GART study (Voronoi cells / flow) | voronoi-flow | Canvas 2D, 4 families | Original engine, no source file | **Removed 8 Dec 2026** | Cells, Palette, Flow %, Relief |
+| User reference images (8 Dec 2026) | chevronfield | Canvas 2D, 4 envelope families | Original engine, no source file | **Removed 8 Dec 2026** | Family, Palette, Apex °, Rows |
 | User reference images (8 Dec 2026) | solarfan | Canvas 2D, 4 fan families | Original engine, no source file | Yes (added 8 Dec 2026) | Fan, Palette, Disc %, Lines |
 | User reference images (8 Dec 2026) | columncity | Canvas 2D, 4 height-profile families | Original engine, no source file | Yes (added 8 Dec 2026) | Pattern, Palette, Columns, Height % |
-| User reference images (8 Dec 2026) | diamondnest | Canvas 2D, 4 cell-geometry families | Original engine, no source file | Yes (added 8 Dec 2026) | Pattern, Palette, Cells, Rings |
+| User reference images (8 Dec 2026) | diamondnest | Canvas 2D, 4 cell-geometry families | Original engine, no source file | **Removed 8 Dec 2026** | Pattern, Palette, Cells, Rings |
 | User reference images (8 Dec 2026) | lunar-grid | Canvas 2D, 4 phase-field families | Original engine, no source file | Yes (added 8 Dec 2026) | Pattern, Palette, Grid, Full % |
 | User reference images (8 Dec 2026) | orbital | Canvas 2D, 4 centre-position families | Original engine, no source file | Yes (added 8 Dec 2026) | Pattern, Palette, Rings, Bodies |
 
@@ -78,7 +78,11 @@ engines" at the end of this file). Six further engines were built
 8 Dec 2026 from the user's six reference images (see "Reference-image
 engines" at the end of this file): CHEVRONFIELD, SOLAR FAN, COLUMN
 CITY, DIAMOND NEST, LUNAR GRID and ORBITAL — 34 engines are now in
-the shell.
+the shell. 8 Dec 2026: eight engines were removed at the user's
+direction — DIAMOND NEST, CHEVRONFIELD, VORONOI FLOW, DESORDRE,
+MANIFOLD, BLUELINE, LINEFORM and CONTOUR FIELD — 26 engines are now
+in the shell (see "Removed engines — 8 Dec 2026" at the end of this
+file).
 
 ## Palette sets
 
@@ -323,7 +327,7 @@ Per-engine traits and palette roles are tabulated in README.md
 ("Per-collection traits" and "Palette application per engine"). In short:
 Virelith keeps its 82% dark / 18% light ground hierarchy; Generative
 Geometric Art and SPECTRA use the darkest colour as ground/dominant;
-Contour Field, Vortex Lines and LINEFORM use a dark ground when the palette
+Vortex Lines uses a dark ground when the palette
 has a genuinely dark colour, otherwise a light ground; GRIDS restores its
 original 50/50 dark/light background flip; Gradient Morphism keeps supplied
 order with every colour as a base-gradient stop; RESONANCE keeps
@@ -439,7 +443,7 @@ Good, but stateful: the engine leaned on closure globals (`ctx`, `NUM_BLOCKS`, `
 
 ---
 
-# Contour Field (`contour-field`)
+# Contour Field (`contour-field`) — REMOVED 8 Dec 2026
 
 Source: `~/workspace/user/files/contour_field_engine.html` (read-only, unmodified)
 Module: `~/workspace/genesis-universal/js/engines/contour-field.js`
@@ -616,7 +620,7 @@ Module: `~/workspace/genesis-universal/js/engines/vortex-lines.js`
 
 ---
 
-# LINEFORM (`lineform`)
+# LINEFORM (`lineform`) — REMOVED 8 Dec 2026
 
 - **Source:** `~/workspace/user/files/LINEFORM.html` (606 lines, read-only, unmodified)
 - **Extracted:** `~/workspace/genesis-universal/js/engines/lineform.js`
@@ -1514,7 +1518,7 @@ dimensions unchanged. See README.md "Download / memory fix".
 
 ---
 
-# BLUELINE (`blueline`) — original ice-hockey engine
+# BLUELINE (`blueline`) — original ice-hockey engine — REMOVED 8 Dec 2026
 
 Designed in-house 6 Dec 2026 (user: "Analyse the engines and come up with
 a new engine with main topic as ice hockey/NHL"); full analysis, family
@@ -1685,7 +1689,7 @@ automatically, 23 engines total).
 
 ### How the three differ from each other
 
-- **MANIFOLD** (`manifold`) is a *route network of walled tubes*:
+- **MANIFOLD** (`manifold`) — REMOVED 8 Dec 2026 — was a *route network of walled tubes*:
   trunks split into thinner branches at flanged junctions, with valve
   wheels, pressure gauges and flow chevrons. Single-plane routing;
   the network's meaning is flow and pressure. Families: Trunk &
@@ -1865,7 +1869,7 @@ The monochrome-ink inspiration was translated into full palette colour
 GART's interactive sliders became traits, since generation is fully
 random with no controls.
 
-### DESORDRE (from Vera Molnár's "1% de désordre")
+### DESORDRE (from Vera Molnár's "1% de désordre") — REMOVED 8 Dec 2026
 
 Strict grid, each element tilted/shifted by a small seeded amount.
 Disorder typically 1–12%; rare Frozen (0%, ~5%) and rare Breaking
@@ -1911,7 +1915,7 @@ lightest = ground, other 4 cycle tile fills via a bag whose first
 tokens hold each colour once, arcs/outlines in darkest ink. See
 inventory-parts/one-tile.md.
 
-### VORONOI FLOW (cellular islands + currents)
+### VORONOI FLOW (cellular islands + currents) — REMOVED 8 Dec 2026
 
 Seeds 40–70; each cell = bounding box clipped by perpendicular-
 bisector half-planes of its 14 nearest neighbours (O(n²), no
@@ -2024,7 +2028,7 @@ in parallel by three agents, each rendering REAL PNGs with node-canvas
 and reading them back visually against its reference — not stub op
 counts — iterating until each read as its reference at thumbnail size.
 
-- **CHEVRONFIELD** (stacked parallel chevrons, pointed silhouette):
+- **CHEVRONFIELD** (stacked parallel chevrons, pointed silhouette) — REMOVED 8 Dec 2026:
   2–3 offset strokes per row, apex 75–115°, drifting apex column,
   segmented arms (accent main run + cream tip), signal rows, apex
   dots. Families Pointed / Stepped / Wave / Split. Traits Family,
@@ -2047,7 +2051,7 @@ counts — iterating until each read as its reference at thumbnail size.
   Palette, Columns, Height %. Visual: reads as the reference across
   13 PNGs. Fixes: tops short-edge-based (were cell-width-based, so
   landscape diamonds ballooned); Low Rise height range raised.
-- **DIAMOND NEST** (nested outline tessellation): edge-to-edge
+- **DIAMOND NEST** (nested outline tessellation) — REMOVED 8 Dec 2026: edge-to-edge
   tessellation of varied-size cells, concentric outlines down to a
   tiny core per cell, interstitial nested diamond sets in corner
   voids, 1–2 accent cells, solid accent cores. Families Diamonds /
@@ -2094,3 +2098,31 @@ distribution sweeps per engine across all 282 palettes, every family
 offscreen canvas, `ImageData` or gradients. Registry 11 sets / 282,
 34 engines, dedupe simulation 1,000,000 / 0 duplicates. Not verified:
 real-browser pixel rendering; Pages live status (push pending).
+
+
+## Removed engines — 8 Dec 2026
+
+Removed at the user's direction ("Remove: diamond nest, Chevron field,
+voronoi flow, desordre, manifold, blueline, LINEFORM, contour field"):
+DIAMOND NEST (`diamondnest`), CHEVRONFIELD (`chevronfield`), VORONOI FLOW
+(`voronoi-flow`), DESORDRE (`desordre`), MANIFOLD (`manifold`), BLUELINE
+(`blueline`), LINEFORM (`lineform`) and CONTOUR FIELD (`contour-field`).
+34 engines down to 26. Their engine files (`js/engines/<id>.js`), their
+`inventory-parts/<id>.md` files, their script tags in `index.html`, and
+their rows in README.md's traits and palette-role tables are deleted
+from this snapshot. The per-engine sections and verification entries
+earlier in this file that name them are history — they describe the app
+as it was before the removal. The Genesis engine's own patterns named
+Nested Diamonds, Chevron Lines, Isometric Columns, Eclipse Discs and
+Sun Disc Lines are NOT removed — they are patterns inside Genesis, not
+the standalone engines.
+
+Deletion note: the snapshot-push mechanism (`push-files`) creates or
+updates files only — it cannot delete remote files, and omitting a
+deleted file from a push manifest leaves its GitHub copy in place.
+So a snapshot push alone will NOT remove these 8 files from the live
+repo/site; the remote `js/engines/<id>.js` files must be deleted
+separately (GitHub web UI delete, or a git checkout + `git rm` + push
+from a machine with repo write access), and the updated `index.html`
+(no script tags for them) means the live app will stop loading them
+even before the remote files are deleted.

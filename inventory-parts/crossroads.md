@@ -12,8 +12,8 @@ original in-house engine designed 6 Dec 2026 at the user's request
   Infinity (framed poster categories).
 - Partition systems: SUBDIVISION (recursive sections, motif repeated
   per cell, raised blocks).
-- Rule-bound arena: BLUELINE (rink with zones and formations).
-- Route network: MANIFOLD (this round — pipe tubes and hardware).
+- Rule-bound arena: BLUELINE (rink with zones and formations) — removed 8 Dec 2026.
+- Route network: MANIFOLD (this round — pipe tubes and hardware) — removed 8 Dec 2026.
 - Layered interchange: FLYOVER (this round — stacked carriageways).
 
 Free territory: a **flat city plan** — a street grid whose blocks are

@@ -66,7 +66,7 @@ palette is supplied; the universal shell always supplies one.
 
 Universal palettes are not authored in the original role order, so roles
 are reassigned for ground/contrast identity (same house convention as
-Vortex Lines / Contour Field):
+Vortex Lines (Contour Field removed 8 Dec 2026):
 
 - **Ground (`bg`)**: darkest colour when the palette has a genuinely
   dark colour (luminance < 64) — dark-ground pieces stay dark —
