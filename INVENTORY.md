@@ -49,7 +49,7 @@ genuinely changes an engine's identity.
 | User reference images (8 Dec 2026) | solarfan | Canvas 2D, 4 fan families | Original engine, no source file | Yes (added 8 Dec 2026) | Fan, Palette, Disc %, Lines |
 | User reference images (8 Dec 2026) | columncity | Canvas 2D, 4 height-profile families | Original engine, no source file | Yes (added 8 Dec 2026) | Pattern, Palette, Columns, Height % |
 | User reference images (8 Dec 2026) | diamondnest | Canvas 2D, 4 cell-geometry families | Original engine, no source file | **Removed 8 Dec 2026** | Pattern, Palette, Cells, Rings |
-| User reference images (8 Dec 2026) | lunar-grid | Canvas 2D, 4 phase-field families | Original engine, no source file | Yes (added 8 Dec 2026) | Pattern, Palette, Grid, Full % |
+| User reference images (8 Dec 2026) | lunar-abbr | Canvas 2D, 4 phase-field families | Original engine, no source file | Yes (added 8 Dec 2026 as LUNAR GRID, reworked 10 Dec 2026 as LUNAR ABBR) | Pattern, Palette, League, Full % |
 | User reference images (8 Dec 2026) | orbital | Canvas 2D, 4 centre-position families | Original engine, no source file | Yes (added 8 Dec 2026) | Pattern, Palette, Rings, Bodies |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
@@ -2070,6 +2070,17 @@ counts — iterating until each read as its reference at thumbnail size.
   fully-red block. Fixes: accent patches kept ≥3.4 cells apart
   (they overlapped and shadowed a colour out); patch radius shrunk
   to 1.1–1.6 cells.
+  **Reworked 10 Dec 2026 into LUNAR ABBR** (user request): same
+  eclipse-disc system, but every disc spells one team's official
+  abbreviation (NHL 32, NBA 30, Premier League 20 — official
+  3-letter broadcast codes, verified against live sources; league
+  follows the sports palette set, else seeded pick), with
+  contrast-picked text fill + outline so letters stay readable where
+  the body/accent boundary cuts through them. Traits Pattern,
+  Palette, League, Full %. See inventory-parts/lunarabbr.md. (The
+  old 3.4-cell patch rule and first-match patch lookup were fixed in
+  the rework: grid-aware separation, nearest-patch lookup, 40%
+  coverage cap, highest-phase disc reserved for the main accent.)
 - **ORBITAL** (planets + orbit rings): fine concentric rings from an
   off-frame centre sweeping as great arcs, large engraved hero
   planet (horizontal latitude lines, curved terminator shadow),

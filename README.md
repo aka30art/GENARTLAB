@@ -165,7 +165,7 @@ Collections do not all share the same traits. Each engine reports exactly
 | ONE TILE | Tile | Palette | Scale | Drift % |
 | SOLAR FAN | Fan | Palette | Disc % | Lines |
 | COLUMN CITY | Pattern | Palette | Columns | Height % |
-| LUNAR GRID | Pattern | Palette | Grid | Full % |
+| LUNAR ABBR | Pattern | Palette | League | Full % |
 | ORBITAL | Pattern | Palette | Rings | Bodies |
 
 Traits are shown under the artwork (labels change per engine), in gallery
@@ -210,7 +210,7 @@ documented grain/post effects):
 | ONE TILE | Lightest = ground; other 4 colours cycle tile fills via a bag whose first tokens hold each colour once; arcs/outlines in darkest ink |
 | SOLAR FAN | Darkest = ground; lightest = fan lines; most vivid of the rest = hero disc; remaining two = echo disc + accent fan lines / disc ring + corner ticks |
 | COLUMN CITY | Darkest = ground; lightest = lines/most tops; other 3 ordered by saturation as accents via a bag whose first tokens hold each once |
-| LUNAR GRID | Lightest = ground; darkest = disc body; most saturated middle = main crescent accent; other two middles = seeded patch clusters (crescent + thin highlight ring) |
+| LUNAR ABBR | Lightest = ground; darkest = disc body; most saturated middle = main crescent accent; other two middles = seeded patch clusters (crescent + thin highlight ring); abbreviation text fill/outline are contrast-picked palette colours per disc |
 | ORBITAL | Darkest = ground; lightest = rings/hero planet/light moons; most saturated middle = textured hero planet; other two middles = a seeded subset of rings + two moons + speckles in the hero planet |
 
 ## Universal system behaviour
@@ -473,6 +473,25 @@ this environment, so **no visual/browser render check**):
   ORBITAL ring cap left part of the frame empty (cap raised to 300).
   Regression: existing engines untouched; registry 11 sets / 282,
   34 engines, dedupe simulation 1,000,000 / 0 duplicates.
+- LUNAR ABBR rework sweep (10 Dec 2026, local only, NOT pushed):
+  LUNAR GRID reworked into LUNAR ABBR — same eclipse-disc system,
+  every disc spelling one team's official abbreviation (NHL 32,
+  NBA 30, Premier League 20; league follows the sports palette set
+  via options.setId, else seeded pick). Every family forced × every
+  league forced × 3 palettes × 3 ratios × 2 seeds, each twice plus
+  different-seed, on real node-canvas PNGs read back visually —
+  2,612 checks, 0 failures: non-blank, same seed byte-identical,
+  different seeds differ, all 5 palette colours in pixels, exactly
+  4 traits (Pattern/Palette/League/Full %), every render containing
+  exactly its league's team set once each. 1,000-seed distribution:
+  families 229–270, leagues NHL 303 / NBA 348 / PL 349, 0 colour
+  misses. Real bugs fixed: text outlined so letters stay readable
+  where the body/accent boundary cuts through them; patch system
+  fixed for small league grids (grid-aware separation,
+  nearest-patch lookup, 40% coverage cap, highest-phase disc
+  reserved for the main accent, 18% minimum patch crescent).
+  Regression: 22/27 engines render in stub harness (5 pre-existing
+  stub limitations); registry 11 sets / 282; dedupe 1,000,000 / 0.
 - `node --check` passes on every JS file.
 
 Not verified: real browser rendering/pixels, actual 4096 PNG download,

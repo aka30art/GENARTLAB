@@ -177,7 +177,8 @@
     ctx.clearRect(0, 0, dims.width, dims.height);
     var rng = window.GenesisRng.makeRng(spec.seed + '|' + spec.engineId);
     var meta = engines[spec.engineId].render(ctx, dims.width, dims.height, rng, {
-      palette: spec.palette, paletteName: spec.paletteName
+      palette: spec.palette, paletteName: spec.paletteName,
+      setId: spec.setId, setName: spec.setName
     }) || {};
     return { canvas: canvas, meta: meta, width: dims.width, height: dims.height };
   }
@@ -197,7 +198,7 @@
       if (registry.has(fingerprint)) { duplicatesPrevented++; continue; }
       var spec = {
         engineId: engineId, seed: seed, fingerprint: fingerprint, aspect: aspect,
-        palette: pal.colours, paletteName: pal.name, setName: pal.setName
+        palette: pal.colours, paletteName: pal.name, setId: pal.setId, setName: pal.setName
       };
       var preview = renderSpec(spec, 512, workCanvas);
       workCanvas = preview.canvas;
