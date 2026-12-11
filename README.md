@@ -92,8 +92,8 @@ prism dispersion, Mach bands and filmic tone mapping. It is a light
 engine, not a paint engine: one architectural silhouette repeated as
 6–14 laminae, each glowing on its leading edges and fading inside,
 summed as linear light with a filmic shoulder (overlaps bloom to
-white-hot), then grained like an analog print. 12 forms (10 reference
-families + 2 originals). See "LAMELLA — laminated light engine
+white-hot), then grained like an analog print. 20 forms (10 reference
+families + 2 originals, plus 8 second-wave forms added 11 Dec 2026). See "LAMELLA — laminated light engine
 (11 Dec 2026)" below and inventory-parts/lamella.md.
 
 ## Removed engines (11 Dec 2026)
@@ -803,6 +803,45 @@ composition, title or trade dress was copied.
 - **Limitation**: the grain makes 4K PNGs large (≈16–18 MB at 16:9,
   ≈28–31 MB at 1:1), so very large batches produce very large ZIPs. Not
   verified: iPhone Safari memory/timing; a 1000-item batch.
+
+### LAMELLA expansion: 20 forms (11 Dec 2026)
+
+User request: "Expand lamela". 8 new forms were added on the same
+optical pipeline (same profile LUTs, rasteriser, additive accumulation,
+bloom, filmic shoulder and grain):
+
+| Form | id | Weight | Idea |
+|---|---|---|---|
+| Eclipse Rings | `halo` | 5 | eccentric luminous rings orbiting an incandescent node |
+| Light Vessel | `vessel` | 4 | nested parabolic cups under a bright focal pool |
+| Rift Slabs | `rift` | 4 | two opposed stacks of tall slabs split by a razor-thin rift of light |
+| Stepped Ziggurat | `ziggurat` | 4 | tiered setbacks on one base, luminous ledges and silhouette edges |
+| S-Lamellae | `wave` | 5 | stepped sinusoidal curtains with glowing crest edges |
+| Cathedral Nave | `nave` | 4 | nested round-topped arches receding to a blazing doorway, floor reflection |
+| Brise-Soleil | `fins` | 4 | diagonal sun-screen fins stepping across the frame, leading edges lit |
+| Faceted Lens | `lens` | 4 | nested hexagons/octagons (optionally twisted) round a luminous faceted core |
+
+The original 12 forms were reweighted (Chevron Stack 7, Light Corridor
+6, Quarter Arch 6, Horizon Spire 6, Capsule Choir 6, Pyramid Cascade 6,
+Radiant Cone 6, Rising Fan 5, Disc Column 5, Rhombus Totem 5, Twin
+Prism 4, Stepped Aperture 4; total 66, new forms 34). Their output is
+unchanged when forced (252 forced renders byte-identical to `main`), but
+a given seed may now pick a different form. Five new row-convex
+silhouettes were added (parabolic bowl, round-topped arch, sine ribbon,
+parallelogram fin, convex polygon), plus a right-edge side glow, and a
+coverage guard that lifts body glow only when a palette stop emitted no
+light. Trait Form now lists 20 forms; the other traits are unchanged.
+
+Verified (`node tools/lamella-check.js`, headless Chrome): 29 engines
+generate with 0 errors. 2,044 LAMELLA renders across 292 palettes × 7
+ratios, all 2,044 unique, plus a forced sweep of 1,680 renders (20 forms
+× 7 ratios × 3 dispersions × 4 palettes): every render opaque,
+deterministic, 4 traits, all 5 palette colours used and emitting. 4K
+render ≤ 2.0 s. Framing: 3 renders fall short of the new-form bar
+(≥ 65% of the longer side): Cathedral Nave on tall frames, where the
+outermost arch is a faint ghost arc below the checker's lit threshold
+(9:16 lit span 60–62%, 3:4 64.7%; the visible arc reaches further). The
+textured ground itself covers every pixel at every ratio.
 
 ## FLYOVER v2 — highway-infrastructure rebuild (11 Dec 2026)
 
