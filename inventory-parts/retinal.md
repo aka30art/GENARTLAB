@@ -103,21 +103,32 @@ base scale.
 anti-aliased ground pixel takes the key of the neighbouring ink cell, so
 edge pixels never blend toward the wrong ink colour.
 
-## Fields (11, weighted; forcePattern ids)
+## Fields (19, weighted; forcePattern ids)
+
+Weights after the 11 Dec 2026 expansion (total 100) are in the table
+below; the original 11 fields keep their builders unchanged.
 
 | Field | id | Weight | Base + warps | Reference tile |
 |---|---|---|---|---|
-| Lens Lattice | `lens` | 12 | checker (straight or 45°) through a lattice of 3–5 balls across the short edge, 4–6 checks per ball, sphere profile f(ρ)=aρ+(1−a)ρ⁵; optional alternating pinch and brick offset | 1 (spheres) |
-| Twin Vortex | `twin` | 10 | Cassini ovals √(d₁d₂) round two eyes on the long axis, mirror or same-sense twists, optional wave; black eye cores | 2 (eyes) |
-| Square Tunnel | `tunnel` | 10 | Chebyshev nested squares per tile (whole tiles per axis), density ρ^γ crowding inward, twist falling to 0 at the tile edge (continuous), alternating sense; square cores | 3 (square tunnels) |
-| Swirl Check | `swirl` | 9 | houndstooth (60%) or checker under a large vortex; optional counter-vortex and bulge | 4 (swirled houndstooth) |
-| Arc Columns | `columns` | 9 | stacked arcs per column alternating up/down (continuous at column edges), crossed by bands of checker or phase-shifted arcs | 5 (arc columns) |
-| Chevron Weave | `chevron` | 9 | 45° stripes flipping direction per block (herringbone), every block pillowed by a lens; optional macro lens | 6 (chevron weave) |
-| Hourglass Bands | `hourglass` | 9 | checker with horizontal scale modulated per band and rows compressed/expanded | 7 (hourglass checker) |
-| Tube Field | `tubes` | 6 | brick grid of cylinders over a ground stripe field; flutes compressed toward the silhouette (asin) or elliptical bands, outline, elliptical opening | 8 (tubes and holes) |
-| Ray Bloom | `rays` | 8 | conformal log-polar checker, log spiral or plain rays, optional bloom lens; core disc | original |
-| Current | `current` | 10 | fine parallel lines with amplitude-enveloped waves, phase drift and line-frequency modulation (2b < 0.7 so lines never fold) | original (Riley principle) |
-| Interference | `moire` | 8 | two ring fields with offset centres and ±4% period, combined by XOR into moiré beats; optional lens | original (Soto/moiré principle) |
+| Lens Lattice | `lens` | 7 | checker (straight or 45°) through a lattice of 3–5 balls across the short edge, 4–6 checks per ball, sphere profile f(ρ)=aρ+(1−a)ρ⁵; optional alternating pinch and brick offset | 1 (spheres) |
+| Twin Vortex | `twin` | 6 | Cassini ovals √(d₁d₂) round two eyes on the long axis, mirror or same-sense twists, optional wave; black eye cores | 2 (eyes) |
+| Square Tunnel | `tunnel` | 6 | Chebyshev nested squares per tile (whole tiles per axis), density ρ^γ crowding inward, twist falling to 0 at the tile edge (continuous), alternating sense; square cores | 3 (square tunnels) |
+| Swirl Check | `swirl` | 5 | houndstooth (60%) or checker under a large vortex; optional counter-vortex and bulge | 4 (swirled houndstooth) |
+| Arc Columns | `columns` | 5 | stacked arcs per column alternating up/down (continuous at column edges), crossed by bands of checker or phase-shifted arcs | 5 (arc columns) |
+| Chevron Weave | `chevron` | 5 | 45° stripes flipping direction per block (herringbone), every block pillowed by a lens; optional macro lens | 6 (chevron weave) |
+| Hourglass Bands | `hourglass` | 5 | checker with horizontal scale modulated per band and rows compressed/expanded | 7 (hourglass checker) |
+| Tube Field | `tubes` | 4 | brick grid of cylinders over a ground stripe field; flutes compressed toward the silhouette (asin) or elliptical bands, outline, elliptical opening | 8 (tubes and holes) |
+| Ray Bloom | `rays` | 5 | conformal log-polar checker, log spiral or plain rays, optional bloom lens; core disc | original |
+| Current | `current` | 6 | fine parallel lines with amplitude-enveloped waves, phase drift and line-frequency modulation (2b < 0.7 so lines never fold) | original (Riley principle) |
+| Interference | `moire` | 5 | two ring fields with offset centres and ±4% period, combined by XOR into moiré beats; optional lens | original (Soto/moiré principle) |
+| Vega Dome | `dome` | 6 | checker (or 45° diamond) through 1–3 domes on the long axis, profile a+(1−a)q²; an odd dome can invert to a crater; optional Vega cushion grid in the ground | new (Vasarely Vega principle) |
+| Saddle Sheet | `saddle` | 5 | parallel lines displaced by a hyperbolic or egg-crate surface; line weight follows the surface's shading against a seeded light (relief by weight, not hue) | new (shape-from-shading) |
+| Torus Portal | `torus` | 6 | a checkered torus (θ around, φ across the tube via acos) floating on a ring ripple ground; optional tilt and twist; dark rim line | new |
+| Orthogonal Drift | `drift` | 5 | nested regions (rings, diamonds, squares or slabs) alternating two orthogonal brick-bar checkers; optional wave (Ouchi-type relative drift) | new (Ouchi principle) |
+| Bipolar Field | `dipole` | 5 | bipolar coordinates σ/τ between two foci: checker, Apollonian circles or loxodrome spiral; cores at the foci | new |
+| Folded Louvers | `pleats` | 5 | constant-amplitude triangular folds with a frequency chirp (wavelength shrinking across the frame), line weight thick on one flank, thin on the other | new (Riley Fall principle) |
+| Tumbling Blocks | `cubes` | 5 | rhombille (isometric cube) lattice; each face orientation gets stripes at its own angle, solid ink or ground; optional swell lens and undulation; pupil is 1–2 whole cubes | new (reversible isometric figure) |
+| Wave Curtain | `curtain` | 4 | two curved gratings at a slight angle; instead of a hard XOR, line weight is modulated by their beat so the moiré ribbons appear as swelling lines | new (Soto/moiré by weight) |
 
 Distinct from Genesis: Genesis's 12 illusion families (Café Wall, Hermann,
 Fraser, Peripheral Drift, Moiré, Hering, Zöllner, Ebbinghaus, Ponzo,
@@ -125,7 +136,10 @@ Orbison, Kanizsa, Pinna) are element-drawn textbook stimuli, made of tiles,
 lines and discs placed with canvas paths. RETINAL draws no elements. It is
 one continuous warped field per artwork, rendered per pixel with analytic
 edges, and its families are all built from domain warps that Genesis does
-not have.
+not have. The 8 families added on 11 Dec 2026 (dome, saddle, torus, drift,
+dipole, pleats, cubes, curtain) also do not overlap the original 11:
+none of them is a sphere-lens lattice, vortex, nested-square tunnel,
+log-polar bloom or XOR moiré.
 
 ## Traits (exactly 4, all real)
 
@@ -290,3 +304,54 @@ opaque. Generate on RETINAL with each of the 11 sets and Combined shows
 "colours used 5/5". The only console error is the missing favicon.ico.
 Node: 584 RETINAL renders across all 292 palettes × 7 ratios, 0 failures,
 0 colour misses. Fill check: 121 renders, 0 failures.
+
+## Expansion: 8 new field families (11 Dec 2026)
+
+User request: "RETINAL is cool but I think it needs to expand" / "More
+families". RETINAL now has 19 fields (weights above, total 100). Each new
+field uses the same contract: continuous phases, analytic one-pixel
+coverage, colour keys per stripe or cell, a structural pupil, and the
+same pre-render composition check. The fields are drawn in short-edge
+units, so they fill every ratio.
+
+Optical mechanisms:
+- **Vega Dome**: a checker magnified by a dome profile, so cell size
+  reads as curvature; a crater flips the depth. The cushion grid swells
+  every ground cell slightly so the flat area still breathes.
+- **Saddle Sheet**: shape-from-shading only through line weight; lines
+  thicken where the surface faces away from a seeded light. A
+  piecewise-linear duty remap (`dutyPhase`) keeps the edges analytic.
+- **Torus Portal**: texture gradient on a torus. Cells compress toward
+  the silhouette (φ = acos), against a ring ripple ground.
+- **Orthogonal Drift**: two bar checkers at 90° in nested regions.
+  Saccades shift the two orientations differently, which gives the
+  Ouchi-type floating.
+- **Bipolar Field**: Apollonian bipolar coordinates give two singular
+  eyes with cells that crowd toward both foci and a seam between them.
+- **Folded Louvers**: a frequency chirp at constant amplitude makes the
+  folds tighten across the frame; flank-weighted lines turn the folds
+  into a 3D pleat.
+- **Tumbling Blocks**: a reversible isometric figure (Necker-type cube
+  ambiguity), with each face orientation coded by stripe angle.
+- **Wave Curtain**: the beat between two curved gratings is written as
+  line weight, so the moiré appears as smooth ribbons, not noise.
+
+Verification (11 Dec 2026, workspace branch `retinal-expand-families`):
+- Old fields: 88/88 forced renders are byte-identical to `main`.
+  Because field weights changed, a given seed may now pick a different
+  field; forcing a field still gives the old output.
+- Node: each new field rendered 140× (4 chromas × ratios × palettes, 384
+  px): 0 failures, 0 transparent pixels, 0 colour misses,
+  deterministic. 4K (7 export sizes per new field): 0.9–1.8 s average,
+  2.2 s maximum; 4K crops checked by eye.
+- Fill check (`tools/retinal-fill-check.js`, now reads the field list
+  from the engine): 627 renders (19 fields × 11 ratios × 3 seeds, 640
+  px), 0 failures, 0 unpainted pixels.
+- Headless Chrome with the real shell: 28 engines load and generate, 0
+  failures; 11 sets / 292 palettes. RETINAL with random fields over all
+  292 palettes: 0 misses. Every field × all 292 palettes (5,548 renders at
+  320 px): 0 errors, 0 unpainted pixels, 1 colour miss: the existing
+  Current field with Faded Tapestry at 9:16 at 320 px. That colour is
+  present at 512 px and above, so it is a small-size effect and was
+  already there before this change. Generate on each set shows "colours
+  used 5/5". The only console error is the missing favicon.ico.

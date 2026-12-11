@@ -60,8 +60,10 @@ motion, shape-from-texture and moiré). It is a domain-warp engine: one
 continuous lattice/stripe field per artwork, passed through seeded
 composable warps (sphere lenses, vortex twist, wave bands, hourglass
 pinch, cylinder flutes, alternating per-tile twist) and rendered per pixel
-with analytic anti-aliased hard edges. It has 11 fields covering the
-user's 8-tile "Optical Illusions" reference sheet. See "RETINAL —
+with analytic anti-aliased hard edges. It has 19 fields: 11 that cover
+the user's 8-tile "Optical Illusions" reference sheet, plus 8 families
+added later on 11 Dec 2026 (domes, saddles, torus, orthogonal drift,
+bipolar field, folded louvers, tumbling blocks, wave curtain). See "RETINAL —
 op-art engine (11 Dec 2026)" below and inventory-parts/retinal.md.
 
 LAMELLA was added 11 Dec 2026 from the user's 10 reference images of
@@ -655,9 +657,10 @@ artwork, composition, title or trade dress was copied.
   wave) → the field's own warp chain → analytic edge coverage from phase
   and gradient. Coverage is a one-pixel box filter, so edges are crisp at
   every size. A frequency guard handles only sub-2 px stripes.
-- **Fields (11, weighted)**: Lens Lattice 12, Twin Vortex 10, Square
+- **Fields (11 at launch, weighted)**: Lens Lattice 12, Twin Vortex 10, Square
   Tunnel 10, Current 10, Swirl Check 9, Arc Columns 9, Chevron Weave 9,
-  Hourglass Bands 9, Ray Bloom 8, Interference 8, Tube Field 6.
+  Hourglass Bands 9, Ray Bloom 8, Interference 8, Tube Field 6. (Now 19
+  fields with new weights; see "RETINAL expansion" below.)
 - **Traits**:
   - Field.
   - Palette.
@@ -711,6 +714,36 @@ opaque. Generate on RETINAL with each of the 11 sets and Combined shows
 "colours used 5/5". The only console error is the missing favicon.ico.
 Node: 584 RETINAL renders across all 292 palettes × 7 ratios, 0 failures,
 0 colour misses. Fill check: 121 renders, 0 failures.
+
+### RETINAL expansion: 19 fields (11 Dec 2026)
+
+User request: "RETINAL is cool but I think it needs to expand" / "More
+families". 8 new field families were added, all continuous warped fields
+with analytic edges that work with every chroma and use all 5 colours:
+
+| Field | id | Weight | Optical mechanism |
+|---|---|---|---|
+| Vega Dome | `dome` | 6 | checker magnified by 1–3 domes (or a crater); optional cushion grid |
+| Saddle Sheet | `saddle` | 5 | hyperbolic / egg-crate relief shown only by line weight |
+| Torus Portal | `torus` | 6 | checkered torus on a ring ripple ground, optional tilt/twist |
+| Orthogonal Drift | `drift` | 5 | nested regions of orthogonal bar checkers (Ouchi-type float) |
+| Bipolar Field | `dipole` | 5 | bipolar coordinates: checker, Apollonian circles or loxodrome |
+| Folded Louvers | `pleats` | 5 | chirped triangular folds with flank-weighted lines |
+| Tumbling Blocks | `cubes` | 5 | reversible isometric cubes, stripe angle per face |
+| Wave Curtain | `curtain` | 4 | moiré beat of two gratings written as line weight |
+
+The original 11 fields were reweighted (Lens 7, Twin 6, Tunnel 6,
+Current 6, Swirl 5, Columns 5, Chevron 5, Hourglass 5, Rays 5,
+Interference 5, Tubes 4). Their output is unchanged when forced, but a
+given seed may now pick a different field. `tools/retinal-fill-check.js`
+now reads the field list from the engine.
+
+Verified: fill check 627 renders (19 fields × 11 ratios × 3 seeds), 0
+failures. In headless Chrome with the real shell, 28 engines generate.
+Every field × 292 palettes (5,548 renders) gave 0 errors, 0 unpainted
+pixels and 1 colour miss. That miss is on the existing Current field at
+320 px only. New fields at 4K take at most 2.2 s in Node. iPhone Safari
+was not tested.
 
 ## LAMELLA — laminated light engine (11 Dec 2026)
 

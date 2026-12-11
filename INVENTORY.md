@@ -52,7 +52,7 @@ genuinely changes an engine's identity.
 | User reference images (8 Dec 2026) | lunar-grid | Canvas 2D, 4 phase-field families | Original engine, no source file | Yes (added 8 Dec 2026; restored 10 Dec 2026 alongside LUNAR ABBR) | Pattern, Palette, Grid, Full % |
 | User reference images (8 Dec 2026) | lunar-abbr | Canvas 2D, 4 phase-field families | Original engine, no source file | Yes (added 8 Dec 2026 as LUNAR GRID, reworked 10 Dec 2026 as LUNAR ABBR) | Pattern, Palette, League, Full % |
 | User reference images (8 Dec 2026) | orbital | Canvas 2D, 4 centre-position families | Original engine, no source file | Yes (added 8 Dec 2026) | Pattern, Palette, Rings, Bodies |
-| Op-art research + user reference sheet (11 Dec 2026) | retinal | Canvas 2D ImageData strips, per-pixel domain-warped fields, 11 field families | Original engine, no source file | Yes (added 11 Dec 2026) | Field, Palette, Warp, Chroma |
+| Op-art research + user reference sheet (11 Dec 2026) | retinal | Canvas 2D ImageData strips, per-pixel domain-warped fields, 19 field families (8 added 11 Dec 2026) | Original engine, no source file | Yes (added 11 Dec 2026) | Field, Palette, Warp, Chroma |
 | Light research + user's 10 light-sculpture references (11 Dec 2026) | lamella | Canvas 2D ImageData strips, analytic row-span rasteriser, float additive light + filmic shoulder + grain, 12 form families | Original engine, no source file | Yes (added 11 Dec 2026) | Form, Palette, Dispersion, Laminae |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
@@ -90,11 +90,12 @@ engines, same count), then restored alongside it at the user's
 direction — 27 engines are now in the shell. 11 Dec 2026: RETINAL
 (op-art domain-warp engine) was added after a research pass on
 optical-illusion art — 28 engines are now in the shell (see
-"Op-art research + RETINAL" at the end of this file) Later the same day
+"Op-art research + RETINAL" at the end of this file). Later the same day
 LAMELLA (laminated light engine) was added from the user's 10 light-
 sculpture references and a research pass on light art and optics — 29
 engines are now in the shell (see "Light research + LAMELLA" at the end
-of this file).
+of this file). Also on 11 Dec 2026 RETINAL grew from 11 to 19 field
+families (same engine count).
 
 ## Palette sets
 
@@ -2357,6 +2358,21 @@ opaque. Generate on RETINAL with each of the 11 sets and Combined shows
 "colours used 5/5". The only console error is the missing favicon.ico.
 Node: 584 RETINAL renders across all 292 palettes × 7 ratios, 0 failures,
 0 colour misses. Fill check: 121 renders, 0 failures.
+
+### RETINAL expansion: 19 field families (11 Dec 2026)
+
+User request: "RETINAL is cool but I think it needs to expand" / "More
+families". 8 new fields were added: Vega Dome (`dome`), Saddle Sheet
+(`saddle`), Torus Portal (`torus`), Orthogonal Drift (`drift`), Bipolar
+Field (`dipole`), Folded Louvers (`pleats`), Tumbling Blocks (`cubes`)
+and Wave Curtain (`curtain`). Weights were rebalanced to total 100. The
+original 11 builders are unchanged: forced renders are byte-identical to
+`main`, but a given seed may now pick a different field. None of the
+new fields overlaps Genesis's 12 illusions or the original 11. The
+mechanisms and full verification are in inventory-parts/retinal.md.
+In summary: fill check 627 renders, 0 failures; headless Chrome 28
+engines OK; every field × 292 palettes, 5,548 renders, 0 errors, 0
+unpainted pixels, 1 small-size colour miss on the existing Current field.
 
 ## Light research + LAMELLA (11 Dec 2026)
 
