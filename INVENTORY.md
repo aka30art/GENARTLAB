@@ -2696,3 +2696,47 @@ earlier in this file that name them are history — they describe the app
 as it was before the removal. RETINAL's Bipolar Field lists "Apollonian
 circles" as one of its warp modes — that is a mode inside RETINAL, not
 the standalone APOLLONIAN engine.
+
+## One per family — family map for all 24 engines (11 Dec 2026)
+
+Shell batch mode "One per family — each in a different palette". Each engine
+exposes `families: [{id, name}]` (its individual types of output; the engine's
+own primary trait) and accepts `options.forcePattern = <id>`. Engines that
+already had `forcePattern` (12) only gained the `families` list; the other 12
+gained forcing without changing random generation (the roll is still drawn,
+then overridden only when a family is forced).
+
+| Engine id | Families | Names |
+|---|---|---|
+| virelith | 4 | Braided River, Meandering River, Delta, Canyon |
+| cool-shit-gen | 14 | Orthogonal, Recursive, Staggered, Golden Ratio, Pi Division, Log Spiral, Tertiary Grid, Meta Diagonal, Meta Checker, Meta Quarter, Grid, Grid Deformation, Circular, Agent Field |
+| vortex-lines | 1 | Vortex Lines |
+| spectra | 5 | Fluted Glass, Fresnel Lens, Glass Block, Prism Ribs, Physichromie |
+| grids | 7 | Orthogonal, Recursive, Staggered, Golden Ratio, Pi Division, Log Spiral, Tertiary Grid |
+| resonance | 7 | Orthogonal, Recursive, Staggered, Golden Ratio, Pi Division, Log Spiral / Fibonacci, Tertiary Grid |
+| finite-infinity | 32 | Concentric Arch Portal, Twin Opposing Corner Arches, Vertical Hairpin Ribbon, Horizontal Interference Waves, Pinched Dumbbell Constellation, Quarter-Circle Pinwheel Lattice, Vesica Flower Network, Overlapping Striped Discs, Horizon-Split Pinstripe Disc, Vertical Bisection Disc, Layered Radial Curtain, Rising Sunburst, Serpentine Contour Capsules, Variable Horizontal Wave Field, Horizontal Bar Gradation, Concentric Target System, Alternating Half-Disc Moiré Tiles, Expanded Circle-Flower Lattice, Dumbbell and Dot Constellation, Parallel-Line Elbow, Semicircle Block Mosaic, Vertical S-Wave Zebra, Perspective Checkerboard Tunnel, Diamond Compression Field, Nested Square Spiral, Modular Grid Interruption, Orthogonal Crosshatch, Curved Modular Tessellation, Warped Checkerboard, Outlined Vesica Matrix, Concentric Orbital Grid, Interlocking Circle Rosette |
+| grid-signal | 2 | Signal Bands, Signal Columns |
+| airfield | 7 | The Wall, The Passage, The Drift, The Basin, The Break, The Convergence, The Expanse |
+| monolith | 5 | Concentric Orbit, Eccentric Orbit, Orbital Lattice, Binary Orbit, Fractured Orbit |
+| genesis | 24 | Scales, Vortex, Pill Bars, Zigzag Rings, Lens Columns, Triangles, Warped Grid, Café Wall, Hermann Grid, Fraser Spiral, Peripheral Drift, Moiré, Hering Lines, Zöllner Lines, Ebbinghaus, Ponzo, Orbison Checker, Kanizsa Contour, Pinna Rings, Eclipse Discs, Nested Diamonds, Isometric Columns, Sun Disc Lines, Chevron Lines |
+| ribboncurrent | 4 | Drift, Snap, Spiral, Still |
+| tensionwork | 5 | Taut Hull, Tension Dent, Figure-Eight, Nested Bands, Pulley Train |
+| stratafield | 4 | Ridge, Basin, Delta, Eclipse |
+| subdivision | 4 | Order, Balance, Chaos, Tower |
+| selfscript | 3 | Elementary, Totalistic, Parity Bloom |
+| flyover | 6 | Four-Level Stack, Cloverleaf C-D, Turbine, Directional-T, Braided Ramps, Urban Elevated JCT |
+| crossroads | 4 | Downtown Grid, Diagonal Cut, One-Way Maze, Roundabout |
+| solarfan | 4 | Diagonal, Edge, Corner Pair, Sweep |
+| columncity | 4 | Skyline, Low Rise, Spires, Terraces |
+| lunar-grid | 4 | Wave, Radial, Tide, Halo |
+| orbital | 4 | Corner, Edge, Deep, Close |
+| retinal | 19 | Lens Lattice, Twin Vortex, Square Tunnel, Swirl Check, Arc Columns, Chevron Weave, Hourglass Bands, Tube Field, Ray Bloom, Current, Interference, Vega Dome, Saddle Sheet, Torus Portal, Orthogonal Drift, Bipolar Field, Folded Louvers, Tumbling Blocks, Wave Curtain |
+| lamella | 20 | Chevron Stack, Light Corridor, Quarter Arch, Horizon Spire, Rising Fan, Capsule Choir, Pyramid Cascade, Radiant Cone, Disc Column, Rhombus Totem, Twin Prism, Stepped Aperture, Eclipse Rings, Light Vessel, Rift Slabs, Stepped Ziggurat, S-Lamellae, Cathedral Nave, Brise-Soleil, Faceted Lens |
+
+Forcing details for the 12 engines that did not have it: VIRELITH (mode),
+COOL SHIT GEN (layout), GRIDS (composition), RESONANCE (base-layer layout; the
+60% overlay layer keeps its own random layout), FINITE INFINITY (category,
+id = index), GRID SIGNAL (bands / columns — see README), AIRFIELD (archetype),
+MONOLITH (orbital system), VORTEX LINES (single family, nothing to force).
+SPECTRA, TENSIONWORK, SELFSCRIPT already forced via `forcePattern`; only the
+list was added. Check: `node tools/family-export-check.js` (see README).

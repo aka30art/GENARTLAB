@@ -503,6 +503,8 @@
   window.GenesisEngines = window.GenesisEngines || {};
   window.GenesisEngines['tensionwork'] = {
     id: 'tensionwork', name: 'TENSIONWORK', supportsExternalPalette: true,
+    families: [{ id: 'hull', name: 'Taut Hull' }, { id: 'ringer', name: 'Tension Dent' }, { id: 'figure8', name: 'Figure-Eight' },
+      { id: 'nested', name: 'Nested Bands' }, { id: 'pulley', name: 'Pulley Train' }],
     traits: { density: true, disc: false }, render: render
   };
 })();

@@ -29,8 +29,10 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function rgb(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
 function alpha(h,a){const c=rgb(h);return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')'}
 window.GenesisEngines = window.GenesisEngines || {};
+const FAMILY_IDS=['braided','meandering','delta','canyon'], FAMILY_NAMES=['Braided River','Meandering River','Delta','Canyon'];
 window.GenesisEngines['virelith'] = {
  id:'virelith', name:'Virelith — Living Currents', supportsExternalPalette:true,
+ families:FAMILY_IDS.map((id,i)=>({id:id,name:FAMILY_NAMES[i]})), /* one-per-family export; options.forcePattern = id */
  // density: the original continuous `detail` parameter (0.42-0.98) that drives
  // stream widths/counts, major ribbons, microcells, filaments and eddies.
  // disc: tree-islands are many discs of varying radius; there is no single
@@ -104,7 +106,7 @@ window.GenesisEngines['virelith'] = {
  }
 const riverWidth=rr(24,76)*S, streamCount=scaled(Math.floor(rr(65,125))), meander=rr(24,105)*1.25*S;
  const detail=rr(.42,.98), treeCount=scaled(Math.floor(rr(24,67))), maxTree=Math.floor(rr(2,8)), branch=rr(.32,.82), clearance=rr(7,22)*S;
- const mode=pick(['braided','meandering','delta','canyon']), phase=rr(0,6.28), showContours=rng()<.72, showFilaments=rng()<.88;
+ const mode0=pick(FAMILY_IDS), mode=(options&&FAMILY_IDS.indexOf(options.forcePattern)>=0)?options.forcePattern:mode0, phase=rr(0,6.28), showContours=rng()<.72, showFilaments=rng()<.88;
  usedColours.add(bg);usedColours.add(light);ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
  // Subtle watershed strata behind the river.
  for(let i=0;i<scaled(235);i++){

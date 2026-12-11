@@ -1014,6 +1014,7 @@
     id: 'genesis',
     name: 'Genesis',
     patterns: MODES.map(function (m) { return m.name; }),
+    families: MODES.map(function (x) { return { id: x.id, name: x.name }; }), /* family list for the shell's one-per-family export */
     supportsExternalPalette: true,
     render: function (ctx, width, height, rng, options) {
       options = options || {};

@@ -1310,12 +1310,15 @@
             ctx.restore();
         }
 
+  var FAMILY_IDS = ['Orthogonal', 'Recursive', 'Staggered', 'GoldenRatio', 'PiDivision', 'LogSpiral', 'TertiaryGrid'];
+  var FAMILY_NAMES = ['Orthogonal', 'Recursive', 'Staggered', 'Golden Ratio', 'Pi Division', 'Log Spiral', 'Tertiary Grid'];
   window.GenesisEngines = window.GenesisEngines || {};
   window.GenesisEngines['grids'] = {
     id: 'grids',
     name: 'GRIDS',
     supportsExternalPalette: true,
     traits: { density: false, disc: false },
+    families: FAMILY_IDS.map(function (id, i) { return { id: id, name: FAMILY_NAMES[i] }; }),
     render: function (ctx, width, height, rng, options) {
       options = options || {};
       RNG = rng;
@@ -1324,8 +1327,8 @@
 
       // Same roll order/probabilities as the original generateRandomParams.
       var overlapEnabled = rng() < 0.5;
-      var compositionType = rng.pick(['Orthogonal', 'Recursive', 'Staggered',
-        'GoldenRatio', 'PiDivision', 'LogSpiral', 'TertiaryGrid']);
+      var compositionType = rng.pick(FAMILY_IDS);
+      if (options.forcePattern && FAMILY_IDS.indexOf(options.forcePattern) >= 0) compositionType = options.forcePattern; /* shell one-per-family export */
 
       var palette, paletteName, shouldFlipBg;
       if (options.palette && options.palette.length) {

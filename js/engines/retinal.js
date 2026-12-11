@@ -1169,6 +1169,7 @@
     id: 'retinal',
     name: 'RETINAL',
     patterns: FIELDS.map(function (f) { return f.name; }),
+    families: FIELDS.map(function (x) { return { id: x.id, name: x.name }; }), /* family list for the shell's one-per-family export */
     fieldIds: FIELDS.map(function (f) { return f.id; }),
     supportsExternalPalette: true,
     render: function (ctx, width, height, rng, options) {

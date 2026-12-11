@@ -56,7 +56,11 @@
     id: 'grid-signal',
     name: 'Grid Signal',
     supportsExternalPalette: true,
-
+    // One-per-family export. Only the two column layouts change the drawing
+    // procedure (an extra column pass); the other four are the same drawing
+    // with a different label. So the two genuinely different types of output
+    // are exposed as families; options.forcePattern = 'bands' | 'columns'.
+    families: [{ id: 'bands', name: 'Signal Bands' }, { id: 'columns', name: 'Signal Columns' }],
     render: function (ctx, width, height, rng, options) {
       options = options || {};
       var w = width, h = height;
@@ -76,6 +80,15 @@
       function num(a, b) { return rng.range(a, b); }
 
       var layout = rng.pick(LAYOUTS);
+      if (options.forcePattern === 'columns' || options.forcePattern === 'bands') {
+        // map the (already drawn) layout onto the requested type, no extra rng draw
+        var isCol = function (n) { return n.indexOf('olumn') !== -1; };
+        var wantCol = options.forcePattern === 'columns';
+        if (isCol(layout) !== wantCol) {
+          var pool = LAYOUTS.filter(function (n) { return isCol(n) === wantCol; });
+          layout = pool[LAYOUTS.indexOf(layout) % pool.length];
+        }
+      }
 
       // Palette roles: the original identity is a light paper sheet with
       // coloured/dark signal marks, so the lightest palette colour is the
