@@ -458,6 +458,7 @@
   window.GenesisEngines = window.GenesisEngines || {};
   window.GenesisEngines['spectra'] = {
     id: 'spectra', name: 'SPECTRA', supportsExternalPalette: true,
+    families: OPTICS.map(function (o) { return { id: o[0], name: OPTIC_NAME[o[0]] }; }),
     traits: { density: false, disc: false }, render: render
   };
 })();

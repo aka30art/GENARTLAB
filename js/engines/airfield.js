@@ -41,6 +41,7 @@
   var VORTEX_TYPES = ['Tight rotational core', 'Broad bending field',
     'Elongated spiral', 'Displaced eddy'];
 
+  function slugId(n) { return String(n).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
   function rgb(hex) {
     var h = String(hex).replace('#', '');
     if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
@@ -74,7 +75,8 @@
     id: 'airfield',
     name: 'AIRFIELD',
     supportsExternalPalette: true,
-
+    // one-per-family export: the seven archetypes; options.forcePattern = slug of the name
+    families: ARCHETYPES.map(function (a) { return { id: slugId(a.name), name: a.name }; }),
     render: function (ctx, width, height, rng, options) {
       options = options || {};
       var W = width, H = height;
@@ -136,6 +138,7 @@
 
       // --- Composition parameters (original generate(), same ranges) -----
       var arche = rng.pick(ARCHETYPES);
+      if (options.forcePattern) ARCHETYPES.forEach(function (a) { if (slugId(a.name) === options.forcePattern) arche = a; });
       var behaviour = rng.pick(BEHAVIOURS);
       var vortex = rng.pick(VORTEX_TYPES);
       var angle = rng.range(0, Math.PI * 2);

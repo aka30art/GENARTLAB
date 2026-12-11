@@ -36,10 +36,12 @@
     <select id="batchMode" aria-label="Batch mode">
       <option value="random">Random batch</option>
       <option value="fullset">One per palette — full set</option>
+      <option value="families">One per family — each in a different palette</option>
     </select>
     <input id="batchSize" type="number" min="1" max="1000" value="10" aria-label="Batch size (1 to 1000)">
     <button id="downloadBatch" class="secondary">Download Batch ZIP (4K)</button>
   </div>
+  <p id="familyNote" class="note" aria-live="polite"></p>
   <progress id="progressBar" value="0" max="100"></progress>
   <p id="progress"></p>
   <p class="note">Batch: 1–1000 artworks, each 4K on the long edge at the chosen aspect ratio
@@ -48,7 +50,11 @@
      traits.json and traits.csv. A 1000×4K batch is large and takes a while — keep this tab open.
      Duplicates are rejected by fingerprint and rendered-pixel hash, in the batch and across the session.
      “One per palette — full set” instead generates exactly one artwork for every palette in the
-     chosen set — e.g. NHL Teams = 32 outputs, one per team, no more no less.</p>
+     chosen set — e.g. NHL Teams = 32 outputs, one per team, no more no less.
+     “One per family — each in a different palette” exports one artwork for every family (individual type of
+     output) of the chosen engine — e.g. LAMELLA = 20 forms, FLYOVER = 6 typologies — each rendered in a
+     different, non-repeating palette (drawn from the chosen set; if the set is smaller than the family count,
+     the rest come from the other sets). With “Random engine” it uses the engine currently on screen.</p>
 
   <div id="gallery"></div>
 </main>

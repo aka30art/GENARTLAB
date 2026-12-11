@@ -67,6 +67,8 @@
     // vortex disc whose diameter is set by scale: both traits are honest.
     traits: { density: true, disc: true },
 
+    // Vortex Lines has one composition type (no discrete modes): a single family.
+    families: [{ id: 'vortex-lines', name: 'Vortex Lines' }],
     render: function (ctx, width, height, rng, options) {
       options = options || {};
       var w = width, h = height;

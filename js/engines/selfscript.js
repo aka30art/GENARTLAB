@@ -403,6 +403,7 @@
   window.GenesisEngines = window.GenesisEngines || {};
   window.GenesisEngines['selfscript'] = {
     id: 'selfscript', name: 'SELFSCRIPT', supportsExternalPalette: true,
+    families: [{ id: 'elementary', name: 'Elementary' }, { id: 'totalistic', name: 'Totalistic' }, { id: 'parity', name: 'Parity Bloom' }],
     traits: { density: true, disc: false }, render: render
   };
 })();

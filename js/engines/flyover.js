@@ -124,6 +124,7 @@
     id: 'flyover',
     name: 'FLYOVER',
     patterns: TYPES.map(function (t) { return t.name; }),
+    families: TYPES.map(function (x) { return { id: x.id, name: x.name }; }), /* family list for the shell's one-per-family export */
     supportsExternalPalette: true,
     render: function (ctx, W, H, rng, options) {
       options = options || {};

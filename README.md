@@ -162,6 +162,7 @@ window.GenesisEngines['my-engine'] = {
   id: 'my-engine',
   name: 'My Engine',
   supportsExternalPalette: true,
+  families: [{ id: 'a', name: 'Family A' }],  // the engine's individual output types; non-empty
   render(ctx, width, height, rng, options) {
     // ctx: CanvasRenderingContext2D; width/height: frame size in px
     // (aspect ratios 1:1, 16:9, 9:16, 4:3, 3:4, 7:5, 5:7).
@@ -169,7 +170,8 @@ window.GenesisEngines['my-engine'] = {
     // adapt layout counts/spacing/extent to width and height.
     // rng: seeded rng() -> [0,1), rng.range(a,b), rng.int(a,b), rng.pick(arr).
     //      Use rng for ALL randomness (never Math.random) so a seed reproduces.
-    // options: { palette: [hex, ...], paletteName: string }
+    // options: { palette: [hex, ...], paletteName: string,
+    //             forcePattern?: family id }  // forcePattern: one-per-family export only
     //      External palettes apply universally to all engines. Use ALL
     //      colours in the palette visibly. Palette roles are adjusted per
     //      engine (see table below) to preserve ground/contrast identity.
@@ -333,6 +335,26 @@ documented grain/post effects):
   Dimensions (short edge scaled by ratio, rounded to nearest px):
   1:1 4096×4096, 16:9 4096×2304, 9:16 2304×4096, 4:3 4096×3072,
   3:4 3072×4096, 7:5 4096×2926, 5:7 2926×4096.
+- **One per family — each in a different palette** (batch mode selector,
+  added 11 Dec 2026): exports exactly one artwork for every *family* of the
+  chosen engine — a family is one of an engine's individual types of output
+  (LAMELLA 20 forms, RETINAL 19 fields, FINITE INFINITY 32 categories,
+  FLYOVER 6 typologies, SPECTRA 5 optics …; full map in INVENTORY.md) — and
+  every output gets a different palette. Palettes are shuffled without
+  replacement from the selected palette set; if the set has fewer palettes
+  than the engine has families (e.g. FINITE INFINITY's 32 in a 20-palette
+  set), the remainder are drawn, also without replacement, from the other
+  sets, so no two outputs ever share a palette (those rows say
+  "borrowed from another set" in `paletteSource`, and the note under the
+  controls says so beforehand). With "Random engine" selected it uses the
+  engine of the artwork currently on screen. The count is locked to the
+  family count and shown on the button ("Download Families ZIP (20)").
+  ZIP `genartlab-families-<engine>-….zip`: filenames
+  `NNN-<engine>-<family>-<palette>-<ratio>.png`; `traits.json` adds
+  `family`, `familyId`, `paletteSet`, `paletteSource`; `traits.csv` gains
+  `family,family_id,palette_set,palette_source` columns (only in this mode;
+  the other modes' files are unchanged). Families are forced through the
+  engine's `options.forcePattern`, which the shell sets only in this mode.
 - **Duplicates**: each artwork gets a 128-bit internal seed; engines use
   continuous parameters from the seeded rng. Every generated artwork is
   fingerprinted (engine + palette + seed) and pixel-hashed (128×128
@@ -859,3 +881,31 @@ Palette, Levels, Terrain. Research notes: inventory-parts/flyover.md.
 Check: `node tools/flyover-check.js` (2,044 renders, 0 unpainted
 pixels, all 5 colours present, deterministic, 0 page errors).
 
+## One per family — each in a different palette (11 Dec 2026)
+
+New batch mode (see Universal system behaviour → Export). Every one of the 24
+engines now exposes `families: [{id, name}]` (193 families in total) and
+honours `options.forcePattern = <family id>`; the shell passes it only in this
+mode, so random generation is untouched — an unforced render is byte-identical
+to the previous `main` (checked for 24 engines × 4 seeds/palettes/ratios).
+
+Verification (`node tools/family-export-check.js --ref <git archive of main>`,
+real page in headless Chrome, `npm i --no-save puppeteer-core` first):
+- 24/24 engines expose a non-empty list with unique ids/names; all 193
+  families render when forced at 1:1, 9:16 and 16:9 with 0 unpainted pixels,
+  deterministic, 4 traits; same-seed renders of different families are
+  visually distinct for every engine.
+- Real Batch ZIPs at 4K (16:9): LAMELLA 20/20, FLYOVER 6/6, SPECTRA 5/5,
+  VIRELITH 4/4, FINITE INFINITY 32/32, VORTEX LINES 1/1, LAMELLA on NHL Teams
+  and Premier League (20 palettes), FINITE INFINITY on Premier League (20
+  palettes → 12 borrowed), Random engine → current engine: PNG count = family
+  count, each family exactly once, 0 duplicate palettes (by name and colour
+  list), filenames carry family + palette, traits.json/csv valid.
+- Regression: Random batch (3 × 7:5, original CSV header, `genartlab-batch-`
+  name) and a full set (Premier League, 20/20 each once) unchanged.
+- 0 console/page errors.
+
+Notes: VORTEX LINES has no discrete types (one composition), so it is one
+family; GRID SIGNAL's six layout labels only differ cosmetically (only the
+two column layouts change the drawing), so its families are the two real types,
+Signal Bands and Signal Columns.

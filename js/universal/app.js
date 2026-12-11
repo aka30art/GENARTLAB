@@ -103,6 +103,7 @@
           engineId: current.engineId, seed: current.seed,
           palette: current.palette, paletteName: current.paletteName,
           setName: current.setName, aspect: current.aspect,
+          family: current.family, familyName: current.familyName,
           fingerprint: current.fingerprint, pixelHash: current.pixelHash
         } : null
       };
@@ -142,17 +143,88 @@
     var el = $('batchMode');
     return !!(el && el.value === 'fullset');
   }
+  function familiesMode() {
+    var el = $('batchMode');
+    return !!(el && el.value === 'families');
+  }
+
+  // --- one-per-family export -------------------------------------------
+  // Every engine exposes `families` ([{id, name}]): its individual types of
+  // output (LAMELLA forms, FLYOVER typologies, SPECTRA optics, ...). The mode
+  // exports exactly one artwork per family of ONE engine, each with a
+  // different palette.
+  function familyEngineId() {
+    var sel = $('engine').value;
+    if (sel !== '__random__' && engines[sel]) return sel;
+    // Random engine: use the engine of the artwork currently on screen.
+    return (current && engines[current.engineId]) ? current.engineId : engineIds[0];
+  }
+  function engineFamilies(engineId) {
+    var f = engines[engineId] && engines[engineId].families;
+    return (f && f.length) ? f : [{ id: '', name: engines[engineId].name }];
+  }
+  function palSig(p) { return p.colours.map(function (c) { return String(c).toUpperCase(); }).join(','); }
+  function shuffledCopy(arr) {
+    var a = arr.slice();
+    var buf = crypto.getRandomValues(new Uint32Array(a.length));
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor((buf[i] / 4294967296) * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  // n distinct palettes: shuffled without replacement from the chosen set;
+  // if the set is smaller than n, the remainder are drawn (also shuffled,
+  // without replacement) from all the other palettes, so every output still
+  // has a different palette. Distinct = different colour list AND name.
+  function pickDistinctPalettes(n) {
+    var seen = new Set(), out = [];
+    function take(list, borrowed) {
+      for (var i = 0; i < list.length && out.length < n; i++) {
+        var key = palSig(list[i]);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push({ palette: list[i], borrowed: borrowed });
+      }
+    }
+    var own = palettePool();
+    take(shuffledCopy(own), false);
+    if (out.length < n) {
+      var ownKeys = new Set(own.map(function (p) { return p.setId + '|' + p.name; }));
+      take(shuffledCopy(window.GenesisAllPalettes().filter(function (p) {
+        return !ownKeys.has(p.setId + '|' + p.name);
+      })), true);
+    }
+    return out;
+  }
+  function familyNote() {
+    var engineId = familyEngineId(), n = engineFamilies(engineId).length;
+    var own = palettePool().length;
+    var txt = engines[engineId].name + ': ' + n + (n === 1 ? ' family' : ' families') + ' → ' + n +
+      ' different palettes' + ($('engine').value === '__random__' ? ' (Random engine: using the engine on screen)' : '') + '.';
+    if (own < n) txt += ' The selected palette set has only ' + own + ', so ' + (n - own) +
+      ' more distinct palettes are drawn from the other sets (marked in traits).';
+    return txt;
+  }
   // Full-set mode locks the count to the selected set size (NHL Teams = 32,
   // one output per team/palette, no more no less) and shows it on the button.
   function updateBatchModeUI() {
     var sizeEl = $('batchSize');
     var btn = $('downloadBatch');
     if (!sizeEl || !btn) return;
+    var note = $('familyNote');
+    if (note) note.textContent = '';
     if (fullSetMode()) {
       var n = palettePool().length;
       sizeEl.value = n;
       sizeEl.disabled = true;
       btn.textContent = 'Download Full Set ZIP (' + n + ')';
+    } else if (familiesMode()) {
+      var fn = engineFamilies(familyEngineId()).length;
+      sizeEl.value = fn;
+      sizeEl.disabled = true;
+      btn.textContent = 'Download Families ZIP (' + fn + ')';
+      if (note) note.textContent = familyNote();
     } else {
       sizeEl.disabled = false;
       btn.textContent = 'Download Batch ZIP (4K)';
@@ -178,7 +250,11 @@
     var rng = window.GenesisRng.makeRng(spec.seed + '|' + spec.engineId);
     var meta = engines[spec.engineId].render(ctx, dims.width, dims.height, rng, {
       palette: spec.palette, paletteName: spec.paletteName,
-      setId: spec.setId, setName: spec.setName
+      setId: spec.setId, setName: spec.setName,
+      // One-per-family export only: forces the engine's family (its
+      // forcePattern id). Absent for every normal/random render, so random
+      // generation and seed determinism are untouched.
+      forcePattern: spec.family || undefined
     }) || {};
     return { canvas: canvas, meta: meta, width: dims.width, height: dims.height };
   }
@@ -188,18 +264,23 @@
   // forcedPalette (full-set mode) that exact palette is always used —
   // collisions regenerate the seed/engine, never drop or swap the palette,
   // so a full-set run ends with each palette exactly once.
-  function freshSpec(forcedPalette) {
+  // forcedFamily (one-per-family mode) = {engineId, family}: that engine and
+  // family are always used; palette is forced too, so collisions only ever
+  // regenerate the seed.
+  function freshSpec(forcedPalette, forcedFamily) {
     for (var attempt = 0; attempt < 1000; attempt++) {
-      var engineId = chosenEngineId();
+      var engineId = forcedFamily ? forcedFamily.engineId : chosenEngineId();
       var pal = forcedPalette || chosenPalette();
       var seed = window.GenesisRng.randomSeed(); // 128-bit internal seed
       var aspect = chosenAspect();
-      var fingerprint = engineId + '|' + pal.setId + '|' + pal.name + '|' + aspect + '|' + seed;
+      var fingerprint = engineId + '|' + (forcedFamily ? forcedFamily.family + '|' : '') +
+        pal.setId + '|' + pal.name + '|' + aspect + '|' + seed;
       if (registry.has(fingerprint)) { duplicatesPrevented++; continue; }
       var spec = {
         engineId: engineId, seed: seed, fingerprint: fingerprint, aspect: aspect,
         palette: pal.colours, paletteName: pal.name, setId: pal.setId, setName: pal.setName
       };
+      if (forcedFamily) { spec.family = forcedFamily.family; spec.familyName = forcedFamily.familyName; }
       var preview = renderSpec(spec, 512, workCanvas);
       workCanvas = preview.canvas;
       var ph = pixelHash(preview.canvas);
@@ -259,6 +340,7 @@
       return '<span class="swatch" title="' + c + '" style="background:' + c + '"></span>' +
         '<span class="hex">' + c + '</span>';
     }).join('');
+    if (familiesMode()) updateBatchModeUI();
     saveState();
   }
 
@@ -377,7 +459,7 @@
         palSel.value = saved.paletteSet;
       }
       if (saved.aspect && RATIOS[saved.aspect]) aspectSel.value = saved.aspect;
-      if (saved.batchMode === 'fullset' || saved.batchMode === 'random') {
+      if (saved.batchMode === 'fullset' || saved.batchMode === 'random' || saved.batchMode === 'families') {
         $('batchMode').value = saved.batchMode;
       }
       var savedSize = parseInt(saved.batchSize, 10);
@@ -386,7 +468,7 @@
 
     palSel.addEventListener('change', function () { updateBatchModeUI(); saveState(); });
     $('batchMode').addEventListener('change', function () { updateBatchModeUI(); saveState(); });
-    engineSel.addEventListener('change', saveState);
+    engineSel.addEventListener('change', function () { updateBatchModeUI(); saveState(); });
     $('batchSize').addEventListener('change', saveState);
     updateBatchModeUI();
     // Changing ratio re-renders the current artwork (same seed/engine/
@@ -435,7 +517,18 @@
       // Full-set mode: exactly one output per palette in the selected set,
       // in set order (NHL Teams = 32, one per team; combined = 292).
       var pool = fullSetMode() ? palettePool() : null;
-      var n = pool ? pool.length
+      // Family mode: one entry per family of one engine, each with its own
+      // distinct palette (see pickDistinctPalettes).
+      var famPlan = null;
+      if (familiesMode()) {
+        var famEngine = familyEngineId();
+        var fams = engineFamilies(famEngine);
+        var pals = pickDistinctPalettes(fams.length);
+        famPlan = fams.map(function (f, k) {
+          return { engineId: famEngine, family: f.id, familyName: f.name, palette: pals[k].palette, borrowed: pals[k].borrowed };
+        });
+      }
+      var n = famPlan ? famPlan.length : pool ? pool.length
         : Math.max(1, Math.min(1000, parseInt($('batchSize').value, 10) || 0));
       if (!n) return;
       saveState();
@@ -455,16 +548,19 @@
       for (var idx = 0; idx < n; idx++) {
         (function (i) {
           chain = chain.then(function () {
-            var spec = freshSpec(pool ? pool[i] : null);
+            var spec = famPlan
+              ? freshSpec(famPlan[i].palette, famPlan[i])
+              : freshSpec(pool ? pool[i] : null);
             lastSpec = spec;
             var out = renderSpec(spec, 4096, exportCanvas);
             exportCanvas = out.canvas;
             spec.meta = out.meta;
             return encodePng(out.canvas).then(function (blob) {
               var file = String(i + 1).padStart(3, '0') + '-' + spec.engineId + '-' +
+                (famPlan ? (slug(spec.familyName) || 'family') + '-' : '') +
                 slug(spec.paletteName) + '-' + spec.aspect.replace(':', 'x') + '.png';
               return zip.addBlob(file, blob).then(function () {
-                traits.push({
+                var rec = {
                   file: file,
                   engine: spec.engineId,
                   engineName: engines[spec.engineId].name,
@@ -473,18 +569,25 @@
                   width: out.width,
                   height: out.height,
                   traits: traitList(spec)
-                });
+                };
+                if (famPlan) {
+                  rec.family = spec.familyName;
+                  rec.familyId = spec.family;
+                  rec.paletteSet = spec.setName;
+                  rec.paletteSource = famPlan[i].borrowed ? 'borrowed from another set (selected set too small)' : 'selected set';
+                }
+                traits.push(rec);
                 showProgress('Generating ' + (i + 1) + ' / ' + n +
                   ' · duplicates prevented: ' + (duplicatesPrevented - before));
                 $('progressBar').value = i + 1; $('progressBar').max = n;
               });
             }).catch(function (err) {
-              failedAt = (i + 1) + ' of ' + n + ' (' + spec.paletteName + ')';
+              failedAt = (i + 1) + ' of ' + n + ' (' + (famPlan ? spec.familyName + ' / ' : '') + spec.paletteName + ')';
               throw err;
             });
           }).catch(function (err) {
             if (!failedAt) {
-              failedAt = (i + 1) + ' of ' + n + (pool ? ' (' + pool[i].name + ')' : '');
+              failedAt = (i + 1) + ' of ' + n + (pool ? ' (' + pool[i].name + ')' : famPlan ? ' (' + famPlan[i].familyName + ')' : '');
             }
             throw err;
           }).then(function () { return yieldToBrowser(0); });
@@ -493,15 +596,19 @@
       chain.then(function () {
         zip.addText('traits.json', JSON.stringify(traits, null, 1));
         zip.addText('traits.csv',
-          'file,engine,palette,aspect_ratio,width,height,trait1_name,trait1_value,trait2_name,trait2_value,' +
+          (famPlan ? 'file,engine,family,family_id,palette,palette_set,palette_source,aspect_ratio,width,height,'
+                   : 'file,engine,palette,aspect_ratio,width,height,') +
+          'trait1_name,trait1_value,trait2_name,trait2_value,' +
           'trait3_name,trait3_value,trait4_name,trait4_value\n' + traits.map(function (t) {
-            var cells = [t.file, t.engine, t.palette, t.aspectRatio, t.width, t.height];
+            var cells = famPlan
+              ? [t.file, t.engine, t.family, t.familyId, t.palette, t.paletteSet, t.paletteSource, t.aspectRatio, t.width, t.height]
+              : [t.file, t.engine, t.palette, t.aspectRatio, t.width, t.height];
             t.traits.forEach(function (tr) { cells.push(tr.name, tr.value); });
             return cells.map(csvCell).join(',');
           }).join('\n') + '\n');
         var stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-        download(zip.blob(), (pool ? 'genartlab-full-set-' : 'genartlab-batch-') + stamp + '.zip');
-        showProgress((pool ? 'Full set done: ' : 'Batch done: ') + n +
+        download(zip.blob(), (famPlan ? 'genartlab-families-' + famPlan[0].engineId + '-' : pool ? 'genartlab-full-set-' : 'genartlab-batch-') + stamp + '.zip');
+        showProgress((famPlan ? 'Families done (' + engines[famPlan[0].engineId].name + '): ' : pool ? 'Full set done: ' : 'Batch done: ') + n +
           ' artworks · duplicates prevented: ' + (duplicatesPrevented - before) +
           ' · download started.');
         if (lastSpec) showSpec(lastSpec);

@@ -141,6 +141,7 @@
     id: 'solarfan',
     name: 'SOLAR FAN',
     patterns: FAMILIES.map(function (f) { return f.name; }),
+    families: FAMILIES.map(function (x) { return { id: x.id, name: x.name }; }), /* family list for the shell's one-per-family export */
     supportsExternalPalette: true,
     render: function (ctx, width, height, rng, options) {
       options = options || {};

@@ -54,6 +54,7 @@
   var LAYOUTS = ['Orthogonal', 'Recursive', 'Staggered', 'Golden Ratio', 'Pi Division', 'Log Spiral / Fibonacci', 'Tertiary Grid'];
   var PATTERNS = ['Vertical stripes + dot column', 'Diagonal triangle + corner arc', 'Solid circle + concentric rings', 'Three bars + striped panel', 'Abstract face', '5×5 dot grid', '4×4 line grid + centre dot', '4×4 checkerboard diagonals', 'Sweeping arc + bar', 'Diagonal stripes + corner dots', 'Four-quadrant split', 'Cross bars + light rectangle', 'Double frame', 'Hourglass division', 'Offset brickwork + circle', 'Concentric square target'];
   var LAYER_OPACITY = 0.60;
+  var FORCE_LAYOUT = null; // set per render() from options.forcePattern (a LAYOUTS name)
 
   // Alpha multiplier for the overlay layer (1 = base, 0.6 = overlay).
   var ALPHA = 1;
@@ -466,6 +467,7 @@
     // Original random-mode order: palette, layout, rings mode, texture, density.
     var pal = external ? null : rng.pick(PALETTES);
     var layout = rng.pick(LAYOUTS);
+    if (FORCE_LAYOUT && !overlayMode) layout = FORCE_LAYOUT; /* shell one-per-family export: base layer only */
     var mode = rng.pick(['mixed', 'rings', 'waves', 'off']);
     var texture = rng.pick(['full', 'grain', 'clean']);
     var density = rng.pick(['low', 'medium', 'high']);
@@ -605,8 +607,10 @@
     name: 'RESONANCE',
     supportsExternalPalette: true,
     traits: { density: true, disc: false },
+    families: LAYOUTS.map(function (n) { return { id: n, name: n }; }),
     render: function (ctx, width, height, rng, options) {
       options = options || {};
+      FORCE_LAYOUT = (options.forcePattern && LAYOUTS.indexOf(options.forcePattern) >= 0) ? options.forcePattern : null;
       var external = (options.palette && options.palette.length) ? options.palette.slice() : null;
       USED_BASE = {};
       ALPHA = 1;

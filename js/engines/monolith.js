@@ -59,6 +59,7 @@
   var SYSTEMS = ['Concentric Orbit', 'Eccentric Orbit', 'Orbital Lattice', 'Binary Orbit', 'Fractured Orbit'];
   var FRAMES = ['Orbital Bezel', 'Instrument Panel', 'Corner Assemblies', 'Interlocking Arcs', 'Modular Rails'];
 
+  function slugId(n) { return String(n).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
   function luminance(hex) {
     var h = String(hex).replace('#', '');
     if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
@@ -74,7 +75,8 @@
     id: 'monolith',
     name: 'MONOLITH',
     supportsExternalPalette: true,
-
+    // one-per-family export: the five orbital systems; options.forcePattern = slug of the name
+    families: SYSTEMS.map(function (n) { return { id: slugId(n), name: n }; }),
     render: function (ctx, width, height, rng, options) {
       options = options || {};
 
@@ -131,6 +133,7 @@
 
       // ---- Random draws (original order: system, frame, 24 traits) ------
       var sys = rng.int(0, 4);
+      if (options.forcePattern) SYSTEMS.forEach(function (n, i) { if (slugId(n) === options.forcePattern) sys = i; });
       var fr = rng.int(0, 4);
       var L = [];
       for (var li = 0; li < 24; li++) L.push(rng.int(0, 4));

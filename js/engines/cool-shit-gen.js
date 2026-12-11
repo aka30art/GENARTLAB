@@ -63,7 +63,12 @@ window.GenesisEngines['cool-shit-gen'] = {
  // inside blocks and one layout is circular, but there is no single disc
  // diameter parameter, so disc is honestly false/null.
  traits:{density:true, disc:false},
+ families:[['orthogonal','Orthogonal'],['recursive','Recursive'],['staggered','Staggered'],['goldenRatio','Golden Ratio'],
+  ['piDivision','Pi Division'],['logSpiral','Log Spiral'],['tertiary','Tertiary Grid'],['meta-diagonal','Meta Diagonal'],
+  ['meta-checker','Meta Checker'],['meta-quarter','Meta Quarter'],['grid','Grid'],['gridDeformation','Grid Deformation'],
+  ['circular','Circular'],['agent','Agent Field']].map(f=>({id:f[0],name:f[1]})), /* one-per-family export; options.forcePattern = id */
  render(ctx,width,height,rng,options){
+  const forcedLayout=l=>(options&&options.forcePattern&&ALL_LAYOUTS.indexOf(options.forcePattern)>=0)?options.forcePattern:l;
   const externalPalette=(options&&Array.isArray(options.palette)&&options.palette.length)?options.palette:null;
   let externalNoiseColours=null;
   const usedColours=new Set();
@@ -874,7 +879,8 @@ window.GenesisEngines['cool-shit-gen'] = {
           gridSize: Math.floor(rng() * (30 - 4 + 1)) + 4,
           palette1: palette1,
           palette2: palette2,
-          layout: ALL_LAYOUTS[Math.floor(rng() * ALL_LAYOUTS.length)],
+          // roll always consumed; a forced family (shell one-per-family export) overrides it
+          layout: forcedLayout(ALL_LAYOUTS[Math.floor(rng() * ALL_LAYOUTS.length)]),
           useNegativeSpace: rng() < 0.5,
           useRotation: rng() < 0.5,
           useWeighting: rng() < 0.5,

@@ -54,6 +54,7 @@
     name: 'Finite Infinity',
     supportsExternalPalette: true,
 
+    families: CATEGORIES.map(function (n, i) { return { id: String(i), name: n }; }),
     render: function (ctx, width, height, rng, options) {
       options = options || {};
       var w = width, h = height;
@@ -104,6 +105,7 @@
 
       // --- Composition parameters (original ranges) ----------------------
       var ci = rng.int(0, CATEGORIES.length - 1);
+      if (options.forcePattern !== undefined && options.forcePattern !== null && CATEGORIES[+options.forcePattern]) ci = +options.forcePattern; /* shell one-per-family export (id = index) */
       var fusion = rng.int(0, 2);
       // Inner clipped rectangle: original margin 42 on a 400-wide canvas,
       // applied to the short edge so the frame/margin identity holds at
