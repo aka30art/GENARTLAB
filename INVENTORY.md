@@ -49,6 +49,7 @@ genuinely changes an engine's identity.
 | User reference images (8 Dec 2026) | solarfan | Canvas 2D, 4 fan families | Original engine, no source file | Yes (added 8 Dec 2026) | Fan, Palette, Disc %, Lines |
 | User reference images (8 Dec 2026) | columncity | Canvas 2D, 4 height-profile families | Original engine, no source file | Yes (added 8 Dec 2026) | Pattern, Palette, Columns, Height % |
 | User reference images (8 Dec 2026) | diamondnest | Canvas 2D, 4 cell-geometry families | Original engine, no source file | **Removed 8 Dec 2026** | Pattern, Palette, Cells, Rings |
+| User reference images (8 Dec 2026) | lunar-grid | Canvas 2D, 4 phase-field families | Original engine, no source file | Yes (added 8 Dec 2026; restored 10 Dec 2026 alongside LUNAR ABBR) | Pattern, Palette, Grid, Full % |
 | User reference images (8 Dec 2026) | lunar-abbr | Canvas 2D, 4 phase-field families | Original engine, no source file | Yes (added 8 Dec 2026 as LUNAR GRID, reworked 10 Dec 2026 as LUNAR ABBR) | Pattern, Palette, League, Full % |
 | User reference images (8 Dec 2026) | orbital | Canvas 2D, 4 centre-position families | Original engine, no source file | Yes (added 8 Dec 2026) | Pattern, Palette, Rings, Bodies |
 | Op-art research + user reference sheet (11 Dec 2026) | retinal | Canvas 2D ImageData strips, per-pixel domain-warped fields, 11 field families | Original engine, no source file | Yes (added 11 Dec 2026) | Field, Palette, Warp, Chroma |
@@ -83,14 +84,66 @@ the shell. 8 Dec 2026: eight engines were removed at the user's
 direction — DIAMOND NEST, CHEVRONFIELD, VORONOI FLOW, DESORDRE,
 MANIFOLD, BLUELINE, LINEFORM and CONTOUR FIELD — 26 engines are now
 in the shell (see "Removed engines — 8 Dec 2026" at the end of this
-file). 11 Dec 2026: RETINAL (op-art domain-warp engine) was added after a
-research pass on optical-illusion art — 27 engines are now in the
-shell (see "Op-art research + RETINAL" at the end of this file).
+file). 10 Dec 2026: LUNAR GRID was reworked into LUNAR ABBR (26
+engines, same count), then restored alongside it at the user's
+direction — 27 engines are now in the shell. 11 Dec 2026: RETINAL
+(op-art domain-warp engine) was added after a research pass on
+optical-illusion art — 28 engines are now in the shell (see
+"Op-art research + RETINAL" at the end of this file).
 
 ## Palette sets
 
+**Rebuilt again on 10 Dec 2026** (user decision: keep NHL, NBA and
+Premier League exactly as-is; completely redo the other palette sets;
+definitely include the user's two sets A30 OG and A30 VIB, which serve
+as the reference for diversity and DNA). The 8 Chroma Forge sets below
+were replaced by 8 new sets; NHL/NBA/Premier League are byte-identical
+to the 6 Dec 2026 versions. The selector/registry now contain ONLY the
+11 sets in the table below.
+
+| Set | Source | Palettes | Colours/palette | Extraction |
+|---|---|---|---|---|
+| A30 OG | A30-palette.pdf | 30 | 5 | Verbatim extraction (30 named palettes; 13 had 6 colours, 17 had 5); 6→5 rule: protect Background, Accent and darkest colour, drop the most redundant remaining colour (13 dropped, listed in workspace/genesis-palettes-staging/PALETTE-REBUILD-REPORT.md) |
+| A30 VIB | Vibrant_Neon_30_Palettes.pdf | 30 | 5 | Verbatim extraction (30 × 6 colours, same 30 names in the same order as OG); 6→5 rule as above (30 dropped, listed in the staging report). Palette names carry a " VIB" suffix so names stay unique across the registry |
+| A30 Muted Earth | Generated from A30 DNA | 25 | 5 | Seeded deterministic generation (seed 20261210), audit-repaired |
+| A30 Pastel Wash | Generated from A30 DNA | 25 | 5 | Seeded deterministic generation, audit-repaired |
+| A30 Jewel Deep | Generated from A30 DNA | 25 | 5 | Seeded deterministic generation, audit-repaired |
+| A30 Desert Light | Generated from A30 DNA | 25 | 5 | Seeded deterministic generation, audit-repaired |
+| A30 Ocean Drift | Generated from A30 DNA | 25 | 5 | Seeded deterministic generation, audit-repaired |
+| A30 Ink Bloom | Generated from A30 DNA | 25 | 5 | Seeded deterministic generation, audit-repaired |
+| NBA Teams | NBA_TEAMS_CHROMA_FORGE_PALETTE_CATALOGUE.pdf | 30 | 5 | Complete (30 franchises / 150 swatches as stated) — UNTOUCHED |
+| NHL Teams | NHL_TEAMS_CHROMA_FORGE_PALETTE_CATALOGUE.pdf | 32 | 5 | Complete (32 franchises / 160 swatches as stated) — UNTOUCHED |
+| Premier League | PREMIER_LEAGUE_CHROMA_FORGE_PALETTE_CATALOGUE.pdf | 20 | 5 | Complete (20 clubs / 100 swatches as stated) — UNTOUCHED. Note: the club list in this set is stale (Coventry City, Hull City, Ipswich Town in; Burnley, West Ham, Wolves out) — a separate data issue, NOT fixed by the 10 Dec rebuild; LUNAR ABBR spells the correct 2025–26 clubs |
+
+**Total: 292 palettes across 11 sets**, plus "Fully Random — All Palettes
+Combined (292)" in the selector. "One per palette — full set": A30 OG
+30, A30 VIB 30, each new set 25, NHL 32, NBA 30, Premier League 20,
+Combined 292.
+
+### Distinctiveness audit (all 292 palettes, 10 Dec 2026 rebuild)
+
+Same criteria as the 6 Dec audit: no exact duplicates; near-duplicate =
+mean best-match CIEDE2000 < 2.00; within-palette minimum pairwise
+CIEDE2000 < 5.00; light/dark spread = L* range < 30.
+
+- Exact duplicates: 0. Near-duplicates: 0 (lowest mean best-match
+  2.45, A30 VIB Faded Tapestry VIB ~ A30 VIB Botanist VIB).
+- Within-palette repeated HEX: 0. L* spread < 30: 0. Duplicate
+  palette names: 0.
+- Within-palette minimum pairwise < 5.00: exactly 3, all verbatim
+  A30 OG palettes kept verbatim at the user's decision (do not alter
+  the user's original palettes): Coastal Fog 4.86, Misty Morning
+  2.80 (two near-whites), City Rain 4.24.
+- Verified by stub-canvas harness (/tmp/palette-integration-harness.js):
+  1,108 checks, 0 failures (registry counts, HEX validity, audit,
+  every engine × 1 palette from each of the 8 new sets × 1:1 × 2
+  seeds = 648 smoke renders, full-set counts, dedupe 1,000,000 / 0).
+  See README.md.
+
+### Previous palette sets (history — replaced 10 Dec 2026)
+
 Replaced wholesale on 6 Dec 2026 (user decision: "replace all colour
-palettes sets with new ones"). The selector/registry now contain ONLY the
+palettes sets with new ones"). The selector/registry then contained ONLY the
 11 Chroma Forge catalogues below. All previous sets (Three-Colour,
 Original 30, Vibrant Neon 30, Colour Palette Collection + Neon edition,
 Vivid Tonal, Five New Duos, Lifestyle Duos, SPECTRA Chromatic Atlas,
@@ -121,8 +174,8 @@ Energy Is My Passion, NBA Teams, NHL Teams).
 | Premier League | PREMIER_LEAGUE_CHROMA_FORGE_PALETTE_CATALOGUE.pdf | 20 | 5 | Complete (20 clubs / 100 swatches as stated) |
 | Solar Collision | SOLAR_COLLISION_CHROMA_FORGE_25_PALETTE_CATALOGUE.pdf | 25 | 5 | Complete (index = detail verified) |
 
-**Total: 282 palettes across 11 sets**, plus "Fully Random — All Palettes
-Combined (282)" in the selector.
+**Total at the time: 282 palettes across 11 sets**, plus "Fully Random — All Palettes
+Combined (282)" in the selector (superseded by the 10 Dec 2026 rebuild above: 292).
 
 Extraction anomalies originally kept as written, then fixed 6 Dec 2026
 (user request: every palette distinctive within its set's colour DNA,
@@ -2073,6 +2126,12 @@ counts — iterating until each read as its reference at thumbnail size.
   fully-red block. Fixes: accent patches kept ≥3.4 cells apart
   (they overlapped and shadowed a colour out); patch radius shrunk
   to 1.1–1.6 cells.
+  **Restored 10 Dec 2026 alongside LUNAR ABBR** (user request —
+  both engines live): the original files were recovered verbatim
+  from the remote repo, where the LUNAR ABBR push had left them
+  untouched and unreferenced. LUNAR GRID is the plain eclipse-disc
+  engine (no text); LUNAR ABBR is the abbreviation variant. Traits
+  Pattern, Palette, Grid, Full %.
   **Reworked 10 Dec 2026 into LUNAR ABBR** (user request): same
   eclipse-disc system, but every disc spells one team's official
   abbreviation (NHL 32, NBA 30, Premier League 20 — official
@@ -2141,6 +2200,58 @@ from a machine with repo write access), and the updated `index.html`
 (no script tags for them) means the live app will stop loading them
 even before the remote files are deleted.
 
+
+## Palette rebuild — A30 sets (10 Dec 2026, local only, push pending)
+
+User decision: keep NHL, NBA and Premier League palettes exactly as-is;
+completely redo the other palette sets; definitely include the user's two
+sets A30 OG and A30 VIB, which serve as the reference for diversity and
+DNA of the palette sets. (This answers the user's 10 Dec question
+"where are my two palette sets?" — they were staged first in
+workspace/genesis-palettes-staging/ and are integrated here.)
+
+Staging (10 Dec 2026, workspace/genesis-palettes-staging/):
+A30-palette.pdf extracted verbatim — 30 named palettes, 163 colours
+(13 × 6, 17 × 5); Vibrant_Neon_30_Palettes.pdf extracted verbatim —
+30 × 6 = 180 colours, same 30 names in the same order. DNA measured:
+OG muted/editorial/earth-led, warm-dominant, chroma median 8.5, half
+dark-ground / half light-ground; VIB same 30 ideas at full saturation,
+chroma 4.5× OG, hues balanced across the wheel, dark grounds dominate.
+6→5 rule (app uses 5 colours per palette): protect Background, Accent
+and darkest colour; drop the most redundant remaining colour — 43
+dropped in total, each listed in PALETTE-REBUILD-REPORT.md. Six further
+sets generated from the measured DNA (seeded, audit-repaired): A30
+Muted Earth, A30 Pastel Wash, A30 Jewel Deep, A30 Desert Light,
+A30 Ocean Drift, A30 Ink Bloom (25 each).
+
+Integration (this snapshot): the 8 Chroma Forge files deleted from
+js/palettes/ (abyssal-bloom, candy-static, dreamland-glasses,
+energy-is-my-passion, fossil-future, glacial-memory, nocturne-circuit,
+solar-collision) and replaced by a30-og, a30-vib, a30-muted-earth,
+a30-pastel-wash, a30-jewel-deep, a30-desert-light, a30-ocean-drift,
+a30-ink-bloom; index.html script tags swapped; registry.js unchanged
+(generic auto-discovery, md5-identical to the staged copy);
+app.js comments updated (282 → 292; the Combined selector label is
+computed from the registry, so it reads 292 automatically); README.md
+and the "Palette sets" section above updated. NHL/NBA/Premier League
+files byte-identical (md5-verified before and after). Total: 11 sets /
+292 palettes (was 282). VIB names keep the " VIB" suffix (user
+decision, so palette names stay unique). The 3 verbatim OG
+within-palette exceptions (Coastal Fog 4.86, Misty Morning 2.80,
+City Rain 4.24) are kept verbatim (user decision). The stale Premier
+League club names (Coventry/Hull/Ipswich) are NOT fixed here — separate
+data issue. The already-unreferenced js/palettes/pastel-30.js was left
+in place (snapshot push cannot delete remote files anyway).
+
+Deletion note: as with the removed engines, the 8 deleted Chroma Forge
+files still sit in the remote repo after a snapshot push; they are
+unreferenced and unloaded by the app, but full repo deletion needs the
+GitHub web UI path (as done for the 16 engine files on 9 Dec 2026).
+
+Verification: stub-canvas harness /tmp/palette-integration-harness.js —
+1,108 checks, 0 failures (see README.md "Palette rebuild integration").
+Not verified: real-browser pixel rendering; Pages live status (push
+pending).
 
 ## Op-art research + RETINAL (11 Dec 2026)
 
@@ -2226,3 +2337,18 @@ pattern's own thickest solid stripe. Results:
 - 4096 px (4K export), 1 seed: 121 renders, 0 failures.
 The deepest flat edge runs belong to Square Tunnel's own outer ring and
 Tube Field's solid tube bodies, and both stay within the limit.
+
+### Merge with main (11 Dec 2026)
+
+PR #1 was merged with `main` after `aa2855e` restored LUNAR GRID
+alongside LUNAR ABBR and rebuilt the palettes (A30 OG, A30 VIB + 6 new
+A30 sets; 11 sets / 292 palettes). Both sides are kept: 28 engines and
+292 palettes. Re-verified on the merged workspace in headless Chrome
+with the real shell: 28 engines register and each generates with 0
+failures; 11 palette sets / 292 palettes. RETINAL rendered once per
+palette across all 292 (384 px long edge, 7 ratios cycled): 0 errors,
+exactly 4 traits, every palette colour present in the pixels, fully
+opaque. Generate on RETINAL with each of the 11 sets and Combined shows
+"colours used 5/5". The only console error is the missing favicon.ico.
+Node: 584 RETINAL renders across all 292 palettes × 7 ratios, 0 failures,
+0 colour misses. Fill check: 121 renders, 0 failures.

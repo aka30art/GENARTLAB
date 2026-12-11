@@ -13,13 +13,13 @@ js/universal/rng.js         seeded RNG + 128-bit internal seed generation
 js/universal/zip.js         vanilla ZIP writer (stored entries)
 js/universal/app.js         universal system: generate / export / batch / dedupe / traits
 js/palettes/registry.js     palette-set registry
-js/palettes/<set>.js        one module per palette set (11 sets, 282 palettes)
+js/palettes/<set>.js        one module per palette set (11 sets, 292 palettes)
 js/engines/<engine>.js      one module per engine — pure art logic only
 INVENTORY.md                per-file extraction inventory + palette-set audit
 inventory-parts/            per-engine inventory fragments
 ```
 
-Engines loaded by the shell (27): Virelith, Generative Geometric Art
+Engines loaded by the shell (28): Virelith, Generative Geometric Art
 (Cool_shit_Gen), Vortex Lines, SPECTRA, Gradient
 Morphism, GRIDS, RESONANCE, Finite Infinity, Grid Signal, AIRFIELD,
 MONOLITH, Genesis, plus five engines REBUILT
@@ -175,6 +175,7 @@ Collections do not all share the same traits. Each engine reports exactly
 | ONE TILE | Tile | Palette | Scale | Drift % |
 | SOLAR FAN | Fan | Palette | Disc % | Lines |
 | COLUMN CITY | Pattern | Palette | Columns | Height % |
+| LUNAR GRID | Pattern | Palette | Grid | Full % |
 | LUNAR ABBR | Pattern | Palette | League | Full % |
 | ORBITAL | Pattern | Palette | Rings | Bodies |
 | RETINAL | Field | Palette | Warp | Chroma |
@@ -221,6 +222,7 @@ documented grain/post effects):
 | ONE TILE | Lightest = ground; other 4 colours cycle tile fills via a bag whose first tokens hold each colour once; arcs/outlines in darkest ink |
 | SOLAR FAN | Darkest = ground; lightest = fan lines; most vivid of the rest = hero disc; remaining two = echo disc + accent fan lines / disc ring + corner ticks |
 | COLUMN CITY | Darkest = ground; lightest = lines/most tops; other 3 ordered by saturation as accents via a bag whose first tokens hold each once |
+| LUNAR GRID | Lightest = ground; darkest = disc body; most saturated middle = main crescent accent; other two middles = seeded patch clusters (crescent + thin highlight ring) |
 | LUNAR ABBR | Lightest = ground; darkest = disc body; most saturated middle = main crescent accent; other two middles = seeded patch clusters (crescent + thin highlight ring); abbreviation text fill/outline are contrast-picked palette colours per disc |
 | ORBITAL | Darkest = ground; lightest = rings/hero planet/light moons; most saturated middle = textured hero planet; other two middles = a seeded subset of rings + two moons + speckles in the hero planet |
 | RETINAL | By Chroma trait. Ink (default): lightest = ground, darkest = ink + eye cores (black-and-white field), the 3 middles only inside structural pupils (balls, tiles, columns, rows, iris rings, tubes, line runs) cycling by stripe. Duotone: most saturated middle = ink on whichever extreme contrasts more, other extreme = cores + pupils. Cadence: lightest ground, ink cycles stripe by stripe through darkest + middles (interleaved with darkest when a middle is weak). Ramp: darkest ground, ink steps middles → lightest in luminance order, ping-pong groups |
@@ -228,23 +230,40 @@ documented grain/post effects):
 ## Universal system behaviour
 
 - **Fully random** outputs, no generation controls. Only choices: engine
-  (or Random), palette set (or Fully Random — All Palettes Combined, 282),
+  (or Random), palette set (or Fully Random — All Palettes Combined, 292),
   aspect ratio, Generate, single export, batch export.
 - **Aspect ratios**: 1:1, 16:9, 9:16, 4:3, 3:4, 7:5, 5:7. Applies to
   preview, single export and batch. Changing the ratio re-renders the
   current artwork (same seed/engine/palette) at the new aspect. Every
   engine adapts layout counts/spacing/extent to width/height (see
   INVENTORY.md per engine) — no stretched or cropped square compositions.
-- **Palette sets (11 sets, 282 palettes)**: Abyssal Bloom (25),
-  Candy Static (25), Dreamland Glasses (25), Energy Is My Passion (25),
-  Fossil Future (25), Glacial Memory (25), NBA Teams (30), NHL Teams (32),
-  Nocturne Circuit (25), Premier League (20), Solar Collision (25) — every
-  palette has 5 colours. These Chroma Forge catalogues replaced ALL previous
-  palette sets on 6 Dec 2026 (user decision); the old sets (Three-Colour,
-  Original 30, Vibrant Neon 30, Colour Palette Collection + Neon edition,
-  Vivid Tonal, Five New Duos, Lifestyle Duos, SPECTRA Chromatic Atlas,
-  Matte 30, Pastel 30) are removed and no longer selectable or loaded.
-  Distinctiveness fix (6 Dec 2026, user request): every palette was audited
+- **Palette sets (11 sets, 292 palettes)**: A30 OG (30), A30 VIB (30),
+  A30 Muted Earth (25), A30 Pastel Wash (25), A30 Jewel Deep (25),
+  A30 Desert Light (25), A30 Ocean Drift (25), A30 Ink Bloom (25),
+  NBA Teams (30), NHL Teams (32), Premier League (20) — every
+  palette has 5 colours. The 8 non-sports sets replaced the Chroma Forge
+  catalogues wholesale on 10 Dec 2026 (user decision: keep NHL/NBA/
+  Premier League exactly as-is, completely redo the other sets, and
+  definitely include the user's two sets A30 OG and A30 VIB as the
+  reference for diversity and DNA). A30 OG and A30 VIB are the user's
+  own 30 named palettes each, extracted verbatim from A30-palette.pdf
+  and Vibrant_Neon_30_Palettes.pdf (same 30 names, same order); both
+  use 6 colours per palette in the PDFs, reduced to 5 by a fixed rule
+  (protect Background, Accent and darkest colour; drop the most
+  redundant remaining colour — 43 colours dropped in total, listed in
+  workspace/genesis-palettes-staging/PALETTE-REBUILD-REPORT.md). The
+  other six sets were generated from the measured A30 DNA (wide
+  lightness range with a clear ground, warm/cool counterweight) and
+  audit-repaired until every palette passed. VIB palette names carry
+  a " VIB" suffix (e.g. "Atelier VIB") so names stay unique across
+  the registry. Three verbatim A30 OG palettes (Coastal Fog, Misty
+  Morning, City Rain) keep two very close pale tones (min pairwise
+  CIEDE2000 4.86 / 2.80 / 4.24) — kept verbatim at the user's decision,
+  not silently altered. Sports sets are byte-identical to the 6 Dec
+  2026 versions. Full audit in INVENTORY.md. Counts: 11 sets / 292
+  palettes.
+  Distinctiveness fix (6 Dec 2026, user request, applied to the now-
+  retired Chroma Forge sets): every palette was audited
   (exact duplicates, near-duplicates at mean best-match CIEDE2000 < 2,
   within-palette minimum pairwise CIEDE2000 < 5, light/dark L* spread < 30).
   Candy Static / Fossil Future / Nocturne Circuit palettes 16–25 (exact
@@ -255,7 +274,7 @@ documented grain/post effects):
   of the team's own colours, with identity corrections for Houston Rockets,
   Toronto Maple Leafs, Everton, Nottingham Forest and Tottenham Hotspur.
   Already-good palettes are unchanged. See INVENTORY.md for the full audit,
-  method and old → new table. Counts unchanged: 11 sets / 282 palettes.
+  method and old → new table. Counts at the time: 11 sets / 282 palettes.
 - **Export**: single PNG at 4K on the long edge; batch 1–1000 as one
   auto-downloaded ZIP of 4K-long-edge PNGs with progress, a
   duplicates-prevented counter, and `traits.json` + `traits.csv`.
@@ -263,7 +282,7 @@ documented grain/post effects):
   instead of a random batch, generates exactly one artwork for every
   palette in the selected set, in set order — NHL Teams = 32 outputs, one
   per team, no more no less; a 25 set = 25; NBA Teams = 30; Premier
-  League = 20; Fully Random Combined = 282, each palette exactly once.
+  League = 20; Fully Random Combined = 292, each palette exactly once.
   The count is locked to the set size (batch-size input disabled, count
   shown on the button). Engine/aspect follow the selectors (Random engine
   = random per output); everything else is random per output. Dedupe
@@ -504,6 +523,35 @@ this environment, so **no visual/browser render check**):
   reserved for the main accent, 18% minimum patch crescent).
   Regression: 22/27 engines render in stub harness (5 pre-existing
   stub limitations); registry 11 sets / 282; dedupe 1,000,000 / 0.
+- LUNAR GRID restoration (10 Dec 2026, local only, NOT pushed):
+  user wanted BOTH engines, so the original LUNAR GRID was recovered
+  verbatim from the remote repo (js/engines/lunargrid.js,
+  inventory-parts/lunargrid.md — untouched by the LUNAR ABBR push)
+  and restored alongside LUNAR ABBR: 26 → 27 engines. Plain eclipse
+  discs, no text; LUNAR ABBR keeps the abbreviations. Verified by
+  harness (see INVENTORY.md).
+- Palette rebuild integration (10 Dec 2026, local only, NOT pushed):
+  the 8 Chroma Forge sets were replaced by the staged A30 rebuild —
+  A30 OG (30), A30 VIB (30), A30 Muted Earth / Pastel Wash / Jewel
+  Deep / Desert Light / Ocean Drift / Ink Bloom (25 each); NHL/NBA/
+  Premier League byte-identical (md5-verified), stale Premier League
+  club names left untouched as a separate data issue. Registry now
+  11 sets / 292 palettes. Stub-canvas harness (/tmp/
+  palette-integration-harness.js): 1,108 checks, 0 failures —
+  registry counts per set, every palette exactly 5 valid HEX, no
+  repeated HEX, no duplicate names, no exact duplicates, CIEDE2000
+  audit over all 292 (0 near-duplicates, lowest mean best-match
+  2.45; exactly the 3 known verbatim OG exceptions under min-pair
+  5.00 — Coastal Fog 4.86, Misty Morning 2.80, City Rain 4.24);
+  every engine × 1 palette from each of the 8 new sets × 1:1 × 2
+  seeds (648 smoke renders): non-blank, same seed reproduces,
+  different seeds differ, all 5 palette colours recorded, exactly
+  4 traits; full-set counts A30 OG/VIB 30, new sets 25, sports
+  unchanged, Combined 292; dedupe simulation 1,000,000 / 0
+  duplicates; no Chroma Forge references left in js/css/index.html.
+  Note: the 8 deleted Chroma Forge files still sit in the remote
+  repo (snapshot push cannot delete) — repo deletion is a separate
+  step, as with the 16 engine files deleted 9 Dec 2026.
 - `node --check` passes on every JS file.
 
 Not verified: real browser rendering/pixels, actual 4096 PNG download,
@@ -634,3 +682,18 @@ placed them in square cells. `node tools/retinal-fill-check.js` renders
 every field at every app ratio plus 3:1, 1:3, 21:9 and 9:21 in headless
 Chrome. It fails on any unpainted pixel or any flat background band at an
 edge. It needs `puppeteer-core` and Chrome (`CHROME=/path/to/chrome`).
+
+### RETINAL merge with main (11 Dec 2026)
+
+PR #1 was merged with `main` after `aa2855e` restored LUNAR GRID
+alongside LUNAR ABBR and rebuilt the palettes (A30 OG, A30 VIB + 6 new
+A30 sets; 11 sets / 292 palettes). Both sides are kept: 28 engines and
+292 palettes. Re-verified on the merged workspace in headless Chrome
+with the real shell: 28 engines register and each generates with 0
+failures; 11 palette sets / 292 palettes. RETINAL rendered once per
+palette across all 292 (384 px long edge, 7 ratios cycled): 0 errors,
+exactly 4 traits, every palette colour present in the pixels, fully
+opaque. Generate on RETINAL with each of the 11 sets and Combined shows
+"colours used 5/5". The only console error is the missing favicon.ico.
+Node: 584 RETINAL renders across all 292 palettes × 7 ratios, 0 failures,
+0 colour misses. Fill check: 121 renders, 0 failures.

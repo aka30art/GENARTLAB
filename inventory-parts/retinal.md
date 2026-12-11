@@ -275,3 +275,18 @@ pattern's own thickest solid stripe. Results:
 - 4096 px (4K export), 1 seed: 121 renders, 0 failures.
 The deepest flat edge runs belong to Square Tunnel's own outer ring and
 Tube Field's solid tube bodies, and both stay within the limit.
+
+### Merge with main (11 Dec 2026)
+
+PR #1 was merged with `main` after `aa2855e` restored LUNAR GRID
+alongside LUNAR ABBR and rebuilt the palettes (A30 OG, A30 VIB + 6 new
+A30 sets; 11 sets / 292 palettes). Both sides are kept: 28 engines and
+292 palettes. Re-verified on the merged workspace in headless Chrome
+with the real shell: 28 engines register and each generates with 0
+failures; 11 palette sets / 292 palettes. RETINAL rendered once per
+palette across all 292 (384 px long edge, 7 ratios cycled): 0 errors,
+exactly 4 traits, every palette colour present in the pixels, fully
+opaque. Generate on RETINAL with each of the 11 sets and Combined shows
+"colours used 5/5". The only console error is the missing favicon.ico.
+Node: 584 RETINAL renders across all 292 palettes × 7 ratios, 0 failures,
+0 colour misses. Fill check: 121 renders, 0 failures.
