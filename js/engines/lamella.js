@@ -63,18 +63,27 @@
   'use strict';
 
   var FORMS = [
-    { id: 'chevron',  name: 'Chevron Stack',    w: 10 },
-    { id: 'corridor', name: 'Light Corridor',   w: 9 },
-    { id: 'arch',     name: 'Quarter Arch',     w: 9 },
-    { id: 'spire',    name: 'Horizon Spire',    w: 9 },
-    { id: 'fan',      name: 'Rising Fan',       w: 8 },
-    { id: 'capsule',  name: 'Capsule Choir',    w: 9 },
-    { id: 'pyramid',  name: 'Pyramid Cascade',  w: 9 },
-    { id: 'cone',     name: 'Radiant Cone',     w: 9 },
-    { id: 'discs',    name: 'Disc Column',      w: 8 },
-    { id: 'totem',    name: 'Rhombus Totem',    w: 8 },
-    { id: 'twin',     name: 'Twin Prism',       w: 6 },
-    { id: 'aperture', name: 'Stepped Aperture', w: 6 }
+    { id: 'chevron',  name: 'Chevron Stack',    w: 7 },
+    { id: 'corridor', name: 'Light Corridor',   w: 6 },
+    { id: 'arch',     name: 'Quarter Arch',     w: 6 },
+    { id: 'spire',    name: 'Horizon Spire',    w: 6 },
+    { id: 'fan',      name: 'Rising Fan',       w: 5 },
+    { id: 'capsule',  name: 'Capsule Choir',    w: 6 },
+    { id: 'pyramid',  name: 'Pyramid Cascade',  w: 6 },
+    { id: 'cone',     name: 'Radiant Cone',     w: 6 },
+    { id: 'discs',    name: 'Disc Column',      w: 5 },
+    { id: 'totem',    name: 'Rhombus Totem',    w: 5 },
+    { id: 'twin',     name: 'Twin Prism',       w: 4 },
+    { id: 'aperture', name: 'Stepped Aperture', w: 4 },
+    // second wave (11 Dec 2026, "Expand lamela")
+    { id: 'halo',     name: 'Eclipse Rings',    w: 5 },
+    { id: 'vessel',   name: 'Light Vessel',     w: 4 },
+    { id: 'rift',     name: 'Rift Slabs',       w: 4 },
+    { id: 'ziggurat', name: 'Stepped Ziggurat', w: 4 },
+    { id: 'wave',     name: 'S-Lamellae',       w: 5 },
+    { id: 'nave',     name: 'Cathedral Nave',   w: 4 },
+    { id: 'fins',     name: 'Brise-Soleil',     w: 4 },
+    { id: 'lens',     name: 'Faceted Lens',     w: 4 }
   ];
   var DISPERSIONS = [
     { id: 'prism',   name: 'Prism',   w: 45 },
@@ -83,7 +92,8 @@
   ];
   var LUT_N = 512, PROF_N = 256;
   var BUDGET = { chevron: 3.2, corridor: 2.6, arch: 2.8, spire: 4.6, fan: 2.8, capsule: 2.4,
-    pyramid: 3.2, cone: 3.0, discs: 4.2, totem: 3.6, twin: 3.4, aperture: 3.6 };
+    pyramid: 3.2, cone: 3.0, discs: 4.2, totem: 3.6, twin: 3.4, aperture: 3.6,
+    halo: 3.2, vessel: 3.0, rift: 3.0, ziggurat: 3.0, wave: 3.2, nave: 3.2, fins: 3.0, lens: 3.2 };
 
   function weighted(rng, list) {
     var tot = 0, i;
@@ -376,6 +386,130 @@
         }
         break;
       }
+      case 'halo': { // eccentric luminous rings orbiting a bright node
+        n = rng.int(7, 10); lo = rng.range(0.25, 0.42);
+        var ex = A > 1 ? Math.min(1.7, A) : 1, ey = A < 1 ? Math.min(1.7, 1 / A) : 1;
+        var sxu = Math.min(1, 1 / A), syu = Math.min(1, A);
+        var hnx = 0.5 + rng.range(-0.08, 0.08), hny = 0.5 + rng.range(-0.06, 0.06);
+        var hang = rng() * Math.PI * 2, hecc = rng.range(0.4, 0.62), hR0 = rng.range(0.05, 0.09), hR1 = rng.range(0.4, 0.47);
+        var hfit = Math.min(1, 0.49 / (hR1 * Math.max(ex * sxu, ey * syu) + (hR1 - hR0) * hecc * 0.5 * Math.max(sxu, syu))); hR0 *= hfit; hR1 *= hfit;
+        hnx -= Math.cos(hang) * (hR1 - hR0) * hecc * sxu * 0.5; hny -= Math.sin(hang) * (hR1 - hR0) * hecc * syu * 0.5; // centre the orbit group
+        P = { floor: 0.006, topA: 1.0, topK: rng.range(0.035, 0.06), botA: 0.75, botK: rng.range(0.035, 0.06) };
+        for (i = 0; i < n; i++) {
+          t = i / (n - 1); var hr = lerp(hR0, hR1, Math.pow(t, 0.85));
+          var off = (hr - hR0) * hecc;
+          L.push({ shape: { type: 'ellipse', cx: hnx + Math.cos(hang) * off * sxu, cy: hny + Math.sin(hang) * off * syu,
+              a: hr * ex * sxu, b: hr * ey * syu },
+            w: decay(n, lo, i), prof: P, chord: true, cB: 0.12 + 0.88 * t, cV: -0.12, rim: 0.55 + rimA });
+        }
+        // the node: a small incandescent disc at the orbit's focus
+        L.push({ shape: { type: 'ellipse', cx: hnx, cy: hny, a: hR0 * 0.32 * sxu, b: hR0 * 0.32 * syu },
+          w: 1.6, prof: { floor: 0.5, topA: 0.6, topK: 0.2, botA: 0.6, botK: 0.2 }, chord: true, cB: 0, cV: 0, rim: 0.3 });
+        break;
+      }
+      case 'vessel': { // nested parabolic cups cradling a focal pool
+        n = rng.int(7, 10); lo = rng.range(0.36, 0.5);
+        var vtall = A < 0.9, vy0 = vtall ? rng.range(0.16, 0.24) : rng.range(0.3, 0.4), vhw1 = rng.range(0.4, 0.46), vhw0 = rng.range(0.08, 0.14);
+        var vd1 = Math.min(0.9 - vy0, vtall ? rng.range(0.64, 0.72) : rng.range(0.44, 0.54)), vd0 = vd1 * rng.range(0.16, 0.26), vdrop = rng.range(0, 0.012);
+        P = { floor: 0.02, topA: 0.55, topK: 0.02, botA: 1.05, botK: rng.range(0.03, 0.06) };
+        for (i = 0; i < n; i++) {
+          t = i / (n - 1);
+          L.push({ shape: { type: 'bowl', cx: 0.5, y0: vy0 + vdrop * i, hw: lerp(vhw1, vhw0, t), d: lerp(vd1, vd0, t) },
+            w: decay(n, lo, n - 1 - i), prof: P, chord: true, cB: -(vy0 + vdrop * i) / vd1 + 0.04, cV: 0, cY: 1 / vd1, rim: rimA * 0.6 });
+        }
+        L.push({ shape: { type: 'ellipse', cx: 0.5, cy: vy0 + vdrop * (n - 1), a: vhw0 * 0.9, b: 0.012 * Math.max(1, A) },
+          w: 0.9, prof: { floor: 0.6, topA: 0.5, topK: 0.3, botA: 0.5, botK: 0.3 }, chord: true, cB: 0, cV: 0, rim: 0.2 });
+        break;
+      }
+      case 'rift': { // two opposed slab stacks split by a razor light rift
+        var rm = rng.int(4, 6); lo = rng.range(0.2, 0.36);
+        var rsw = rng.range(0.09, 0.14), rgap = rng.range(0.004, 0.009), rspan = rng.range(0.38, 0.45);
+        var rdx = (rspan - rsw - rgap) / (rm - 1), rh0 = rng.range(0.72, 0.84), rshr = rng.range(0, 0.05), rcy = 0.5 + rng.range(-0.02, 0.02);
+        P = { floor: 0.025, topA: 0.55, topK: 0.05, botA: 0.55, botK: 0.05 };
+        var rc0 = -(rcy - rh0 / 2) / rh0, rcy1 = 1 / rh0;
+        for (i = 0; i < rm; i++) {
+          var rhh = rh0 * (1 - i * rshr) / 2, rw = decay(rm, lo, i);
+          var inner = rgap + i * rdx;
+          L.push({ shape: { type: 'rrect', cx: 0.5 - inner - rsw / 2, cy: rcy, hw: rsw / 2, hh: rhh, rf: 0.06 },
+            w: rw, prof: P, cB: rc0, cV: 0, cY: rcy1, sideR: 1.5, sideK: 0.006, rim: rimA * 0.5 });
+          L.push({ shape: { type: 'rrect', cx: 0.5 + inner + rsw / 2, cy: rcy, hw: rsw / 2, hh: rhh, rf: 0.06 },
+            w: rw, prof: P, cB: rc0, cV: 0, cY: rcy1, sideL: 1.5, sideK: 0.006, rim: rimA * 0.5 });
+        }
+        L.push({ shape: { type: 'rrect', cx: 0.5, cy: rcy, hw: Math.max(0.0012, rgap * 0.35), hh: rh0 * 0.53, rf: 0 },
+          w: 1.6, prof: { floor: 1.0, topA: 0.4, topK: 0.1, botA: 0.4, botK: 0.1 }, cB: rc0, cV: 0, cY: rcy1 * 0.94 });
+        break;
+      }
+      case 'ziggurat': { // tiered setbacks with luminous ledges
+        n = rng.int(7, 11); lo = rng.range(0.22, 0.38);
+        var zyb = rng.range(0.86, 0.9), zhw1 = rng.range(0.38, 0.45), zhw0 = rng.range(0.04, 0.08);
+        var zh0 = rng.range(0.08, 0.14), zh1 = rng.range(0.74, 0.8), zp = rng.range(0.8, 1.4);
+        P = { floor: 0.06, topA: 1.1, topK: rng.range(0.012, 0.022), botA: 0.3, botK: 0.03 };
+        for (i = 0; i < n; i++) {
+          t = i / (n - 1); var zh = lerp(zh0, zh1, Math.pow(t, zp));
+          L.push({ shape: { type: 'rrect', cx: 0.5, cy: zyb - zh / 2, hw: lerp(zhw1, zhw0, t), hh: zh / 2, rf: 0 },
+            w: decay(n, lo, i), prof: P, cB: -(zyb - zh1) / zh1, cV: 0, cY: 1 / zh1, sideL: 0.55, sideR: 0.55, sideK: 0.004, rim: rimA * 0.7 });
+        }
+        break;
+      }
+      case 'wave': { // stepped sinusoidal curtains with glowing crest edges
+        n = rng.int(7, 10); lo = rng.range(0.22, 0.4);
+        var wamp = rng.range(0.05, 0.1), wfreq = rng.range(0.55, 1.15), wph = rng.range(0, Math.PI * 2), wstep = rng.range(0.15, 0.5);
+        var ww = rng.range(0.05, 0.085), wx0 = 0.5 - rng.range(0.34, 0.4), wx1 = 1 - wx0 - ww;
+        var wy0 = rng.range(0.07, 0.12), wy1 = 1 - rng.range(0.07, 0.12);
+        P = { floor: 0.04, topA: 0.35, topK: 0.08, botA: 0.35, botK: 0.08 };
+        for (i = 0; i < n; i++) {
+          t = i / (n - 1);
+          L.push({ shape: { type: 'wave', c: lerp(wx0, wx1, t), w: ww, amp: wamp, freq: wfreq, ph: wph + i * wstep, y0: wy0, y1: wy1 },
+            w: decay(n, lo, i), prof: P, cB: -wy0 / (wy1 - wy0) + 0.15 * t, cV: 0, cY: 0.85 / (wy1 - wy0), sideL: 1.6, sideK: 0.006, rim: rimA * 0.5 });
+        }
+        break;
+      }
+      case 'nave': { // nested round-topped arches receding to a blazing doorway
+        n = rng.int(7, 10); lo = rng.range(0.38, 0.52);
+        var ntall = A < 0.95, nyb = ntall ? rng.range(0.86, 0.9) : rng.range(0.78, 0.84), nhw1 = rng.range(0.4, 0.46), nhw0 = rng.range(0.04, 0.07);
+        var nh1 = ntall ? rng.range(0.77, 0.8) : rng.range(0.66, 0.72), nh0 = rng.range(0.14, 0.2);
+        P = { floor: 0.02, topA: 1.0, topK: rng.range(0.04, 0.07), botA: 0.45, botK: 0.025 };
+        for (i = 0; i < n; i++) {
+          t = i / (n - 1);
+          L.push({ shape: { type: 'archtop', cx: 0.5, yb: nyb, h: lerp(nh1, nh0, t), hw: lerp(nhw1, nhw0, t) },
+            w: decay(n, lo, n - 1 - i) * (i === n - 1 ? 1.25 : 1), prof: i === n - 1 ? { floor: 0.25, topA: 0.8, topK: 0.2, botA: 0.6, botK: 0.1 } : P,
+            chord: true, cB: 0.55 * (1 - t), cV: 0.45, rim: 0.25 + rimA,
+            refl: { yb: nyb, amt: rng.range(0.1, 0.18), fade: rng.range(0.05, 0.09) } });
+        }
+        break;
+      }
+      case 'fins': { // diagonal brise-soleil fins catching prism light
+        n = rng.int(8, 12); lo = rng.range(0.25, 0.42);
+        var fs = rng.range(0.18, 0.42) * (rng() < 0.5 ? -1 : 1) / Math.max(1, A * 0.8);
+        var fw2 = rng.range(0.055, 0.085), fx0 = 0.5 - rng.range(0.36, 0.41) + Math.abs(fs) * 0.35, fx1 = 1 - fx0 - fw2, fsl = Math.abs(fs) * 0.25;
+        P = { floor: 0.035, topA: 0.8, topK: 0.03, botA: 0.25, botK: 0.06 };
+        for (i = 0; i < n; i++) {
+          t = i / (n - 1);
+          L.push({ shape: { type: 'para', c: lerp(fx0, fx1, t), w: fw2, s: fs, y0: lerp(0.08, 0.18, t), y1: lerp(0.82, 0.92, t) },
+            w: decay(n, lo, i), prof: P, cB: -(fx0 - fsl) / (fx1 - fx0 + fw2 + 2 * fsl), cV: 0, cX: 1 / (fx1 - fx0 + fw2 + 2 * fsl), sideL: 1.5, sideK: 0.005, rim: rimA * 0.6 });
+        }
+        break;
+      }
+      case 'lens': { // nested faceted polygons fanning round a luminous core
+        n = rng.int(7, 10); lo = rng.range(0.55, 0.7);
+        var lk = rng.pick([6, 8, 8]), lel = rng.range(1, 1.35), lrot = rng.pick([0, 0.5]) * Math.PI / lk, ltw = rng.pick([0, 0, 1]) * Math.PI / lk / (n - 1);
+        var lxu = Math.min(1, 1 / A), lyu = Math.min(1, A);
+        var lexx = A >= 1 ? Math.min(1.85, Math.max(lel, A)) : 1, leyy = A < 1 ? Math.min(1.85, Math.max(lel, 1 / A)) : 1;
+        var lr1 = rng.range(0.45, 0.49), lr0 = rng.range(0.05, 0.09);
+        var lfit = Math.min(1, 0.485 / Math.max(lr1 * lexx * lxu, lr1 * leyy * lyu)); lr1 *= lfit; lr0 *= lfit; // stay inside the frame
+        P = { floor: 0.02, topA: 0.95, topK: rng.range(0.04, 0.07), botA: 0.6, botK: 0.05 };
+        for (i = 0; i < n; i++) {
+          t = i / (n - 1); var lr = lerp(lr1, lr0, t), pts = [];
+          for (var k = 0; k < lk; k++) {
+            var ang = lrot + ltw * i + k * Math.PI * 2 / lk - Math.PI / 2;
+            pts.push(0.5 + Math.cos(ang) * lr * lexx * lxu, 0.5 + Math.sin(ang) * lr * leyy * lyu);
+          }
+          L.push({ shape: { type: 'poly', pts: pts }, w: decay(n, lo, n - 1 - i) * (i === n - 1 ? 1.2 : 1),
+            prof: i === n - 1 ? { floor: 0.3, topA: 0.6, topK: 0.2, botA: 0.4, botK: 0.2 } : P,
+            cB: 0.8 * (1 - t), cV: 0.2, rim: 0.3 + rimA });
+        }
+        break;
+      }
       default: { // aperture
         n = rng.int(7, 10); lo = rng.range(0.18, 0.34);
         var ohw = rng.range(0.34, 0.43), ohh = rng.range(0.33, 0.41), smin = rng.range(0.16, 0.28);
@@ -442,6 +576,51 @@
       y0 = ecy - eb; y1 = ecy + eb;
       span = function (y, out) { var t = (y - ecy) / eb; if (t < -1 || t > 1) return false; var h = ea * Math.sqrt(1 - t * t); out[0] = ecx - h; out[1] = ecx + h; return true; };
       top = function (x) { var t = (x - ecx) / ea; var h = eb * Math.sqrt(Math.max(0, 1 - t * t)); return [ecy - h, ecy + h]; };
+    } else if (s.type === 'bowl') {
+      var bcx = X(s.cx), by0 = Y(s.y0), bhw = X(s.hw), bd = Y(s.d);
+      y0 = by0; y1 = by0 + bd;
+      span = function (y, out) { var t = (y - by0) / bd; if (t < 0 || t > 1) return false; var h = bhw * Math.sqrt(1 - t); out[0] = bcx - h; out[1] = bcx + h; return true; };
+      top = function (x) { var t = (x - bcx) / bhw; return [by0, by0 + bd * Math.max(0, 1 - t * t)]; };
+    } else if (s.type === 'archtop') {
+      var acx = X(s.cx), ayb = Y(s.yb), ahw = X(s.hw), ayt = Y(s.yb - s.h), aR = Math.min(ahw, ayb - ayt);
+      y0 = ayt; y1 = ayb;
+      span = function (y, out) {
+        if (y < ayt || y > ayb) return false;
+        var h = ahw;
+        if (y < ayt + aR) { var d = ayt + aR - y; h = ahw - aR + Math.sqrt(Math.max(0, aR * aR - d * d)); }
+        out[0] = acx - h; out[1] = acx + h; return true;
+      };
+      top = function (x) {
+        var dx = Math.abs(x - acx), e = dx - (ahw - aR), tp = ayt;
+        if (e > 0) tp = ayt + aR - Math.sqrt(Math.max(0, aR * aR - e * e));
+        return [tp, ayb];
+      };
+    } else if (s.type === 'wave' || s.type === 'para') {
+      var wy0 = Y(s.y0), wy1 = Y(s.y1), wwd = X(s.w), wc = X(s.c), isWave = s.type === 'wave';
+      var wA = isWave ? X(s.amp) : 0, wf = isWave ? Math.PI * 2 * s.freq / fh : 0, wph = s.ph || 0;
+      var ps = isWave ? 0 : s.s * fw / fh, pmid = (wy0 + wy1) / 2;
+      y0 = wy0; y1 = wy1;
+      span = function (y, out) {
+        if (y < wy0 || y > wy1) return false;
+        var l = isWave ? wc + wA * Math.sin(wf * y + wph) : wc + ps * (pmid - y);
+        out[0] = l; out[1] = l + wwd; return true;
+      };
+    } else if (s.type === 'poly') {
+      var px = [], py = [], np = s.pts.length / 2, pminY = 1e9, pmaxY = -1e9;
+      for (var pi = 0; pi < np; pi++) { px.push(X(s.pts[2 * pi])); py.push(Y(s.pts[2 * pi + 1])); pminY = Math.min(pminY, py[pi]); pmaxY = Math.max(pmaxY, py[pi]); }
+      y0 = pminY; y1 = pmaxY;
+      span = function (y, out) {
+        if (y < pminY || y > pmaxY) return false;
+        var lo2 = 1e9, hi2 = -1e9;
+        for (var e = 0; e < np; e++) {
+          var e2 = (e + 1) % np, ya = py[e], yb2 = py[e2];
+          if ((y < ya && y < yb2) || (y > ya && y > yb2) || ya === yb2) continue;
+          var xx = px[e] + (px[e2] - px[e]) * (y - ya) / (yb2 - ya);
+          if (xx < lo2) lo2 = xx; if (xx > hi2) hi2 = xx;
+        }
+        if (hi2 < lo2) return false;
+        out[0] = lo2; out[1] = hi2; return true;
+      };
     } else { // diamond
       var mcx = X(s.cx), mcy = Y(s.cy), mhw = X(s.hw), mhh = Y(s.hh);
       y0 = mcy - mhh; y1 = mcy + mhh;
@@ -454,6 +633,7 @@
       for (var x = 0; x < fw; x++) { var tb = top(x + 0.5); o.top[x] = tb[0]; o.bot[x] = tb[1]; }
     } else o.chord = false;
     o.cB = desc.cB || 0; o.cV = desc.cV || 0; o.cX = (desc.cX || 0) / fw; o.cY = (desc.cY || 0) / fh;
+    o.sideR = desc.sideR || 0;
     o.sideL = desc.sideL || 0; o.sideK = Math.max(0.6, (desc.sideK || 0.01) * u);
     o.rim = desc.rim || 0; o.rimK = Math.max(0.55, 0.0022 * u);
     return o;
@@ -502,7 +682,7 @@
         var vRow = clamp01((yv - ly.vy0) * ly.invVh);
         var aRow = lp[(vRow * PROF_N + 0.5) | 0];
         var cRow = ly.cB + ly.cY * yv + (ly.chord ? 0 : ly.cV * vRow);
-        var rim = ly.rim, rimK = ly.rimK, rimWin = rimK * 7, sideL = ly.sideL, sideK = ly.sideK, sideWin = sideK * 7;
+        var rim = ly.rim, rimK = ly.rimK, rimWin = rimK * 7, sideL = ly.sideL, sideR = ly.sideR, sideK = ly.sideK, sideWin = sideK * 7;
         var chord = ly.chord, top = ly.top, bot = ly.bot, cV = ly.cV, cX = ly.cX;
         var o = ((r - r0) * fw + xs) * 3;
         for (var x = xs; x < xe; x++, o += 3) {
@@ -521,6 +701,7 @@
           var dl = (px - lMid) * kL, dr = (rMid - px) * kR;
           if (dl < 0) dl = 0; if (dr < 0) dr = 0;
           if (sideL && dl < sideWin) a += sideL * Math.exp(-dl / sideK);
+          if (sideR && dr < sideWin) a += sideR * Math.exp(-dr / sideK);
           if (rim) {
             var d = dl < dr ? dl : dr; if (dv < d) d = dv < 0 ? 0 : dv;
             if (d < rimWin) a += rim * Math.exp(-d / rimK);
@@ -592,28 +773,40 @@
       var A = W / H, transpose = false;
       if ((form.id === 'discs' || form.id === 'totem') && A > 1.3) transpose = true;
       if (form.id === 'arch' && A < 0.72) transpose = true;
+      if (form.id === 'fins' && A < 0.75) transpose = true;
       var fw = transpose ? H : W, fh = transpose ? W : H, fA = fw / fh;
       var flipY = (form.id === 'chevron' || form.id === 'cone' || form.id === 'pyramid' || form.id === 'corridor') && flipRoll < 0.22;
       var flipX = (form.id === 'arch') ? mirrorRoll < 0.5 : false;
       var descs = genForm(form.id, rng, fA);
 
-      /* low-resolution pass of the same geometry → bloom + haze */
+      /* low-resolution pass of the same geometry → bloom + haze, plus the
+         palette stop coverage measured on the light actually emitted */
       var ls = 360 / Math.max(fw, fh), bw = Math.max(8, Math.round(fw * ls)), bh = Math.max(8, Math.round(fh * ls));
-      var low = new Float32Array(bw * bh * 3), hits = new Uint32Array(LUT_N);
-      accumulate(prepAll(descs, bw, bh), bw, 0, bh, low, ramp.lut, hits);
-      var bu = Math.min(bw, bh);
-      var tight = blur(low.slice(), bw, bh, bu * 0.012);
-      var haze = blur(low, bw, bh, bu * 0.075);
-      var bloom = new Float32Array(bw * bh * 3);
-      for (var bi = 0; bi < bloom.length; bi++) bloom[bi] = tight[bi] * bloomK + haze[bi] * hazeK * 2.2;
-      tight = null; haze = null; low = null;
-
-      /* palette stop coverage measured on the light actually emitted */
-      var stopHit = [];
-      for (var st = 0; st < ramp.stops; st++) {
-        var cIdx = Math.round(ramp.pos[st] * (LUT_N - 1)), sum = 0;
-        for (var q = Math.max(0, cIdx - 16); q <= Math.min(LUT_N - 1, cIdx + 16); q++) sum += hits[q];
-        stopHit.push(sum);
+      var bu = Math.min(bw, bh), bloom, stopHit;
+      var lowPass = function () {
+        var low = new Float32Array(bw * bh * 3), hits = new Uint32Array(LUT_N);
+        accumulate(prepAll(descs, bw, bh), bw, 0, bh, low, ramp.lut, hits);
+        var tight = blur(low.slice(), bw, bh, bu * 0.012);
+        var haze = blur(low, bw, bh, bu * 0.075);
+        bloom = new Float32Array(bw * bh * 3);
+        for (var bi = 0; bi < bloom.length; bi++) bloom[bi] = tight[bi] * bloomK + haze[bi] * hazeK * 2.2;
+        stopHit = [];
+        for (var st = 0; st < ramp.stops; st++) {
+          var cIdx = Math.round(ramp.pos[st] * (LUT_N - 1)), sum = 0;
+          for (var q = Math.max(0, cIdx - 16); q <= Math.min(LUT_N - 1, cIdx + 16); q++) sum += hits[q];
+          stopHit.push(sum);
+        }
+      };
+      lowPass();
+      // coverage guard: when a narrow palette band falls between the lit
+      // edges of the laminae, lift every lamina's body glow until each stop
+      // emits light (renders that already cover every stop are untouched)
+      for (var guard = 1; guard <= 3 && stopHit.some(function (v) { return !(v > 0); }); guard++) {
+        for (var gi = 0; gi < descs.length; gi++) {
+          var gp = Object.assign({}, descs[gi].prof); gp.floor = (gp.floor || 0) + 0.06 * guard;
+          descs[gi].lut = makeProfile(gp);
+        }
+        lowPass();
       }
 
       /* main pass in strips */

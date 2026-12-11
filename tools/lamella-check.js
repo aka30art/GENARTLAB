@@ -14,10 +14,16 @@
 //          fill);
 //        - framing: the lit sculpture's bounding box (pixels clearly above
 //          the ground, relative to the render's own brightest light) spans
-//          ≥ 55% of the frame on one axis and ≥ 30% on the other;
+//          ≥ 65% of the frame's longer side and ≥ 30% of the shorter side
+//          for the eight second-wave forms (halo … lens); the original twelve
+//          forms keep their original bar (≥ 55% / ≥ 30%) because their
+//          geometry is frozen for byte-identical forced output;
 //        - palette: coloursUsed lists every palette colour and every
 //          palette colour's ramp stop actually emitted light (stopCoverage);
 //        - determinism: a second render of the same seed is pixel-identical;
+//   2b. forced-form sweep: every form × every aspect ratio × every
+//      dispersion mode (palettes rotating through the library), the same
+//      per-render checks — so each of the 20 forms is proven at every shape;
 //   3. cross-size: the same seed at preview size and at 2048 px downscaled
 //      to preview size match closely (same picture at every size);
 //   4. 4K timing: one 4K render of every form, per aspect ratio class.
@@ -40,7 +46,10 @@ const opt = (name, def) => { const i = args.indexOf('--' + name); return i >= 0 
 const LONG = +opt('size', 320);
 const JSON_OUT = opt('json', null);
 const RATIOS = [['1:1', 1, 1], ['16:9', 16, 9], ['9:16', 9, 16], ['4:3', 4, 3], ['3:4', 3, 4], ['7:5', 7, 5], ['5:7', 5, 7]];
-const FORMS = ['chevron', 'corridor', 'arch', 'spire', 'fan', 'capsule', 'pyramid', 'cone', 'discs', 'totem', 'twin', 'aperture'];
+const FORMS = ['chevron', 'corridor', 'arch', 'spire', 'fan', 'capsule', 'pyramid', 'cone', 'discs', 'totem', 'twin', 'aperture',
+  'halo', 'vessel', 'rift', 'ziggurat', 'wave', 'nave', 'fins', 'lens'];
+const DISPERSIONS = ['prism', 'thermal', 'eclipse'];
+const FORCED_PALS = +opt('forced-pals', 4);
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
 
 function serve() {
@@ -70,10 +79,10 @@ function pageRender(seed, palIndex, W, H, extra) {
   const ms = performance.now() - t0;
   return { c, ctx, meta, ms, pal };
 }
-function sweepOne(seed, palIndex, W, H) {
+function sweepOne(seed, palIndex, W, H, extra) {
   const out = { fails: [] };
   let a;
-  try { a = window.__lamRender(seed, palIndex, W, H); } catch (e) { return { fails: ['exception ' + e.message] }; }
+  try { a = window.__lamRender(seed, palIndex, W, H, extra); } catch (e) { return { fails: ['exception ' + e.message] }; }
   const d = a.ctx.getImageData(0, 0, W, H).data;
   let transparent = 0, h = 2166136261;
   for (let i = 0; i < d.length; i += 4) {
@@ -81,7 +90,7 @@ function sweepOne(seed, palIndex, W, H) {
     h ^= d[i]; h = Math.imul(h, 16777619); h ^= d[i + 1]; h = Math.imul(h, 16777619); h ^= d[i + 2]; h = Math.imul(h, 16777619);
   }
   if (transparent) out.fails.push('unpainted ' + transparent);
-  const b = window.__lamRender(seed, palIndex, W, H);
+  const b = window.__lamRender(seed, palIndex, W, H, extra);
   const d2 = b.ctx.getImageData(0, 0, W, H).data;
   let diff = 0; for (let i = 0; i < d.length; i++) if (d[i] !== d2[i]) diff++;
   if (diff) out.fails.push('nondeterministic ' + diff);
@@ -105,8 +114,12 @@ function sweepOne(seed, palIndex, W, H) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (lum(x, y) > thr) { lit++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   const bw = (x1 - x0 + 1) / W, bh = (y1 - y0 + 1) / H;
   out.bbox = [+bw.toFixed(3), +bh.toFixed(3)]; out.lit = +(lit / (W * H)).toFixed(3);
-  const longAxis = W >= H ? bw : bh, shortAxis = W >= H ? bh : bw;
-  if (!(Math.max(bw, bh) >= 0.55 && Math.min(bw, bh) >= 0.3)) out.fails.push('framing ' + out.bbox.join('x'));
+  const longAxis = W > H ? bw : H > W ? bh : Math.max(bw, bh), shortAxis = W > H ? bh : H > W ? bw : Math.min(bw, bh);
+  const fname = a.meta && a.meta.traitList ? a.meta.traitList[0].value : '';
+  const isNew = (window.__lamNewForms || []).indexOf(fname) >= 0;
+  // original twelve: exactly the original rule (≥ 55% on one axis, ≥ 30% on the other)
+  const framed = isNew ? (longAxis >= 0.65 && shortAxis >= 0.3) : (Math.max(bw, bh) >= 0.55 && Math.min(bw, bh) >= 0.3);
+  if (!framed) out.fails.push('framing ' + out.bbox.join('x'));
   // palette
   const m = a.meta;
   const used = new Set((m.coloursUsed || []).map(c => c.toUpperCase()));
@@ -163,6 +176,7 @@ function time4k(form, W, H) {
 
   // 2. sweep
   await page.evaluate(pageRender => { window.__lamRender = new Function('return ' + pageRender)(); }, pageRender.toString());
+  await page.evaluate(() => { window.__lamNewForms = window.GenesisEngines.lamella.patterns.slice(12); });
   const rows = [];
   for (let p = 0; p < info.pals; p++) {
     for (let ri = 0; ri < RATIOS.length; ri++) {
@@ -170,17 +184,44 @@ function time4k(form, W, H) {
       const seed = 'sweep-' + p + '-' + ri;
       const r = await page.evaluate(sweepOne, seed, p, W, H);
       r.p = p; r.ratio = RATIOS[ri][0]; rows.push(r);
-      if (r.fails.length) report.fails.push(`palette ${p} ${RATIOS[ri][0]}: ${r.fails.join('; ')}`);
+      if (r.fails.length) { report.fails.push(`palette ${p} ${RATIOS[ri][0]}: ${r.fails.join('; ')}`); console.log('  fail', report.fails[report.fails.length - 1], r.form, r.disp); }
     }
     if (p % 50 === 49) console.log('swept', p + 1, 'palettes ·', report.fails.length, 'failures');
   }
   const formCount = {}, dispCount = {};
   rows.forEach(r => { formCount[r.form] = (formCount[r.form] || 0) + 1; dispCount[r.disp] = (dispCount[r.disp] || 0) + 1; });
   const hashes = new Set(rows.map(r => r.hash));
-  const bbs = rows.map(r => Math.max(r.bbox ? r.bbox[0] : 0, r.bbox ? r.bbox[1] : 0)).sort((a, b) => a - b);
+  const bbs = rows.map(r => { if (!r.bbox) return 0; const a = r.ratio.split(':').map(Number); return a[0] > a[1] ? r.bbox[0] : a[1] > a[0] ? r.bbox[1] : Math.max(r.bbox[0], r.bbox[1]); }).sort((a, b) => a - b);
   report.sweep = { renders: rows.length, unique: hashes.size, forms: formCount, dispersions: dispCount,
     framingLongMin: bbs[0], framingLongMedian: bbs[bbs.length >> 1], meanMs: Math.round(rows.reduce((s, r) => s + (r.ms || 0), 0) / rows.length) };
   console.log('sweep', JSON.stringify(report.sweep));
+
+  // 2b. forced-form sweep
+  const engForms = await page.evaluate(() => window.GenesisEngines.lamella.patterns.length);
+  if (engForms !== FORMS.length) report.fails.push('engine lists ' + engForms + ' forms, checker expects ' + FORMS.length);
+  const frows = [];
+  for (let fi = 0; fi < FORMS.length; fi++) {
+    for (let ri = 0; ri < RATIOS.length; ri++) {
+      for (let di = 0; di < DISPERSIONS.length; di++) {
+        for (let k = 0; k < FORCED_PALS; k++) {
+          const p = (fi * 53 + ri * 29 + di * 11 + k * 73) % info.pals;
+          const [W, H] = dims(RATIOS[ri][1], RATIOS[ri][2], LONG);
+          const r = await page.evaluate(sweepOne, 'forced-' + FORMS[fi] + '-' + ri + '-' + di + '-' + k, p, W, H,
+            { forcePattern: FORMS[fi], forceDispersion: DISPERSIONS[di] });
+          r.p = p; r.ratio = RATIOS[ri][0]; r.forced = FORMS[fi]; frows.push(r);
+          if (r.fails.length) console.log('  fail forced', FORMS[fi], RATIOS[ri][0], DISPERSIONS[di], p, r.fails.join('; '));
+          if (r.fails.length) report.fails.push(`forced ${FORMS[fi]} ${RATIOS[ri][0]} ${DISPERSIONS[di]} palette ${p}: ${r.fails.join('; ')}`);
+        }
+      }
+    }
+    console.log('forced', FORMS[fi], '·', report.fails.length, 'failures so far');
+  }
+  const perForm = {};
+  frows.forEach(r => { const q = perForm[r.forced] || (perForm[r.forced] = { n: 0, longMin: 9, shortMin: 9 });
+    q.n++; if (r.bbox) { const asp = r.ratio.split(':').map(Number), L = asp[0] > asp[1] ? r.bbox[0] : asp[1] > asp[0] ? r.bbox[1] : Math.max(r.bbox[0], r.bbox[1]);
+      q.longMin = Math.min(q.longMin, L); q.shortMin = Math.min(q.shortMin, r.bbox[0] + r.bbox[1] - L); } });
+  report.forced = { renders: frows.length, perForm };
+  console.log('forced sweep', frows.length, 'renders', JSON.stringify(perForm));
 
   // 3. cross-size consistency
   const cs = [];
@@ -206,7 +247,7 @@ function time4k(form, W, H) {
   if (errs.length) report.fails.push(...errs);
   console.log('page errors:', errs.length);
   console.log(report.fails.length ? 'FAIL ' + report.fails.length + '\n' + report.fails.slice(0, 40).join('\n') : 'PASS');
-  if (JSON_OUT) fs.writeFileSync(JSON_OUT, JSON.stringify({ report, rows }, null, 1));
+  if (JSON_OUT) fs.writeFileSync(JSON_OUT, JSON.stringify({ report, rows, frows }, null, 1));
   await browser.close(); srv.close();
   process.exit(report.fails.length ? 1 : 0);
 })();

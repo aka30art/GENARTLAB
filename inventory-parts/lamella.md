@@ -86,11 +86,13 @@ copies no artwork, composition, title or trade dress.
 
 One coherent optical pipeline renders every form:
 
-1. **Stepped-Form Generator.** 12 parametric forms emit lamina descriptors
-   in frame fractions (x in frame width, y in frame height). Each lamina is
-   one of eight row-convex silhouettes (triangle, trapezoid, concave
-   spire, quarter-round slab, capsule / rounded rectangle, ellipse,
-   diamond) with an intensity weight. A per-form *light budget* normalises
+1. **Stepped-Form Generator.** 20 parametric forms (12 original + 8 added
+   11 Dec 2026, see "Second wave" below) emit lamina descriptors in frame
+   fractions (x in frame width, y in frame height). Each lamina is one of
+   thirteen row-convex silhouettes (triangle, trapezoid, concave spire,
+   quarter-round slab, capsule / rounded rectangle, ellipse, diamond,
+   parabolic bowl, round-topped arch, sine ribbon, parallelogram fin,
+   convex polygon) with an intensity weight. A per-form *light budget* normalises
    the summed weights so dense nests and sparse stacks expose alike.
 2. **Edge-Weighted Spectral Shader.** Per lamina: a 256-entry luminance
    profile over its local axis — leading-edge peak(s) with exponential
@@ -98,7 +100,8 @@ One coherent optical pipeline renders every form:
    lobe); "chord" mode for ellipses, diamonds and rounded rectangles
    measures the axis per column between the shape's upper and lower
    boundary, so the glow follows the arc or chevron edge; an optional
-   leading side edge (Quarter Arch); a slope-corrected hairline rim; and a
+   leading side edge on the left (Quarter Arch, S-Lamellae, Brise-Soleil,
+   Rift Slabs) or the right (Rift Slabs; Stepped Ziggurat uses both); a slope-corrected hairline rim; and a
    horizon reflection (Horizon Spire). Colour = position on the spectral
    ramp from the lamina's local axis and/or global x/y.
 3. **Analytic rasteriser.** Spans are evaluated at the top and bottom of
@@ -135,7 +138,62 @@ One coherent optical pipeline renders every form:
 | Disc Column | discs | 8 | stacked tilted ellipses, glowing upper arcs, colour across the cylinder |
 | Rhombus Totem | totem | 8 | stacked diamonds with chevron apex ridges, colour down the axis |
 | Twin Prism | twin | 6 | original: two cone fans meeting apex-to-apex; base bars step along the spectrum |
-| Stepped Aperture | aperture | 6 | original: nested rounded rectangles receding off-centre like a lit aperture |
+| Stepped Aperture | aperture | 4 | original: nested rounded rectangles receding off-centre like a lit aperture |
+| Eclipse Rings | halo | 5 | second wave: eccentric luminous rings orbiting an incandescent node; arcs glow top and bottom |
+| Light Vessel | vessel | 4 | second wave: nested parabolic cups under a bright focal pool; glowing lower arcs, colour by depth |
+| Rift Slabs | rift | 4 | second wave: two opposed stacks of tall slabs split by a razor-thin rift of light; inner edges glow |
+| Stepped Ziggurat | ziggurat | 4 | second wave: tiered setbacks on one base; crisp luminous ledges and silhouette edges |
+| S-Lamellae | wave | 5 | second wave: stepped sinusoidal curtains with glowing crest edges, colour down the height |
+| Cathedral Nave | nave | 4 | second wave: nested round-topped arches receding to a blazing doorway, floor reflection |
+| Brise-Soleil | fins | 4 | second wave: diagonal sun-screen fins stepping across the frame, leading edges lit |
+| Faceted Lens | lens | 4 | second wave: nested hexagons/octagons (optionally twisted) round a luminous faceted core |
+
+Weights were rebalanced on 11 Dec 2026 when the eight second-wave forms
+were added (original twelve: 7/6/6/6/5/6/6/6/5/5/4/4 = 66; new eight:
+34). A given seed may therefore draw a different form than before; a
+*forced* form (`forcePattern`, test harness) still renders byte-identically
+to the 12-form engine — verified on 252 forced renders (12 forms × 7
+ratios × 3 dispersions) against `main`.
+
+### Second wave (11 Dec 2026, "Expand lamela")
+
+Eight new forms, built on the same pipeline (same profile LUTs, rasteriser,
+accumulation, bloom, shoulder and grain). Each is an architectural or
+optical idea from the same light-art lineage, not a copy of any work:
+
+- **Eclipse Rings** — orbital rings in "chord" mode with both arcs hot and
+  almost no body, so every lamina reads as a ring; centres slide along one
+  direction (eccentric orbit) towards a small incandescent node.
+  Ellipses stretch along the long axis (up to 1.7×) so the rings span the
+  long side in wide or tall frames.
+- **Light Vessel** — parabolic segments (|x−cx| ≤ hw·√(1−t)) nested like
+  a stack of glass bowls; chord mode puts the glow on the lower arc; a flat
+  ellipse of light floats on the rim like a pool. Deeper in tall frames.
+- **Rift Slabs** — two mirrored stacks of tall slabs stepping outwards;
+  each slab's inner edge glows (new right-edge side glow on the left
+  stack), split by a razor-thin luminous rift; colour runs down the height.
+- **Stepped Ziggurat** — tiers share a base line; the half-width shrinks
+  as the top rises; crisp top ledges plus faint silhouette edges on both
+  sides; colour runs from the summit down.
+- **S-Lamellae** — sine-ribbon curtains (x = c + A·sin(2πfy + φ)) stepping
+  across the frame with a phase shift per ribbon; the leading edge is the
+  hot crest.
+- **Cathedral Nave** — round-topped arches (semicircular head, radius =
+  half-width, clamped to the height) nested on one floor line; glow on the
+  arch head and the base, edges carry the colour gradient; the innermost
+  doorway blazes; a fading reflection sits under the floor line.
+- **Brise-Soleil** — parallelogram fins slanted in one direction, stepping
+  diagonally (staggered ends), lit on the leading edge; colour runs across
+  the frame. Rotates 90° in tall frames (W/H < 0.75).
+- **Faceted Lens** — nested regular hexagons or octagons (generic convex
+  polygon span), optionally twisting a little per layer, around a luminous
+  core; stretched along the long axis.
+
+A **coverage guard** was added for all forms: when the 360-px light pass
+finds a palette stop that emitted no light (a narrow band falling between
+lit edges), every lamina's body glow is lifted in small steps (up to 3)
+and the pass re-run. Renders that already light every stop are untouched,
+which is why forced output of the original forms is unchanged.
 
 ### Palette roles (Dispersion trait)
 
@@ -160,7 +218,7 @@ Ground = the darkest palette colour's hue, OKLab L 0.115–0.155, chroma
 
 ### Traits (exactly 4)
 
-Form (12, weights above) · Palette · Dispersion (Prism / Thermal /
+Form (20, weights above) · Palette · Dispersion (Prism / Thermal /
 Eclipse) · Laminae (number of laminae actually drawn, 6–14).
 
 ### Aspect ratios and full-canvas rule
@@ -170,7 +228,11 @@ every ratio. The sculpture is composed in frame fractions, so it widens
 and heightens with the frame and fills ~70–90% of the long axis. Disc
 Column and Rhombus Totem rotate 90° in wide frames (W/H > 1.3) and Quarter
 Arch rotates in tall frames (W/H < 0.72), so stacks run along the long
-axis. Pyramid Cascade widens in wide and tall frames.
+axis. Pyramid Cascade widens in wide and tall frames. Second-wave forms:
+Brise-Soleil rotates in tall frames (W/H < 0.75); Eclipse Rings and
+Faceted Lens stretch along the long axis; Light Vessel deepens in tall
+frames; the rest are composed in frame fractions and span the long side.
+The checker holds the eight new forms to ≥ 65% of the longer side.
 
 ### Determinism and performance
 

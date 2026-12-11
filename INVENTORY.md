@@ -53,7 +53,7 @@ genuinely changes an engine's identity.
 | User reference images (8 Dec 2026) | lunar-abbr | Canvas 2D, 4 phase-field families | Original engine, no source file | Yes (added 8 Dec 2026 as LUNAR GRID, reworked 10 Dec 2026 as LUNAR ABBR) | Pattern, Palette, League, Full % |
 | User reference images (8 Dec 2026) | orbital | Canvas 2D, 4 centre-position families | Original engine, no source file | Yes (added 8 Dec 2026) | Pattern, Palette, Rings, Bodies |
 | Op-art research + user reference sheet (11 Dec 2026) | retinal | Canvas 2D ImageData strips, per-pixel domain-warped fields, 19 field families (8 added 11 Dec 2026) | Original engine, no source file | Yes (added 11 Dec 2026) | Field, Palette, Warp, Chroma |
-| Light research + user's 10 light-sculpture references (11 Dec 2026) | lamella | Canvas 2D ImageData strips, analytic row-span rasteriser, float additive light + filmic shoulder + grain, 12 form families | Original engine, no source file | Yes (added 11 Dec 2026) | Form, Palette, Dispersion, Laminae |
+| Light research + user's 10 light-sculpture references (11 Dec 2026) | lamella | Canvas 2D ImageData strips, analytic row-span rasteriser, float additive light + filmic shoulder + grain, 20 form families (8 added 11 Dec 2026) | Original engine, no source file | Yes (added 11 Dec 2026) | Form, Palette, Dispersion, Laminae |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
 (68 lines) contains `<!-- ... existing code ... -->` placeholders and palette
@@ -95,7 +95,8 @@ LAMELLA (laminated light engine) was added from the user's 10 light-
 sculpture references and a research pass on light art and optics — 29
 engines are now in the shell (see "Light research + LAMELLA" at the end
 of this file). Also on 11 Dec 2026 RETINAL grew from 11 to 19 field
-families (same engine count).
+families (same engine count). Later on 11 Dec 2026 LAMELLA grew from
+12 to 20 forms (same engine count).
 
 ## Palette sets
 
@@ -2454,3 +2455,26 @@ details in inventory-parts/lamella.md):
 - Limitation: grain makes 4K PNGs ≈16–31 MB; a full-set ZIP failed once
   in a headless session after ~0.5 GB of earlier exports (browser blob
   error), and passed on its own.
+
+### LAMELLA expansion: 20 forms (11 Dec 2026)
+
+User request: "Expand lamela". 8 new forms were added: Eclipse Rings
+(`halo`), Light Vessel (`vessel`), Rift Slabs (`rift`), Stepped Ziggurat
+(`ziggurat`), S-Lamellae (`wave`), Cathedral Nave (`nave`), Brise-Soleil
+(`fins`) and Faceted Lens (`lens`). They use the same pipeline, with five
+new row-convex silhouettes (parabolic bowl, round-topped arch, sine
+ribbon, parallelogram fin, convex polygon), a right-edge side glow and a
+coverage guard that lifts body glow only when a palette stop emitted no
+light. Weights were rebalanced (original twelve 66, new eight 34). The
+original 12 builders are unchanged: forced renders are byte-identical to
+`main` (252 forced renders), but a given seed may now pick a different
+form. Trait Form now lists 20 forms. Mechanisms are in
+inventory-parts/lamella.md ("Second wave").
+In summary (`tools/lamella-check.js`, headless Chrome): 29 engines OK, 0
+page errors; 2,044 LAMELLA renders (292 palettes × 7 ratios) + 1,680
+forced renders (20 forms × 7 ratios × 3 dispersions × 4 palettes); only
+failures are 3 Cathedral Nave framing near-misses on tall frames (lit
+span 60–64.7% of the height against the 65% new-form bar, because the
+outermost arch is a faint ghost arc below the lit threshold); all
+renders opaque, deterministic and using all 5 palette colours; cross-size
+mean |Δ| 1.9–2.7/255; 4K render ≤ 2.0 s.
