@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// RETINAL full-canvas fill check (added 11 Dec 2026).
+// RETINAL full-canvas fill check (added 11 Dec 2026; all 19 fields since the
+// 11 Dec 2026 expansion).
 //
 // Renders RETINAL through the real app shell in headless Chrome — the same
 // path Generate uses — for every field × every aspect ratio the app offers
@@ -38,7 +39,10 @@ const LONG = +opt('size', 640);
 const JSON_OUT = opt('json', null);
 const ENGINE = opt('engine', 'retinal');
 
-const FIELDS = ['lens', 'twin', 'tunnel', 'swirl', 'columns', 'chevron', 'hourglass', 'tubes', 'rays', 'current', 'moire'];
+// Field ids are read from the engine itself (RETINAL exposes `fieldIds`), so
+// every field — the original 11 and the 11 Dec 2026 expansion — is checked.
+// This list is only the fallback for an engine without `fieldIds`.
+let FIELDS = ['lens', 'twin', 'tunnel', 'swirl', 'columns', 'chevron', 'hourglass', 'tubes', 'rays', 'current', 'moire'];
 const RATIOS = [['1:1', 1, 1], ['16:9', 16, 9], ['9:16', 9, 16], ['4:3', 4, 3], ['3:4', 3, 4], ['7:5', 7, 5], ['5:7', 5, 7],
   ['3:1', 3, 1], ['1:3', 1, 3], ['21:9', 21, 9], ['9:21', 9, 21]];
 
@@ -151,6 +155,8 @@ function renderAndCheck(engineId, field, seed, palIndex, W, H) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto('http://127.0.0.1:' + srv.address().port + '/', { waitUntil: 'load' });
+  const ids = await page.evaluate(e => (window.GenesisEngines[e] && window.GenesisEngines[e].fieldIds) || null, ENGINE);
+  if (ids && ids.length) FIELDS = ids;
 
   const rows = []; let nFail = 0;
   for (let s = 0; s < SEEDS; s++) for (let fi = 0; fi < FIELDS.length; fi++) for (let ri = 0; ri < RATIOS.length; ri++) {
