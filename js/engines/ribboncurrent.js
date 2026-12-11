@@ -24,7 +24,8 @@
 // equations, packing, colour bag, families and traits below are this
 // engine's own.
 //
-// Current families (forcePattern ids in brackets, test-only):
+// Current families (forcePattern ids in brackets, test-only;
+// forcePacking 'packed'|'layered' and verifyPacking are test-only too):
 //   Drift  [drift]  — common; ribbons follow the analytic field
 //   Snap   [snap]   — field angle quantised to seeded steps
 //   Spiral [spiral] — rare (~6%); field curls around a seeded centre
@@ -50,7 +51,23 @@
 // grain; the dashed flow-field background uses palette colours at low
 // alpha. Seeded rng only; no DOM.
 //
-// Traits (exactly 4, real): Current, Palette, Scale, Turbulence %.
+// Packing (11 Dec 2026, user request "add random non overlap trait"):
+//   Packed  (~48%) — genuine collision-free packing: every ribbon is a
+//     chain of discs; one shared spatial hash rejects any disc closer
+//     than (r1 + r2 + channel margin) to another ribbon, so ribbons of
+//     four width tiers (hero, main, thin, hairline; laid largest first)
+//     flow tightly side by side and never cross. Crisp square colour
+//     breaks, round true ends, dash texture only in the open channels.
+//   Layered (~52%) — the original interwoven look: a thin underlayer and
+//     the main/hero layer packed independently on a coarse grid, so
+//     layers cross and stack over the dashed flow ground.
+// Polish (11 Dec 2026): the inset ground margin is gone (full canvas on
+// every render), no width step on end chunks, sub-2.4-width "blob"
+// ribbons are dropped, and a curvature guard ends packed ribbons before
+// they fold onto themselves (spiral eyes, field saddles).
+//
+// Traits (exactly 4, real): Current, Palette, Packing (Packed/Layered),
+// Scale / Turbulence (e.g. "Chunky / 42%").
 (function () {
   'use strict';
 
@@ -197,7 +214,11 @@
       }
 
       /* ---- field rect: full frame, or inset with a ground margin ---- */
-      var margin = rng() < 0.20 ? S * (0.025 + rng() * 0.025) : 0;
+      /* polish 11 Dec 2026: the old seeded inset margin left a ground-
+         coloured frame on ~20% of renders; the field is now always the
+         full canvas (the roll is kept so seeds stay aligned) */
+      rng();
+      var margin = 0;
       var fx0 = margin, fy0 = margin, fx1 = W - margin, fy1 = H - margin;
 
       /* ---- quiet zone: an ellipse the packing flows around ---- */
@@ -302,18 +323,189 @@
             idx = end;
           }
           var hero = rng() < heroChance;
-          out.push({
-            pts: pts, chunks: chunks,
-            widthF: hero ? heroMin + rng() * (heroMax - heroMin)
-                         : wFMin + rng() * (wFMax - wFMin)
-          });
+          var wF = hero ? heroMin + rng() * (heroMax - heroMin)
+                        : wFMin + rng() * (wFMax - wFMin);
+          /* polish 11 Dec 2026: a ribbon shorter than ~2.4 body widths
+             reads as a blob, not a ribbon — drop it */
+          if ((pts.length - 1) * stp < width * wF * 2.4) continue;
+          out.push({ pts: pts, chunks: chunks, widthF: wF });
         }
         return out;
       }
 
-      /* thin underlayer (fine ribbons, ~0.38x main width) + main layer */
-      var thinRibbons = packLayer(ribbonW * 0.38, 0.30, 120, 12000, 3, 6, 0.9, 1.1, 0, 1, 1);
-      var ribbons = packLayer(ribbonW, 0.18 + rng() * 0.12, maxSteps, 18000, 5, 12, 0.82, 1.16, 0.12, 1.8, 2.4);
+      /* ---- Packing trait (11 Dec 2026): Packed ~48% / Layered ~52% ---- */
+      var packed = rng() < 0.48;
+      if (options.forcePacking) packed = options.forcePacking === 'packed'; /* test harness only */
+
+      var thinRibbons = [], ribbons = [], packedRibbons = [], occ = null;
+      if (!packed) {
+        /* Layered: thin underlayer (fine ribbons, ~0.38x main width) +
+           main layer, packed independently so they interweave */
+        thinRibbons = packLayer(ribbonW * 0.38, 0.30, 120, 12000, 3, 6, 0.9, 1.1, 0, 1, 1);
+        ribbons = packLayer(ribbonW, 0.18 + rng() * 0.12, maxSteps, 18000, 5, 12, 0.82, 1.16, 0.12, 1.8, 2.4);
+      } else {
+        occ = packCollisionFree();
+        packedRibbons = occ.ribbons;
+      }
+
+      /* Packed: genuine collision-free packing. Every ribbon is a chain
+         of discs (centre, radius = half its width). Placed discs live in
+         one shared spatial hash; a new disc is accepted only if its
+         distance to every disc of every other ribbon (and to its own
+         ribbon's discs further than one body-width back along the path)
+         is at least the sum of both radii plus a channel margin. Ribbons
+         are laid largest first — heroes, then main, then thin, then
+         hairline fillers — each growing both ways along the field from
+         a seed until the next disc would collide, leave the canvas
+         (plus its own radius, so ribbons run off the edges) or enter the
+         quiet zone. Too-short attempts are rolled back. The result is
+         Fidenza-style flow packing: ribbons run tight side by side with
+         clean ground channels between them and never cross. */
+      function packCollisionFree() {
+        var gapPx = Math.max(S * 0.0028, ribbonW * (0.07 + rng() * 0.10));
+        var tiers = [
+          { name: 'hero', wMin: 1.55, wMax: 2.25, grid: 3.0, keep: 0.30 + rng() * 0.35, minLen: 7, maxLen: 2.6, segMin: 3, segMax: 8 },
+          { name: 'main', wMin: 0.78, wMax: 1.18, grid: 0.95, keep: 1, minLen: 6, maxLen: 2.2, segMin: 3, segMax: 9 },
+          { name: 'thin', wMin: 0.34, wMax: 0.48, grid: 0.55, keep: 1, minLen: 6, maxLen: 1.6, segMin: 4, segMax: 12 },
+          { name: 'hair', wMin: 0.15, wMax: 0.22, grid: 0.32, keep: rng() < 0.8 ? 1 : 0, minLen: 8, maxLen: 1.0, segMin: 6, segMax: 16 }
+        ];
+        if (scale.name === 'Micro') { tiers[3].keep = 0; }
+        if (scale.name === 'Monumental') { tiers[0].wMin = 1.3; tiers[0].wMax = 1.7; }
+        var rMaxAll = ribbonW * tiers[0].wMax / 2;
+        var cs = ribbonW * 0.7;
+        var gw = Math.ceil((W + 4 * rMaxAll) / cs) + 2, gh = Math.ceil((H + 4 * rMaxAll) / cs) + 2;
+        var buckets = new Array(gw * gh);
+        var cap = 4096, n = 0;
+        var PX = new Float64Array(cap), PY = new Float64Array(cap), PR = new Float64Array(cap);
+        var PI = new Int32Array(cap), PK = new Int32Array(cap);
+        var rPlaced = 0;
+        function bIndex(x, y) {
+          var cx = Math.floor((x + 2 * rMaxAll) / cs) + 1, cy = Math.floor((y + 2 * rMaxAll) / cs) + 1;
+          if (cx < 0) cx = 0; if (cy < 0) cy = 0; if (cx >= gw) cx = gw - 1; if (cy >= gh) cy = gh - 1;
+          return cy * gw + cx;
+        }
+        function add(x, y, r, id, k) {
+          if (n >= cap) {
+            cap *= 2;
+            var a = new Float64Array(cap); a.set(PX); PX = a;
+            a = new Float64Array(cap); a.set(PY); PY = a;
+            a = new Float64Array(cap); a.set(PR); PR = a;
+            var b = new Int32Array(cap); b.set(PI); PI = b;
+            b = new Int32Array(cap); b.set(PK); PK = b;
+          }
+          PX[n] = x; PY[n] = y; PR[n] = r; PI[n] = id; PK[n] = k;
+          var bi = bIndex(x, y);
+          (buckets[bi] || (buckets[bi] = [])).push(n);
+          if (r > rPlaced) rPlaced = r;
+          return n++;
+        }
+        function rollback(toN) {
+          while (n > toN) { n--; buckets[bIndex(PX[n], PY[n])].pop(); }
+        }
+        function collides(x, y, r, id, k, skip) {
+          var range = r + rPlaced + gapPx;
+          var c0 = Math.floor((x - range + 2 * rMaxAll) / cs) + 1, c1 = Math.floor((x + range + 2 * rMaxAll) / cs) + 1;
+          var r0 = Math.floor((y - range + 2 * rMaxAll) / cs) + 1, r1 = Math.floor((y + range + 2 * rMaxAll) / cs) + 1;
+          if (c0 < 0) c0 = 0; if (r0 < 0) r0 = 0; if (c1 >= gw) c1 = gw - 1; if (r1 >= gh) r1 = gh - 1;
+          for (var cy = r0; cy <= r1; cy++) {
+            for (var cx = c0; cx <= c1; cx++) {
+              var bk = buckets[cy * gw + cx];
+              if (!bk) continue;
+              for (var q = 0; q < bk.length; q++) {
+                var j = bk[q];
+                if (PI[j] === id) { var dk = PK[j] - k; if (dk < 0) dk = -dk; if (dk <= skip) continue; }
+                var ddx = PX[j] - x, ddy = PY[j] - y, lim = r + PR[j] + gapPx;
+                if (ddx * ddx + ddy * ddy < lim * lim) return true;
+              }
+            }
+          }
+          return false;
+        }
+        var out = [], totalSteps = 0, budget = 30000;
+        for (var ti = 0; ti < tiers.length; ti++) {
+          var T = tiers[ti];
+          if (!T.keep) continue;
+          var sp = ribbonW * T.grid;
+          var cols = Math.max(2, Math.ceil(W / sp)), rows = Math.max(2, Math.ceil(H / sp));
+          var seeds = [];
+          for (var gy = 0; gy < rows; gy++)
+            for (var gx = 0; gx < cols; gx++)
+              if (rng() < T.keep)
+                seeds.push({ x: (gx + 0.15 + rng() * 0.7) * W / cols, y: (gy + 0.15 + rng() * 0.7) * H / rows });
+          shuffle(rng, seeds);
+          for (var si = 0; si < seeds.length && totalSteps < budget; si++) {
+            var sd = seeds[si];
+            if (inQuiet(sd.x, sd.y)) continue;
+            var w = ribbonW * (T.wMin + rng() * (T.wMax - T.wMin));
+            var r = w / 2, id = out.length;
+            var stp = Math.max(r * 0.5, S * 0.0009);
+            var skip = Math.ceil((2 * r + gapPx) / stp) + 1;
+            if (collides(sd.x, sd.y, r, id, 0, skip)) continue;
+            var startN = n;
+            add(sd.x, sd.y, r, id, 0);
+            var maxStepsR = Math.round(S * T.maxLen * (fam.id === 'still' ? 1.3 : 1) / stp / 2);
+            var fwd = [], back = [];
+            for (var dirn = 0; dirn < 2; dirn++) {
+              var sign = dirn === 0 ? 1 : -1, x = sd.x, y = sd.y, list = dirn === 0 ? fwd : back;
+              var prevA = null;
+              for (var st = 1; st <= maxStepsR; st++) {
+                var a = fieldAngle(x, y);
+                /* curvature guard: a bend tighter than ~1.2 body radii
+                   would fold the ribbon onto itself (spiral eyes, field
+                   saddles) — end the ribbon there instead. Snap's
+                   quantised corners are intentional and exempt. */
+                if (prevA !== null && fam.id !== 'snap') {
+                  var dA = a - prevA;
+                  while (dA > Math.PI) dA -= Math.PI * 2;
+                  while (dA < -Math.PI) dA += Math.PI * 2;
+                  if (Math.abs(dA) > stp / (r * 1.2)) break;
+                }
+                prevA = a;
+                var nx = x + Math.cos(a) * stp * sign, ny = y + Math.sin(a) * stp * sign;
+                if (nx < -r * 1.05 || nx > W + r * 1.05 || ny < -r * 1.05 || ny > H + r * 1.05) {
+                  /* run off the edge (only if that last stretch is clear) */
+                  if (!collides(nx, ny, r, id, sign * st, skip)) { add(nx, ny, r, id, sign * st); list.push({ x: nx, y: ny }); }
+                  break;
+                }
+                if (inQuiet(nx, ny)) break;
+                var kk = sign * st;
+                if (collides(nx, ny, r, id, kk, skip)) break;
+                add(nx, ny, r, id, kk);
+                list.push({ x: nx, y: ny });
+                x = nx; y = ny;
+              }
+            }
+            var pts = back.reverse().concat([{ x: sd.x, y: sd.y }], fwd);
+            var lenPx = (pts.length - 1) * stp;
+            if (lenPx < w * T.minLen && lenPx < S * 0.5) { rollback(startN); continue; }
+            totalSteps += pts.length;
+            /* colour chunks by arc length (in body widths) */
+            var chunks = [], idx = 0;
+            while (idx < pts.length - 1) {
+              var segPx = w * (T.segMin + rng() * (T.segMax - T.segMin));
+              var len = Math.max(2, Math.round(segPx / stp));
+              var end = Math.min(pts.length - 1, idx + len);
+              if (pts.length - 1 - end < Math.max(2, len * 0.4)) end = pts.length - 1;
+              var colour = bag.next();
+              if (chunks.length && chunks[chunks.length - 1].colour === colour)
+                chunks[chunks.length - 1].to = end;
+              else chunks.push({ from: idx, to: end, colour: colour });
+              idx = end;
+            }
+            /* ribbons never start or end on a ground-coloured break */
+            if (chunks[0].colour === P.ground) chunks[0].colour = bag.next() === P.ground ? P.ribbons[0] : P.ribbons[id % P.ribbons.length];
+            var lc = chunks[chunks.length - 1];
+            if (lc.colour === P.ground) lc.colour = P.ribbons[(id + 1) % P.ribbons.length];
+            out.push({ pts: pts, chunks: chunks, w: w });
+          }
+        }
+        return {
+          ribbons: out,
+          clearOf: function (x, y, rad) { /* no ribbon disc within rad */
+            return !collides(x, y, rad, -1, 0, 0);
+          }
+        };
+      }
 
       /* ---- draw ---- */
       ctx.save();
@@ -328,6 +520,7 @@
       for (var dy = fy0 + dashStep / 2; dy < fy1; dy += dashStep) {
         for (var dx = fx0 + dashStep / 2; dx < fx1; dx += dashStep) {
           if (inQuiet(dx, dy)) continue;
+          if (packed && !occ.clearOf(dx, dy, dashLen * 0.6)) continue;
           var da = fieldAngle(dx, dy);
           var dc = dashCols[dashI++ % dashCols.length];
           ctx.strokeStyle = alpha(dc, 0.30 + (dashI % 3) * 0.08);
@@ -345,7 +538,7 @@
           var rb = list[ri];
           for (var ci = 0; ci < rb.chunks.length; ci++) {
             var ch = rb.chunks[ci];
-            var taper = (ci === 0 || ci === rb.chunks.length - 1) ? 0.86 : 1;
+            var taper = 1; /* polish: no width step on the end chunks */
             ctx.strokeStyle = ch.colour;
             ctx.lineWidth = Math.max(1, width * rb.widthF * taper);
             ctx.beginPath();
@@ -358,17 +551,77 @@
       }
       drawLayer(thinRibbons, ribbonW * 0.38);
       drawLayer(ribbons, ribbonW);
+
+      /* Packed ribbons: each colour chunk is stroked with butt caps and
+         overlaps one step into the next chunk (which is drawn over it),
+         so colour breaks are crisp and square to the flow with no wedge
+         gaps on bends; the two true ends get round caps (square caps in
+         Snap). Ribbons never overlap, so draw order is irrelevant. */
+      ctx.lineJoin = 'round';
+      for (var pr = 0; pr < packedRibbons.length; pr++) {
+        var rb2 = packedRibbons[pr], pts2 = rb2.pts;
+        ctx.lineWidth = rb2.w;
+        ctx.lineCap = 'butt';
+        for (var c2 = 0; c2 < rb2.chunks.length; c2++) {
+          var ch2 = rb2.chunks[c2];
+          var to2 = Math.min(pts2.length - 1, ch2.to + (c2 < rb2.chunks.length - 1 ? 1 : 0));
+          ctx.strokeStyle = ch2.colour;
+          ctx.beginPath();
+          ctx.moveTo(pts2[ch2.from].x, pts2[ch2.from].y);
+          for (var p2 = ch2.from + 1; p2 <= to2; p2++) ctx.lineTo(pts2[p2].x, pts2[p2].y);
+          ctx.stroke();
+        }
+        if (fam.id !== 'snap') {
+          var e0 = pts2[0], e1 = pts2[pts2.length - 1];
+          ctx.fillStyle = rb2.chunks[0].colour;
+          ctx.beginPath(); ctx.arc(e0.x, e0.y, rb2.w / 2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = rb2.chunks[rb2.chunks.length - 1].colour;
+          ctx.beginPath(); ctx.arc(e1.x, e1.y, rb2.w / 2, 0, Math.PI * 2); ctx.fill();
+        }
+      }
       ctx.restore();
 
+      /* test harness only: independent brute-force clearance audit of
+         the packed result — densely resamples every drawn polyline and
+         measures the smallest edge-to-edge distance between different
+         ribbons (negative would mean an overlap). Shell never sets it. */
+      var packingCheck = null;
+      if (packed && options.verifyPacking) {
+        var sm = [];
+        packedRibbons.forEach(function (rb, id) {
+          for (var q = 0; q < rb.pts.length - 1; q++) {
+            var a0 = rb.pts[q], a1 = rb.pts[q + 1];
+            var segL = Math.hypot(a1.x - a0.x, a1.y - a0.y);
+            var nn = Math.max(1, Math.ceil(segL / (rb.w * 0.25)));
+            for (var t = 0; t < nn; t++)
+              sm.push([a0.x + (a1.x - a0.x) * t / nn, a0.y + (a1.y - a0.y) * t / nn, rb.w / 2, id]);
+          }
+          var l = rb.pts[rb.pts.length - 1]; sm.push([l.x, l.y, rb.w / 2, id]);
+        });
+        var cell = ribbonW * 1.3, hm = {}, minGap = Infinity;
+        sm.forEach(function (p, i) { var k = Math.floor(p[0] / cell) + ',' + Math.floor(p[1] / cell); (hm[k] || (hm[k] = [])).push(i); });
+        sm.forEach(function (p) {
+          var cx = Math.floor(p[0] / cell), cy = Math.floor(p[1] / cell);
+          for (var oy = -2; oy <= 2; oy++) for (var ox = -2; ox <= 2; ox++) {
+            var b = hm[(cx + ox) + ',' + (cy + oy)]; if (!b) continue;
+            for (var z = 0; z < b.length; z++) { var o = sm[b[z]]; if (o[3] === p[3]) continue;
+              var g = Math.hypot(o[0] - p[0], o[1] - p[1]) - o[2] - p[2];
+              if (g < minGap) minGap = g; }
+          }
+        });
+        packingCheck = { ribbons: packedRibbons.length, samples: sm.length, minGapPx: minGap };
+      }
+
       return {
+        packingCheck: packingCheck,
         pattern: fam.name,
         paletteName: paletteName,
         coloursUsed: palette.slice(),
         traitList: [
           { name: 'Current', value: fam.name },
           { name: 'Palette', value: paletteName },
-          { name: 'Scale', value: scale.name },
-          { name: 'Turbulence %', value: Math.round(4 + effTurb * 94) + '%' }
+          { name: 'Packing', value: packed ? 'Packed' : 'Layered' },
+          { name: 'Scale / Turbulence', value: scale.name + ' / ' + Math.round(4 + effTurb * 94) + '%' }
         ]
       };
     }

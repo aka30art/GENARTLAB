@@ -9,8 +9,9 @@ spatial-grid cell owned by another ribbon, so ribbons run alongside one
 another in dense currents separated by narrow ground-coloured channels
 — minimal overlap by construction. Occasional hero ribbons are wider,
 ribbon ends taper slightly, a seeded quiet-zone ellipse sometimes
-interrupts the packing (density hierarchy / negative space), and the
-field sometimes sits inset inside a ground margin.
+interrupts the packing (density hierarchy / negative space). (The old
+seeded inset ground margin was removed 11 Dec 2026 — every render now
+runs edge to edge.)
 
 Layered complexity (6 Dec 2026, from the user's Fidenza-style
 references, local only, not pushed): a fine dashed flow-field
@@ -73,8 +74,12 @@ testing, well under ~20k).
 
 ## Traits (exactly 4, real)
 
-Current (family name), Palette, Scale (Micro/Fine/Chunky/Monumental),
-Turbulence % (effective turbulence, so Still reports low values).
+Current (family name), Palette, Packing (Packed/Layered — added
+11 Dec 2026), Scale / Turbulence (e.g. "Chunky / 42%": the scale state
+plus effective turbulence, so Still reports low values). Scale and
+Turbulence were two separate traits before 11 Dec 2026; they were
+merged into one slot so the shell's fixed 4-trait budget could carry
+Packing without dropping either value.
 
 ## Originality
 
@@ -106,3 +111,61 @@ canvas, `ImageData` or gradients in the file. Not verified:
 real-browser pixel rendering / visual check that each family reads as
 intended. Integration (script tag, README/INVENTORY rows) is left to
 the parent.
+
+## Packing trait + craft polish (11 Dec 2026)
+
+User review: "ribbon current is amazing but needs little bit of touch —
+add random non overlap trait for ribbons?" Everything that made it work
+(the field equations, the four Currents, the Scale states, the colour
+bag with its 5-colour guarantee, hero ribbons, quiet zone, dashed flow
+ground) is preserved. New:
+
+**Packing trait** (seeded, ~48% Packed / ~52% Layered; 981 / 1,063 over
+the 2,044-render sweep):
+
+- **Layered** — the original interwoven look: a thin underlayer
+  (~0.38x) and the main/hero layer are packed independently on a coarse
+  cell grid, so layers cross and stack over the dashed flow ground.
+- **Packed** — genuine collision-free packing (Fidenza-style). Every
+  ribbon is a chain of discs (centre + radius = half its width) sampled
+  every ~0.5 radii along the field. All placed discs live in one shared
+  spatial hash (cell ≈ 0.7x base width). A new disc is accepted only if
+  its distance to every disc of every other ribbon — and to its own
+  ribbon's discs more than one body-width back along the path — is at
+  least r1 + r2 + a seeded channel margin (≥ 0.28% of the short edge,
+  0.07–0.17x base width). Ribbons are laid largest first in four width
+  tiers — hero (1.55–2.25x; 1.3–1.7x at Monumental), main (0.78–1.18x),
+  thin (0.34–0.48x), hairline fillers (0.15–0.22x, most seeds; off at
+  Micro) — from shuffled jittered seed grids that get denser per tier,
+  each growing both ways along the field until the next disc would
+  collide, enter the quiet zone, or leave the canvas (ribbons run off
+  the edges; the off-edge stretch is checked too). Attempts shorter than
+  6–8 body widths are rolled back out of the hash so the space goes to
+  smaller tiers. A curvature guard ends a ribbon where the field bends
+  tighter than ~1.2 body radii (spiral eyes, saddles) so it never folds
+  onto itself; Snap's quantised corners are exempt.
+- Packed drawing: each colour chunk is stroked with butt caps and
+  overlaps one step into the next chunk (drawn over it), so colour
+  breaks are crisp and square to the flow with no wedge gaps on bends;
+  the true ends get round caps (square in Snap); chunks are measured in
+  body widths so colour rhythm scales with each tier. Ribbons never
+  start or end on a ground-coloured break. The dashed flow texture is
+  drawn only in open channels clear of every ribbon.
+
+**Polish (both modes)**: inset ground margin removed (full canvas every
+render); no width step on end chunks; Layered drops ribbons shorter than
+~2.4 body widths (they read as blobs); Packed step budget 30k path steps,
+normalised to the short edge, so 4K costs the same as preview.
+
+**Verification (11 Dec 2026, headless Chrome, real shell;
+`tools/ribbon-strata-check.js`)**: 29 engines register and Generate with
+0 failures; shell shows 4 traits incl. Packing and "colours used 5/5".
+2,044 RIBBONCURRENT renders (all 292 palettes × 7 ratios, 360 px): 0
+exceptions, 0 unpainted pixels, every palette colour present as an
+exact pixel in every render, exactly 4 traits. Independent brute-force
+clearance audit of all 981 Packed renders (every drawn polyline
+resampled at 0.25x width): 0 overlaps, minimum edge-to-edge gap between
+different ribbons +0.42 px at 360 px. Same seed reproduces
+pixel-identically. 4K render 0.09–0.17 s. Contact sheet (both modes,
+all 7 ratios): `/workspace/ribboncurrent-contact-sheet.png` on the
+build box.

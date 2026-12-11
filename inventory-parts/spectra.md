@@ -1,19 +1,105 @@
-## SPECTRA (`spectra`)
+# SPECTRA (`spectra`) — refractive chromatic-optics engine
 
-- **Source:** `SPECTRA_Unlimited_Random_Palettes.html` — "QUZENU Bauhaus Generative Art Engine", procedural SVG, no external dependencies.
-- **Tech:** Inline SVG. The artwork proper is a flat geometric composition (rects, circles, SVG path strings, straight strokes; no gradients/textures) built by `makeComposition` in an 860×785 window, embedded in a fixed 1024×1536 card (frame, title, palette name, rarity/family text, swatch strip, serial). 31 named Bauhaus blueprints ("Quarter-circle fields" … "Split-plane geometry"), grouped into 8 composition systems. Rarity tiers (Common 40% / Uncommon 25% / Rare 18% / Epic 12% / Legendary 5%) set family 1–5, which sets the shape budget (8/11/16/31/40) and construction-line count (2/3/5/8/11).
-- **Randomness:** Already seeded (mulberry-style `rng(seed)`, seed from `crypto.getRandomValues`); no `Math.random` anywhere. Adapted to consume the supplied `rng`/`rng.range`/`rng.int`/`rng.pick` stream instead of minting its own seed. Geometry positions/radii/line spans were integer draws in the original and are now continuous `rng.range` draws over the same ranges (motif index and palette size remain discrete), widening the parameter space without changing the geometry system.
-- **Colour system (original):** This is the engine's core identity — "unlimited random palettes". Default mode generates 2–5 colours perceptually: candidate palettes built in Oklch under 9 harmony strategies (analogous, complementary, split-complementary, triadic, tetradic, monochromatic, layered-tonal, controlled-dissonance, unconstrained-discovery), gamut-mapped to sRGB, compared/scored in Oklab, shortlisted from the top scoring band. Colours get roles (dominant/secondary/bridge/accent/highlight) and area weights; a "palette coverage lock" in `makeComposition` reallocates shape fills so every palette colour appears. Palette names are derived from the weighted Oklab hue/lightness/chroma profile. Alternative shell modes offered 60 curated palettes (A30 Original / Vibrant Neon A30); those catalogues were not extracted.
-- **Original entry point:** `generate()` → `generateOne()` (seed → rarity → `generatePalette` → `paletteIdentity` → `makeComposition`, with localStorage uniqueness registry retries) → `render(data)` → `cardSVG(data)`.
-- **Dependencies:** None. Browser built-ins only; the adaptation additionally relies on `Path2D` (to replay the original SVG path strings exactly on Canvas2D) and optionally `ctx.roundRect` (guarded; only used if a rect has `rx > 0`).
-- **Shell vs engine:** Shell = page layout/controls, palette-mode select, batch/export (PNG/SVG/JSON/ZIP), card frame/text/swatches, metadata/NFT traits panel, uniqueness registry + serial in localStorage, reset. Engine = rarity draw, Oklch palette generation + naming, `makeComposition` (motifs, detail fill to budget, construction lines, coverage lock), flat-shape drawing. Dead/unused original code not extracted: duplicated `circularHueDistance`/`paletteHuePlan`, `hslToHex`, CIEDE2000 palette-similarity machinery (only fed the registry), curated palette catalogues.
-- **Separability:** High. `makeComposition(r, family, palette)` is pure data (shapes/strokes lists) with no DOM access; only palette-mode selection and identity read the DOM. The card is presentation wrapped around the composition.
-- **Adaptation changes:**
-  - `supportsExternalPalette: true` per the universal-palette decision. **Identity flag: this replaces SPECTRA's defining feature.** With `options.palette` supplied, the unlimited Oklch palette generator, harmony strategies, role/area weights and generated palette name do not run; what remains is the Bauhaus composition system. The original generator is kept only as the no-palette fallback (`palette: null`), where it runs unchanged and returns its generated name/colours.
-  - External palette handling: validated `#RRGGBB`, de-duplicated, lightest colour (by relative luminance) becomes the background, remaining colours keep supplied order; the original coverage lock then distributes all colours (lightest included) across the shapes with equal weights, so every supplied colour is visibly used. If the palette has more colours than the drawn family's shape budget, family is bumped up until the budget covers it (only affects palettes of 9+ colours; >40 colours would still fail the original coverage check). `paletteName` returns `options.paletteName`; `coloursUsed` returns the supplied palette.
-  - Card shell dropped; the 860×785 composition is scaled anisotropically to fill the square (circles become very slightly elliptical, ~9% axis difference — chosen over cropping so no geometry is lost), clipped to the square, background filled with the background colour. SVG shapes replayed on Canvas2D: rect/circle natively, path strings via `Path2D` — exact geometry, not an approximation.
-  - Uniqueness registry/serial/retries dropped (host owns seeding/uniqueness); a single composition is drawn per call.
-- **Traits honesty:** `density: true` — returns the actual shape count drawn (the rarity-family budget, 8–40), a real measured quantity. `disc: false`, `discPercent: null` — discs appear in some motifs but there is no disc parameter or meaningful disc percentage. `pattern` returns the real blueprint name of the motif drawn. Rarity/family/composition-system are not returned (no field for them in the interface).
+Rebuilt from scratch 11 Dec 2026 (module `js/engines/spectra.js`, display
+name "SPECTRA", same id so saved state/batches keep working). The user's
+review: "SPECTRA feels like it's not complete code judge by outputs ->
+either come up with sophisticated gallery museum Level upgrade or remove".
 
-## Aspect handling
-`render(ctx,width,height,rng,options)`. The logical composition space expands along the long axis from 860x785 (landscape H=785, W=785*aspect; portrait W=860, H=860/aspect) and is drawn with a uniform scale, so circles/squares are never stretched (the previous ~9% anisotropic square mapping is retained only at exactly 1:1). Anchors spread with W/H, grid-like motifs gain columns/rows along the long axis, detail-module spacing spreads while module sizes stay fixed, and the shape budget/construction-line count scale with logical area, so the Shapes trait reports the actual aspect-scaled count. At 1:1 W/H, budget, anchors and scale are exactly as before.
+## Why the old engine was replaced (diagnosis of 6 test seeds)
+
+The previous SPECTRA was the extracted QUZENU Bauhaus card engine with its
+own palette generator switched off. With universal palettes it drew 10–23
+small flat motifs (diamonds, dots, squares) floating in a large empty
+ground, plus stray construction hairlines that started and stopped
+arbitrarily; on non-square ratios most of the frame was empty. Nothing in
+it was spectral or optical, so the name promised something the outputs
+never delivered. Upgrade was chosen over removal because a genuinely
+optical, chromatic engine fills a gap no other engine covers (see
+"Distinctness").
+
+## Research (principles only — nothing copied)
+
+- **Carlos Cruz-Diez, *Physichromie* / *Induction chromatique*** — thin
+  vertical fins standing off a ground; fins and ground carry different
+  colour fields, so colour appears to change along every fin and new
+  "virtual" colours are induced where fine stripes of two colours sit
+  side by side.
+- **Yaacov Agam, agamographs / lenticular reliefs** — two-faced ribs show
+  one image to the left face and another to the right face; the piece is
+  two compositions interleaved by geometry.
+- **Reeded / fluted glass and glass block (architectural glazing)** — each
+  convex flute is a cylindrical lens: it inverts and compresses the strip
+  of scene behind it, so a bold composition becomes a rhythm of mirrored
+  slivers; flutes meet at a dark groove and carry a specular streak.
+- **Fresnel lenses** — a lens collapsed into concentric ring facets; each
+  ring refracts radially, giving concentric repeats of the scene.
+- **Dispersion** — glass refracts short wavelengths more (Abbe number:
+  crown glass ≈ 60, flint ≈ 36, dense flint ≈ 25). Wherever a colour
+  boundary is refracted, R/G/B land at slightly different places and the
+  edge splits into a thin spectral fringe; flat colour is unaffected.
+
+## Pipeline (one renderer, per pixel, ≤ 8 MB row strips)
+
+1. **Scene** — 5 hard-edge compositions (Solstice, Target, Diagonal Bands,
+   Arches, Colour Fields) from analytic signed-distance layers (discs,
+   half-planes, rings, band fields, bars), each using all 5 palette
+   colours. Edges are box-filtered with a footprint-aware coverage, so
+   they stay razor-sharp at every size — including where the optic
+   compresses the scene (footprint × magnification).
+2. **Optic** — the ray through each pixel is bent back into the scene:
+   - Fluted Glass [fluted]: vertical / horizontal / 45° flutes, local
+     inversion + compression M 1.8–3.4, flute drift, specular streak,
+     anti-aliased groove shadow.
+   - Fresnel Lens [fresnel]: concentric ring facets, radial refraction with
+     global minification.
+   - Glass Block [block]: square pillowed blocks, 2-D inversion, lit and
+     shadowed bevel rims, glint, anti-aliased grout in the ground colour.
+   - Prism Ribs [prism]: two-faced ribs; the left face shows scene A, the
+     right face (shaded) scene B; ridge highlight and valley shadow.
+   - Physichromie [physichromie]: 36–68 thin fins (analytic periodic box
+     coverage) carrying scene B over a colour-field ground (scene A), with
+     a fin side-wall shadow.
+3. **Pane** — Full Pane / Arch Window / Column / Disc: the optic covers the
+   canvas or sits in the composition as a window (centred on the scene's
+   focal motif so raw and refracted colour sit side by side) with a fine
+   anti-aliased frame line.
+4. **Dispersion (Glass trait)** — Crown 0.07 / Flint 0.16 / Dense Flint
+   0.28: per-channel sample offsets ∝ local lens slope; only evaluated
+   near an edge, so flat areas cost one scene sample.
+5. **Composition search** — each candidate (optic + scenes + pane) is
+   probed on a coarse 72-column grid with the real pixel shader at a
+   fixed 400-px footprint (size-independent: preview and 4K pick the same
+   candidate); the first candidate in which all palette colours are
+   visibly transmitted is kept (≤ 12, normally the first).
+6. **Finish** — seeded triangular dither ±1.5/255 against banding.
+
+Every pixel is computed, so the canvas is painted edge to edge at every
+aspect ratio. Composition units are the short side, centred.
+
+## Palette roles
+
+Ground = darkest (60%) or lightest (40%) colour; the other 4 are shuffled
+into scene roles; scene B (prism / physichromie) uses a permutation of the
+same roles. Flat regions are the exact palette colours; specular
+highlights, shading and spectral fringes are the only derived tones.
+
+## Traits (exactly 4, real)
+
+Optic (+ pane when not full) · Palette · Glass (Crown 35 / Flint 40 /
+Dense Flint 25) · Scene (A / B for two-scene optics). Optic weights:
+Fluted 30, Physichromie 20, Glass Block 18, Fresnel 16, Prism Ribs 16.
+
+## Distinctness
+
+- LAMELLA: additive light (stepped translucent emitters summed as linear
+  light on a dark grained ground). SPECTRA emits nothing — it is a
+  transmission engine: flat opaque colour composition seen through
+  refracting glass.
+- RETINAL: black-and-white op-art phase fields warped in pattern space.
+  SPECTRA's distortion is physical refraction of a colour composition,
+  with lens shading and wavelength-dependent dispersion.
+
+## Verification (11 Dec 2026)
+
+See README "SPECTRA, TENSIONWORK, SELFSCRIPT rebuild". `tools/trio-check.js`
+sweeps 292 palettes × 7 ratios at the shell's 512-px preview size.
