@@ -1680,19 +1680,22 @@ implementations combined with the user's style (flat hard-edged, all
   both ways from jittered seeds, spatial-grid collision avoidance,
   segmented probabilistic colour along ribbons, hero ribbons, quiet
   zone. Currents: Drift ~62%, Snap ~17%, Still ~15%, Spiral ~6%
-  (rare). Scale Micro/Fine/Chunky/Monumental weighted. Traits:
-  Current, Palette, Scale, Turbulence %. See
-  inventory-parts/ribboncurrent.md.
+  (rare). Scale Micro/Fine/Chunky/Monumental weighted. Traits
+  (from 11 Dec 2026): Current, Palette, Packing (Packed ~48% —
+  collision-free disc-chain packing / Layered ~52%), Scale /
+  Turbulence. See inventory-parts/ribboncurrent.md.
 - **TENSIONWORK** (`tensionwork`) <- Ringers/Cherniak. Peg subset +
   true external-tangent string wrapping at growing offsets, peg
   finishes, layouts grid/scatter/recursive/ring. Wrap: Orbit ~42%,
   Weave ~28%, Body ~16%, Sparse ~14%. Traits: Wrap, Palette, Pegs,
   Tension %. See inventory-parts/tensionwork.md.
-- **STRATAFIELD** (`stratafield`) <- Meridian/DesLauriers. Seeded
-  analytic heightfield sliced into 11 equal-area elevation bands,
-  thousands of contour-tangent strokes coloured by neighbouring
-  stratum and light side, sparse contour lines. Terrain: Ridge,
-  Basin, Delta, Eclipse rare ~6%. Traits: Terrain, Palette,
+- **STRATAFIELD** (`stratafield`) <- Meridian/DesLauriers. Rebuilt
+  11 Dec 2026 (v2): seeded heightfield in oblique view as hundreds of
+  stacked silhouette slices painted back to front, grouped into
+  geological beds of palette colour; tonal shadow strips, engraved
+  hatching, lit rims/grains and ink contours from a seeded light.
+  (v1: 11 grid-filled elevation bands + random strokes.) Terrain:
+  Ridge, Basin, Delta, Eclipse rare ~6%. Traits: Terrain, Palette,
   Frequency, Zoom. See inventory-parts/stratafield.md.
 - **SUBDIVISION** (`subdivision`) <- Archetype/Golid. Recursive
   guillotine sections, cell grids, one motif partition repeated per
@@ -2454,3 +2457,47 @@ details in inventory-parts/lamella.md):
 - Limitation: grain makes 4K PNGs ≈16–31 MB; a full-set ZIP failed once
   in a headless session after ~0.5 GB of earlier exports (browser blob
   error), and passed on its own.
+
+## RIBBONCURRENT Packing trait + STRATAFIELD v2 relief (11 Dec 2026)
+
+User review of the lab: "ribbon current is amazing but needs little bit
+of touch — add random non overlap trait for ribbons?" and "Strata field
+is not bad but feels off somehow".
+
+**RIBBONCURRENT** — everything that worked is kept (field, Currents,
+Scale, colour bag, heroes, quiet zone, dash ground). New Packing trait
+(seeded ~48% Packed / ~52% Layered). Packed is genuine collision-free
+packing: ribbons are disc chains; one shared spatial hash rejects any
+disc closer than r1 + r2 + a channel margin to another ribbon (or to
+its own body more than one width back); four width tiers (hero, main,
+thin, hairline) are laid largest first from denser and denser seed
+grids, grow both ways until collision / quiet zone / off-canvas, and
+short attempts are rolled back. Curvature guard prevents self-folding.
+Crisp butt-capped colour breaks with round true ends; dashes only in
+open channels. Layered keeps the original interwoven layers. Polish:
+inset margin removed, no end-chunk width step, blob ribbons dropped.
+Scale and Turbulence now share trait slot 4 ("Chunky / 42%") so the
+4-trait budget carries Packing.
+
+**STRATAFIELD v2** — diagnosis of v1: grid-rectangle band fills gave
+staircase edges; equal-weight sine waves made camo blobs that hid the
+landform; band order maximised luminance jumps (flicker); random dashes
+had no readable light logic; flat plan view with an inset border. v2:
+oblique stacked-slice relief painted back to front, geological beds
+(laminae / beds / massive beds) coloured by a seeded luminance walk
+with a visible-share guarantee, five-level tonal shadow with
+interpolated edges, engraved hatch lines, lit rims and stipple grains,
+ink contours (thinned in compressed far rows), edge to edge with no
+border; slice/sample counts independent of pixel size.
+
+Verification (headless Chrome, real shell, `tools/ribbon-strata-check.js`):
+- 29 engines register and Generate, 0 failures; the only console error
+  is the local test server's missing favicon.ico (not app code).
+- RIBBONCURRENT: 2,044 renders (292 palettes × 7 ratios): 0 exceptions,
+  0 unpainted pixels, all palette colours present as exact pixels,
+  exactly 4 traits; Packed 981 / Layered 1,063; brute-force clearance
+  audit over all 981 Packed renders: 0 overlaps, min gap +0.42 px at
+  360 px; deterministic; 4K 0.09–0.17 s.
+- STRATAFIELD: 2,044 renders: 0 exceptions, 0 unpainted pixels, all
+  palette colours present as exact pixels, exactly 4 traits; Ridge 626 /
+  Basin 672 / Delta 623 / Eclipse 123; deterministic; 4K 0.29–1.04 s.
