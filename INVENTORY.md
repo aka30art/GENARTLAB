@@ -53,6 +53,7 @@ genuinely changes an engine's identity.
 | User reference images (8 Dec 2026) | lunar-abbr | Canvas 2D, 4 phase-field families | Original engine, no source file | Yes (added 8 Dec 2026 as LUNAR GRID, reworked 10 Dec 2026 as LUNAR ABBR) | Pattern, Palette, League, Full % |
 | User reference images (8 Dec 2026) | orbital | Canvas 2D, 4 centre-position families | Original engine, no source file | Yes (added 8 Dec 2026) | Pattern, Palette, Rings, Bodies |
 | Op-art research + user reference sheet (11 Dec 2026) | retinal | Canvas 2D ImageData strips, per-pixel domain-warped fields, 19 field families (8 added 11 Dec 2026) | Original engine, no source file | Yes (added 11 Dec 2026) | Field, Palette, Warp, Chroma |
+| Light research + user's 10 light-sculpture references (11 Dec 2026) | lamella | Canvas 2D ImageData strips, analytic row-span rasteriser, float additive light + filmic shoulder + grain, 12 form families | Original engine, no source file | Yes (added 11 Dec 2026) | Form, Palette, Dispersion, Laminae |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
 (68 lines) contains `<!-- ... existing code ... -->` placeholders and palette
@@ -89,8 +90,12 @@ engines, same count), then restored alongside it at the user's
 direction — 27 engines are now in the shell. 11 Dec 2026: RETINAL
 (op-art domain-warp engine) was added after a research pass on
 optical-illusion art — 28 engines are now in the shell (see
-"Op-art research + RETINAL" at the end of this file). Later on 11 Dec
-2026 RETINAL grew from 11 to 19 field families (same engine count).
+"Op-art research + RETINAL" at the end of this file). Later the same day
+LAMELLA (laminated light engine) was added from the user's 10 light-
+sculpture references and a research pass on light art and optics — 29
+engines are now in the shell (see "Light research + LAMELLA" at the end
+of this file). Also on 11 Dec 2026 RETINAL grew from 11 to 19 field
+families (same engine count).
 
 ## Palette sets
 
@@ -2368,3 +2373,84 @@ mechanisms and full verification are in inventory-parts/retinal.md.
 In summary: fill check 627 renders, 0 failures; headless Chrome 28
 engines OK; every field × 292 palettes, 5,548 renders, 0 errors, 0
 unpainted pixels, 1 small-size colour miss on the existing Current field.
+
+## Light research + LAMELLA (11 Dec 2026)
+
+User instruction: "Analyse, Study, Research and create Generative art
+engine based of your study and research", with 10 reference images. All
+ten show one centred architectural silhouette repeated as 7–14 stepped
+translucent layers of light on a dark, finely grained matte ground: each
+layer glows on one or two crisp leading edges and fades inside, overlaps
+add up to white-hot cores, and colour runs across the structure like a
+prism spectrum. Forms: chevron triangle stack, trapezoid light corridor,
+sideways quarter-round slabs, concave spire on a reflecting horizon,
+inverted fan from a luminous base, symmetric capsule fan, nested growing
+triangles, apex-anchored cone fan, stacked tilted discs, stacked
+diamonds.
+
+Research (principles only; no artwork, composition, title or trade dress
+copied; full notes in inventory-parts/lamella.md):
+
+- **Light and Space — James Turrell, Robert Irwin:** light as a material
+  with volume and surface; perception is the medium; edge cues decide
+  whether a plane of light reads as solid, opening or wall; Ganzfeld rooms
+  remove edges so colour becomes "volume colour".
+- **Dan Flavin:** the work is the tube's hard source line plus its soft
+  spill; colours mix in the air where spills overlap.
+- **Olafur Eliasson:** layered colour-filter glass and prisms; overlaps of
+  translucent panes create the brightest, newest colour.
+- **Carlos Cruz-Diez:** colour as an "event" — additive colour from thin
+  juxtaposed strips (red + green lines make a yellow that is not painted),
+  a darker virtual line where colour planes meet, Physichromies combining
+  additive, reflective and subtractive colour.
+- **Julio Le Parc:** repeated identical elements that slice and step
+  light, rhythm from progressive change.
+- **Optics:** prism dispersion orders the spectrum by refraction; light
+  adds linearly so overlapping saturated beams trend to white; lamina
+  stacks give a decaying ladder of interface reflections.
+- **Mach bands:** the eye exaggerates luminance steps, so a ramp that ends
+  on a hard edge reads as a bright ridge.
+- **Filmic tone mapping (ACES fit, Hable, AgX):** accumulate in float,
+  then compress with a toe/linear/shoulder curve; per-channel compression
+  sends very bright light toward white instead of clipping hue.
+- **Analog print grain / dithering:** stochastic grain removes 8-bit
+  banding in long dark gradients and gives a tactile print surface.
+
+Engine: **LAMELLA** (`lamella`). One optical pipeline for every form:
+Stepped-Form Generator (12 forms, laminae in frame fractions, per-form
+light budget) → Edge-Weighted Spectral Shader (per-lamina profile LUT:
+leading-edge peaks + exponential tails + floor; "chord" mode for arcs and
+chevrons; side edge; slope-corrected hairline rim; horizon reflection;
+colour from an OKLab ramp of the palette by local axis and/or global x/y)
+→ analytic row-span rasteriser (exact vertical coverage, slope-aware
+horizontal coverage) → float32 additive accumulation in row strips plus a
+360-px bloom/haze pass → ACES-fit shoulder screened over the tinted ground
+with vignette → seeded per-pixel grain + fibre cloud + dither. Forms:
+Chevron Stack 10, Light Corridor 9, Quarter Arch 9, Horizon Spire 9,
+Capsule Choir 9, Pyramid Cascade 9, Radiant Cone 9, Rising Fan 8, Disc
+Column 8, Rhombus Totem 8, Twin Prism 6 (original), Stepped Aperture 6
+(original). Traits: Form, Palette, Dispersion (Prism 45 / Thermal 30 /
+Eclipse 25), Laminae (count drawn). Palette: every colour is a ramp stop
+emitting its own chromaticity; ground = darkest colour's hue crushed to a
+deep tinted matte (see README palette-role table).
+
+It is distinct from the other luminous engines: SPECTRA paints flat
+shapes with source-over alpha; Gradient Morphism layers soft gradient
+fields and glass panels with 8-bit canvas `screen` blending; RETINAL is
+a black-and-white phase field. LAMELLA draws no canvas fills at all: it
+rasterises stepped silhouettes analytically and sums them as float
+linear light with a filmic shoulder.
+
+Verification (headless Chrome, real shell; `tools/lamella-check.js`;
+details in inventory-parts/lamella.md):
+- 29 engines register and generate; 0 page/console errors.
+- 2,044 LAMELLA renders (292 palettes × 7 ratios): 0 failures — fully
+  opaque, textured edges, deterministic, every palette colour emitted,
+  framing ≥ 68% of the frame on the larger axis (median 84%).
+- Same seed at 256 px vs 2048 px: mean |Δ| ≤ 2.4/255 (grain only).
+- 4K render 0.62–2.31 s per form; single 4K PNG export 1.3–2.4 s incl.
+  encode; 4K batch ZIP and a 20-palette full set CRC-valid with
+  traits.json/csv.
+- Limitation: grain makes 4K PNGs ≈16–31 MB; a full-set ZIP failed once
+  in a headless session after ~0.5 GB of earlier exports (browser blob
+  error), and passed on its own.
