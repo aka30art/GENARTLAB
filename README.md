@@ -19,7 +19,7 @@ INVENTORY.md                per-file extraction inventory + palette-set audit
 inventory-parts/            per-engine inventory fragments
 ```
 
-Engines loaded by the shell (28): Virelith, Generative Geometric Art
+Engines loaded by the shell (29): Virelith, Generative Geometric Art
 (Cool_shit_Gen), Vortex Lines, SPECTRA, Gradient
 Morphism, GRIDS, RESONANCE, Finite Infinity, Grid Signal, AIRFIELD,
 MONOLITH, Genesis, plus five engines REBUILT
@@ -63,6 +63,18 @@ pinch, cylinder flutes, alternating per-tile twist) and rendered per pixel
 with analytic anti-aliased hard edges. It has 11 fields covering the
 user's 8-tile "Optical Illusions" reference sheet. See "RETINAL —
 op-art engine (11 Dec 2026)" below and inventory-parts/retinal.md.
+
+LAMELLA was added 11 Dec 2026 from the user's 10 reference images of
+stepped translucent light sculptures on a dark grained ground, after a
+research pass on the Light and Space movement (Turrell, Irwin, Flavin,
+Eliasson), Cruz-Diez's additive colour, Le Parc's light modulations,
+prism dispersion, Mach bands and filmic tone mapping. It is a light
+engine, not a paint engine: one architectural silhouette repeated as
+6–14 laminae, each glowing on its leading edges and fading inside,
+summed as linear light with a filmic shoulder (overlaps bloom to
+white-hot), then grained like an analog print. 12 forms (10 reference
+families + 2 originals). See "LAMELLA — laminated light engine
+(11 Dec 2026)" below and inventory-parts/lamella.md.
 ## Removed engines (8 Dec 2026)
 
 Removed at the user's direction ("Remove: diamond nest, Chevron field,
@@ -179,6 +191,7 @@ Collections do not all share the same traits. Each engine reports exactly
 | LUNAR ABBR | Pattern | Palette | League | Full % |
 | ORBITAL | Pattern | Palette | Rings | Bodies |
 | RETINAL | Field | Palette | Warp | Chroma |
+| LAMELLA | Form | Palette | Dispersion | Laminae |
 
 Traits are shown under the artwork (labels change per engine), in gallery
 captions, and in batch ZIPs. Batch `traits.json` entries are
@@ -226,6 +239,7 @@ documented grain/post effects):
 | LUNAR ABBR | Lightest = ground; darkest = disc body; most saturated middle = main crescent accent; other two middles = seeded patch clusters (crescent + thin highlight ring); abbreviation text fill/outline are contrast-picked palette colours per disc |
 | ORBITAL | Darkest = ground; lightest = rings/hero planet/light moons; most saturated middle = textured hero planet; other two middles = a seeded subset of rings + two moons + speckles in the hero planet |
 | RETINAL | By Chroma trait. Ink (default): lightest = ground, darkest = ink + eye cores (black-and-white field), the 3 middles only inside structural pupils (balls, tiles, columns, rows, iris rings, tubes, line runs) cycling by stripe. Duotone: most saturated middle = ink on whichever extreme contrasts more, other extreme = cores + pupils. Cadence: lightest ground, ink cycles stripe by stripe through darkest + middles (interleaved with darkest when a middle is weak). Ramp: darkest ground, ink steps middles → lightest in luminance order, ping-pong groups |
+| LAMELLA | By Dispersion trait, every colour is a stop of an OKLab spectral emission ramp (each stop emits light of its own chromaticity; saturated colours lifted toward full intensity, neutrals kept, greys lifted to a dim glow, black stays dark). Prism: hue order from the largest hue gap, warm/light end hot, light neutrals hot / dark neutrals cold. Thermal: by luminance, brightest hot. Eclipse: brightest and second brightest at the ends, darkest in the waist. Dim end stops walk inward (≤ 2 places) so leading edges always emit; dark stops own narrower ramp bands. Ground = darkest colour's hue crushed to OKLab L 0.115–0.155 |
 
 ## Universal system behaviour
 
@@ -697,3 +711,40 @@ opaque. Generate on RETINAL with each of the 11 sets and Combined shows
 "colours used 5/5". The only console error is the missing favicon.ico.
 Node: 584 RETINAL renders across all 292 palettes × 7 ratios, 0 failures,
 0 colour misses. Fill check: 121 renders, 0 failures.
+
+## LAMELLA — laminated light engine (11 Dec 2026)
+
+User request: "Analyse, Study, Research and create Generative art engine
+based of your study and research", with 10 reference images of stepped
+translucent light sculptures on a dark grained ground. Research notes are
+in INVENTORY.md ("Light research + LAMELLA") and
+inventory-parts/lamella.md. Only principles were taken: no artwork,
+composition, title or trade dress was copied.
+
+- **Pipeline**: Stepped-Form Generator (laminae in frame fractions) →
+  Edge-Weighted Spectral Shader (leading-edge peak + exponential tail +
+  floor profile, chord mode, side edge, hairline rim, horizon reflection,
+  OKLab palette ramp) → analytic row-span rasteriser (razor-sharp,
+  anti-aliased at every size, no supersampling) → float32 additive light
+  in ≤ 12 MB row strips + 360-px bloom/haze pass → ACES-fit filmic
+  shoulder screened over a tinted ground + vignette → seeded analog grain
+  + fibre cloud + dither, written in ≤ 4 MB ImageData strips.
+- **Forms (12, weighted)**: Chevron Stack 10, Light Corridor 9, Quarter
+  Arch 9, Horizon Spire 9, Capsule Choir 9, Pyramid Cascade 9, Radiant
+  Cone 9, Rising Fan 8, Disc Column 8, Rhombus Totem 8, Twin Prism 6,
+  Stepped Aperture 6 (the last two are original extensions).
+- **Traits**: Form · Palette · Dispersion (Prism 45 / Thermal 30 /
+  Eclipse 25) · Laminae (6–14, the count drawn).
+- **Aspect ratios**: the ground is painted on every pixel; the sculpture
+  is composed in frame fractions and fills ~70–90% of the long axis; Disc
+  Column and Rhombus Totem rotate 90° in wide frames, Quarter Arch in
+  tall frames.
+- **Verified** (`node tools/lamella-check.js`, headless Chrome): 29
+  engines generate with 0 errors; 2,044 LAMELLA renders across 292
+  palettes × 7 ratios with 0 failures (opaque, textured edges,
+  deterministic, every colour emitted, framing min 68% / median 84%);
+  256 px vs 2048 px mean |Δ| ≤ 2.4/255; 4K render 0.62–2.31 s; 4K PNG,
+  batch ZIP and a 20-palette full set valid with traits.json/csv.
+- **Limitation**: the grain makes 4K PNGs large (≈16–18 MB at 16:9,
+  ≈28–31 MB at 1:1), so very large batches produce very large ZIPs. Not
+  verified: iPhone Safari memory/timing; a 1000-item batch.
