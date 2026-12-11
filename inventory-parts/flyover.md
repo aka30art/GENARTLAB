@@ -1,4 +1,110 @@
-# FLYOVER (`flyover`) — original layered-highway-interchange engine
+# FLYOVER (`flyover`) — civil-engineering interchange engine (v2, 11 Dec 2026)
+
+Module: `js/engines/flyover.js`, display name "FLYOVER". Rebuilt from
+scratch on 11 Dec 2026 after the user's review ("Flyover needs you
+study and research highways infrastructure etc and adjust it"). The
+6 Dec version (single-stroke roads, toy loops, empty flat ground) is
+summarised under "History" at the end of this file.
+
+## Diagnosis of v1 (renders inspected 11 Dec 2026)
+
+- Roads were one fat stroke with a centre dash: no carriageway
+  cross-section, no median, no shoulders, no parapets.
+- Ramps attached at the centreline, so there were no gores, tapers or
+  auxiliary lanes; loops were small circles floating over the
+  crossing; "Spaghetti" braids were arbitrary curves.
+- Two to three levels with a tiny fixed shadow: the vertical stack did
+  not read. Ground was a flat fill covering ~85 % of the frame.
+
+## Research notes (civil engineering → drawing rules)
+
+Sources consulted: AASHTO *A Policy on Geometric Design of Highways
+and Streets* ("Green Book") ch. 10 interchanges, FHWA interchange
+guidance (Desk Reference ch. 3), state design manuals that restate it
+(NCDOT RDM 2026 ch. 9, WSDOT DM 1360, SDDOT ch. 13), UK DMRB CD 122
+(grade-separated junctions) and Shuto Expressway JCT practice (Tokyo).
+
+| Engineering fact | Rule in the engine |
+|---|---|
+| Freeway lanes are a constant 3.6 m (12 ft); shoulders 3 m outside, ~1.2 m inside; median barrier between directions | `lw` = lane width; every carriageway is median + inner shoulder + n lanes + hard shoulder, constant width end to end, with Jersey-barrier parapets on both edges and a solid median barrier |
+| Exits/entries use a parallel speed-change lane plus a taper (~20:1 exit taper, long parallel entries are recommended for safety) | each ramp end = parallel aux lane (`Lp`) + linear taper (`Lt`) that grows from zero width at the mainline edge; mainline parapet is cut and replaced by a dashed lane line over that stretch |
+| Gore = the painted triangle between mainline and ramp up to the physical nose; must stay clear/traversable | gore polygon computed from the ramp's inner edge and the mainline edge until the gap reaches `GORE` (~1.7 lanes); paved, chevron-hatched, bounded by solid lines, crash-cushion marker at the nose |
+| Loops: 150–250 ft radius, 25–30 mph; long spiral not required at low speed; tangent to both roads | loops are true circular arcs tangent to both lane lines, 270° sweep |
+| Cloverleaf weaving between adjacent loops is resolved with collector-distributor (C-D) roads separated from the mainline by a barrier | Cloverleaf C-D: parallel one-way C-D roads on both sides of the major road, loops and outer ramps attach to the C-D road, the C-D road diverges/merges with the mainline far out |
+| Outer (right-turn) ramps must clear the loops | outer ramp = arc tangent to the same lane lines with radius 6.1–6.9 × loop radius (clearance needs > 5.83 ×) |
+| Four-level stack: mainlines on levels 1–2, semi-directional left-turn flyovers on 3–4 crossing over the core (Pregerson, High Five) | four left flyovers at distinct heights 3–4.5 forming the central pinwheel, right turns as corner ramps at 1→2 |
+| Turbine / whirlpool: left turns spiral around a central hub, only 2–3 levels | left ramps follow concentric hub arcs (radius varies per ramp) between curved approaches; peaks 2.8–3.7 |
+| Directional-T: 3-leg system junction where both left turns are flyovers and the stem splits at a major fork | stem ends in two major-fork gores; NB→WB and WB→SB flyovers cross A and each other at different levels |
+| Braided ramps remove weaving between an exit and an entry by grade-separating them | exit (over, z 2.2) and entry (under, z 1) between mainline and frontage roads cross each other, repeated along the corridor; cross-street overbridges at z 2.6 |
+| Shuto Expressway: 2-lane elevated viaducts over rivers/canals and a dense city grid, tight multi-deck JCTs, left-hand traffic | Urban Elevated JCT: elevated 2-lane viaducts (z 2 and 3) crossing at an oblique angle, partial set of left flyovers to z 3.7–4.6, an off-ramp descending to a street-level arterial, river/canal under the viaduct, city blocks; usually mirrored (LHT) |
+| Geometry is tangent-continuous: tangents, circular curves, transitions | all centrelines are tangents + arcs + cubic transitions, resampled at half a lane width; no kinks |
+
+## Typologies (6, uniform; forcePattern ids)
+
+`stack` Four-Level Stack · `clover` Cloverleaf C-D · `turbine` Turbine ·
+`trumpet` Directional-T · `braid` Braided Ramps · `urban` Urban
+Elevated JCT. Left-hand-traffic versions are produced as mirror images
+(30 %, 80 % for Urban).
+
+## Drawing system
+
+1. Ground fills the canvas; terrain (Farmland parcels with hedgerows
+   and crop-row hatching, Contours, Wetland, Riverside, Riverside /
+   Canal City blocks) covers the full diagonal disc in the rotated
+   local frame. Engineered balancing ponds (rounded basins with berm
+   and water-contour lines) sit in the open land. Embankment
+   slope hatching (long/short ticks) runs beside low mainlines.
+2. Every road is split into chunks by quantised height (0.25 level)
+   and drawn strictly bottom-up. For each level group: a cast shadow
+   (offset = height × sun vector, Gaussian softness ∝ height), then the
+   near-level groups (within 0.5 level) are redrawn over it so a deck
+   never shadows itself or something barely below it, then the group:
+   deck (colour graded along the chunk by height), gores, parapets,
+   edge lines, lane lines, median barrier, expansion joints and pier
+   shadows on elevated decks, lane arrows, overhead gantry trusses
+   with sign panels.
+3. Everything is a polygon or a stroke in a rotated local frame; sizes
+   derive from min(W,H) so a seed is the same drawing at any size.
+
+## Palette roles (all 5 used, exact colours present in every render)
+
+ground = lightest (paper print) or darkest (night print); ink = the
+opposite extreme (parapets, median barrier, gantries, line work);
+deck-main / deck-high = the two mid colours with most contrast to the
+ground (deck colour rises from main to high with level; top 15 % is
+pure deck-high); accent = remaining mid (ponds, rivers, city blocks,
+sign panels, gore crash cushions). Lane markings use whichever of
+ground/ink contrasts more with the decks; shadows use the darkest
+colour.
+
+## Traits (4)
+
+Typology · Palette · Levels (distinct deck levels ≥ 1 actually drawn) ·
+Terrain.
+
+## Verification (11 Dec 2026)
+
+`node tools/flyover-check.js` (headless Chrome, real page): all 29
+engines generate through the shell with 0 page/console errors; FLYOVER
+× 292 palettes × 7 aspect ratios = 2,044 renders with 0 unpainted
+pixels, 4 traits each, all 5 palette colours present in the pixels,
+deterministic re-render, cross-size consistency, and 4K renders of
+every typology. (One determinism bug found and fixed on the way:
+random-comparator `Array.sort` gave different results before/after JIT
+warm-up in V8; replaced with a seeded Fisher–Yates shuffle.)
+
+## Limitations
+
+- Plan-view abstraction: elevation is conveyed by draw order, shadow
+  and deck colour, not by perspective; ramp grades are not checked
+  against real maximum gradients.
+- Shadows are cut where they would fall on a deck less than 0.75
+  level lower, so a shadow sometimes ends abruptly along a ramp.
+- Taper parapets are drawn following the deck edge; real tapers are
+  painted lines with the parapet set back.
+
+## History — v1 (6 Dec 2026)
+
 
 Module: `js/engines/flyover.js`, display name "FLYOVER". An original
 in-house engine designed 6 Dec 2026 at the user's request (next

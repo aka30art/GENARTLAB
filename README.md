@@ -43,8 +43,10 @@ research section + inventory-parts/.
 Two more original engines designed in-house 6 Dec 2026 at the user's
 request ("next 3 are yours to decide — pipeline routes, highways and
 intersections"): FLYOVER (layered highway interchanges —
-cloverleaf, stack, turbine and spaghetti, with over/under depth order,
-displaced overpass shadows and lane markings) and CROSSROADS (urban
+rebuilt 11 Dec 2026 as six civil-engineering typologies: four-level
+stack, cloverleaf with C-D roads, turbine, directional-T, braided
+ramps and urban elevated JCT, with gores, tapers, height-scaled
+shadows and bridge furniture) and CROSSROADS (urban
 street plans — downtown grid, diagonal avenues, one-way maze and
 roundabouts, with blocks, buildings, crosswalks and signals). See
 INVENTORY.md + inventory-parts/flyover.md,
@@ -213,7 +215,7 @@ Collections do not all share the same traits. Each engine reports exactly
 | STRATAFIELD | Terrain | Palette | Frequency | Zoom |
 | SUBDIVISION | Layout | Palette | Depth | Scene |
 | SELFSCRIPT | Program | Palette | Rule | Syntax |
-| FLYOVER | Interchange | Palette | Decks | Flow % |
+| FLYOVER | Typology | Palette | Levels | Terrain |
 | CROSSROADS | District | Palette | Blocks | Signals |
 | SOLAR FAN | Fan | Palette | Disc % | Lines |
 | COLUMN CITY | Pattern | Palette | Columns | Height % |
@@ -256,7 +258,7 @@ documented grain/post effects):
 | STRATAFIELD | Colours ordered by luminance; geological beds follow a seeded luminance walk (every colour ≥ 8% of visible bed area); darkest = ink contours/shadow/hatching; each bed's lighter neighbour = lit rims and grains |
 | SUBDIVISION | Lightest or darkest = ground/gutter; full palette on block tops under Cluster/Lead/Scatter/Mono colouring; faces shaded toward extremes |
 | SELFSCRIPT | Ground = darkest or lightest (better worst-case ink contrast); 4 inks by contrast key the rule entries / states / growth rings and draw header, ruler and checksum |
-| FLYOVER | Ground by luminance = terrain; darkest (or lightest on dark ground) = asphalt edge of every road; other 3 colours cycle road decks via a bag whose first 3 tokens hold each deck colour once; lightest = lane markings/gantry posts |
+| FLYOVER | Ground = lightest (paper) or darkest (night); ink = opposite extreme for parapets, median barrier, gantries; two mids with most ground contrast = deck-main → deck-high by level; remaining mid = accent (ponds, rivers, city blocks, sign panels, crash cushions); markings = ground or ink, whichever contrasts more with the decks |
 | CROSSROADS | Lightest = paper ground (city-plan identity); darkest = street ink; other 3 colours cycle block tints/buildings/signals via bags whose first tokens hold each accent once |
 | SOLAR FAN | Darkest = ground; lightest = fan lines; most vivid of the rest = hero disc; remaining two = echo disc + accent fan lines / disc ring + corner ticks |
 | COLUMN CITY | Darkest = ground; lightest = lines/most tops; other 3 ordered by saturation as accents via a bag whose first tokens hold each once |
@@ -801,3 +803,20 @@ composition, title or trade dress was copied.
 - **Limitation**: the grain makes 4K PNGs large (≈16–18 MB at 16:9,
   ≈28–31 MB at 1:1), so very large batches produce very large ZIPs. Not
   verified: iPhone Safari memory/timing; a 1000-item batch.
+
+## FLYOVER v2 — highway-infrastructure rebuild (11 Dec 2026)
+
+FLYOVER was rebuilt from scratch after the user asked for real
+highway-infrastructure study. It now draws plan-view interchanges
+the way highway engineers lay them out (AASHTO Green Book / FHWA / UK
+DMRB / Shuto Expressway practice): 6 typologies (Four-Level Stack,
+Cloverleaf C-D, Turbine, Directional-T, Braided Ramps, Urban Elevated
+JCT), constant-width multi-lane carriageways with median barriers and
+parapets, parallel speed-change lanes and tapers, chevron gores,
+tangent loops, a z 0–4.6 height hierarchy with height-scaled soft
+shadows, bridge furniture (expansion joints, pier shadows, gantries,
+lane arrows) and full-frame terrain context. Traits: Typology,
+Palette, Levels, Terrain. Research notes: inventory-parts/flyover.md.
+Check: `node tools/flyover-check.js` (2,044 renders, 0 unpainted
+pixels, all 5 colours present, deterministic, 0 page errors).
+

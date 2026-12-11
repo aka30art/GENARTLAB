@@ -39,7 +39,7 @@ genuinely changes an engine's identity.
 | Original gallery engine (NFT-principles analysis) | loomstate | Canvas 2D, 4 weaves | Original engine, no source file | Yes (added 6 Dec 2026) | Weave, Palette, Threads, Aperture % |
 | Original gallery engine (NFT-principles analysis) | vessel | Canvas 2D, 4 forms | Original engine, no source file | Yes (added 6 Dec 2026) | Form, Palette, Bands, Height % |
 | Designed in-house (pipeline routes) | manifold | Canvas 2D, 4 route families | Original engine, no source file | **Removed 8 Dec 2026** | Route, Palette, Pressure %, Junctions |
-| Designed in-house (highway interchanges) | flyover | Canvas 2D, 4 interchange families | Original engine, no source file | Yes (added 6 Dec 2026) | Interchange, Palette, Decks, Flow % |
+| Designed in-house (highway interchanges) | flyover | Canvas 2D, 6 civil-engineering interchange typologies (rebuilt 11 Dec 2026) | Original engine, no source file | Yes (added 6 Dec 2026, rebuilt 11 Dec 2026) | Typology, Palette, Levels, Terrain |
 | Designed in-house (urban intersections) | crossroads | Canvas 2D, 4 district families | Original engine, no source file | Yes (added 6 Dec 2026) | District, Palette, Blocks, Signals |
 | GART study (gartbook.com, "1% disorder") | desordre | Canvas 2D, 4 families | Original engine, no source file | **Removed 8 Dec 2026** | Pattern, Palette, Disorder %, Clearings % |
 | GART study (Descartes / Apollonian gasket) | apollonian | Canvas 2D, 4 families, exact tangency | Original engine, no source file | **Removed 11 Dec 2026** | Generation, Palette, Depth, Balance |
@@ -2465,6 +2465,35 @@ details in inventory-parts/lamella.md):
 - Limitation: grain makes 4K PNGs ≈16–31 MB; a full-set ZIP failed once
   in a headless session after ~0.5 GB of earlier exports (browser blob
   error), and passed on its own.
+
+## FLYOVER v2 — highway-infrastructure rebuild (11 Dec 2026)
+
+User: "Flyover needs you study and research highways infrastructure etc
+and adjust it". Research (AASHTO Green Book ch. 10, FHWA interchange
+guidance, NCDOT/WSDOT/SDDOT design manuals, UK DMRB CD 122, Shuto
+Expressway JCTs) turned into drawing rules — full notes in
+inventory-parts/flyover.md.
+
+- **6 typologies:** Four-Level Stack, Cloverleaf C-D (collector-
+  distributor roads), Turbine, Directional-T (major-fork stem, two
+  flyovers), Braided Ramps (grade-separated exit/entry pairs + cross-
+  street overbridges), Urban Elevated JCT (Shuto-style viaducts over a
+  river/canal city, usually left-hand traffic).
+- **Engineering detail:** constant-width multi-lane carriageways with
+  median barrier, shoulders and parapets; parallel speed-change lanes
+  + tapers; chevron-painted gores with crash cushions; tangent loops;
+  outer ramps sized to clear loops (> 5.83 × loop radius);
+  height hierarchy z 0–4.6 with shadows whose offset and blur scale
+  with height; expansion joints and pier shadows on elevated decks;
+  gantry trusses with sign panels; lane arrows; embankment hatching;
+  balancing ponds; terrain context (fields, contours, wetland, river,
+  city blocks) edge to edge.
+- **Traits:** Typology, Palette, Levels, Terrain (was Interchange,
+  Palette, Decks, Flow %).
+- **Verification:** `tools/flyover-check.js` — 29 engines through the
+  shell, 0 page errors; 2,044 FLYOVER renders (292 palettes × 7
+  ratios), 0 unpainted pixels, all 5 palette colours present in pixels,
+  deterministic, cross-size consistent; 4K renders of all typologies.
 
 ## SPECTRA, TENSIONWORK, SELFSCRIPT rebuilds (11 Dec 2026)
 
