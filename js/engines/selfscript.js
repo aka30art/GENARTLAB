@@ -1,693 +1,408 @@
-// SELFSCRIPT — original self-describing neural / code-grid engine
-// for GENARTLAB (added 6 Dec 2026, reference-alignment round).
+// SELFSCRIPT — self-describing cellular-program engine for GENARTLAB.
+// Rebuilt from scratch 11 Dec 2026. The previous version read as nonsense:
+// a code-listing of random abstract glyphs with "neural" noise-agent
+// trails scribbled over it — nothing on the canvas followed a rule a
+// viewer could read. See inventory-parts/selfscript.md.
 //
-// Principles taken (systems only, no artwork, code or names copied):
-// from Wavelength (Kaleb Johnston) — brain electrical activity as
-// seeded-noise agents with chaos, population and passes; from Quine
-// (Larva Labs) — code as composition, self-replication across
-// generations, and rare Perfect / Pseudo states. SELFSCRIPT is its
-// own system: a code-listing-like cell grid that literally encodes
-// the artwork's own parameters, with neural agent trails branching
-// and sparking between node clusters over / through the listing.
+// Principle (from 1960s computer-art formalism — Vera Molnár's systematic
+// variations, Manfred Mohr's rule-made drawings, plotter and punch-card
+// sheets, Wolfram's elementary cellular automata, Larva Labs' Quine idea of
+// a work that contains its own program — principles only, nothing copied):
+// the artwork IS the output of a deterministic program, and the program is
+// printed on the sheet as its legend, so the picture visibly encodes its
+// own rule.
 //
-// The listing: square cells (size from the frame's short axis, count
-// adapts per axis, never stretched) form token rows with indent
-// levels, block structure, blank rows and a line-number gutter of
-// dots. Cells are abstract glyphs only — bars, blocks, brackets,
-// dots, vertical bars, equals pairs, slashes, hollow squares,
-// pluses — never real code text or letters. The frame is split
-// along its long axis into generation panels: the same base listing
-// replicated panel to panel, mutating more each generation (glyph
-// shifts, cells toggling, colours rotating) at a rate driven by
-// Chaos. 1 / 3 / 5 / 7 generations are the common states.
+// Sheet anatomy (cell grid, square cells, centred so partial cells at the
+// frame edges are symmetric — the grid runs edge to edge at every ratio):
+//   * Rule header  — the complete rule table: every neighbourhood icon
+//     with its output cell beneath, coloured exactly as that rule entry is
+//     coloured in the field; a binary register of the rule / code number;
+//     a hairline divider.
+//   * Field        — the evolved program, one glyph per live cell.
+//   * Left gutter  — generation ruler (tick every row, longer every 4th,
+//     a bar every 16th).
+//   * Right gutter — checksum column: row population parity.
 //
-// Self-description (readable by the system, drawn as a 4-row header
-// band across the top of the frame, cell = one symbol):
-//   row 0: generation code in binary blocks (1/3/5/7, Perfect = 8,
-//          Pseudo = 9) + an 8-bit checksum (gen XOR chaos byte XOR
-//          agents byte XOR palette rotation), then bitstream cells;
-//   row 1: Chaos as an 8-bit byte (filled block = 1, hollow = 0)
-//          plus a proportional filled bar of the same value;
-//   row 2: Agents (the actual drawn trail count) as an 8-bit byte
-//          plus a proportional bar (count / 96);
-//   row 3: the palette index pattern — repeating cells coloured
-//          palette[(i + rotation) mod 5] whose segment height is
-//          (index + 1) / 5 of the cell, so index and colour agree.
-// Body cells also carry the parameter bitstream: each token cell's
-// glyph family is chosen from the cycling nibbles of
-// [generation | chaos byte | agents byte | rotation | checksum].
+// Programs (forcePattern ids):
+//   Elementary [elementary]  k=2 r=1 rule (curated, ≥4 firing entries);
+//                            each live cell is coloured by the rule entry
+//                            that produced it (the legend shows the key).
+//   Totalistic [totalistic]  k=3 totalistic code (sum 0..6 → state), cells
+//                            coloured by state × (changed | persisted).
+//   Parity Bloom [parity]    2-D XOR rule (von Neumann or Moore stencil)
+//                            from a small seed; colour = birth generation
+//                            mod 4, so the self-similar bloom shows its
+//                            growth rings.
+// Seeds: Single Cell / Random Row / Sparse Seeds (elementary, totalistic).
+// Layout: Cascade (time runs down) or Mirror (time runs up and down from a
+// central seed row) for 1-D programs.
+// Syntax (glyph set): Blocks, Dots, Runs (merged pill bars), Punch (punch-
+// card slots).
 //
-// Rare states (~4% each in the weighted family pool; the four
-// generation counts share the remaining ~92%):
-//   Perfect Self-Mirror — two generation panels, the second an exact
-//     mirror of the first; agents, clusters and the focal ignition
-//     point are mirrored about the frame's long-axis centre line.
-//   Pseudo Drift — five generation panels whose rows phase-shift
-//     further each generation while agents spiral outward from the
-//     focal point and never converge: asymmetric, endless drift.
-//
-// Neural layer: agent trails start at node clusters / the focal
-// ignition point / frame entries, steer by a seeded value-noise
-// field blended with attraction to a target cluster, and branch
-// (branches are real extra trails and are counted in Agents).
-// Density hierarchy: listing cells and sparks concentrate near the
-// focal point and clusters and thin out into a seeded quiet zone
-// (negative space). Chaos drives mutation rate, trail curl, cell
-// jitter, branch probability and spark density.
-//
-// Palette roles (no hardcoded colours): darkest = ground filling
-// the whole frame; lightest = ink (focal core, lead trails, header
-// bits); the three middle colours are accents. A shuffled colour
-// bag assigns cell / agent colours and the header palette row draws
-// every palette colour solidly, so all 5 colours are always
-// visibly used. Flat hard-edged fills/strokes (alpha only, no
-// gradients). Seeded rng only; no DOM, offscreens or ImageData;
-// bounded op counts (~1.5k draw calls, <9k path ops, any size).
-//
-// Aspect handling: cell size comes from the short axis; column and
-// row counts adapt per axis so cells stay square and the panels
-// tile the full frame at every ratio. Generation panels split the
-// long axis (side by side in landscape/square, stacked bands in
-// portrait); trails, clusters and the focal point span the frame.
-//
-// Traits (exactly 4, real): Generation (e.g. "3-Generation",
-// "Perfect Self-Mirror", "Pseudo Drift"), Palette, Agents (actual
-// number of agent trails drawn, branches and mirrors included),
-// Chaos % (5–95%, drives mutation / curl / jitter / branching).
+// Palette: ground = darkest or lightest (whichever gives the 4 inks the
+// best contrast); the 4 inks key the rule entries / states / growth rings
+// and also draw the header, ruler and checksum, so all 5 colours are used.
+// Traits (exactly 4): Program, Palette, Rule, Syntax.
 (function () {
   'use strict';
+  var TAU = Math.PI * 2;
+  function hexRgb(h) { h = String(h).replace('#', ''); var n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  function lin(c) { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+  function relLum(rgb) { return 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]); }
+  function contrast(a, b) { var x = relLum(a), y = relLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function weighted(rng, items) { var t = 0, i; for (i = 0; i < items.length; i++) t += items[i][1]; var r = rng() * t; for (i = 0; i < items.length; i++) { r -= items[i][1]; if (r < 0) return items[i][0]; } return items[items.length - 1][0]; }
 
-  var FAMILIES = [
-    { id: 'gen1',    name: '1-Generation',        panels: 1, code: 1, weight: 24 },
-    { id: 'gen3',    name: '3-Generation',        panels: 3, code: 3, weight: 26 },
-    { id: 'gen5',    name: '5-Generation',        panels: 5, code: 5, weight: 23 },
-    { id: 'gen7',    name: '7-Generation',        panels: 7, code: 7, weight: 19 },
-    { id: 'perfect', name: 'Perfect Self-Mirror', panels: 2, code: 8, weight: 4 },
-    { id: 'pseudo',  name: 'Pseudo Drift',        panels: 5, code: 9, weight: 4 }
-  ];
+  // curated elementary rules with ≥ 4 firing entries and rich structure
+  // (even rules only: an odd rule fires on the empty neighbourhood and
+  // floods the background every other row, which reads as noise)
+  var RULES = [30, 54, 62, 86, 90, 94, 106, 110, 118, 122, 126, 150, 182];
+  var LEFTWARD = { 106: 1, 110: 1 };
+  function popcount(n) { var c = 0; while (n) { c += n & 1; n >>= 1; } return c; }
 
-  /* ---------- colour helpers ---------- */
-  function rgbOf(hex) {
-    var h = String(hex).replace('#', '');
-    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
-    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16),
-            parseInt(h.slice(4, 6), 16)];
-  }
-  function lumOf(hex) {
-    var c = rgbOf(hex);
-    function f(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
-    return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
-  }
-  function satOf(hex) {
-    var c = rgbOf(hex), mx = Math.max(c[0], c[1], c[2]), mn = Math.min(c[0], c[1], c[2]);
-    return mx === 0 ? 0 : (mx - mn) / mx;
-  }
-  function alpha(hex, a) {
-    var c = rgbOf(hex);
-    return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
-  }
-  function buildRoles(cols) {
-    var sorted = cols.slice().sort(function (a, b) { return lumOf(a) - lumOf(b); });
-    var ground = sorted[0];
-    var ink = sorted[sorted.length - 1];
-    var accents = sorted.slice(1, sorted.length - 1);
-    if (!accents.length) accents = [ink];
-    accents.sort(function (a, b) { return satOf(b) - satOf(a); });
-    return { ground: ground, ink: ink, accents: accents, all: cols.slice() };
-  }
-  function pickC(arr, i) { return arr[((i % arr.length) + arr.length) % arr.length]; }
-  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
-  /* deterministic 0..1 hash: lets Perfect mirror cells/sparks exactly */
-  function hash01(a, b, salt) {
-    var v = Math.sin(a * 127.1 + b * 311.7 + salt * 74.7) * 43758.5453;
-    return v - Math.floor(v);
+  function roundRectPath(ctx, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.arc(x + w - r, y + r, r, -Math.PI / 2, 0);
+    ctx.lineTo(x + w, y + h - r); ctx.arc(x + w - r, y + h - r, r, 0, Math.PI / 2);
+    ctx.lineTo(x + r, y + h); ctx.arc(x + r, y + h - r, r, Math.PI / 2, Math.PI);
+    ctx.lineTo(x, y + r); ctx.arc(x + r, y + r, r, Math.PI, Math.PI * 1.5); ctx.closePath();
   }
 
-  /* shuffled colour bag: every non-ground colour recurs regularly */
-  function makeBag(rng, P) {
-    var pool = [P.ink, P.ink, P.accents[0], P.accents[0],
-                pickC(P.accents, 1), pickC(P.accents, 1), pickC(P.accents, 2)];
-    var bag = [];
-    return function () {
-      if (!bag.length) {
-        bag = pool.slice();
-        for (var i = bag.length - 1; i > 0; i--) {
-          var j = Math.floor(rng() * (i + 1)), t = bag[i];
-          bag[i] = bag[j]; bag[j] = t;
+  function render(ctx, W, H, rng, options) {
+    options = options || {};
+    var pal = (options.palette && options.palette.length) ? options.palette.slice() : ['#F1ECE2', '#1D1D1F', '#D1462F', '#2F6F9F', '#E0A526'];
+    var P = pal.map(hexRgb);
+    var n = P.length;
+    var S = Math.min(W, H);
+
+    // ---- palette: ground = extreme with best worst-case ink contrast ----
+    var byL = pal.map(function (c, i) { return i; }).sort(function (a, b) { return relLum(P[a]) - relLum(P[b]); });
+    function minC(g) { var m = Infinity; for (var i = 0; i < n; i++) if (i !== g) m = Math.min(m, contrast(P[i], P[g])); return m; }
+    var gI = minC(byL[0]) >= minC(byL[n - 1]) * (rng() < 0.5 ? 0.8 : 1.25) ? byL[0] : byL[n - 1];
+    var inks = byL.filter(function (i) { return i !== gI; }).sort(function (a, b) { return contrast(P[b], P[gI]) - contrast(P[a], P[gI]); });
+    while (inks.length < 4) inks.push(inks[inks.length - 1]);
+    var ground = pal[gI];
+    var key = inks.map(function (i) { return pal[i]; }); // key[0] = strongest ink
+
+    var program = options.forcePattern || weighted(rng, [['elementary', 46], ['totalistic', 30], ['parity', 24]]);
+    var syntax = options.forceSyntax || weighted(rng, [['blocks', 30], ['dots', 22], ['runs', 26], ['punch', 22]]);
+
+    // ---- grid ----
+    var across = rng.int(44, 70);
+    var c = S / across;
+    var cols = Math.ceil(W / c), rows = Math.ceil(H / c);
+    if ((cols - W / c) % 2) cols++;
+    if ((rows - H / c) % 2) rows++;
+    var gx0 = (W - cols * c) / 2, gy0 = (H - rows * c) / 2;
+    var gutL = 3, gutR = 2;
+    // header runs on its own coarser grid (hs × cell) so the printed rule
+    // reads at a glance: rows = blank, icons, outputs, blank, register
+    var hs = Math.max(1, Math.min(3, Math.floor((cols - gutL - gutR) / 33)));
+    var headRows = 5 * hs + 1;
+    var fc0 = gutL, fcols = cols - gutL - gutR;
+    var fr0 = headRows + 1, frows = rows - fr0;
+
+    ctx.save();
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = ground; ctx.fillRect(0, 0, W, H);
+
+    // ---- run the program ----
+    // grid[r][x] = 0 (dead) or ink index 1..4 (colour key)
+    var grid = [], ruleLabel = '', legend = null, i, x, y;
+    var layout = 'cascade', seedMode = '';
+    function blankRow() { var a = new Array(fcols); for (var q = 0; q < fcols; q++) a[q] = 0; return a; }
+    if (program === 'elementary' || program === 'totalistic') {
+      layout = rng() < 0.3 ? 'mirror' : 'cascade';
+      seedMode = weighted(rng, [['single', 42], ['block', 34], ['sparse', 24]]);
+      var steps = layout === 'mirror' ? Math.ceil(frows / 2) + 1 : frows;
+      var state = new Array(fcols);
+      for (x = 0; x < fcols; x++) state[x] = 0;
+      var mid = Math.floor(fcols / 2);
+      var rule = 0, code = [];
+      var best = null;
+      for (var tryN = 0; tryN < 40; tryN++) {
+        var st0 = state.slice();
+        if (program === 'elementary') {
+          rule = rng.pick(RULES);
+        } else {
+          code = [0]; for (i = 1; i < 7; i++) code.push(rng.int(0, 2));
+          if (code.every(function (v, j) { return j === 0 || v === code[1]; })) continue;
+        }
+        if (seedMode === 'single') st0[program === 'elementary' && LEFTWARD[rule] ? fcols - 3 : mid] = program === 'totalistic' ? rng.int(1, 2) : 1;
+        else if (seedMode === 'block') { var bwid = Math.max(6, Math.floor(fcols * rng.range(0.12, 0.3))); for (x = mid - (bwid >> 1); x < mid + (bwid >> 1); x++) st0[x] = rng() < 0.5 ? (program === 'totalistic' ? rng.int(1, 2) : 1) : 0; st0[mid] = 1; }
+        else if (seedMode === 'random') for (x = 0; x < fcols; x++) st0[x] = rng() < 0.5 ? (program === 'totalistic' ? rng.int(1, 2) : 1) : 0;
+        else { var ns = rng.int(3, 6); for (i = 0; i < ns; i++) st0[Math.floor((i + 0.5) / ns * fcols)] = program === 'totalistic' ? rng.int(1, 2) : 1; }
+        var rowsOut = [], fired = [], cur = st0, seen = {}, distinct = 0, live = 0;
+        for (var t = 0; t < steps; t++) {
+          var keyRow = blankRow();
+          var nxt = new Array(fcols);
+          for (x = 0; x < fcols; x++) {
+            var l = cur[(x - 1 + fcols) % fcols], m0 = cur[x], r0 = cur[(x + 1) % fcols];
+            if (program === 'elementary') {
+              var pat = (l << 2) | (m0 << 1) | r0;
+              nxt[x] = (rule >> pat) & 1;
+            } else nxt[x] = code[l + m0 + r0];
+          }
+          rowsOut.push(cur);
+          var h = cur.join('');
+          if (!seen[h]) { seen[h] = 1; distinct++; }
+          for (x = 0; x < fcols; x++) if (cur[x]) live++;
+          fired.push(t === 0 ? null : null);
+          cur = nxt;
+        }
+        var density = live / (steps * fcols);
+        var score = (distinct / steps) * (density > 0.08 && density < 0.75 ? 1 : 0.2);
+        // every ink must key something: ≥ 4 distinct firing entries
+        // (elementary) or all four state × change classes (totalistic)
+        var cls = {};
+        for (var tt = 1; tt < rowsOut.length; tt++) {
+          var pr = rowsOut[tt - 1], rw0 = rowsOut[tt];
+          for (x = 0; x < fcols; x++) {
+            if (!rw0[x]) continue;
+            var kk = program === 'elementary' ? ((pr[(x - 1 + fcols) % fcols] << 2) | (pr[x] << 1) | pr[(x + 1) % fcols]) : (rw0[x] * 2 + (rw0[x] === pr[x] ? 0 : 1));
+            cls[kk] = (cls[kk] || 0) + 1;
+          }
+        }
+        var nCls = Object.keys(cls).filter(function (q) { return cls[q] >= Math.max(3, live * 0.01); }).length;
+        if (nCls < 4) score *= 0.05;
+        if (!best || score > best.score) best = { score: score, rows: rowsOut, rule: rule, code: code.slice(), seed: st0 };
+        if (score > 0.6) break;
+      }
+      rule = best.rule; code = best.code;
+      // colour key per cell
+      var counts = {};
+      var keyed = best.rows.map(function (row, t) {
+        var out = blankRow();
+        for (x = 0; x < fcols; x++) {
+          if (!row[x]) continue;
+          if (t === 0) { out[x] = 1; continue; }
+          var prev = best.rows[t - 1];
+          if (program === 'elementary') {
+            var pt = (prev[(x - 1 + fcols) % fcols] << 2) | (prev[x] << 1) | prev[(x + 1) % fcols];
+            out[x] = 'p' + pt; counts['p' + pt] = (counts['p' + pt] || 0) + 1;
+          } else {
+            var tag = 's' + row[x] + (row[x] === prev[x] ? 'k' : 'n');
+            out[x] = tag; counts[tag] = (counts[tag] || 0) + 1;
+          }
+        }
+        return out;
+      });
+      // rank tags by frequency → inks round-robin, so every ink is used
+      var tags = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a] || (a < b ? -1 : 1); });
+      var tagInk = {};
+      if (program === 'totalistic') {
+        // state 1 → inks 1/3, state 2 → inks 2/4 (persisted / newly changed)
+        tagInk = { s1k: 1, s1n: 3, s2k: 2, s2n: 4 };
+      } else tags.forEach(function (tg, j) { tagInk[tg] = (j % 4) + 1; });
+      keyed = keyed.map(function (row) { return row.map(function (v) { return v === 0 ? 0 : v === 1 ? 1 : tagInk[v]; }); });
+      if (layout === 'mirror') {
+        var half = keyed, full = [];
+        var centre = Math.floor(frows / 2);
+        for (y = 0; y < frows; y++) { var dt = Math.abs(y - centre); full.push(half[Math.min(dt, half.length - 1)]); }
+        grid = full;
+      } else grid = keyed;
+      if (program === 'elementary') {
+        ruleLabel = 'Rule ' + rule;
+        legend = { kind: 'elem', entries: [] };
+        for (i = 7; i >= 0; i--) legend.entries.push({ pat: i, out: (rule >> i) & 1, ink: tagInk['p' + i] || 1 });
+        legend.bits = rule; legend.nbits = 8;
+      } else {
+        var num = 0; for (i = 6; i >= 0; i--) num = num * 3 + code[i];
+        ruleLabel = 'Code ' + num;
+        legend = { kind: 'tot', code: code, bits: num, nbits: 12 };
+      }
+    } else {
+      // 2-D parity bloom
+      var moore = rng() < 0.45;
+      var motif = rng.pick([[[0, 0]], [[0, 0], [0, 1], [1, 0], [1, 1]], [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]], [[-1, -1], [1, 1], [-1, 1], [1, -1]], [[0, 0], [0, 1]]]);
+      var reach = Math.min(fcols, frows);
+      var Tmin = Math.floor(reach * 0.36), Tmax = Math.floor(reach * 0.62);
+      // XOR rules are linear: generation T is a superposition of seed copies
+      // set by T's binary digits, so 3–4 set bits give a rich self-similar
+      // bloom (1 bit = sparse copies, many bits = noise)
+      var cands = [];
+      for (var tc = Tmin; tc <= Tmax; tc++) { var pc = popcount(tc); if (pc === 3 || pc === 4) cands.push(tc); }
+      if (!cands.length) cands.push(Tmax);
+      var T = cands[cands.length - 1];
+      var targetDensity = rng.range(0.16, 0.3), bestScore = Infinity, bestT = T, snap = null;
+      // simulate on an unbounded-equivalent padded lattice (no edge
+      // truncation, so superposition stays exact), then crop to the field
+      var pad = T + 3, PW = fcols + 2 * pad, PH = frows + 2 * pad;
+      var A = new Uint8Array(PW * PH), B = new Uint8Array(PW * PH), born = new Int16Array(PW * PH).fill(-1);
+      var cy0 = pad + Math.floor(frows / 2), cx0 = pad + Math.floor(fcols / 2);
+      // one seed per square tile along the long axis (linear rule: the
+      // blooms superpose exactly, so long frames become a symmetric quilt)
+      var nSeeds = Math.max(1, Math.round(Math.max(fcols, frows) / Math.min(fcols, frows)));
+      var seedsAt = [];
+      for (var si = 0; si < nSeeds; si++) {
+        var f = (si + 0.5) / nSeeds;
+        seedsAt.push(fcols >= frows ? [pad + Math.floor(fcols * f), cy0] : [cx0, pad + Math.floor(frows * f)]);
+      }
+      seedsAt.forEach(function (sp) { motif.forEach(function (p) { var o = (sp[1] + p[1]) * PW + sp[0] + p[0]; A[o] ^= 1; born[o] = 0; }); });
+      for (var g = 1; g <= T; g++) {
+        var lo = Math.max(1, Math.min(cy0, cx0) - g - 2);
+        var y0b = 1, y1b = PH - 2, x0b = 1, x1b = PW - 2;
+        void lo;
+        for (y = y0b; y <= y1b; y++) {
+          var o0 = y * PW;
+          for (x = x0b; x <= x1b; x++) {
+            var o1 = o0 + x;
+            var sN = A[o1 - PW] + A[o1 + PW] + A[o1 - 1] + A[o1 + 1];
+            if (moore) sN += A[o1 - PW - 1] + A[o1 - PW + 1] + A[o1 + PW - 1] + A[o1 + PW + 1];
+            var v = sN & 1;
+            B[o1] = v;
+            if (v && born[o1] < 0) born[o1] = g;
+          }
+        }
+        var tmpA = A; A = B; B = tmpA;
+        if (cands.indexOf(g) >= 0) {
+          var liveN = 0;
+          for (y = 0; y < frows; y++) { var bb = (y + pad) * PW + pad; for (x = 0; x < fcols; x++) liveN += A[bb + x]; }
+          var dScore = Math.abs(liveN / (fcols * frows) - targetDensity) * (1 + 0.1 * rng());
+          if (dScore < bestScore) { bestScore = dScore; bestT = g; snap = { A: A.slice(), born: born.slice() }; }
         }
       }
-      return bag.pop();
-    };
-  }
-
-  /* seeded value-noise field (wrapping lattice, bilinear) */
-  function makeNoise(rng) {
-    var N = 16, grid = [], i;
-    for (i = 0; i < (N + 1) * (N + 1); i++) grid.push(rng());
-    function at(ix, iy) { return grid[((iy % N) * (N + 1)) + (ix % N)]; }
-    return function (x, y) {
-      var ix = Math.floor(x), iy = Math.floor(y);
-      var fx = x - ix, fy = y - iy;
-      var sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
-      var a = at(ix, iy), b = at(ix + 1, iy), c = at(ix, iy + 1), d = at(ix + 1, iy + 1);
-      return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
-    };
-  }
-
-  function bitsOf(value, n) {
-    var bits = [];
-    for (var i = n - 1; i >= 0; i--) bits.push((value >> i) & 1);
-    return bits;
-  }
-
-  /* ---------- glyph cells (abstract, never letters) ---------- */
-  function drawGlyph(ctx, x, y, cell, glyph, colour, a) {
-    var p = cell * 0.14, w = cell - 2 * p, cx = x + cell / 2, cy = y + cell / 2;
-    ctx.fillStyle = alpha(colour, a);
-    ctx.strokeStyle = alpha(colour, a);
-    ctx.lineWidth = Math.max(1, cell * 0.13);
-    if (glyph === 0) {            /* token bar */
-      ctx.fillRect(x + p, cy - cell * 0.16, w, cell * 0.32);
-    } else if (glyph === 1) {     /* block */
-      ctx.fillRect(x + p, y + p, w, w);
-    } else if (glyph === 2 || glyph === 3) { /* bracket [ or ] */
-      var bx = glyph === 2 ? x + cell * 0.34 : x + cell * 0.66;
-      var dir = glyph === 2 ? 1 : -1;
-      ctx.beginPath();
-      ctx.moveTo(bx + dir * cell * 0.18, y + p);
-      ctx.lineTo(bx, y + p); ctx.lineTo(bx, y + cell - p);
-      ctx.lineTo(bx + dir * cell * 0.18, y + cell - p);
-      ctx.stroke();
-    } else if (glyph === 4) {     /* dot */
-      ctx.beginPath(); ctx.arc(cx, cy, cell * 0.17, 0, Math.PI * 2); ctx.fill();
-    } else if (glyph === 5) {     /* vertical bar */
-      ctx.fillRect(cx - cell * 0.13, y + p, cell * 0.26, w);
-    } else if (glyph === 6) {     /* equals pair */
-      ctx.fillRect(x + p, cy - cell * 0.24, w, cell * 0.15);
-      ctx.fillRect(x + p, cy + cell * 0.09, w, cell * 0.15);
-    } else if (glyph === 7) {     /* slash */
-      ctx.beginPath();
-      ctx.moveTo(x + p, y + cell - p); ctx.lineTo(x + cell - p, y + p);
-      ctx.stroke();
-    } else if (glyph === 8) {     /* hollow square */
-      ctx.strokeRect(x + p, y + p, w, w);
-    } else {                      /* plus / spark */
-      ctx.fillRect(cx - cell * 0.07, y + p, cell * 0.14, w);
-      ctx.fillRect(x + p, cy - cell * 0.07, w, cell * 0.14);
+      T = bestT; A = snap.A; born = snap.born;
+      // growth rings: first-birth generation quantised into 4 keyed bands
+      var ringW = Math.max(2, Math.round(T / rng.int(6, 10)));
+      grid = [];
+      for (y = 0; y < frows; y++) {
+        var out = new Array(fcols), base = (y + pad) * PW + pad;
+        for (x = 0; x < fcols; x++) out[x] = A[base + x] ? ((Math.floor(Math.max(0, born[base + x]) / ringW) % 4) + 1) : 0;
+        grid.push(out);
+      }
+      ruleLabel = (moore ? 'Moore' : 'Von Neumann') + ' XOR · ' + T + ' gen';
+      legend = { kind: 'parity', moore: moore, bits: T, nbits: 10 };
+      layout = 'bloom';
     }
+
+    // ---- glyph drawing ----
+    var inset = c * (syntax === 'punch' ? 0.22 : 0.14);
+    function cellX(col) { return gx0 + col * c; }
+    function cellY(row) { return gy0 + row * c; }
+    function glyph(col, row, ink) {
+      var x0 = cellX(col), y0 = cellY(row);
+      ctx.fillStyle = key[ink - 1];
+      ctx.beginPath();
+      if (syntax === 'dots') ctx.arc(x0 + c / 2, y0 + c / 2, c * 0.36, 0, TAU);
+      else if (syntax === 'punch') roundRectPath(ctx, x0 + c * 0.3, y0 + c * 0.12, c * 0.4, c * 0.76, c * 0.12);
+      else ctx.rect(x0 + inset, y0 + inset, c - 2 * inset, c - 2 * inset);
+      ctx.fill();
+    }
+    // field
+    for (y = 0; y < frows; y++) {
+      var row = grid[y]; if (!row) continue;
+      if (syntax === 'runs') {
+        x = 0;
+        while (x < fcols) {
+          if (!row[x]) { x++; continue; }
+          var ink0 = row[x], x1 = x;
+          while (x1 + 1 < fcols && row[x1 + 1] === ink0) x1++;
+          ctx.fillStyle = key[ink0 - 1]; ctx.beginPath();
+          roundRectPath(ctx, cellX(fc0 + x) + inset, cellY(fr0 + y) + inset, (x1 - x + 1) * c - 2 * inset, c - 2 * inset, (c - 2 * inset) / 2);
+          ctx.fill();
+          x = x1 + 1;
+        }
+      } else for (x = 0; x < fcols; x++) if (row[x]) glyph(fc0 + x, fr0 + y, row[x]);
+    }
+
+    // ---- header: the program printed as its own legend ----
+    var lw = Math.max(1, c * 0.08);
+    var hc = c * hs, hin = inset * hs, hfcols = Math.floor((cols - gutL - gutR) / hs);
+    var hx0 = cellX(fc0) + ((cols - gutL - gutR) - hfcols * hs) * c / 2, hy0 = gy0;
+    function hX(col) { return hx0 + col * hc; }
+    function hY(row) { return hy0 + row * hc; }
+    var hlw = lw * Math.sqrt(hs);
+    function hollow(col, row, colr) {
+      ctx.strokeStyle = colr; ctx.lineWidth = hlw;
+      ctx.strokeRect(hX(col) + hin + hlw / 2, hY(row) + hin + hlw / 2, hc - 2 * hin - hlw, hc - 2 * hin - hlw);
+    }
+    function solid(col, row, colr) { ctx.fillStyle = colr; ctx.fillRect(hX(col) + hin, hY(row) + hin, hc - 2 * hin, hc - 2 * hin); }
+    var hdrInk = key[0];
+    var units = [];
+    if (legend.kind === 'elem') {
+      // 8 icons × (3 cells + 1 gap)
+      var span = 8 * 4 - 1, start = Math.max(0, Math.floor((hfcols - span) / 2));
+      legend.entries.forEach(function (e, j) {
+        var cx = start + j * 4;
+        for (var b = 0; b < 3; b++) { if ((e.pat >> (2 - b)) & 1) solid(cx + b, 1, hdrInk); else hollow(cx + b, 1, hdrInk); }
+        if (e.out) solid(cx + 1, 2, key[e.ink - 1]); else hollow(cx + 1, 2, key[3]);
+      });
+      units = [start, span];
+    } else if (legend.kind === 'tot') {
+      // 7 sums: sum shown as a bar of 0..6 pips, output state beneath
+      var span2 = 7 * 4 - 1, st2 = Math.max(0, Math.floor((hfcols - span2) / 2));
+      for (var sIdx = 6; sIdx >= 0; sIdx--) {
+        var cx2 = st2 + (6 - sIdx) * 4;
+        // pips: sum in base-3 across the 3 cells (cell value = min(2, remaining))
+        var rem = sIdx;
+        for (var b2 = 0; b2 < 3; b2++) { var v = Math.min(2, rem); rem -= v; if (v === 2) solid(cx2 + b2, 1, hdrInk); else if (v === 1) { ctx.fillStyle = hdrInk; ctx.fillRect(hX(cx2 + b2) + hin, hY(1) + hc / 2, hc - 2 * hin, hc / 2 - hin); hollow(cx2 + b2, 1, hdrInk); } else hollow(cx2 + b2, 1, hdrInk); }
+        var o = legend.code[sIdx];
+        if (o === 0) hollow(cx2 + 1, 2, key[3]); else { solid(cx2 + 1, 2, key[o - 1]); }
+      }
+      // state-change key: persisted vs newly changed inks
+      units = [st2, span2];
+    } else {
+      // stencil icon (3×3) → XOR → output, centred
+      var sx = Math.floor(hfcols / 2) - 4;
+      for (var yy2 = 0; yy2 < 3; yy2++) for (var xx2 = 0; xx2 < 3; xx2++) {
+        var on = legend.moore ? !(xx2 === 1 && yy2 === 1) : ((xx2 === 1) !== (yy2 === 1));
+        var hrow = yy2 < 1 ? 1 : yy2 === 1 ? 2 : 3;
+        if (on) solid(sx + xx2, hrow, hdrInk); else hollow(sx + xx2, hrow, key[3]);
+      }
+      // ⊕ operator: ring + cross, then output cells keyed by growth ring
+      var ox = hX(sx + 4) + hc / 2, oy = hY(2) + hc / 2;
+      ctx.strokeStyle = hdrInk; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(ox, oy, hc * 0.34, 0, TAU);
+      ctx.moveTo(ox - hc * 0.34, oy); ctx.lineTo(ox + hc * 0.34, oy); ctx.moveTo(ox, oy - hc * 0.34); ctx.lineTo(ox, oy + hc * 0.34); ctx.stroke();
+      for (var k4 = 0; k4 < 4; k4++) solid(sx + 6 + k4, 2, key[k4]);
+      units = [sx, 10];
+    }
+    // register: rule/code/generation number in binary, centred on row 4
+    var nb = legend.nbits, rs = Math.floor((hfcols - (nb * 2 - 1)) / 2);
+    for (i = 0; i < nb; i++) {
+      var bit = (legend.bits >> (nb - 1 - i)) & 1;
+      var colr = key[1 + (i % 3)];
+      if (bit) solid(rs + i * 2, 4, colr); else hollow(rs + i * 2, 4, key[3]);
+    }
+    // divider hairline across the full width
+    ctx.fillStyle = hdrInk;
+    ctx.fillRect(0, cellY(headRows) + c * 0.5 - lw / 2, W, lw);
+
+    // ---- left gutter: generation ruler ----
+    for (y = 0; y < frows; y++) {
+      var ty = cellY(fr0 + y) + c / 2;
+      var len = (y % 16 === 0) ? c * 1.6 : (y % 4 === 0) ? c * 0.9 : c * 0.45;
+      ctx.fillStyle = (y % 16 === 0) ? key[1] : key[2];
+      ctx.fillRect(cellX(gutL) - c * 0.3 - len, ty - lw / 2, len, lw);
+    }
+    // ---- right gutter: checksum (row population parity) ----
+    for (y = 0; y < frows; y++) {
+      var pop = 0, rw2 = grid[y]; if (!rw2) continue;
+      for (x = 0; x < fcols; x++) if (rw2[x]) pop++;
+      if (pop & 1) solid(cols - gutR + 0, fr0 + y, key[3]);
+      else { ctx.fillStyle = key[3]; ctx.fillRect(cellX(cols - gutR) + c * 0.3, cellY(fr0 + y) + c / 2 - lw / 2, c * 0.4, lw); }
+    }
+    ctx.restore();
+    void units;
+
+    var PROGRAM_NAME = { elementary: 'Elementary', totalistic: 'Totalistic', parity: 'Parity Bloom' };
+    var SYNTAX_NAME = { blocks: 'Blocks', dots: 'Dots', runs: 'Runs', punch: 'Punch' };
+    var SEED_NAME = { single: 'Single Cell', block: 'Random Block', random: 'Random Row', sparse: 'Sparse Seeds' };
+    var progVal = PROGRAM_NAME[program] + (layout === 'mirror' ? ' · Mirror' : '') + (seedMode ? ' · ' + SEED_NAME[seedMode] : '');
+    return {
+      pattern: PROGRAM_NAME[program], paletteName: options.paletteName,
+      coloursUsed: pal.slice(), density: fcols * frows, discPercent: null,
+      traitList: [
+        { name: 'Program', value: progVal },
+        { name: 'Palette', value: options.paletteName },
+        { name: 'Rule', value: ruleLabel },
+        { name: 'Syntax', value: SYNTAX_NAME[syntax] }
+      ]
+    };
   }
 
   window.GenesisEngines = window.GenesisEngines || {};
   window.GenesisEngines['selfscript'] = {
-    id: 'selfscript',
-    name: 'SELFSCRIPT',
-    patterns: FAMILIES.map(function (f) { return f.name; }),
-    supportsExternalPalette: true,
-    render: function (ctx, width, height, rng, options) {
-      options = options || {};
-      var palette = (options.palette && options.palette.length)
-        ? options.palette.slice()
-        : ['#0B1026', '#F4F1DE', '#E07A5F', '#3D8BFD', '#81B29A'];
-      var paletteName = options.paletteName || 'SELFSCRIPT Reference';
-      var W = width, H = height, short = Math.min(W, H);
-      var portrait = H > W;
-
-      /* family: weighted pool, Perfect / Pseudo ~4% each */
-      var roll = rng() * 100, fam = FAMILIES[0], acc = 0, fi;
-      for (fi = 0; fi < FAMILIES.length; fi++) {
-        acc += FAMILIES[fi].weight;
-        if (roll < acc) { fam = FAMILIES[fi]; break; }
-      }
-      if (options.forcePattern) { /* test harness only; shell never sets it */
-        for (fi = 0; fi < FAMILIES.length; fi++)
-          if (FAMILIES[fi].id === options.forcePattern) fam = FAMILIES[fi];
-      }
-      var perfect = fam.id === 'perfect', pseudo = fam.id === 'pseudo';
-      var panels = fam.panels;
-      var chaos = 0.05 + rng() * 0.90;
-      var chaosByte = Math.round(chaos * 255);
-      var rotation = Math.floor(rng() * 5);
-      var P = buildRoles(palette);
-      var noise = makeNoise(rng);
-      var noiseSeed = rng() * 16;
-
-      /* geometry: square cells from the short axis, counts adapt */
-      var rowsTarget = Math.round(28 + rng() * 8);
-      var cell = short / rowsTarget;
-      var headerRows = 4, headerH = headerRows * cell;
-      var bodyH = H - headerH;
-      var panelW = portrait ? W : W / panels;
-      var panelH = portrait ? bodyH / panels : bodyH;
-      var cols = Math.max(4, Math.floor(panelW / cell));
-      var rows = Math.max(4, Math.floor(panelH / cell));
-      var headerCols = Math.max(8, Math.floor(W / cell));
-
-      /* focal ignition point + quiet zone (negative space) */
-      var focal = perfect
-        ? [W / 2, headerH + bodyH * (0.38 + rng() * 0.24)]
-        : [W * (0.30 + rng() * 0.40), headerH + bodyH * (0.28 + rng() * 0.44)];
-      var quiet = [W - focal[0] + (rng() - 0.5) * W * 0.2,
-                   headerH + bodyH - (focal[1] - headerH) + (rng() - 0.5) * bodyH * 0.2];
-      var quietR = short * (0.34 + rng() * 0.22);
-
-      /* node clusters (mirrored pairs in Perfect) */
-      var clusters = [], ci;
-      var clusterCount = 5 + Math.floor(rng() * 4);
-      for (ci = 0; ci < clusterCount; ci++) {
-        var ca = rng() * Math.PI * 2, cr = short * (0.16 + rng() * 0.55);
-        var cxp = clamp(focal[0] + Math.cos(ca) * cr * (portrait ? 0.7 : 1.25),
-                        short * 0.06, W - short * 0.06);
-        var cyp = clamp(focal[1] + Math.sin(ca) * cr,
-                        headerH + short * 0.05, H - short * 0.06);
-        if (perfect) cxp = Math.min(cxp, W / 2 - short * 0.08);
-        clusters.push([cxp, cyp]);
-        if (perfect) clusters.push([W - cxp, cyp]);
-      }
-
-      /* ---------- plan agents first: header must encode the count ---------- */
-      var bag = makeBag(rng, P);
-      var planned = Math.min(52, Math.round(
-        15 + panels * 3 + chaos * 26 + rng() * 8));
-      if (perfect) planned = Math.ceil(planned / 2); /* mirrored after */
-      if (pseudo) planned = Math.round(planned * 0.55); /* spirals are long */
-      var agents = [];
-
-      function steerPath(x, y, ang, steps, target, curl) {
-        var pts = [[x, y]], s;
-        var stepLen = short * (0.018 + rng() * 0.010);
-        for (s = 0; s < steps; s++) {
-          var n = noise(x / short * 3.2 + noiseSeed, y / short * 3.2);
-          var noiseAng = n * Math.PI * 2 * (1.2 + chaos * 2.2);
-          var want = ang;
-          if (target) want = Math.atan2(target[1] - y, target[0] - x);
-          var diff = want - ang;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          ang += diff * 0.10 + (noiseAng - ang) * 0.03 * curl
-                 + (rng() - 0.5) * chaos * 0.55;
-          x += Math.cos(ang) * stepLen;
-          y += Math.sin(ang) * stepLen;
-          if (x < -short * 0.05 || x > W + short * 0.05 ||
-              y < headerH * 0.4 || y > H + short * 0.05) break;
-          pts.push([x, y]);
-        }
-        return pts;
-      }
-
-      var ai;
-      for (ai = 0; ai < planned; ai++) {
-        var start, target = null, ang0;
-        var mode = rng();
-        if (pseudo) {
-          /* endless drift: spiral outward from the focal point */
-          ang0 = rng() * Math.PI * 2;
-          var pts = [], px = focal[0], py = focal[1];
-          var rad = short * 0.03, steps = Math.round(20 + rng() * 26 + chaos * 16);
-          for (var ps = 0; ps < steps; ps++) {
-            ang0 += 0.10 + chaos * 0.16 + (rng() - 0.5) * 0.10;
-            rad += short * (0.006 + rng() * 0.007);
-            px = focal[0] + Math.cos(ang0) * rad * (portrait ? 0.8 : 1.3);
-            py = focal[1] + Math.sin(ang0) * rad;
-            if (px < -short * 0.05 || px > W + short * 0.05 ||
-                py < headerH * 0.4 || py > H + short * 0.05) break;
-            pts.push([px, py]);
-          }
-          if (pts.length > 3)
-            agents.push({ pts: pts, colour: bag(), w: 0.7 + rng() * 0.9 });
-          continue;
-        }
-        if (mode < 0.30) {           /* ignite at the focal point */
-          start = focal;
-          target = clusters[Math.floor(rng() * clusters.length)];
-        } else if (mode < 0.85) {    /* cluster to cluster */
-          start = clusters[Math.floor(rng() * clusters.length)];
-          target = clusters[Math.floor(rng() * clusters.length)];
-          if (target === start) target = focal;
-        } else {                     /* enter from a frame edge */
-          var edge = Math.floor(rng() * 3);
-          start = edge === 0 ? [0, headerH + rng() * bodyH]
-                : edge === 1 ? [W, headerH + rng() * bodyH]
-                : [rng() * W, H];
-          target = clusters[Math.floor(rng() * clusters.length)];
-        }
-        if (perfect && start[0] > W / 2) start = [W - start[0], start[1]];
-        ang0 = Math.atan2(target[1] - start[1], target[0] - start[0])
-               + (rng() - 0.5) * 1.2;
-        var path = steerPath(start[0], start[1], ang0,
-          Math.round(14 + rng() * 22 + chaos * 12), target, 1);
-        if (path.length > 3)
-          agents.push({ pts: path, colour: bag(), w: 0.7 + rng() * 0.9 });
-        /* branching: a real extra trail, counted in Agents */
-        if (path.length > 10 && rng() < 0.16 + chaos * 0.28) {
-          var bi = Math.floor(path.length * (0.45 + rng() * 0.3));
-          var bp = path[bi];
-          var bang = Math.atan2(path[bi][1] - path[bi - 1][1],
-                                path[bi][0] - path[bi - 1][0])
-                     + (rng() < 0.5 ? -1 : 1) * (0.6 + rng() * 0.7);
-          var bpath = steerPath(bp[0], bp[1], bang,
-            Math.round(8 + rng() * 14), focal, 1.4);
-          if (bpath.length > 3)
-            agents.push({ pts: bpath, colour: bag(), w: 0.5 + rng() * 0.6 });
-        }
-      }
-      /* polish: cap total agents at ~60 so high-chaos renders stay readable */
-      if (agents.length > 60) agents.length = 60;
-      if (perfect) { /* mirror every trail: exact self-mirror */
-        var mirrored = agents.map(function (a) {
-          return { pts: a.pts.map(function (p) { return [W - p[0], p[1]]; }),
-                   colour: a.colour, w: a.w };
-        });
-        agents = agents.concat(mirrored);
-      }
-      if (agents.length > 60) agents.length = 60; /* polish: cap after mirroring too */
-      var agentCount = agents.length;
-      var checksum = (fam.code ^ chaosByte ^ agentCount ^ rotation) & 255;
-
-      /* parameter bitstream: body glyph families cycle its nibbles */
-      var streamBits = bitsOf(fam.code, 4).concat(bitsOf(chaosByte, 8),
-        bitsOf(agentCount & 255, 8), bitsOf(rotation, 3), bitsOf(checksum, 8));
-      function nibbleAt(idx) {
-        var v = 0;
-        for (var k = 0; k < 4; k++)
-          v = (v << 1) | streamBits[(idx + k) % streamBits.length];
-        return v;
-      }
-
-      /* ---------- base listing (one generation, replicated) ---------- */
-      var gutter = cols >= 7 ? 1 : 0;
-      var rowIndent = [], rowBlank = [], indent = 0, blockLeft = 0, r, c;
-      for (r = 0; r < rows; r++) {
-        if (blockLeft-- <= 0) {
-          indent = Math.floor(rng() * 3);
-          blockLeft = 3 + Math.floor(rng() * 5);
-          rowBlank.push(r > 0 && rng() < 0.35);
-        } else rowBlank.push(rng() < 0.06);
-        rowIndent.push(indent);
-      }
-      var cellBag = makeBag(rng, P);
-      var base = []; /* base[r][c] = {glyph, colour} or null */
-      for (r = 0; r < rows; r++) {
-        var rowCells = [], tokLeft = 0, gapLeft = 0;
-        for (c = 0; c < cols; c++) {
-          var inToken = false;
-          if (!rowBlank[r] && c >= gutter + rowIndent[r]) {
-            if (tokLeft > 0) { inToken = true; tokLeft--; }
-            else if (gapLeft > 0) { gapLeft--; }
-            else {
-              tokLeft = 1 + Math.floor(rng() * 6);
-              gapLeft = 1 + Math.floor(rng() * 3);
-              inToken = true; tokLeft--;
-            }
-          }
-          if (!inToken) { rowCells.push(null); continue; }
-          var nib = nibbleAt(r * cols + c);
-          var glyph = nib % 10 === 9 ? 9
-            : [0, 0, 0, 1, 4, 2, 3, 5, 6, 7][nib % 10];
-          if (rng() < chaos * 0.18) glyph = Math.floor(rng() * 10);
-          rowCells.push({ glyph: glyph, colour: cellBag() });
-        }
-        base.push(rowCells);
-      }
-
-      /* ---------- draw ---------- */
-      ctx.save();
-      ctx.fillStyle = P.ground;
-      ctx.fillRect(0, 0, W, H);
-
-      /* generation panels: tint + separators, tile the body area */
-      var g;
-      for (g = 0; g < panels; g++) {
-        var px0 = portrait ? 0 : g * panelW;
-        var py0 = portrait ? headerH + g * panelH : headerH;
-        ctx.fillStyle = alpha(pickC(P.accents, g),
-          0.05 + 0.10 * (panels > 1 ? g / (panels - 1) : 0));
-        ctx.fillRect(px0, py0, panelW, panelH);
-        if (g > 0) {
-          ctx.strokeStyle = alpha(P.ink, 0.45); /* polish: panel separators more legible */
-          ctx.lineWidth = Math.max(1, short * 0.0022);
-          ctx.beginPath();
-          if (portrait) { ctx.moveTo(0, py0); ctx.lineTo(W, py0); }
-          else { ctx.moveTo(px0, headerH); ctx.lineTo(px0, H); }
-          ctx.stroke();
-        }
-      }
-
-      /* listing cells per generation, mutating as generations pass */
-      for (g = 0; g < panels; g++) {
-        var ox = (portrait ? 0 : g * panelW) + (panelW - cols * cell) / 2;
-        var oy = (portrait ? headerH + g * panelH : headerH)
-                 + (panelH - rows * cell) / 2;
-        var mut = panels > 1 ? chaos * (0.05 + 0.30 * g / (panels - 1)) : 0;
-        /* indent guides */
-        ctx.strokeStyle = alpha(P.ink, 0.13);
-        ctx.lineWidth = Math.max(1, cell * 0.05);
-        for (var ig = 0; ig < 3; ig++) {
-          var gx = ox + (gutter + ig) * cell - cell * 0.18;
-          ctx.beginPath(); ctx.moveTo(gx, oy); ctx.lineTo(gx, oy + rows * cell);
-          ctx.stroke();
-        }
-        for (r = 0; r < rows; r++) {
-          /* Pseudo: rows phase-shift further each generation */
-          var drift = pseudo ? ((r * (0.16 + chaos * 0.3) * (g + 1)) % 1) * cell : 0;
-          for (c = 0; c < cols; c++) {
-            var cc = (perfect && g === 1) ? cols - 1 - c : c;
-            var cellDef = base[r][cc];
-            var x = ox + c * cell + drift, y = oy + r * cell;
-            if (gutter && c === 0) {
-              /* line-number gutter: row index as binary dot position */
-              var bit = (r >> (g % 3)) & 1;
-              ctx.fillStyle = alpha(pickC(P.accents, g), 0.75);
-              ctx.beginPath();
-              ctx.arc(x + cell / 2, y + cell * (bit ? 0.32 : 0.68),
-                      cell * 0.11, 0, Math.PI * 2);
-              ctx.fill();
-              continue;
-            }
-            var active = !!cellDef, glyph = cellDef ? cellDef.glyph : 4;
-            var colour = cellDef ? cellDef.colour : P.ink;
-            if (!perfect && g > 0 && rng() < mut) { /* mutation */
-              var m = rng();
-              if (m < 0.35) active = !active;
-              else if (m < 0.75) glyph = (glyph + 1 + Math.floor(rng() * 4)) % 10;
-              else colour = pickC(P.accents, g + c);
-            }
-            if (!active) continue;
-            /* density hierarchy: focal / cluster boost, quiet zone */
-            var mx = x + cell / 2, my = y + cell / 2;
-            var dFocal = Math.sqrt((mx - focal[0]) * (mx - focal[0]) +
-                                   (my - focal[1]) * (my - focal[1]));
-            var qx = (perfect && g === 1) ? W - mx : mx;
-            var dQuiet = Math.sqrt((qx - quiet[0]) * (qx - quiet[0]) +
-                                   (my - quiet[1]) * (my - quiet[1]));
-            var keep = 1.06 - (dFocal / (short * 1.15)) * 0.42
-                       - (dQuiet < quietR ? 0.55 * (1 - dQuiet / quietR) : 0);
-            var keepRoll = perfect ? hash01(r, cc, 1) : rng();
-            if (keepRoll > keep) continue;
-            var jx = ((perfect ? hash01(r, cc, 2) : rng()) - 0.5)
-                     * chaos * cell * 0.22 * (perfect && g === 1 ? -1 : 1);
-            var jy = ((perfect ? hash01(r, cc, 3) : rng()) - 0.5)
-                     * chaos * cell * 0.22;
-            var a = clamp(0.45 + keep * 0.55, 0.45, 1); /* polish: glyph alpha floor 0.45 */
-            drawGlyph(ctx, x + jx, y + jy, cell, glyph, colour, a);
-          }
-        }
-      }
-
-      /* ---------- self-description header band ---------- */
-      var hx0 = (W - headerCols * cell) / 2;
-      ctx.fillStyle = alpha(P.ink, 0.08);
-      ctx.fillRect(0, 0, W, headerH);
-      ctx.strokeStyle = alpha(P.ink, 0.5);
-      ctx.lineWidth = Math.max(1, short * 0.0025);
-      ctx.beginPath(); ctx.moveTo(0, headerH); ctx.lineTo(W, headerH); ctx.stroke();
-
-      function bitRow(row, bits, colour, startCol) {
-        for (var i = 0; i < bits.length && startCol + i < headerCols; i++) {
-          var x = hx0 + (startCol + i) * cell, y = row * cell;
-          if (bits[i]) drawGlyph(ctx, x, y, cell, 1, colour, 1);
-          else drawGlyph(ctx, x, y, cell, 8, colour, 0.8);
-        }
-        return startCol + bits.length;
-      }
-      function propBar(row, frac, colour, startCol) {
-        var avail = headerCols - startCol - 1;
-        if (avail < 2) return;
-        var bw = avail * cell * clamp(frac, 0, 1);
-        ctx.fillStyle = alpha(colour, 0.9);
-        ctx.fillRect(hx0 + startCol * cell + cell * 0.14,
-                     row * cell + cell * 0.34, bw, cell * 0.32);
-        ctx.strokeStyle = alpha(colour, 0.45);
-        ctx.lineWidth = Math.max(1, cell * 0.06);
-        ctx.strokeRect(hx0 + startCol * cell + cell * 0.14,
-                       row * cell + cell * 0.34, avail * cell, cell * 0.32);
-      }
-      /* row markers: bracket glyphs opening each header row */
-      for (r = 0; r < headerRows; r++)
-        drawGlyph(ctx, hx0, r * cell, cell, 2, P.ink, 0.9);
-      var next = bitRow(0, bitsOf(fam.code, 4), P.ink, 1);
-      next = bitRow(0, bitsOf(checksum, 8), pickC(P.accents, 0), next + 1);
-      for (c = next + 1; c < headerCols; c++) /* bitstream filler */
-        drawGlyph(ctx, hx0 + c * cell, 0, cell,
-                  [0, 4, 6, 5][nibbleAt(c) % 4], pickC(P.accents, c), 0.75);
-      next = bitRow(1, bitsOf(chaosByte, 8), pickC(P.accents, 1), 1);
-      propBar(1, chaos, pickC(P.accents, 1), next + 1);
-      next = bitRow(2, bitsOf(agentCount & 255, 8), pickC(P.accents, 2), 1);
-      propBar(2, agentCount / 96, pickC(P.accents, 2), next + 1);
-      /* palette index pattern: colour and segment height agree */
-      for (c = 1; c < headerCols; c++) {
-        var idx = (c - 1 + rotation) % 5;
-        var segH = cell * (idx + 1) / 5;
-        ctx.fillStyle = palette[idx];
-        ctx.fillRect(hx0 + c * cell + cell * 0.16,
-                     3 * cell + (cell - segH) / 2, cell * 0.68, segH);
-      }
-
-      /* ---------- synapse links between nearest clusters ---------- */
-      ctx.lineWidth = Math.max(1, short * 0.0018);
-      for (ci = 0; ci < clusters.length; ci++) {
-        var best = -1, bestD = Infinity, cj;
-        for (cj = 0; cj < clusters.length; cj++) {
-          if (cj === ci) continue;
-          var dd = Math.pow(clusters[ci][0] - clusters[cj][0], 2) +
-                   Math.pow(clusters[ci][1] - clusters[cj][1], 2);
-          if (dd < bestD) { bestD = dd; best = cj; }
-        }
-        if (best > ci) {
-          ctx.strokeStyle = alpha(pickC(P.accents, ci), 0.4);
-          ctx.beginPath();
-          ctx.moveTo(clusters[ci][0], clusters[ci][1]);
-          ctx.lineTo(clusters[best][0], clusters[best][1]);
-          ctx.stroke();
-        }
-      }
-
-      /* ---------- agent trails + sparks ---------- */
-      for (ai = 0; ai < agents.length; ai++) {
-        var ag = agents[ai];
-        ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-        ctx.strokeStyle = alpha(ag.colour, 0.22);
-        ctx.lineWidth = Math.max(1.5, short * 0.009 * ag.w);
-        ctx.beginPath();
-        ag.pts.forEach(function (p, i) {
-          if (i % 2 === 1 && i !== ag.pts.length - 1) return;
-          if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
-        });
-        ctx.stroke();
-        ctx.strokeStyle = alpha(ag.colour, 0.95);
-        ctx.lineWidth = Math.max(1, short * 0.0038 * ag.w);
-        ctx.beginPath();
-        ag.pts.forEach(function (p, i) {
-          if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
-        });
-        ctx.stroke();
-        var end = ag.pts[ag.pts.length - 1];
-        ctx.fillStyle = ag.colour;
-        ctx.beginPath();
-        ctx.arc(end[0], end[1], Math.max(1.5, short * 0.005 * ag.w),
-                0, Math.PI * 2);
-        ctx.fill();
-        /* sparks along the trail, denser with chaos */
-        var sparkEvery = Math.max(5, Math.round(12 - chaos * 7)); /* polish: cap spark density */
-        for (var sp = sparkEvery; sp < ag.pts.length; sp += sparkEvery) {
-          var sparkKey = perfect ? ai % (agents.length / 2) : ai;
-          if ((perfect ? hash01(sparkKey, sp, 4) : rng()) < 0.35) continue;
-          var spp = ag.pts[sp];
-          var sr = short * (0.006 + (perfect ? hash01(sparkKey, sp, 5) : rng()) * 0.008);
-          ctx.strokeStyle = alpha(P.ink, 0.85);
-          ctx.lineWidth = Math.max(1, short * 0.002);
-          ctx.beginPath();
-          ctx.moveTo(spp[0] - sr, spp[1]); ctx.lineTo(spp[0] + sr, spp[1]);
-          ctx.moveTo(spp[0], spp[1] - sr); ctx.lineTo(spp[0], spp[1] + sr);
-          ctx.stroke();
-        }
-      }
-
-      /* ---------- node clusters ---------- */
-      var satSpecs = null;
-      for (ci = 0; ci < clusters.length; ci++) {
-        var cp = clusters[ci];
-        if (!(perfect && ci % 2 === 1)) {
-          satSpecs = [];
-          var satCount = 3 + Math.floor(rng() * 5);
-          for (var s0 = 0; s0 < satCount; s0++)
-            satSpecs.push([rng() * Math.PI * 2, short * (0.03 + rng() * 0.05)]);
-        }
-        var sats = satSpecs.length;
-        ctx.strokeStyle = alpha(pickC(P.accents, ci), 0.65);
-        ctx.lineWidth = Math.max(1, short * 0.002);
-        ctx.beginPath();
-        ctx.arc(cp[0], cp[1], short * 0.022, 0, Math.PI * 2);
-        ctx.stroke();
-        for (var si = 0; si < sats; si++) {
-          var sa = (perfect && ci % 2 === 1)
-            ? Math.PI - satSpecs[si][0] : satSpecs[si][0];
-          var sd = satSpecs[si][1];
-          var sx = cp[0] + Math.cos(sa) * sd, sy = cp[1] + Math.sin(sa) * sd;
-          ctx.strokeStyle = alpha(pickC(P.accents, ci + si), 0.5);
-          ctx.beginPath(); ctx.moveTo(cp[0], cp[1]); ctx.lineTo(sx, sy); ctx.stroke();
-          ctx.fillStyle = pickC(P.accents, ci + si);
-          ctx.beginPath();
-          ctx.arc(sx, sy, Math.max(1.5, short * 0.006), 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.fillStyle = P.ink;
-        ctx.beginPath();
-        ctx.arc(cp[0], cp[1], Math.max(2, short * 0.009), 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      /* ---------- focal ignition ---------- */
-      var rings = 3 + Math.round(chaos * 3);
-      for (var ri = 1; ri <= rings; ri++) {
-        ctx.strokeStyle = alpha(pickC(P.accents, ri), 0.85 - ri * 0.1);
-        ctx.lineWidth = Math.max(1.5, short * 0.004);
-        ctx.beginPath();
-        ctx.arc(focal[0], focal[1], short * 0.028 * ri, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      var ticks = 12 + Math.round(chaos * 10);
-      ctx.strokeStyle = alpha(P.ink, 0.9);
-      ctx.lineWidth = Math.max(1, short * 0.0025);
-      var tickSpec = null;
-      for (var ti = 0; ti < ticks; ti++) {
-        if (!(perfect && ti % 2 === 1))
-          tickSpec = [(ti / ticks) * Math.PI * 2 + rng() * 0.15,
-                      short * (0.02 + rng() * 0.035)];
-        var ta = (perfect && ti % 2 === 1) ? Math.PI - tickSpec[0] : tickSpec[0];
-        var tr0 = short * 0.030 * (rings + 0.4);
-        var tr1 = tr0 + tickSpec[1];
-        ctx.beginPath();
-        ctx.moveTo(focal[0] + Math.cos(ta) * tr0, focal[1] + Math.sin(ta) * tr0);
-        ctx.lineTo(focal[0] + Math.cos(ta) * tr1, focal[1] + Math.sin(ta) * tr1);
-        ctx.stroke();
-      }
-      ctx.fillStyle = P.ink;
-      ctx.beginPath();
-      ctx.arc(focal[0], focal[1], Math.max(2.5, short * 0.016), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = pickC(P.accents, 0);
-      ctx.beginPath();
-      ctx.arc(focal[0], focal[1], Math.max(1.5, short * 0.008), 0, Math.PI * 2);
-      ctx.fill();
-
-      /* thin frame rule on the edge itself */
-      ctx.strokeStyle = alpha(P.ink, 0.55);
-      ctx.lineWidth = Math.max(1.5, short * 0.003);
-      ctx.strokeRect(ctx.lineWidth / 2, ctx.lineWidth / 2,
-                     W - ctx.lineWidth, H - ctx.lineWidth);
-      ctx.restore();
-
-      return {
-        pattern: fam.name,
-        paletteName: paletteName,
-        coloursUsed: palette.slice(),
-        traitList: [
-          { name: 'Generation', value: fam.name },
-          { name: 'Palette', value: paletteName },
-          { name: 'Agents', value: String(agentCount) },
-          { name: 'Chaos %', value: Math.round(chaos * 100) + '%' }
-        ]
-      };
-    }
+    id: 'selfscript', name: 'SELFSCRIPT', supportsExternalPalette: true,
+    traits: { density: true, disc: false }, render: render
   };
 })();

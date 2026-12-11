@@ -23,7 +23,7 @@ genuinely changes an engine's identity.
 | VORTEX_LINES.html | vortex-lines | Canvas 2D, seeded | Yes | Yes | Density, Palette, Disc %, Stripe Angle |
 | LINEFORM.html | lineform | Canvas 2D | Yes | **Removed 8 Dec 2026** | Family, Palette, Density, Thickness |
 | Lines_and_circles.html | lines-and-circles | — fragment, palettes only, **no drawing code** | **No engine present** | **No — excluded** | — |
-| SPECTRA_Unlimited_Random_Palettes.html | spectra | Procedural SVG | Yes, replayed on Canvas 2D via Path2D | Yes | Motif, Palette, Shapes, System |
+| SPECTRA_Unlimited_Random_Palettes.html | spectra | Procedural SVG (original); rebuilt 11 Dec 2026 as Canvas 2D per-pixel refractive optics, 5 optics | Yes, replayed on Canvas 2D via Path2D (original) | Yes (rebuilt 11 Dec 2026) | Optic, Palette, Glass, Scene |
 | gradient_morphism_engine_v1.html | gradient-morphism | Canvas 2D | Yes | **Removed 11 Dec 2026** | Family, Palette, Elements, Glass Panels |
 | GRIDS_DENZA.html | grids | Canvas 2D (500×750 portrait) | Yes | Yes | Composition, Palette, Symmetry, Background |
 | RESONANCE.html | resonance | Canvas 2D | Yes | Yes | Layout, Palette, Density, Texture |
@@ -95,7 +95,11 @@ LAMELLA (laminated light engine) was added from the user's 10 light-
 sculpture references and a research pass on light art and optics — 29
 engines are now in the shell (see "Light research + LAMELLA" at the end
 of this file). Also on 11 Dec 2026 RETINAL grew from 11 to 19 field
-families (same engine count). Later on 11 Dec 2026, five engines were
+families (same engine count).
+Also on 11 Dec 2026 SPECTRA, TENSIONWORK and SELFSCRIPT were rebuilt
+from scratch at the user's direction (same engine count; see
+"SPECTRA, TENSIONWORK, SELFSCRIPT rebuilds" at the end of this file).
+Later on 11 Dec 2026, five engines were
 removed at the user's direction — Gradient Morphism, BEADCHAIN,
 APOLLONIAN, ONE TILE and LUNAR ABBR (LUNAR GRID stays) — 24 engines
 are now in the shell (see "Removed engines — 11 Dec 2026" at the end
@@ -2461,6 +2465,122 @@ details in inventory-parts/lamella.md):
 - Limitation: grain makes 4K PNGs ≈16–31 MB; a full-set ZIP failed once
   in a headless session after ~0.5 GB of earlier exports (browser blob
   error), and passed on its own.
+
+## SPECTRA, TENSIONWORK, SELFSCRIPT rebuilds (11 Dec 2026)
+
+User review (11 Dec 2026), verbatim: "SPECTRA feels like it's not
+complete code judge by outputs -> either come up with sophisticated
+gallery museum Level upgrade or remove"; "Tension is just mess";
+"selfscript looks like nonsense". All three were rebuilt from scratch
+(same module paths, ids and display names, so saved state and batches
+keep working). Full notes: inventory-parts/spectra.md,
+inventory-parts/tensionwork.md, inventory-parts/selfscript.md.
+
+### SPECTRA (`spectra`) — refractive chromatic-optics engine
+
+Diagnosis: the old SPECTRA was the extracted QUZENU Bauhaus card engine
+with its palette generator switched off — 10–23 small flat motifs floating
+in a large empty ground, stray construction hairlines, mostly empty frames
+on non-square ratios, and nothing spectral or optical. Upgrade chosen over
+removal because a genuinely optical chromatic engine fills a gap no other
+engine covers.
+
+Research (principles only; nothing copied): Cruz-Diez *Physichromie* /
+induction chromatique (thin fins over a colour-field ground), Agam
+agamographs (two-faced ribs showing two scenes), reeded/fluted glass and
+glass block (each flute a cylindrical lens that inverts and compresses the
+scene), Fresnel lenses (ring facets, radial refraction), dispersion (Abbe
+number: crown ≈ 60, flint ≈ 36, dense flint ≈ 25) giving thin spectral
+fringes only on refracted edges.
+
+Pipeline: 5 hard-edge analytic scenes (Solstice, Target, Diagonal Bands,
+Arches, Colour Fields) → optic bends each pixel's ray back into the scene
+(Fluted Glass 30, Physichromie 20, Glass Block 18, Fresnel Lens 16, Prism
+Ribs 16) → pane (Full Pane / Arch Window / Column / Disc) → dispersion by
+the Glass trait (Crown 0.07 / Flint 0.16 / Dense Flint 0.28) → seeded
+composition search on a size-independent probe so every palette colour is
+transmitted → seeded triangular dither. Every pixel is computed, so the
+canvas is painted edge to edge at every ratio.
+
+Traits: Optic · Palette · Glass · Scene (replaces Motif · Palette ·
+Shapes · System). Palette: ground = darkest (60%) or lightest; other 4
+shuffled into scene roles; flat areas are exact palette colours, only lens
+shading, specular streaks and spectral fringes derive tones.
+
+Distinct from LAMELLA (additive emitters) and RETINAL (black-and-white
+phase fields): SPECTRA is a transmission engine — a flat colour
+composition seen through refracting glass.
+
+### TENSIONWORK (`tensionwork`) — taut-band pulley engine
+
+Diagnosis: 12–30 pegs of similar size; the Weave family mixed external and
+internal tangents so strings crossed themselves, ran through pegs and
+kinked; growing wrap radii made passes drift and tangle; the Body family
+laid a translucent fill over it — spaghetti with no readable tension line.
+
+Principles (studied from Dmitri Cherniak's *Ringers* and belt-and-pulley
+drafting; original system): 3–9 clearly sized pegs, generous negative
+space, one continuous taut band with exact geometry, disciplined roles and
+a flat matte ground.
+
+Exact geometry: closed sequence of wrap circles with signed radii
+(ρ > 0 inside the loop, ρ < 0 a dent); one bitangent closed form for
+external and internal tangents; exact contact arcs; parallel passes are
+exact offset curves so passes never cross. Layouts are validated (no
+self-crossing except the designed figure-eight crossover, no run through
+an unwrapped peg, convex wraps turn one revolution, dents bite, outer
+pass ≥ 4.5% of the short side inside the frame), with a fixed valid
+fallback.
+
+Wraps: Taut Hull 18 · Tension Dent 28 · Figure-Eight 16 · Nested Bands 20 ·
+Pulley Train 18. Lines: Solid Band (offset shadow), Two-Tone Tape, Fine
+Strings, Blueprint. Pegs: Solid, Ringed, Bull's-eye, Split.
+Traits: Wrap · Palette · Pegs ("6 · Lattice") · Line (replaces Wrap ·
+Palette · Pegs · Tension %). Palette: ground = lightest (55%) or darkest;
+the other 4 by contrast to the ground: band, peg body, peg detail, accent.
+
+### SELFSCRIPT (`selfscript`) — self-describing cellular-program engine
+
+Diagnosis: a "code listing" of random abstract glyphs mutated across
+panels, with noise-driven agent trails on top; the header encoded
+parameters in a private unreadable scheme and the glyphs came from no
+visible rule — glyph soup under spaghetti.
+
+Principles (nothing copied): Vera Molnár (systematic variation of one
+rule), Manfred Mohr (the drawing is the algorithm's output), 1960s plotter
+and punch-card sheets, Wolfram elementary cellular automata (rule-icon
+convention), the Quine idea. The artwork is the output of a deterministic
+program, and the complete program is printed on the sheet as its legend.
+
+Sheet: square-cell grid running edge to edge at every ratio; rule header
+on a coarser grid (every neighbourhood icon over its output cell, binary
+register of rule / code / generation); field of the evolved program; left
+generation ruler; right checksum column (row parity).
+Programs: Elementary 46 (curated even k=2 r=1 rules, live cells coloured
+by the rule entry that produced them) · Totalistic 30 (k=3, coloured by
+state × persisted/changed) · Parity Bloom 24 (2-D XOR rule, colour =
+first-birth generation in 4 keyed growth rings). Candidate rules are
+scored (distinctness, density 8–75%, every ink keys ≥ 1% of live cells).
+Seeds: Single Cell 42 / Random Block 34 / Sparse Seeds 24; 1-D layout
+Cascade 70 / Mirror 30. Syntax: Blocks · Dots · Runs · Punch.
+Traits: Program · Palette · Rule · Syntax (replaces Generation · Palette ·
+Agents · Chaos %). Palette: ground = darkest or lightest (better
+worst-case ink contrast); 4 inks by contrast key entries / states / rings
+and draw header, ruler and checksum.
+
+### Verification (11 Dec 2026, `tools/trio-check.js`, headless Chrome)
+
+- `node --check` passes for all three modules.
+- 29 engines registered and generate through the shell; 0 page errors.
+- 2,044 renders per engine (292 palettes × 7 ratios) at 512 px: 0
+  failures — fully opaque, exactly 4 traits, every palette colour listed
+  and painted, deterministic; all families appear (SPECTRA Fluted Glass
+  620 / Physichromie 426 / Glass Block 348 / Prism Ribs 332 / Fresnel
+  Lens 318; TENSIONWORK Tension Dent 594 / Nested Bands 418 / Pulley Train
+  360 / Taut Hull 346 / Figure-Eight 326; SELFSCRIPT Elementary 945 /
+  Totalistic 596 / Parity Bloom 503). 3:1 and 1:3 frames fully painted.
+- 4K render: SPECTRA 3.0 s (1:1), 1.9 s (16:9), 1.3 s (9:16);
+  TENSIONWORK 19–54 ms; SELFSCRIPT 17–34 ms.
 
 ## RIBBONCURRENT Packing trait + STRATAFIELD v2 relief (11 Dec 2026)
 

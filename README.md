@@ -30,10 +30,14 @@ and visual-language alignment only; no algorithm, artwork, name or
 trade dress copied. The previous five (FOLDLINE, LEXICON, SECTIONAL,
 LOOMSTATE, VESSEL) were discarded at the user's direction ("far from
 what I imagined") and replaced by: RIBBONCURRENT (dense flow-ribbon
-packing), TENSIONWORK (peg-and-string tangent wrapping), STRATAFIELD
+packing), TENSIONWORK (exact bitangent band-and-pulley wrapping, rebuilt
+11 Dec 2026), STRATAFIELD
 (stratified landform bands + contour strokes), SUBDIVISION (recursive
 partition, repeated motif, raised blocks), SELFSCRIPT
-(self-describing neural/code-grid generations). See INVENTORY.md
+(self-describing cellular programs with their rule printed as a legend,
+rebuilt 11 Dec 2026). SPECTRA was rebuilt 11 Dec 2026 as a refractive
+chromatic-optics engine (fluted glass, Fresnel, glass block, prism ribs,
+Physichromie). See INVENTORY.md
 research section + inventory-parts/.
 
 Two more original engines designed in-house 6 Dec 2026 at the user's
@@ -196,7 +200,7 @@ Collections do not all share the same traits. Each engine reports exactly
 | Virelith | Mode | Palette | Detail | Tree Islands |
 | Generative Geometric Art | Layout | Palette | Grid Size | Negative Space |
 | Vortex Lines | Density | Palette | Disc % | Stripe Angle |
-| SPECTRA | Motif | Palette | Shapes | System |
+| SPECTRA | Optic | Palette | Glass | Scene |
 | GRIDS | Composition | Palette | Symmetry | Background |
 | RESONANCE | Layout | Palette | Density | Texture |
 | Finite Infinity | Category | Palette | Fusion | Radius |
@@ -205,10 +209,10 @@ Collections do not all share the same traits. Each engine reports exactly
 | MONOLITH | System | Palette | Frame | Rings |
 | Genesis | Pattern | Palette | Density | Disc % |
 | RIBBONCURRENT | Current | Palette | Packing | Scale / Turbulence |
-| TENSIONWORK | Wrap | Palette | Pegs | Tension % |
+| TENSIONWORK | Wrap | Palette | Pegs | Line |
 | STRATAFIELD | Terrain | Palette | Frequency | Zoom |
 | SUBDIVISION | Layout | Palette | Depth | Scene |
-| SELFSCRIPT | Generation | Palette | Agents | Chaos % |
+| SELFSCRIPT | Program | Palette | Rule | Syntax |
 | FLYOVER | Interchange | Palette | Decks | Flow % |
 | CROSSROADS | District | Palette | Blocks | Signals |
 | SOLAR FAN | Fan | Palette | Disc % | Lines |
@@ -239,7 +243,7 @@ documented grain/post effects):
 | Virelith | Original hierarchy preserved: darkest ground 82% / lightest ground 18%; remaining colours are water/land, opposite extreme is the highlight role |
 | Generative Geometric Art | Darkest colour = ground (original near-black ground); remaining colours split into primary/secondary roles + noise |
 | Vortex Lines | Darkest ground when genuinely dark, otherwise lightest ground; all other colours cycle through stripes/rings |
-| SPECTRA | Darkest colour = dominant background/ground; remaining colours keep supplied order, coverage lock distributes all colours across shapes |
+| SPECTRA | Ground = darkest (60%) or lightest; other 4 shuffled into scene roles (scene B uses a permutation); flat areas are exact palette colours, only lens shading, specular streaks and spectral fringes derive new tones; a composition probe guarantees every colour is transmitted |
 | GRIDS | Lightest = light neutral, darkest = dark neutral, original 50/50 dark/light background flip restored; accents cycle through all colours |
 | RESONANCE | Lightest = background/light role, second-lightest = secondary light, darkest = ink; module bases cycle through all colours |
 | Finite Infinity | Darkest ground when genuinely dark, otherwise lightest; ink = opposite extreme (frame + lead motif); remaining colours cycle through motifs; guarantee discs for any colour a sparse category misses |
@@ -248,10 +252,10 @@ documented grain/post effects):
 | MONOLITH | Lightest = ground, darkest = ink; remaining colours cycle through accent slots (mostly on ink); guarantee instrument cells for unused accents |
 | Genesis | Lightest = frame/background; field elements cycle through all remaining colours in palette order; disc elements cycle the same colours shifted by one (disc reads as re-coloured field); grout outlines = background |
 | RIBBONCURRENT | Ground by luminance (darkest if genuinely dark, else lightest paper); other 4 colours segmented along ribbons via shuffled probabilistic bag, occasional ground breaks; dashed flow-field background in ribbon colours at low alpha (Packed: only in open channels) |
-| TENSIONWORK | Ground by luminance; other 4 colours cycle string passes/pegs/body via shuffled bag, every colour in multiple passes |
+| TENSIONWORK | Ground = lightest (55%) or darkest; other 4 by contrast to ground: band (highest), peg body, peg detail, accent (offset shadow / tape stripe / alternate strings / construction + contact points / second pulley belt) |
 | STRATAFIELD | Colours ordered by luminance; geological beds follow a seeded luminance walk (every colour ≥ 8% of visible bed area); darkest = ink contours/shadow/hatching; each bed's lighter neighbour = lit rims and grains |
 | SUBDIVISION | Lightest or darkest = ground/gutter; full palette on block tops under Cluster/Lead/Scatter/Mono colouring; faces shaded toward extremes |
-| SELFSCRIPT | Darkest = ground; lightest = ink/focal; middle accents + ink in cells/agents via shuffled bag; header palette row draws all 5 |
+| SELFSCRIPT | Ground = darkest or lightest (better worst-case ink contrast); 4 inks by contrast key the rule entries / states / growth rings and draw header, ruler and checksum |
 | FLYOVER | Ground by luminance = terrain; darkest (or lightest on dark ground) = asphalt edge of every road; other 3 colours cycle road decks via a bag whose first 3 tokens hold each deck colour once; lightest = lane markings/gantry posts |
 | CROSSROADS | Lightest = paper ground (city-plan identity); darkest = street ink; other 3 colours cycle block tints/buildings/signals via bags whose first tokens hold each accent once |
 | SOLAR FAN | Darkest = ground; lightest = fan lines; most vivid of the rest = hero disc; remaining two = echo disc + accent fan lines / disc ring + corner ticks |
@@ -600,11 +604,9 @@ GitHub Pages serving is live at https://aka30art.github.io/GENARTLAB/.
   logical short edge 500 and long edge expanded by aspect, module counts
   adapted, so non-portrait pieces differ from the portrait originals. No
   distortion or cropping.
-  SPECTRA logical space expands along the long axis. See INVENTORY.md.
 - Universal palettes still change colour relationships versus each engine's
   internal palettes (see INVENTORY.md per engine), even with the per-engine
-  role adjustment above. SPECTRA's unlimited random-palette generator is
-  replaced by the universal palette; its geometry remains. Internal
+  role adjustment above. Internal
   palettes remain as fallback only when no palette is passed, which the
   shell never does.
 - Some engines are heavy at 4096: large batches including them will be slow.
