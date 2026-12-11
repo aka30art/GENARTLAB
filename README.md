@@ -625,3 +625,12 @@ artwork, composition, title or trade dress was copied.
   - NHL "full set": exactly 32/32 at 4K in 52 s, with 0 duplicates.
 - **Not verified**: iPhone Safari memory and timing; a 1000-item batch.
 
+### RETINAL full-canvas fill (11 Dec 2026)
+
+At every aspect ratio RETINAL fills the whole canvas edge to edge. The
+field is drawn in short-edge units and extends across the long axis. The
+first contact sheet made some non-square renders look inset because it
+placed them in square cells. `node tools/retinal-fill-check.js` renders
+every field at every app ratio plus 3:1, 1:3, 21:9 and 9:21 in headless
+Chrome. It fails on any unpainted pixel or any flat background band at an
+edge. It needs `puppeteer-core` and Chrome (`CHROME=/path/to/chrome`).

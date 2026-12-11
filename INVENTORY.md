@@ -2203,3 +2203,26 @@ recorded in inventory-parts/retinal.md:
 - In headless Chrome with the real shell, all 27 engines load and generate,
   and a single 4K PNG and a 4K batch ZIP (CRC-valid, traits.json/csv) were
   produced.
+
+### Full-canvas fill check (11 Dec 2026, follow-up)
+
+Follow-up request: "Make sure no matter the aspect ratio the art needs to
+fill up whole canvas." Checked: the RETINAL engine already paints every
+pixel. Field coordinates are short-edge units centred on the frame, the
+per-pixel loop covers x = 0..W−1 and y = 0..H−1, and every strip is written
+with `putImageData`, so the field extends across the long axis at every
+ratio (cover, never fit). The "inset with empty margins" look in the first
+contact sheet came from the sheet layout, which placed non-square renders
+inside square cells (letterboxed). The engine code is unchanged.
+
+New automated check: `tools/retinal-fill-check.js`. It renders RETINAL
+through the real shell in headless Chrome for all 11 fields × 11 ratios
+(the 7 app ratios plus 3:1, 1:3, 21:9 and 9:21). It fails a render if any
+pixel is unpainted (transparent, since the shell clears the canvas first),
+or if a flat run of rows or columns at any edge is deeper than the
+pattern's own thickest solid stripe. Results:
+- 640 px long edge, 3 seeds: 363 renders, 0 failures.
+- 1024 px, 2 seeds: 242 renders, 0 failures.
+- 4096 px (4K export), 1 seed: 121 renders, 0 failures.
+The deepest flat edge runs belong to Square Tunnel's own outer ring and
+Tube Field's solid tube bodies, and both stay within the limit.
