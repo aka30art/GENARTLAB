@@ -58,17 +58,27 @@
 
   var TAU = Math.PI * 2;
   var FIELDS = [
-    { id: 'lens',      name: 'Lens Lattice',    w: 12 },
-    { id: 'twin',      name: 'Twin Vortex',     w: 10 },
-    { id: 'tunnel',    name: 'Square Tunnel',   w: 10 },
-    { id: 'swirl',     name: 'Swirl Check',     w: 9 },
-    { id: 'columns',   name: 'Arc Columns',     w: 9 },
-    { id: 'chevron',   name: 'Chevron Weave',   w: 9 },
-    { id: 'hourglass', name: 'Hourglass Bands', w: 9 },
-    { id: 'tubes',     name: 'Tube Field',      w: 6 },
-    { id: 'rays',      name: 'Ray Bloom',       w: 8 },
-    { id: 'current',   name: 'Current',         w: 10 },
-    { id: 'moire',     name: 'Interference',    w: 8 }
+    /* original 11 (weights rebalanced 11 Dec 2026 for the expansion) */
+    { id: 'lens',      name: 'Lens Lattice',    w: 7 },
+    { id: 'twin',      name: 'Twin Vortex',     w: 6 },
+    { id: 'tunnel',    name: 'Square Tunnel',   w: 6 },
+    { id: 'swirl',     name: 'Swirl Check',     w: 5 },
+    { id: 'columns',   name: 'Arc Columns',     w: 5 },
+    { id: 'chevron',   name: 'Chevron Weave',   w: 5 },
+    { id: 'hourglass', name: 'Hourglass Bands', w: 5 },
+    { id: 'tubes',     name: 'Tube Field',      w: 4 },
+    { id: 'rays',      name: 'Ray Bloom',       w: 5 },
+    { id: 'current',   name: 'Current',         w: 6 },
+    { id: 'moire',     name: 'Interference',    w: 5 },
+    /* expansion (11 Dec 2026) */
+    { id: 'dome',      name: 'Vega Dome',       w: 6 },
+    { id: 'saddle',    name: 'Saddle Sheet',    w: 5 },
+    { id: 'torus',     name: 'Torus Portal',    w: 6 },
+    { id: 'drift',     name: 'Orthogonal Drift', w: 5 },
+    { id: 'dipole',    name: 'Bipolar Field',   w: 5 },
+    { id: 'pleats',    name: 'Folded Louvers',  w: 5 },
+    { id: 'cubes',     name: 'Tumbling Blocks', w: 5 },
+    { id: 'curtain',   name: 'Wave Curtain',    w: 4 }
   ];
   var CHROMAS = [
     { id: 'ink',     name: 'Ink',     w: 44 },
@@ -626,12 +636,415 @@
     };
   };
 
+
+  /* ======== expansion fields (11 Dec 2026, "More families") ======== */
+
+  /* variable line weight: remap a phase so a duty-0.5 channel draws duty d
+     (piecewise-linear, continuous and monotone, so analytic AA still works) */
+  function dutyPhase(p, d) {
+    var fl = Math.floor(p), f = p - fl;
+    return fl + (f < d ? 0.5 * f / d : 0.5 + 0.5 * (f - d) / (1 - d));
+  }
+  /* Vega cushion: cells shrink smoothly toward the frame edges */
+  function cushionOp(ax, ay, b) {
+    return function (st) {
+      var x = st.u / ax, y = st.v / ay;
+      st.u *= 1 + b * x * x; st.v *= 1 + b * y * y;
+    };
+  }
+
+  /* dome lens: rim crowds to 5-4a (a = 1 - 0.85k); continuous at the rim */
+  function domeOp(cx, cy, R, k, sq) {
+    var R2 = R * R, a = 1 - 0.85 * k;
+    return function (st) {
+      var dx = st.u - cx, dy = (st.v - cy) * sq, q = (dx * dx + dy * dy) / R2;
+      if (q < 1) { var s = a + (1 - a) * q * q; st.u = cx + dx * s; st.v = cy + dy * s / sq; }
+    };
+  }
+
+  /* Vega Dome — one colossal sphere (or a row of them) rising out of a fine
+     checker / diamond lattice; volume comes only from rim compression. */
+  BUILD.dome = function (rng, ax, ay, c) {
+    var n = rng.int(16, 24), cell = 1 / n;
+    var diag = rng() < 0.4, ang = diag ? Math.PI / 4 : 0, ca = Math.cos(ang), sa = Math.sin(ang);
+    var horiz = ax >= ay, la = Math.max(ax, ay);
+    var maxCount = la >= 1.3 ? 3 : (la >= 0.8 ? 2 : 1);
+    var count = rng() < 0.55 ? 1 : rng.int(1, maxCount);
+    var R, centres = [];
+    if (count === 1) {
+      R = rng.range(0.36, 0.46);
+      centres.push([rng.range(-0.06, 0.06), rng.range(-0.06, 0.06)]);
+    } else {
+      R = Math.min(0.42, 0.95 * la / count);
+      for (var q = 0; q < count; q++) {
+        var t = (q - (count - 1) / 2) * 2 * R * 1.04;
+        centres.push(horiz ? [t, 0] : [0, t]);
+      }
+    }
+    var k = rng.range(0.62, 0.85) * c, sq = 1;
+    var ops = [], wl = count === 1 ? 'Vega Dome' : (count === 2 ? 'Twin Domes' : 'Dome Row');
+    var cush = rng() < 0.45;
+    for (var d = 0; d < centres.length; d++) {
+      var kk = (count > 1 && d % 2 === 1 && rng() < 0.4) ? -k * 0.7 : k;
+      if (kk < 0) wl = 'Dome & Crater';
+      ops.push(kk > 0 ? domeOp(centres[d][0], centres[d][1], R, kk, sq) : lensOp(centres[d][0], centres[d][1], R, kk));
+    }
+    if (cush) {
+      /* Vega cushion: the lattice tightens toward the edges, so the
+         dome rises out of a grid that itself bows */
+      ops.unshift(cushionOp(ax, ay, rng.range(0.25, 0.5) * c));
+      wl += ' + Cushion Grid';
+    }
+    var cap = R * 0.5, pc = centres[0];
+    return {
+      ops: ops,
+      pupilSD: function (gu, gv) {
+        var dx = gu - pc[0], dy = gv - pc[1]; return Math.sqrt(dx * dx + dy * dy) - cap;
+      },
+      ch: [{ t: 'p', d: 0.5 }, { t: 'p', d: 0.5 }],
+      phase: function (u, v, X, Y, o, i) {
+        o[i] = (u * ca + v * sa) / (2 * cell) + 0.25; o[i + 1] = (-u * sa + v * ca) / (2 * cell) + 0.25;
+      },
+      combine: function (cv, ph, i, r) { r.t = xr(cv[0], cv[1]); r.key = ckKey(ph[i], cv[0], cv[1], r.t); },
+      foci: centres, cores: [],
+      warp: wl + (diag ? ' (diamond)' : '')
+    };
+  };
+
+  /* Saddle Sheet — a fabric of lines lifted over an egg-crate of alternating
+     hills and hyperbolic saddles (z = A·sin·sin + B(x²−y²)), seen obliquely:
+     each line is displaced by the surface height, so relief reads from line
+     bending and spacing alone. */
+  BUILD.saddle = function (rng, ax, ay, c) {
+    var rot = rng.pick([0, 0, Math.PI / 2, rng.range(-0.4, 0.4)]);
+    var cr = Math.cos(rot), sr = Math.sin(rot);
+    var per = 1 / rng.range(30, 44);
+    var lx = rng.range(0.5, 0.9), ly = rng.range(0.45, 0.8);
+    var kx = TAU / lx, ky = TAU / ly;
+    var A = rng.range(0.55, 0.72) / ky * c;
+    var ext = Math.max(ax, ay);
+    var hyper = rng() < 0.45;
+    var B = hyper ? rng.range(0.22, 0.34) * Math.min(1, 0.6 / ext) * c * (rng() < 0.5 ? 1 : -1) : 0;
+    if (hyper) A *= 0.6;
+    var p1 = rng.range(0, TAU), p2 = rng.range(0, TAU);
+    var la = rng.range(0, TAU), Lx = Math.cos(la), Ly = Math.sin(la);
+    var sm = A * Math.max(kx, ky) + 2 * Math.abs(B) * ext, dw = rng.range(0.28, 0.36);
+    var pkn = rng.int(4, 6), pk0 = -Math.floor(pkn / 2);
+    return {
+      ops: [],
+      ch: [{ t: 'p', d: 0.5 }],
+      phase: function (u, v, X, Y, o, i) {
+        var x = u * cr + v * sr, y = -u * sr + v * cr;
+        var sx = Math.sin(kx * x + p1), cxx = Math.cos(kx * x + p1);
+        var sy = Math.sin(ky * y + p2), cyy = Math.cos(ky * y + p2);
+        var h = A * sx * sy + B * (x * x - y * y);
+        var hx = A * kx * cxx * sy + 2 * B * x, hy = A * ky * sx * cyy - 2 * B * y;
+        var sh = (hx * Lx + hy * Ly) / sm; sh = sh > 1 ? 1 : (sh < -1 ? -1 : sh);
+        o[i] = dutyPhase((y + h) / per, 0.5 + dw * sh);
+      },
+      combine: function (cv, ph, i, r) {
+        r.t = cv[0]; r.key = stripeKey(ph[i], 0.5); r.pk = r.key >= pk0 && r.key < pk0 + pkn;
+      },
+      pupilKey: true,
+      foci: [], cores: [],
+      warp: hyper ? 'Hyperbolic Saddle + Relief Weight' : 'Egg-Crate Saddles + Relief Weight'
+    };
+  };
+
+  /* Torus Portal — a checker wrapped round a torus seen from above: rows of
+     constant tube angle φ = acos((ρ−R₀)/r) crowd toward both rims, so the
+     ring swells into a deep sculptural portal over concentric ripples. */
+  BUILD.torus = function (rng, ax, ay, c) {
+    var cx = rng.range(-0.05, 0.05), cy = rng.range(-0.05, 0.05);
+    var R0 = rng.range(0.24, 0.29), r = Math.min(R0 * rng.range(0.5, 0.68), 0.47 - R0);
+    var sq = rng() < 0.4 ? rng.range(1.15, 1.45) : 1;
+    var N = rng.pick([28, 32, 36, 40, 48]), M = rng.int(7, 11);
+    var tw = rng() < 0.45 ? rng.int(1, 3) * (rng() < 0.5 ? 1 : -1) : 0;
+    var perB = 1 / rng.range(34, 52);
+    var lw = 0.004, prow = rng.int(1, M - 3);
+    return {
+      ops: [],
+      ch: [{ t: 'p', d: 0.5, w: 1 }, { t: 'p', d: 0.5 }, { t: 'p', d: 0.5 }, { t: 'l' }, { t: 'l' }],
+      phase: function (u, v, X, Y, o, i) {
+        var dx = u - cx, dy = (v - cy) * sq, rho = Math.sqrt(dx * dx + dy * dy) + 1e-9;
+        var s = (rho - R0) / r, sc = s > 1 ? 1 : (s < -1 ? -1 : s);
+        var phi = Math.acos(sc) / Math.PI; /* 0 outer rim … 1 inner rim */
+        o[i] = Math.atan2(dy, dx) / TAU * (N / 2) + tw * phi;
+        o[i + 1] = phi * M * 0.5;
+        o[i + 2] = rho / perB;
+        var sd = (Math.abs(rho - R0) - r) / sq;
+        o[i + 3] = sd;
+        o[i + 4] = Math.abs(sd) - lw;
+      },
+      combine: function (cv, ph, i, r2) {
+        var body = cv[3];
+        var tb = xr(cv[0], cv[1]);
+        r2.t = body * tb + (1 - body) * cv[2];
+        if (body > 0.5) {
+          r2.key = ckKey(ph[i], cv[0], cv[1], tb);
+          var row = Math.floor(ph[i + 1] * 2); r2.pk = row >= prow && row < prow + 2;
+        } else r2.key = stripeKey(ph[i + 2], 0.5);
+        r2.core = cv[4];
+      },
+      pupilKey: true,
+      foci: [[cx, cy]], cores: [],
+      warp: (tw ? 'Twisted Torus' : 'Torus') + (sq > 1 ? ' (tilted)' : '') + ' + Ripple Ground'
+    };
+  };
+
+  /* Orthogonal Drift — nested regions of short bars whose grating flips by
+     90° from one region to the next; the orthogonal phase makes the regions
+     float and slide in peripheral vision (Ouchi-type relative motion). */
+  BUILD.drift = function (rng, ax, ay, c) {
+    var h = 1 / rng.range(40, 56), w = h * rng.range(3.5, 5.5);
+    var shape = rng.pick(['rings', 'rings', 'diamonds', 'squares', 'slabs']);
+    var W = rng.range(0.12, 0.19), sang = rng.range(0, Math.PI);
+    var sca = Math.cos(sang), ssa = Math.sin(sang);
+    var gang = rng() < 0.6 ? 0 : Math.PI / 4, gca = Math.cos(gang), gsa = Math.sin(gang);
+    var cx = rng.range(-0.08, 0.08), cy = rng.range(-0.08, 0.08);
+    var ops = [], wl = { rings: 'Ring', diamonds: 'Diamond', squares: 'Square', slabs: 'Slab' }[shape] + ' Drift';
+    if (rng() < 0.5) {
+      var lam = rng.range(0.35, 0.6);
+      ops.push(waveOp(rng() < 0.5 ? 0 : 1, lam * rng.range(0.03, 0.06) * c, lam, rng.range(0, TAU)));
+      wl += ' + Wave';
+    }
+    var preg = shape === 'slabs' ? 0 : 1;
+    return {
+      ops: ops,
+      ch: [{ t: 'p', d: 0.5 }, { t: 'p', d: 0.5 }, { t: 'p', d: 0.5 }, { t: 'p', d: 0.5 }, { t: 'p', d: 0.5 }],
+      phase: function (u, v, X, Y, o, i) {
+        var dx = u - cx, dy = v - cy, m;
+        if (shape === 'rings') m = Math.sqrt(dx * dx + dy * dy);
+        else if (shape === 'diamonds') m = (Math.abs(dx) + Math.abs(dy)) * 0.75;
+        else if (shape === 'squares') m = Math.max(Math.abs(dx), Math.abs(dy));
+        else m = dx * sca + dy * ssa;
+        o[i] = m / (2 * W) + 0.25;
+        var a = u * gca + v * gsa, b = -u * gsa + v * gca;
+        o[i + 1] = a / (2 * w); o[i + 2] = b / (2 * h);
+        o[i + 3] = a / (2 * h); o[i + 4] = b / (2 * w);
+      },
+      combine: function (cv, ph, i, r) {
+        var m = cv[0], A = xr(cv[1], cv[2]), B = xr(cv[3], cv[4]);
+        r.t = m * A + (1 - m) * B;
+        r.key = m > 0.5 ? ckKey(ph[i + 1], cv[1], cv[2], A) : ckKey(ph[i + 4], cv[4], cv[3], B);
+        var reg = Math.floor(2 * ph[i] - 0.5); r.pk = reg === preg;
+      },
+      pupilKey: true,
+      foci: [[cx, cy]], cores: [], warp: wl
+    };
+  };
+
+  /* Bipolar Field — a conformal checker in bipolar coordinates: Apollonian
+     circles (τ) cross the arcs through both poles (σ) at right angles, so
+     every cell stays square while shrinking into two capped poles; the
+     loxodrome variant shears the lattice into a double spiral. */
+  BUILD.dipole = function (rng, ax, ay, c) {
+    var horiz = ax >= ay, la = Math.max(ax, ay);
+    var a = Math.min(la * rng.range(0.34, 0.5), 0.62);
+    var rot = rng.range(-0.25, 0.25) + (horiz ? 0 : Math.PI / 2), cr = Math.cos(rot), sr = Math.sin(rot);
+    var mode = rng.pick(['check', 'check', 'check', 'circles', 'spiral', 'spiral']);
+    var P = mode === 'circles' ? rng.pick([24, 28, 32]) : rng.pick([12, 14, 16, 18, 20]);
+    var sp = mode === 'spiral' ? rng.pick([1, 2, -1, -2]) * 0.5 : 0;
+    var coreR = a * rng.range(0.12, 0.17);
+    var f1 = [-a * cr, -a * sr], f2 = [a * cr, a * sr];
+    var pb = rng.int(1, 2), sc = P / TAU;
+    return {
+      ops: [],
+      ch: [{ t: 'p', d: 0.5, w: 1 }, { t: 'p', d: 0.5 }],
+      phase: function (u, v, X, Y, o, i) {
+        var x = u * cr + v * sr, y = -u * sr + v * cr;
+        var d1 = (x + a) * (x + a) + y * y, d2 = (x - a) * (x - a) + y * y;
+        var sig = Math.atan2(2 * a * y, x * x + y * y - a * a);
+        var tau = 0.5 * Math.log((d1 + 1e-12) / (d2 + 1e-12));
+        o[i] = sig * sc + sp * tau * sc;
+        o[i + 1] = tau * sc;
+      },
+      combine: mode === 'circles' ? function (cv, ph, i, r) {
+        r.t = cv[1]; r.key = stripeKey(ph[i + 1], 0.5);
+        var kk = Math.abs(r.key); r.pk = kk >= pb && kk < pb + 3;
+      } : function (cv, ph, i, r) {
+        r.t = xr(cv[0], cv[1]); r.key = ckKey(ph[i], cv[0], cv[1], r.t);
+        var row = Math.abs(Math.floor(ph[i + 1] * 2)); r.pk = row >= pb * 2 && row < pb * 2 + 2;
+      },
+      pupilKey: true,
+      foci: [f1, f2], cores: [[f1[0], f1[1], coreR], [f2[0], f2[1], coreR]],
+      warp: mode === 'circles' ? 'Apollonian Circles' : (mode === 'spiral' ? 'Loxodrome Spiral' : 'Bipolar Checker')
+    };
+  };
+
+  /* Folded Louvers — parallel lines folded into sharp pleats whose rhythm
+     accelerates across the frame; one flank of each fold carries heavier
+     lines than the other, so the sheet reads as lit, creased paper. */
+  BUILD.pleats = function (rng, ax, ay, c) {
+    var o2 = rng() < 0.65 ? 0 : (rng() < 0.6 ? Math.PI / 2 : rng.pick([Math.PI / 7, -Math.PI / 7]));
+    var co = Math.cos(o2), so = Math.sin(o2);
+    var ext = Math.abs(so) < 0.5 ? ay : ax;               /* half-extent along the fold axis */
+    var per = 1 / rng.range(30, 42);
+    var A = rng.range(0.11, 0.18) * c;                    /* constant fold amplitude */
+    var lam0 = rng.range(0.45, 0.7), lamMin = A * rng.range(0.85, 1.15);
+    var S = 2 * ext, f0 = 1 / lam0, f1 = 1 / Math.max(lamMin, 0.035);
+    var rev = rng() < 0.3;                                /* accelerate up instead of down */
+    var eps = rng.range(0.03, 0.07);
+    var Lam = rng.range(0.7, 1.4), env = rng.range(0, 0.35), dw = rng.range(0.22, 0.3);
+    var pkn = rng.int(4, 6), pk0 = -Math.floor(pkn / 2);
+    return {
+      ops: [],
+      ch: [{ t: 'p', d: 0.5 }],
+      phase: function (u, v, X, Y, o, i) {
+        var a = u * co + v * so, s = (-u * so + v * co) * (rev ? -1 : 1) + ext;
+        var t = f0 * s + (f1 - f0) * s * s / (2 * S);
+        var wv = t - Math.floor(t) - 0.5, rt = Math.sqrt(wv * wv + eps * eps);
+        var amp = A * (1 - env + env * Math.sin(TAU * a / Lam));
+        var p = (a + amp * (rt - 0.25) * 2) / per;
+        o[i] = dutyPhase(p, 0.5 + dw * Math.sin(TAU * t));
+      },
+      combine: function (cv, ph, i, r) {
+        r.t = cv[0]; r.key = stripeKey(ph[i], 0.5); r.pk = r.key >= pk0 && r.key < pk0 + pkn;
+      },
+      pupilKey: true,
+      foci: [], cores: [], warp: 'Accelerating Pleats + Flank Weight' + (o2 ? ' (turned)' : '')
+    };
+  };
+
+  /* Tumbling Blocks — an isometric rhombille field (three rhombus
+     orientations = three cube faces), each face filled by its own stripe
+     direction or a solid tone; the whole field is then breathed by lenses
+     and waves so the cubes swell and tumble. Faces are blended with
+     analytic signed distances, so every crease stays crisp. */
+  BUILD.cubes = function (rng, ax, ay, c) {
+    var L = 1 / rng.range(4.5, 8), h3 = L * Math.sqrt(3) / 2;
+    var nS = rng.int(4, 6), per = L / nS;
+    var style = rng.pick(['lines', 'tone', 'tone', 'mixed']);
+    /* pupil = 1–2 whole cubes (hexagons centred on colour-0 lattice points) */
+    /* the anchor is a frame point; assemble() maps it through every warp and
+       hands back lattice coordinates, so the pupil cube is always on view */
+    var pcs = [], anchor0 = [rng.range(-0.15, 0.15) * Math.min(ax, 1), rng.range(-0.15, 0.15) * Math.min(ay, 1)];
+    var pair = L < 0.17 && rng() < 0.6;
+    function setAnchor(au, av) {
+      var pj0 = Math.round(av / h3), pi0 = Math.round(au / L - pj0 / 2);
+      var best = null, bd = 1e9;
+      for (var di = -1; di <= 1; di++) {
+        var ci = pi0 + di;
+        if (mod(ci - pj0, 3) !== 0) continue;
+        var px = (ci + pj0 / 2) * L, py = pj0 * h3, dd = (px - au) * (px - au) + (py - av) * (py - av);
+        if (dd < bd) { bd = dd; best = [ci, pj0]; }
+      }
+      pcs.length = 0;
+      pcs.push([(best[0] + best[1] / 2) * L, best[1] * h3]);
+      if (pair) pcs.push([(best[0] + 1 + (best[1] + 1) / 2) * L, (best[1] + 1) * h3]);
+    }
+    setAnchor(anchor0[0], anchor0[1]);
+    var perm = shuffle(rng, [0, 1, 2]);
+    var dirs = [0, Math.PI / 3, 2 * Math.PI / 3];
+    var turn = [rng() < 0.5 ? 0 : Math.PI / 2, rng() < 0.5 ? 0 : Math.PI / 2, rng() < 0.5 ? 0 : Math.PI / 2];
+    var nx = [], ny = [];
+    for (var q = 0; q < 3; q++) { var an = dirs[q] + turn[q]; nx.push(-Math.sin(an)); ny.push(Math.cos(an)); }
+    /* face kind per orientation class: 0 stripes, 1 solid ink, 2 ground */
+    var kind = style === 'lines' ? [0, 0, 0] : (style === 'tone' ? [0, 1, 2] : [0, 0, 1]);
+    kind = [kind[perm[0]], kind[perm[1]], kind[perm[2]]];
+    var ops = [], wl = 'Tumbling Blocks';
+    if (rng() < 0.55) {
+      ops.push(lensOp(rng.range(-ax * 0.3, ax * 0.3), rng.range(-ay * 0.3, ay * 0.3), rng.range(0.42, 0.6), rng.range(0.4, 0.62) * c * (rng() < 0.8 ? 1 : -1)));
+      wl += ' + Swell';
+    }
+    if (rng() < 0.45) {
+      var lam = rng.range(0.45, 0.8);
+      ops.push(waveOp(rng() < 0.5 ? 0 : 1, lam * rng.range(0.04, 0.07) * c, lam, rng.range(0, TAU)));
+      wl += ' + Undulation';
+    }
+    function cls(di, dj) { return dj === 0 ? 0 : (di === 0 ? 1 : 2); }
+    var hn = [[Math.cos(Math.PI / 6), Math.sin(Math.PI / 6)], [0, 1], [-Math.cos(Math.PI / 6), Math.sin(Math.PI / 6)]];
+    return {
+      ops: ops,
+      anchor0: anchor0, anchor: setAnchor,
+      pupilCh: 7,
+      ch: [{ t: 'p', d: 0.5 }, { t: 'p', d: 0.5 }, { t: 'p', d: 0.5 }, { t: 'l' }, { t: 'l' }, { t: 'l' }, { t: 'p', d: 0.5 }, { t: 'l' }],
+      phase: function (u, v, X, Y, o, i) {
+        for (var k = 0; k < 3; k++) o[i + k] = (u * nx[k] + v * ny[k]) / per;
+        var jj = v / h3, ii = u / L - jj / 2;
+        var fi = Math.floor(ii), fj = Math.floor(jj), fr = ii - fi, fs = jj - fj;
+        var vi, vj, lam;
+        if (fr + fs < 1) { vi = [fi, fi + 1, fi]; vj = [fj, fj, fj + 1]; lam = [1 - fr - fs, fr, fs]; }
+        else { vi = [fi + 1, fi + 1, fi]; vj = [fj + 1, fj, fj + 1]; lam = [fr + fs - 1, 1 - fs, 1 - fr]; }
+        var A = -1, Bv = -1, Cv = -1;
+        for (var m = 0; m < 3; m++) {
+          var col = mod(vi[m] - vj[m], 3);
+          if (col === 0) A = m; else if (col === 1) Bv = m; else Cv = m;
+        }
+        var kS = cls(vi[Cv] - vi[A], vj[Cv] - vj[A]);
+        var kBC = cls(vi[A] - vi[Bv], vj[A] - vj[Bv]);
+        var kAB = cls(vi[Bv] - vi[Cv], vj[Bv] - vj[Cv]);
+        var dA = lam[A] * h3, dC = lam[Cv] * h3;
+        o[i + 3 + kS] = -Math.min(dA, dC);
+        /* neighbours across the rhombus's four edges (two in this triangle,
+           two in its partner across the internal A–C edge): continuous */
+        o[i + 3 + kBC] = Math.min(dA, h3 - dA);
+        o[i + 3 + kAB] = Math.min(dC, h3 - dC);
+        o[i + 6] = jj / 3;
+        var pm = 1e9;
+        for (var b2 = 0; b2 < pcs.length; b2++) {
+          var qx = u - pcs[b2][0], qy = v - pcs[b2][1], hm = -1e9;
+          for (var e2 = 0; e2 < 3; e2++) hm = Math.max(hm, Math.abs(qx * hn[e2][0] + qy * hn[e2][1]));
+          pm = Math.min(pm, hm - h3);
+        }
+        o[i + 7] = pm;
+      },
+      combine: function (cv, ph, i, r) {
+        var t = 0, ws = 0, best = 0, bw = -1;
+        for (var k = 0; k < 3; k++) {
+          var wk = cv[3 + k];
+          if (wk <= 0) continue;
+          var tk = kind[k] === 0 ? cv[k] : (kind[k] === 1 ? 1 : 0);
+          t += wk * tk; ws += wk;
+          if (wk > bw) { bw = wk; best = k; }
+        }
+        r.t = ws > 0 ? t / ws : 0;
+        r.key = kind[best] === 0 ? stripeKey(ph[i + best], 0.5) : Math.floor(ph[i + 6] * 3) + best;
+      },
+      foci: pcs, cores: [],
+      warp: wl + ({ lines: ' (three-way lines)', tone: ' (tone faces)', mixed: ' (lines + solid)' })[style]
+    };
+  };
+
+  /* Wave Curtain — two curved line gratings at a slight angle and period
+     offset; their beat throws bold sweeping macro-ribbons across the frame
+     (moiré of waves, not of rings). */
+  BUILD.curtain = function (rng, ax, ay, c) {
+    var base = rng.pick([0, Math.PI / 2, rng.range(-0.6, 0.6)]);
+    var dA = rng.range(0.03, 0.09) * (rng() < 0.5 ? 1 : -1);
+    var per = 1 / rng.range(34, 48), per2 = per * rng.range(0.9, 1.1);
+    var lam1 = rng.range(0.5, 1.0), lam2 = lam1 * rng.range(0.6, 1.5);
+    var A1 = lam1 * rng.range(0.05, 0.1) * c, A2 = lam2 * rng.range(0.06, 0.12) * c;
+    var ph1 = rng.range(0, TAU), ph2 = rng.range(0, TAU);
+    var g = [[Math.cos(base), Math.sin(base)], [Math.cos(base + dA), Math.sin(base + dA)]];
+    var dw = rng.range(0.3, 0.38), pkn = rng.int(4, 6), pk0 = -Math.floor(pkn / 2);
+    return {
+      ops: [],
+      ch: [{ t: 'p', d: 0.5 }],
+      phase: function (u, v, X, Y, o, i) {
+        var a1 = u * g[0][0] + v * g[0][1], s1 = -u * g[0][1] + v * g[0][0];
+        var a2 = u * g[1][0] + v * g[1][1], s2 = -u * g[1][1] + v * g[1][0];
+        var p1 = (a1 + A1 * Math.sin(TAU * s1 / lam1 + ph1)) / per;
+        var p2 = (a2 + A2 * Math.sin(TAU * s2 / lam2 + ph2)) / per2;
+        /* the beat of the two curved gratings swells line weight into ribbons */
+        o[i] = dutyPhase(p1, 0.5 + dw * Math.cos(TAU * (p1 - p2)));
+      },
+      combine: function (cv, ph, i, r) {
+        r.t = cv[0]; r.key = stripeKey(ph[i], 0.5); r.pk = r.key >= pk0 && r.key < pk0 + pkn;
+      },
+      pupilKey: true,
+      foci: [], cores: [], warp: 'Wave Beat Ribbons'
+    };
+  };
+
   /* ---------- global warps (applied before the field's own chain) ---------- */
   /* per field: [macro-lens probability, pinch share, drift-wave probability] */
   var GLOBAL = {
     lens: [0.15, 0, 0], twin: [0, 0, 0.15], tunnel: [0.2, 0, 0], swirl: [0.25, 0, 0.15],
     columns: [0.3, 0.3, 0], chevron: [0, 0, 0.2], hourglass: [0.25, 0, 0], tubes: [0, 0, 0.2],
-    rays: [0, 0, 0.2], current: [0.35, 0.4, 0], moire: [0.3, 0.5, 0.2]
+    rays: [0, 0, 0.2], current: [0.35, 0.4, 0], moire: [0.3, 0.5, 0.2],
+    dome: [0, 0, 0.15], saddle: [0.2, 0.3, 0], torus: [0, 0, 0.15], drift: [0.15, 0, 0],
+    dipole: [0, 0, 0.15], pleats: [0.2, 0, 0], cubes: [0.15, 0, 0.15], curtain: [0.3, 0.4, 0]
   };
   function globalWarps(rng, fam, ax, ay, c) {
     var ops = [], labels = [], G = GLOBAL[fam];
@@ -654,6 +1067,11 @@
     var g = globalWarps(rng, famId, ax, ay, c);
     var F = BUILD[famId](rng, ax, ay, c);
     var ops = g.ops.concat(F.ops);
+    if (F.anchor) {
+      var sa = { u: F.anchor0[0], v: F.anchor0[1] };
+      for (var ka = 0; ka < ops.length; ka++) ops[ka](sa);
+      F.anchor(sa.u, sa.v);
+    }
     var nF = F.ch.length;
     var ch = F.ch.slice();
     var coreIdx = -1, pupilIdx = -1;
@@ -751,6 +1169,7 @@
     id: 'retinal',
     name: 'RETINAL',
     patterns: FIELDS.map(function (f) { return f.name; }),
+    fieldIds: FIELDS.map(function (f) { return f.id; }),
     supportsExternalPalette: true,
     render: function (ctx, width, height, rng, options) {
       options = options || {};
