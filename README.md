@@ -65,6 +65,19 @@ added later on 11 Dec 2026 (domes, saddles, torus, orthogonal drift,
 bipolar field, folded louvers, tumbling blocks, wave curtain). See "RETINAL —
 op-art engine (11 Dec 2026)" below and inventory-parts/retinal.md.
 
+RIBBONCURRENT and STRATAFIELD were polished 11 Dec 2026 after the
+user's review. RIBBONCURRENT gained a **Packing** trait: Packed (~48%)
+is genuine collision-free packing — disc-chain ribbons in four width
+tiers laid largest first against one shared spatial hash, so they flow
+side by side and never cross — and Layered (~52%) keeps the original
+interwoven look; plus crisp square colour breaks, no inset margin and
+no blob ribbons. STRATAFIELD was rebuilt as an oblique stacked-slice
+relief: geological beds of palette colour folding over the landform,
+tonal shadow + engraved hatching + lit rims, smooth vector edges, edge
+to edge (v1's grid-staircase bands, camo heightfield and flickering
+colour order are gone). See inventory-parts/ribboncurrent.md and
+inventory-parts/stratafield.md; checked by `tools/ribbon-strata-check.js`.
+
 LAMELLA was added 11 Dec 2026 from the user's 10 reference images of
 stepped translucent light sculptures on a dark grained ground, after a
 research pass on the Light and Space movement (Turrell, Irwin, Flavin,
@@ -191,7 +204,7 @@ Collections do not all share the same traits. Each engine reports exactly
 | AIRFIELD | Composition | Palette | Flow behaviour | Vortex personality |
 | MONOLITH | System | Palette | Frame | Rings |
 | Genesis | Pattern | Palette | Density | Disc % |
-| RIBBONCURRENT | Current | Palette | Scale | Turbulence % |
+| RIBBONCURRENT | Current | Palette | Packing | Scale / Turbulence |
 | TENSIONWORK | Wrap | Palette | Pegs | Tension % |
 | STRATAFIELD | Terrain | Palette | Frequency | Zoom |
 | SUBDIVISION | Layout | Palette | Depth | Scene |
@@ -234,9 +247,9 @@ documented grain/post effects):
 | AIRFIELD | Darkest = deep ground; remaining colours = currents ordered by contrast vs ground with original weighting; guarantee streamlines for every colour |
 | MONOLITH | Lightest = ground, darkest = ink; remaining colours cycle through accent slots (mostly on ink); guarantee instrument cells for unused accents |
 | Genesis | Lightest = frame/background; field elements cycle through all remaining colours in palette order; disc elements cycle the same colours shifted by one (disc reads as re-coloured field); grout outlines = background |
-| RIBBONCURRENT | Ground by luminance (darkest if genuinely dark, else lightest paper); other 4 colours segmented along ribbons via shuffled probabilistic bag, occasional ground breaks; dashed flow-field background in ribbon colours at low alpha |
+| RIBBONCURRENT | Ground by luminance (darkest if genuinely dark, else lightest paper); other 4 colours segmented along ribbons via shuffled probabilistic bag, occasional ground breaks; dashed flow-field background in ribbon colours at low alpha (Packed: only in open channels) |
 | TENSIONWORK | Ground by luminance; other 4 colours cycle string passes/pegs/body via shuffled bag, every colour in multiple passes |
-| STRATAFIELD | Colours ordered by luminance cycling 11 equal-area elevation bands (each colour 2–3 bands); strokes neighbouring stratum by light/shadow side |
+| STRATAFIELD | Colours ordered by luminance; geological beds follow a seeded luminance walk (every colour ≥ 8% of visible bed area); darkest = ink contours/shadow/hatching; each bed's lighter neighbour = lit rims and grains |
 | SUBDIVISION | Lightest or darkest = ground/gutter; full palette on block tops under Cluster/Lead/Scatter/Mono colouring; faces shaded toward extremes |
 | SELFSCRIPT | Darkest = ground; lightest = ink/focal; middle accents + ink in cells/agents via shuffled bag; header palette row draws all 5 |
 | FLYOVER | Ground by luminance = terrain; darkest (or lightest on dark ground) = asphalt edge of every road; other 3 colours cycle road decks via a bag whose first 3 tokens hold each deck colour once; lightest = lane markings/gantry posts |
