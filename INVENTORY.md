@@ -51,6 +51,7 @@ genuinely changes an engine's identity.
 | User reference images (8 Dec 2026) | diamondnest | Canvas 2D, 4 cell-geometry families | Original engine, no source file | **Removed 8 Dec 2026** | Pattern, Palette, Cells, Rings |
 | User reference images (8 Dec 2026) | lunar-abbr | Canvas 2D, 4 phase-field families | Original engine, no source file | Yes (added 8 Dec 2026 as LUNAR GRID, reworked 10 Dec 2026 as LUNAR ABBR) | Pattern, Palette, League, Full % |
 | User reference images (8 Dec 2026) | orbital | Canvas 2D, 4 centre-position families | Original engine, no source file | Yes (added 8 Dec 2026) | Pattern, Palette, Rings, Bodies |
+| Op-art research + user reference sheet (11 Dec 2026) | retinal | Canvas 2D ImageData strips, per-pixel domain-warped fields, 11 field families | Original engine, no source file | Yes (added 11 Dec 2026) | Field, Palette, Warp, Chroma |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
 (68 lines) contains `<!-- ... existing code ... -->` placeholders and palette
@@ -82,7 +83,9 @@ the shell. 8 Dec 2026: eight engines were removed at the user's
 direction — DIAMOND NEST, CHEVRONFIELD, VORONOI FLOW, DESORDRE,
 MANIFOLD, BLUELINE, LINEFORM and CONTOUR FIELD — 26 engines are now
 in the shell (see "Removed engines — 8 Dec 2026" at the end of this
-file).
+file). 11 Dec 2026: RETINAL (op-art domain-warp engine) was added after a
+research pass on optical-illusion art — 27 engines are now in the
+shell (see "Op-art research + RETINAL" at the end of this file).
 
 ## Palette sets
 
@@ -2137,3 +2140,66 @@ separately (GitHub web UI delete, or a git checkout + `git rm` + push
 from a machine with repo write access), and the updated `index.html`
 (no script tags for them) means the live app will stop loading them
 even before the remote files are deleted.
+
+
+## Op-art research + RETINAL (11 Dec 2026)
+
+User instruction: "Research and Study digit optical illusion art. Create
+an gallery level sophisticated art engine based of your research and
+study data". The user attached an 8-tile black-and-white "Optical
+Illusions" reference sheet: spheres in a checker, wavy rings round two eyes,
+twisting square tunnels, a swirled houndstooth, arc columns, a chevron
+weave, hourglass checker bands, and striped tubes with holes.
+
+Research (principles only; no artwork, composition, title or trade dress
+copied; full notes in inventory-parts/retinal.md):
+
+- **Bridget Riley:** one module repeated, with one parameter (width,
+  curvature) modulated progressively to a climax and release. Compression
+  merges edges into "optical grey" and makes horizontal shimmer bands.
+  Warm/cool stripe pairs make colours appear at their edges.
+- **Victor Vasarely:** grids deformed into "breathing" hemispheres
+  (bulging) or depths (sucked in). The sphere reads from rim compression,
+  modelled as an inverse-stereographic grid projection. Stripes build form
+  with no outlines.
+- **Jesús Rafael Soto:** fine line fields that make crossing objects
+  vibrate, and moiré from superposed screens.
+- **Carlos Cruz-Diez:** colour as an event, carried by thin juxtaposed
+  lines that make a "critical" third colour.
+- **Akiyoshi Kitaoka / Fraser–Wilcox:** stepped luminance order
+  (black → dark → white → light) drives anomalous motion through
+  contrast-dependent latency. The effect is strongest with curved,
+  fragmented edges and in the periphery.
+- **Shape from texture:** compression and width gradients are the main
+  curvature cue. Orientation modulation along the lines of maximum
+  curvature signals 3D shape, and frequency gradients read as distance.
+- **Moiré:** two near-equal gratings beat at the difference frequency.
+
+Engine: **RETINAL** (`retinal`). Every artwork is one continuous scalar
+field: a base lattice sampled through a seeded chain of composable domain
+warps. Coverage is computed analytically from each channel's phase and
+local gradient, giving crisp anti-aliased hard edges at any size without
+supersampling. There are 11 weighted fields: Lens Lattice, Twin Vortex,
+Square Tunnel, Swirl Check, Arc Columns, Chevron Weave, Hourglass Bands,
+Tube Field, Ray Bloom, Current and Interference. Between them they cover
+all 8 reference tiles plus 3 originals built on the Riley, moiré and
+Vasarely principles above.
+
+Traits are Field, Palette, Warp (the warp chain actually applied) and
+Chroma (Ink 44 / Cadence 21 / Duotone 20 / Ramp 15). Ink is the
+black-and-white default: palette extremes, with the middle colours only in
+structural "pupils" at the composition's focus. Composition rules are
+safe parameter ranges, capped singularities, and a deterministic
+pre-render check on fine detail and ink balance.
+
+It is distinct from Genesis's 12 element-drawn textbook illusion families:
+RETINAL draws no elements and is not a pattern library. Verification is
+recorded in inventory-parts/retinal.md:
+
+- 1,128 real-PNG renders across all 282 palettes and 7 ratios with 0
+  colour misses, and determinism checked.
+- 77 renders at 4K with every field at every ratio, averaging 1.1 s and
+  at most 2.1 s.
+- In headless Chrome with the real shell, all 27 engines load and generate,
+  and a single 4K PNG and a 4K batch ZIP (CRC-valid, traits.json/csv) were
+  produced.

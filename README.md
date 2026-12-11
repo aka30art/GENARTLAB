@@ -19,7 +19,7 @@ INVENTORY.md                per-file extraction inventory + palette-set audit
 inventory-parts/            per-engine inventory fragments
 ```
 
-Engines loaded by the shell (26): Virelith, Generative Geometric Art
+Engines loaded by the shell (27): Virelith, Generative Geometric Art
 (Cool_shit_Gen), Vortex Lines, SPECTRA, Gradient
 Morphism, GRIDS, RESONANCE, Finite Infinity, Grid Signal, AIRFIELD,
 MONOLITH, Genesis, plus five engines REBUILT
@@ -53,6 +53,16 @@ technical sheet, SUBDIVISION's partitions or RIBBONCURRENT's flow
 ribbons. (The third of the three, MANIFOLD — branching pipeline
 routes — was removed 8 Dec 2026 at the user's direction; see
 "Removed engines" below.)
+
+RETINAL was added 11 Dec 2026 after a research pass on op art and
+optical illusions (Riley, Vasarely, Soto, Cruz-Diez, Kitaoka's anomalous
+motion, shape-from-texture and moiré). It is a domain-warp engine: one
+continuous lattice/stripe field per artwork, passed through seeded
+composable warps (sphere lenses, vortex twist, wave bands, hourglass
+pinch, cylinder flutes, alternating per-tile twist) and rendered per pixel
+with analytic anti-aliased hard edges. It has 11 fields covering the
+user's 8-tile "Optical Illusions" reference sheet. See "RETINAL —
+op-art engine (11 Dec 2026)" below and inventory-parts/retinal.md.
 ## Removed engines (8 Dec 2026)
 
 Removed at the user's direction ("Remove: diamond nest, Chevron field,
@@ -167,6 +177,7 @@ Collections do not all share the same traits. Each engine reports exactly
 | COLUMN CITY | Pattern | Palette | Columns | Height % |
 | LUNAR ABBR | Pattern | Palette | League | Full % |
 | ORBITAL | Pattern | Palette | Rings | Bodies |
+| RETINAL | Field | Palette | Warp | Chroma |
 
 Traits are shown under the artwork (labels change per engine), in gallery
 captions, and in batch ZIPs. Batch `traits.json` entries are
@@ -212,6 +223,7 @@ documented grain/post effects):
 | COLUMN CITY | Darkest = ground; lightest = lines/most tops; other 3 ordered by saturation as accents via a bag whose first tokens hold each once |
 | LUNAR ABBR | Lightest = ground; darkest = disc body; most saturated middle = main crescent accent; other two middles = seeded patch clusters (crescent + thin highlight ring); abbreviation text fill/outline are contrast-picked palette colours per disc |
 | ORBITAL | Darkest = ground; lightest = rings/hero planet/light moons; most saturated middle = textured hero planet; other two middles = a seeded subset of rings + two moons + speckles in the hero planet |
+| RETINAL | By Chroma trait. Ink (default): lightest = ground, darkest = ink + eye cores (black-and-white field), the 3 middles only inside structural pupils (balls, tiles, columns, rows, iris rings, tubes, line runs) cycling by stripe. Duotone: most saturated middle = ink on whichever extreme contrasts more, other extreme = cores + pupils. Cadence: lightest ground, ink cycles stripe by stripe through darkest + middles (interleaved with darkest when a middle is weak). Ramp: darkest ground, ink steps middles → lightest in luminance order, ping-pong groups |
 
 ## Universal system behaviour
 
@@ -566,3 +578,50 @@ wash blooms, up to 44 beads) while staying sparse; APOLLONIAN given
 five texture layers (background engraving, hatch rings, cross-hatch
 on large circles, gap stipple, tangent rivets) with exact tangency
 untouched. See INVENTORY.md + inventory-parts for each engine.
+
+## RETINAL — op-art engine (11 Dec 2026)
+
+User request: "Research and Study digit optical illusion art. Create an
+gallery level sophisticated art engine based of your research and study
+data". The user supplied an 8-tile "Optical Illusions" reference sheet.
+The research notes are in INVENTORY.md ("Op-art research + RETINAL") and
+inventory-parts/retinal.md. Only principles were taken from them: no
+artwork, composition, title or trade dress was copied.
+
+- **System**: base field (checker, Cassini rings, rings, lines, nested
+  squares, houndstooth, log-polar) → global warps (macro lens, drift
+  wave) → the field's own warp chain → analytic edge coverage from phase
+  and gradient. Coverage is a one-pixel box filter, so edges are crisp at
+  every size. A frequency guard handles only sub-2 px stripes.
+- **Fields (11, weighted)**: Lens Lattice 12, Twin Vortex 10, Square
+  Tunnel 10, Current 10, Swirl Check 9, Arc Columns 9, Chevron Weave 9,
+  Hourglass Bands 9, Ray Bloom 8, Interference 8, Tube Field 6.
+- **Traits**:
+  - Field.
+  - Palette.
+  - Warp: the warp chain actually applied, e.g. "Macro Bulge +
+    Bulge–Pinch Lattice (offset)".
+  - Chroma: Ink 44 / Cadence 21 / Duotone 20 / Ramp 15.
+- **Composition rules**:
+  - Safe parameter ranges (nominal period ≥ 1/70 short edge, lens rim
+    compression ≤ 3.6×, no fold-over).
+  - Cores over singularities.
+  - Pupils that follow the structure.
+  - A deterministic pre-render check: under 5% of the field finer than
+    about 2 px, and ink coverage between 25% and 75%. A seed renders the
+    same composition at 512 px, 1024 px and 4K.
+- **Performance**:
+  - ImageData strips of at most 4 MB, never full-frame.
+  - At 4K, phases are interpolated from a 4-px grid.
+  - 4096² takes about 0.9–2.1 s in Node, and Generate takes about 0.2 s in
+    Chrome.
+- **Verified**:
+  - 1,128 real-PNG renders across all 282 palettes × 7 ratios: 0 colour
+    misses, deterministic.
+  - All 11 fields × 7 export sizes at 4K.
+  - Headless Chrome with the real shell: 27 engines load and generate. A
+    single 4K PNG and a 4K batch ZIP were produced; the ZIP is CRC-valid
+    and traits.json/csv carry the 4 traits.
+  - NHL "full set": exactly 32/32 at 4K in 52 s, with 0 duplicates.
+- **Not verified**: iPhone Safari memory and timing; a 1000-item batch.
+
