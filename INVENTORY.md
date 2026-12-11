@@ -24,7 +24,7 @@ genuinely changes an engine's identity.
 | LINEFORM.html | lineform | Canvas 2D | Yes | **Removed 8 Dec 2026** | Family, Palette, Density, Thickness |
 | Lines_and_circles.html | lines-and-circles | — fragment, palettes only, **no drawing code** | **No engine present** | **No — excluded** | — |
 | SPECTRA_Unlimited_Random_Palettes.html | spectra | Procedural SVG (original); rebuilt 11 Dec 2026 as Canvas 2D per-pixel refractive optics, 5 optics | Yes, replayed on Canvas 2D via Path2D (original) | Yes (rebuilt 11 Dec 2026) | Optic, Palette, Glass, Scene |
-| gradient_morphism_engine_v1.html | gradient-morphism | Canvas 2D | Yes | Yes | Family, Palette, Elements, Glass Panels |
+| gradient_morphism_engine_v1.html | gradient-morphism | Canvas 2D | Yes | **Removed 11 Dec 2026** | Family, Palette, Elements, Glass Panels |
 | GRIDS_DENZA.html | grids | Canvas 2D (500×750 portrait) | Yes | Yes | Composition, Palette, Symmetry, Background |
 | RESONANCE.html | resonance | Canvas 2D | Yes | Yes | Layout, Palette, Density, Texture |
 | FiniteInfinity_QUZENU_v2.8_OUTPUT_NAMING.html | finite-infinity | Canvas 2D | Yes | Yes | Category, Palette, Fusion, Radius |
@@ -42,15 +42,15 @@ genuinely changes an engine's identity.
 | Designed in-house (highway interchanges) | flyover | Canvas 2D, 4 interchange families | Original engine, no source file | Yes (added 6 Dec 2026) | Interchange, Palette, Decks, Flow % |
 | Designed in-house (urban intersections) | crossroads | Canvas 2D, 4 district families | Original engine, no source file | Yes (added 6 Dec 2026) | District, Palette, Blocks, Signals |
 | GART study (gartbook.com, "1% disorder") | desordre | Canvas 2D, 4 families | Original engine, no source file | **Removed 8 Dec 2026** | Pattern, Palette, Disorder %, Clearings % |
-| GART study (Descartes / Apollonian gasket) | apollonian | Canvas 2D, 4 families, exact tangency | Original engine, no source file | Yes (added 6 Dec 2026) | Generation, Palette, Depth, Balance |
-| GART study (Truchet / aperiodic tiling) | one-tile | Canvas 2D, 4 families | Original engine, no source file | Yes (added 6 Dec 2026) | Tile, Palette, Scale, Drift % |
+| GART study (Descartes / Apollonian gasket) | apollonian | Canvas 2D, 4 families, exact tangency | Original engine, no source file | **Removed 11 Dec 2026** | Generation, Palette, Depth, Balance |
+| GART study (Truchet / aperiodic tiling) | one-tile | Canvas 2D, 4 families | Original engine, no source file | **Removed 11 Dec 2026** | Tile, Palette, Scale, Drift % |
 | GART study (Voronoi cells / flow) | voronoi-flow | Canvas 2D, 4 families | Original engine, no source file | **Removed 8 Dec 2026** | Cells, Palette, Flow %, Relief |
 | User reference images (8 Dec 2026) | chevronfield | Canvas 2D, 4 envelope families | Original engine, no source file | **Removed 8 Dec 2026** | Family, Palette, Apex °, Rows |
 | User reference images (8 Dec 2026) | solarfan | Canvas 2D, 4 fan families | Original engine, no source file | Yes (added 8 Dec 2026) | Fan, Palette, Disc %, Lines |
 | User reference images (8 Dec 2026) | columncity | Canvas 2D, 4 height-profile families | Original engine, no source file | Yes (added 8 Dec 2026) | Pattern, Palette, Columns, Height % |
 | User reference images (8 Dec 2026) | diamondnest | Canvas 2D, 4 cell-geometry families | Original engine, no source file | **Removed 8 Dec 2026** | Pattern, Palette, Cells, Rings |
 | User reference images (8 Dec 2026) | lunar-grid | Canvas 2D, 4 phase-field families | Original engine, no source file | Yes (added 8 Dec 2026; restored 10 Dec 2026 alongside LUNAR ABBR) | Pattern, Palette, Grid, Full % |
-| User reference images (8 Dec 2026) | lunar-abbr | Canvas 2D, 4 phase-field families | Original engine, no source file | Yes (added 8 Dec 2026 as LUNAR GRID, reworked 10 Dec 2026 as LUNAR ABBR) | Pattern, Palette, League, Full % |
+| User reference images (8 Dec 2026) | lunar-abbr | Canvas 2D, 4 phase-field families | Original engine, no source file | Yes (added 8 Dec 2026 as LUNAR GRID, reworked 10 Dec 2026 as LUNAR ABBR) → **Removed 11 Dec 2026** | Pattern, Palette, League, Full % |
 | User reference images (8 Dec 2026) | orbital | Canvas 2D, 4 centre-position families | Original engine, no source file | Yes (added 8 Dec 2026) | Pattern, Palette, Rings, Bodies |
 | Op-art research + user reference sheet (11 Dec 2026) | retinal | Canvas 2D ImageData strips, per-pixel domain-warped fields, 19 field families (8 added 11 Dec 2026) | Original engine, no source file | Yes (added 11 Dec 2026) | Field, Palette, Warp, Chroma |
 | Light research + user's 10 light-sculpture references (11 Dec 2026) | lamella | Canvas 2D ImageData strips, analytic row-span rasteriser, float additive light + filmic shoulder + grain, 12 form families | Original engine, no source file | Yes (added 11 Dec 2026) | Form, Palette, Dispersion, Laminae |
@@ -99,6 +99,11 @@ families (same engine count).
 Also on 11 Dec 2026 SPECTRA, TENSIONWORK and SELFSCRIPT were rebuilt
 from scratch at the user's direction (same engine count; see
 "SPECTRA, TENSIONWORK, SELFSCRIPT rebuilds" at the end of this file).
+Later on 11 Dec 2026, five engines were
+removed at the user's direction — Gradient Morphism, BEADCHAIN,
+APOLLONIAN, ONE TILE and LUNAR ABBR (LUNAR GRID stays) — 24 engines
+are now in the shell (see "Removed engines — 11 Dec 2026" at the end
+of this file).
 
 ## Palette sets
 
@@ -876,7 +881,7 @@ palette fills with the lightest colour and returns the supplied
 
 ---
 
-## Gradient Morphism (`gradient-morphism`)
+## Gradient Morphism (`gradient-morphism`) — REMOVED 11 Dec 2026
 
 - **Source:** `gradient_morphism_engine_v1.html` — "GRADIENT MORPHISM", autonomous generative system v1.0, single-file, dependency-free.
 - **Tech:** Canvas 2D throughout (no WebGL/SVG art; its SVG export merely embeds the raster). Pipeline: base linear gradient + 4–9 radial/elliptical/linear/organic gradient "fields" (screen blending), reduced-resolution diffusion pass, 3–7 organic forms (membrane/ribbon/ellipse/contour, screen), 3–7 refractive "glass" panels (snapshot, blur, shifted-sample displacement, tint, soft edge), multi-scale diffusion, 2–4 radial lighting glows, seeded soft-light grain. Uses offscreen canvases via `document.createElement("canvas")`, `ctx.filter` blur and `Path2D` — all as in the original.
@@ -1683,19 +1688,22 @@ implementations combined with the user's style (flat hard-edged, all
   both ways from jittered seeds, spatial-grid collision avoidance,
   segmented probabilistic colour along ribbons, hero ribbons, quiet
   zone. Currents: Drift ~62%, Snap ~17%, Still ~15%, Spiral ~6%
-  (rare). Scale Micro/Fine/Chunky/Monumental weighted. Traits:
-  Current, Palette, Scale, Turbulence %. See
-  inventory-parts/ribboncurrent.md.
+  (rare). Scale Micro/Fine/Chunky/Monumental weighted. Traits
+  (from 11 Dec 2026): Current, Palette, Packing (Packed ~48% —
+  collision-free disc-chain packing / Layered ~52%), Scale /
+  Turbulence. See inventory-parts/ribboncurrent.md.
 - **TENSIONWORK** (`tensionwork`) <- Ringers/Cherniak. Peg subset +
   true external-tangent string wrapping at growing offsets, peg
   finishes, layouts grid/scatter/recursive/ring. Wrap: Orbit ~42%,
   Weave ~28%, Body ~16%, Sparse ~14%. Traits: Wrap, Palette, Pegs,
   Tension %. See inventory-parts/tensionwork.md.
-- **STRATAFIELD** (`stratafield`) <- Meridian/DesLauriers. Seeded
-  analytic heightfield sliced into 11 equal-area elevation bands,
-  thousands of contour-tangent strokes coloured by neighbouring
-  stratum and light side, sparse contour lines. Terrain: Ridge,
-  Basin, Delta, Eclipse rare ~6%. Traits: Terrain, Palette,
+- **STRATAFIELD** (`stratafield`) <- Meridian/DesLauriers. Rebuilt
+  11 Dec 2026 (v2): seeded heightfield in oblique view as hundreds of
+  stacked silhouette slices painted back to front, grouped into
+  geological beds of palette colour; tonal shadow strips, engraved
+  hatching, lit rims/grains and ink contours from a seeded light.
+  (v1: 11 grid-filled elevation bands + random strokes.) Terrain:
+  Ridge, Basin, Delta, Eclipse rare ~6%. Traits: Terrain, Palette,
   Frequency, Zoom. See inventory-parts/stratafield.md.
 - **SUBDIVISION** (`subdivision`) <- Archetype/Golid. Recursive
   guillotine sections, cell grids, one motif partition repeated per
@@ -1881,7 +1889,7 @@ collision avoidance, quiet zone, Spiral rare state and traits
   TENSIONWORK preserved: Ribbon stays dense/flowing (75% coverage in
   the polish metrics) vs Tension sparse/precise.
 
-### BEADCHAIN (new, 24th engine)
+### BEADCHAIN (new, 24th engine) — REMOVED 11 Dec 2026
 
 From the user's four watercolour bubble images: sparse
 chains/rings/clusters of varied-size circles linked by thin lines on
@@ -1947,7 +1955,7 @@ share). Palette: lightest = ground, darkest = ink, other 4 cycle via
 a bag whose first tokens hold each colour once. See
 inventory-parts/desordre.md.
 
-### APOLLONIAN (Descartes' theorem, exact tangency)
+### APOLLONIAN (Descartes' theorem, exact tangency) — REMOVED 11 Dec 2026
 
 Real exact tangency, not approximate placement: kissing circles
 computed with Descartes' curvature theorem
@@ -1964,7 +1972,7 @@ generation), Balance (% of bounding area covered, exact area sum).
 Palette: lightest = ground, darkest = ink, other colours cycle by
 generation. See inventory-parts/apollonian.md.
 
-### ONE TILE (Truchet / aperiodic tiling)
+### ONE TILE (Truchet / aperiodic tiling) — REMOVED 11 Dec 2026
 
 One tile, turned at random. Families: Truchet Arcs (two quarter-circle
 arcs per cell, seeded rotation, arcs join into wandering paths),
@@ -2573,3 +2581,65 @@ and draw header, ruler and checksum.
   Totalistic 596 / Parity Bloom 503). 3:1 and 1:3 frames fully painted.
 - 4K render: SPECTRA 3.0 s (1:1), 1.9 s (16:9), 1.3 s (9:16);
   TENSIONWORK 19–54 ms; SELFSCRIPT 17–34 ms.
+
+## RIBBONCURRENT Packing trait + STRATAFIELD v2 relief (11 Dec 2026)
+
+User review of the lab: "ribbon current is amazing but needs little bit
+of touch — add random non overlap trait for ribbons?" and "Strata field
+is not bad but feels off somehow".
+
+**RIBBONCURRENT** — everything that worked is kept (field, Currents,
+Scale, colour bag, heroes, quiet zone, dash ground). New Packing trait
+(seeded ~48% Packed / ~52% Layered). Packed is genuine collision-free
+packing: ribbons are disc chains; one shared spatial hash rejects any
+disc closer than r1 + r2 + a channel margin to another ribbon (or to
+its own body more than one width back); four width tiers (hero, main,
+thin, hairline) are laid largest first from denser and denser seed
+grids, grow both ways until collision / quiet zone / off-canvas, and
+short attempts are rolled back. Curvature guard prevents self-folding.
+Crisp butt-capped colour breaks with round true ends; dashes only in
+open channels. Layered keeps the original interwoven layers. Polish:
+inset margin removed, no end-chunk width step, blob ribbons dropped.
+Scale and Turbulence now share trait slot 4 ("Chunky / 42%") so the
+4-trait budget carries Packing.
+
+**STRATAFIELD v2** — diagnosis of v1: grid-rectangle band fills gave
+staircase edges; equal-weight sine waves made camo blobs that hid the
+landform; band order maximised luminance jumps (flicker); random dashes
+had no readable light logic; flat plan view with an inset border. v2:
+oblique stacked-slice relief painted back to front, geological beds
+(laminae / beds / massive beds) coloured by a seeded luminance walk
+with a visible-share guarantee, five-level tonal shadow with
+interpolated edges, engraved hatch lines, lit rims and stipple grains,
+ink contours (thinned in compressed far rows), edge to edge with no
+border; slice/sample counts independent of pixel size.
+
+Verification (headless Chrome, real shell, `tools/ribbon-strata-check.js`):
+- 29 engines register and Generate, 0 failures; the only console error
+  is the local test server's missing favicon.ico (not app code).
+- RIBBONCURRENT: 2,044 renders (292 palettes × 7 ratios): 0 exceptions,
+  0 unpainted pixels, all palette colours present as exact pixels,
+  exactly 4 traits; Packed 981 / Layered 1,063; brute-force clearance
+  audit over all 981 Packed renders: 0 overlaps, min gap +0.42 px at
+  360 px; deterministic; 4K 0.09–0.17 s.
+- STRATAFIELD: 2,044 renders: 0 exceptions, 0 unpainted pixels, all
+  palette colours present as exact pixels, exactly 4 traits; Ridge 626 /
+  Basin 672 / Delta 623 / Eclipse 123; deterministic; 4K 0.29–1.04 s.
+
+## Removed engines — 11 Dec 2026
+
+Removed at the user's direction ("2. Gradient morphism is just boring
+(I think we should drop it)" and "8. Remove beadchain, Apollonian,
+one tile, lunar abbr"): Gradient Morphism (`gradient-morphism`),
+BEADCHAIN (`beadchain`), APOLLONIAN (`apollonian`), ONE TILE
+(`one-tile`) and LUNAR ABBR (`lunar-abbr`). 29 engines down to 24.
+LUNAR GRID (`lunar-grid`) is NOT removed — it stays loaded in the
+shell as its own engine; only the abbreviation variant LUNAR ABBR is
+removed. Their engine files (`js/engines/<id>.js`), their
+`inventory-parts/<id>.md` files, their script tags in `index.html`, and
+their rows in README.md's traits and palette-role tables are deleted
+from this snapshot. The per-engine sections and verification entries
+earlier in this file that name them are history — they describe the app
+as it was before the removal. RETINAL's Bipolar Field lists "Apollonian
+circles" as one of its warp modes — that is a mode inside RETINAL, not
+the standalone APOLLONIAN engine.
