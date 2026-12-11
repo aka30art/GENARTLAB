@@ -90,3 +90,7 @@ Draw ops stay in the low thousands even at 4096 px (worst case measured:
   secondary accents read as big solid blocks — shrunk to 1.1–1.6 cells,
   so they read as small accent clusters and the reference look stays
   dominant.
+
+## Restoration (10 Dec 2026)
+
+Reworked into LUNAR ABBR on 10 Dec 2026, then restored alongside it at the user's direction — both engines live. This file and `js/engines/lunargrid.js` were recovered verbatim from the remote repo, where the LUNAR ABBR push had left them untouched and unreferenced. LUNAR GRID is the plain eclipse-disc engine (no text); LUNAR ABBR is the abbreviation variant (`inventory-parts/lunarabbr.md`).

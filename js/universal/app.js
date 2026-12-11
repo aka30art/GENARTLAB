@@ -122,7 +122,7 @@
       typeof s.paletteName === 'string' && RATIOS[s.aspect]);
   }
 
-  // Palettes of the currently selected set (or all 282 combined), in set
+  // Palettes of the currently selected set (or all 292 combined), in set
   // order, each tagged with its set. Full-set mode walks this list once.
   function palettePool() {
     var sel = $('paletteSet').value;
@@ -433,7 +433,7 @@
 
     $('downloadBatch').addEventListener('click', function () {
       // Full-set mode: exactly one output per palette in the selected set,
-      // in set order (NHL Teams = 32, one per team; combined = 282).
+      // in set order (NHL Teams = 32, one per team; combined = 292).
       var pool = fullSetMode() ? palettePool() : null;
       var n = pool ? pool.length
         : Math.max(1, Math.min(1000, parseInt($('batchSize').value, 10) || 0));
