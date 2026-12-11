@@ -1,104 +1,79 @@
-# SELFSCRIPT (`selfscript`) — original self-describing neural / code-grid engine
+# SELFSCRIPT (`selfscript`) — self-describing cellular-program engine
 
-Added 6 Dec 2026 in the reference-alignment round. Module:
-`js/engines/selfscript.js`, display name "SELFSCRIPT". Principles only
-were taken from the references — Wavelength (Kaleb Johnston: brain
-electrical activity as seeded-noise agents, chaos / population /
-passes) and Quine (Larva Labs: code as composition, self-replication
-across generations, rare Perfect / Pseudo states). No artwork, code or
-names were copied; the system below is original.
+Rebuilt from scratch 11 Dec 2026 (module `js/engines/selfscript.js`,
+display name "SELFSCRIPT"). User review: "selfscript looks like nonsense".
 
-## Design
+## Diagnosis of the previous version (6 test seeds)
 
-A code-listing-like cell grid whose pattern literally encodes the
-artwork's own parameters, with neural agent trails branching and
-sparking between node clusters over / through the listing.
+A "code listing" of random abstract glyphs (brackets, bars, pluses,
+equals pairs) mutated across generation panels, with noise-driven
+"neural" agent trails scribbled over the top. The header did encode the
+parameters, but in a private binary scheme no viewer could read, and the
+body glyphs were not produced by any visible rule — so the piece read as
+glyph soup under spaghetti.
 
-- **Listing.** Square cells (size from the frame's short axis, column
-  and row counts adapt per axis, never stretched) form token rows with
-  indent levels, block structure, blank rows and a line-number gutter
-  of binary-position dots. Cells are abstract glyphs only — bars,
-  blocks, brackets, dots, vertical bars, equals pairs, slashes, hollow
-  squares, pluses — never real code text or letters.
-- **Generations.** The frame splits along its long axis into generation
-  panels (side by side in landscape/square, stacked bands in
-  portrait). The same base listing is replicated panel to panel,
-  mutating more each generation (glyph shifts, cells toggling, colours
-  rotating) at a rate driven by Chaos.
-- **Self-description header.** A 4-row band across the top of the frame
-  encodes the piece in a readable-by-system segment/binary scheme:
-  row 0 generation code in binary blocks (1/3/5/7, Perfect = 8,
-  Pseudo = 9) plus an 8-bit checksum (generation XOR chaos byte XOR
-  agents byte XOR palette rotation); row 1 Chaos as an 8-bit byte
-  (filled block = 1, hollow = 0) plus a proportional bar; row 2 Agents
-  (the actual drawn trail count) as an 8-bit byte plus a proportional
-  bar (count / 96); row 3 the palette index pattern — repeating cells
-  coloured `palette[(i + rotation) mod 5]` whose segment height is
-  `(index + 1) / 5` of the cell, so index and colour agree. Body token
-  glyph families also cycle the nibbles of the parameter bitstream
-  `[generation | chaos byte | agents byte | rotation | checksum]`.
-- **Neural layer.** Agent trails ignite at a focal point, run cluster
-  to cluster, or enter from a frame edge, steering by a seeded
-  value-noise field blended with target attraction; branches are real
-  extra trails and are counted. Node clusters have satellite nodes and
-  synapse links to their nearest neighbour; the focal ignition point
-  has concentric rings and radiating spark ticks; sparks stud the
-  trails. Density hierarchy: cells and sparks concentrate near the
-  focal point and clusters and thin into a seeded quiet zone
-  (negative space).
+## Principles (only — nothing copied)
 
-## Families (weighted pool)
+Vera Molnár (systematic variation of one rule), Manfred Mohr (the
+drawing is the algorithm's output), 1960s plotter and punch-card sheets,
+Wolfram's elementary cellular automata (the rule icon convention), and
+the Quine idea from Larva Labs: a work that contains its own program. The
+artwork is the output of a deterministic program and the complete program
+is printed on the sheet as its legend.
 
-1. **1-Generation** (`gen1`, ~24%) — one full-frame listing.
-2. **3-Generation** (`gen3`, ~26%) — three replicating panels.
-3. **5-Generation** (`gen5`, ~23%) — five panels, stronger mutation.
-4. **7-Generation** (`gen7`, ~19%) — seven panels.
-5. **Perfect Self-Mirror** (`perfect`, ~4%, rare) — two generation
-   panels, the second an exact mirror of the first; agents, cluster
-   positions/satellites, sparks and focal ticks are mirrored about the
-   long-axis centre line (the metadata header band stays readable and
-   is not mirrored).
-6. **Pseudo Drift** (`pseudo`, ~4%, rare) — five panels whose rows
-   phase-shift further each generation while agents spiral outward
-   from the focal point and never converge: asymmetric endless drift.
+## Sheet anatomy
+
+Square cells (44–70 across the short side), grid centred so the partial
+cells at the edges are symmetric — the grid runs edge to edge at every
+ratio.
+- **Rule header** on its own coarser grid (1–3 × cell, so it reads at a
+  glance): every neighbourhood icon with its output cell beneath, coloured
+  exactly as that entry colours the field; a binary register of the rule /
+  code / generation number; a full-width hairline divider.
+- **Field** — the evolved program, one glyph per live cell.
+- **Left gutter** — generation ruler: a tick per row, longer every 4th, a
+  bar every 16th.
+- **Right gutter** — checksum column: row population parity (filled cell
+  = odd, dash = even).
+
+## Programs (forcePattern ids, weights)
+
+- Elementary [elementary] 46 — curated even k=2 r=1 rules with ≥ 4
+  firing entries (30, 54, 62, 86, 90, 94, 106, 110, 118, 122, 126, 150,
+  182; odd rules flood the empty background every other row, so they are
+  excluded). Each live cell is coloured by the rule entry that produced
+  it; entries are ranked by frequency and dealt round-robin to the 4 inks.
+  Rules 106 and 110 grow leftward, so their single seed starts at the
+  right edge.
+- Totalistic [totalistic] 30 — k=3 totalistic codes (sum 0..6 → state,
+  quiescent), cells coloured by state × (persisted | newly changed).
+- Parity Bloom [parity] 24 — 2-D XOR rule (von Neumann or Moore stencil)
+  from a small motif, one seed per square tile along the long axis.
+  Simulated on a padded lattice so the linear superposition stays exact
+  (no edge truncation noise). The generation is picked from those with 3–4
+  set bits (XOR blooms are superpositions of seed copies set by the
+  generation's binary digits) closest to a seeded target density; colour
+  = first-birth generation in 4 keyed growth rings.
+
+Candidate rules / codes / seeds are scored (row distinctness, density
+8–75%, and every ink must key at least 1% of live cells) over ≤ 40
+seeded tries. Seeds: Single Cell 42 / Random Block 34 / Sparse Seeds 24.
+Layout for 1-D programs: Cascade 70 / Mirror 30 (time runs up and down
+from a central row).
+
+## Syntax (glyph set)
+
+Blocks · Dots · Runs (consecutive same-ink cells merged into pill bars) ·
+Punch (punch-card slots).
 
 ## Palette roles
 
-No hardcoded colours. Darkest = ground filling the whole frame;
-lightest = ink (focal core, lead trails, header bits); the three
-middle colours are accents. A shuffled colour bag assigns cell/agent
-colours and the header palette row draws every palette colour
-solidly, so all 5 colours are always visibly used. Flat hard-edged
-fills/strokes (alpha only, no gradients).
+Ground = darkest or lightest, whichever gives the 4 inks the better
+worst-case contrast (seeded tie-break); inks sorted by contrast: ink 1 =
+header icons, inks 1–4 key entries / states / rings, ink 2–3 ruler, ink
+4 = hollow cells and checksum. All 5 colours painted.
 
-## Aspect handling
+## Traits (exactly 4)
 
-Cell size comes from the short axis; counts adapt per axis so cells
-stay square and the generation panels tile the full frame at every
-ratio. Panels split the long axis; trails, clusters and the focal
-point span the frame.
-
-## Traits (exactly 4, real)
-
-Generation (e.g. "3-Generation", "Perfect Self-Mirror", "Pseudo
-Drift"), Palette, Agents (actual number of agent trails drawn,
-branches and Perfect mirrors included), Chaos % (5–95%, drives
-mutation rate, trail curl, cell jitter, branch probability and spark
-density).
-
-## Verification (6 Dec 2026)
-
-Stub-canvas Node harness: all 6 families forced × 3 palettes (NHL-like
-Toronto, Abyssal-like, Candy-like) × 3 ratios (1:1, 16:9, 9:16) ×
-2 seeds, each run same-seed twice plus a different-seed run — same
-seed reproduces identical op-log hash, different seeds differ, every
-palette colour recorded in styles, exactly 4 traits
-(Generation/Palette/Agents/Chaos %), pattern equals the forced family
-name, Agents and Chaos % in range, 0 failures. 2,000-seed unforced
-distribution sweep: 1-Generation 512, 3-Generation 500, 5-Generation
-448, 7-Generation 389, Perfect Self-Mirror 82 (~4.1%), Pseudo Drift
-69 (~3.5%); Agents observed 18–80. Max ~8.4k path ops at test sizes
-(bounded; cell/agent counts are size-independent). Seeded rng only;
-no DOM, offscreens or ImageData (comment mentions only);
-`node --check` passes. Not verified: real-browser pixel rendering /
-visual check that each family reads as intended.
+Program (+ Mirror, + seed) · Palette · Rule ("Rule 110", "Code 1503",
+"Moore XOR · 23 gen") · Syntax.
