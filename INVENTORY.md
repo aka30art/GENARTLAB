@@ -23,8 +23,8 @@ genuinely changes an engine's identity.
 | VORTEX_LINES.html | vortex-lines | Canvas 2D, seeded | Yes | Yes | Density, Palette, Disc %, Stripe Angle |
 | LINEFORM.html | lineform | Canvas 2D | Yes | **Removed 8 Dec 2026** | Family, Palette, Density, Thickness |
 | Lines_and_circles.html | lines-and-circles | — fragment, palettes only, **no drawing code** | **No engine present** | **No — excluded** | — |
-| SPECTRA_Unlimited_Random_Palettes.html | spectra | Procedural SVG | Yes, replayed on Canvas 2D via Path2D | Yes | Motif, Palette, Shapes, System |
-| gradient_morphism_engine_v1.html | gradient-morphism | Canvas 2D | Yes | Yes | Family, Palette, Elements, Glass Panels |
+| SPECTRA_Unlimited_Random_Palettes.html | spectra | Procedural SVG (original); rebuilt 11 Dec 2026 as Canvas 2D per-pixel refractive optics, 5 optics | Yes, replayed on Canvas 2D via Path2D (original) | Yes (rebuilt 11 Dec 2026) | Optic, Palette, Glass, Scene |
+| gradient_morphism_engine_v1.html | gradient-morphism | Canvas 2D | Yes | **Removed 11 Dec 2026** | Family, Palette, Elements, Glass Panels |
 | GRIDS_DENZA.html | grids | Canvas 2D (500×750 portrait) | Yes | Yes | Composition, Palette, Symmetry, Background |
 | RESONANCE.html | resonance | Canvas 2D | Yes | Yes | Layout, Palette, Density, Texture |
 | FiniteInfinity_QUZENU_v2.8_OUTPUT_NAMING.html | finite-infinity | Canvas 2D | Yes | Yes | Category, Palette, Fusion, Radius |
@@ -39,18 +39,18 @@ genuinely changes an engine's identity.
 | Original gallery engine (NFT-principles analysis) | loomstate | Canvas 2D, 4 weaves | Original engine, no source file | Yes (added 6 Dec 2026) | Weave, Palette, Threads, Aperture % |
 | Original gallery engine (NFT-principles analysis) | vessel | Canvas 2D, 4 forms | Original engine, no source file | Yes (added 6 Dec 2026) | Form, Palette, Bands, Height % |
 | Designed in-house (pipeline routes) | manifold | Canvas 2D, 4 route families | Original engine, no source file | **Removed 8 Dec 2026** | Route, Palette, Pressure %, Junctions |
-| Designed in-house (highway interchanges) | flyover | Canvas 2D, 4 interchange families | Original engine, no source file | Yes (added 6 Dec 2026) | Interchange, Palette, Decks, Flow % |
+| Designed in-house (highway interchanges) | flyover | Canvas 2D, 6 civil-engineering interchange typologies (rebuilt 11 Dec 2026) | Original engine, no source file | Yes (added 6 Dec 2026, rebuilt 11 Dec 2026) | Typology, Palette, Levels, Terrain |
 | Designed in-house (urban intersections) | crossroads | Canvas 2D, 4 district families | Original engine, no source file | Yes (added 6 Dec 2026) | District, Palette, Blocks, Signals |
 | GART study (gartbook.com, "1% disorder") | desordre | Canvas 2D, 4 families | Original engine, no source file | **Removed 8 Dec 2026** | Pattern, Palette, Disorder %, Clearings % |
-| GART study (Descartes / Apollonian gasket) | apollonian | Canvas 2D, 4 families, exact tangency | Original engine, no source file | Yes (added 6 Dec 2026) | Generation, Palette, Depth, Balance |
-| GART study (Truchet / aperiodic tiling) | one-tile | Canvas 2D, 4 families | Original engine, no source file | Yes (added 6 Dec 2026) | Tile, Palette, Scale, Drift % |
+| GART study (Descartes / Apollonian gasket) | apollonian | Canvas 2D, 4 families, exact tangency | Original engine, no source file | **Removed 11 Dec 2026** | Generation, Palette, Depth, Balance |
+| GART study (Truchet / aperiodic tiling) | one-tile | Canvas 2D, 4 families | Original engine, no source file | **Removed 11 Dec 2026** | Tile, Palette, Scale, Drift % |
 | GART study (Voronoi cells / flow) | voronoi-flow | Canvas 2D, 4 families | Original engine, no source file | **Removed 8 Dec 2026** | Cells, Palette, Flow %, Relief |
 | User reference images (8 Dec 2026) | chevronfield | Canvas 2D, 4 envelope families | Original engine, no source file | **Removed 8 Dec 2026** | Family, Palette, Apex °, Rows |
 | User reference images (8 Dec 2026) | solarfan | Canvas 2D, 4 fan families | Original engine, no source file | Yes (added 8 Dec 2026) | Fan, Palette, Disc %, Lines |
 | User reference images (8 Dec 2026) | columncity | Canvas 2D, 4 height-profile families | Original engine, no source file | Yes (added 8 Dec 2026) | Pattern, Palette, Columns, Height % |
 | User reference images (8 Dec 2026) | diamondnest | Canvas 2D, 4 cell-geometry families | Original engine, no source file | **Removed 8 Dec 2026** | Pattern, Palette, Cells, Rings |
 | User reference images (8 Dec 2026) | lunar-grid | Canvas 2D, 4 phase-field families | Original engine, no source file | Yes (added 8 Dec 2026; restored 10 Dec 2026 alongside LUNAR ABBR) | Pattern, Palette, Grid, Full % |
-| User reference images (8 Dec 2026) | lunar-abbr | Canvas 2D, 4 phase-field families | Original engine, no source file | Yes (added 8 Dec 2026 as LUNAR GRID, reworked 10 Dec 2026 as LUNAR ABBR) | Pattern, Palette, League, Full % |
+| User reference images (8 Dec 2026) | lunar-abbr | Canvas 2D, 4 phase-field families | Original engine, no source file | Yes (added 8 Dec 2026 as LUNAR GRID, reworked 10 Dec 2026 as LUNAR ABBR) → **Removed 11 Dec 2026** | Pattern, Palette, League, Full % |
 | User reference images (8 Dec 2026) | orbital | Canvas 2D, 4 centre-position families | Original engine, no source file | Yes (added 8 Dec 2026) | Pattern, Palette, Rings, Bodies |
 | Op-art research + user reference sheet (11 Dec 2026) | retinal | Canvas 2D ImageData strips, per-pixel domain-warped fields, 19 field families (8 added 11 Dec 2026) | Original engine, no source file | Yes (added 11 Dec 2026) | Field, Palette, Warp, Chroma |
 | Light research + user's 10 light-sculpture references (11 Dec 2026) | lamella | Canvas 2D ImageData strips, analytic row-span rasteriser, float additive light + filmic shoulder + grain, 20 form families (8 added 11 Dec 2026) | Original engine, no source file | Yes (added 11 Dec 2026) | Form, Palette, Dispersion, Laminae |
@@ -97,6 +97,14 @@ engines are now in the shell (see "Light research + LAMELLA" at the end
 of this file). Also on 11 Dec 2026 RETINAL grew from 11 to 19 field
 families (same engine count). Later on 11 Dec 2026 LAMELLA grew from
 12 to 20 forms (same engine count).
+Also on 11 Dec 2026 SPECTRA, TENSIONWORK and SELFSCRIPT were rebuilt
+from scratch at the user's direction (same engine count; see
+"SPECTRA, TENSIONWORK, SELFSCRIPT rebuilds" at the end of this file).
+Later on 11 Dec 2026, five engines were
+removed at the user's direction — Gradient Morphism, BEADCHAIN,
+APOLLONIAN, ONE TILE and LUNAR ABBR (LUNAR GRID stays) — 24 engines
+are now in the shell (see "Removed engines — 11 Dec 2026" at the end
+of this file).
 
 ## Palette sets
 
@@ -874,7 +882,7 @@ palette fills with the lightest colour and returns the supplied
 
 ---
 
-## Gradient Morphism (`gradient-morphism`)
+## Gradient Morphism (`gradient-morphism`) — REMOVED 11 Dec 2026
 
 - **Source:** `gradient_morphism_engine_v1.html` — "GRADIENT MORPHISM", autonomous generative system v1.0, single-file, dependency-free.
 - **Tech:** Canvas 2D throughout (no WebGL/SVG art; its SVG export merely embeds the raster). Pipeline: base linear gradient + 4–9 radial/elliptical/linear/organic gradient "fields" (screen blending), reduced-resolution diffusion pass, 3–7 organic forms (membrane/ribbon/ellipse/contour, screen), 3–7 refractive "glass" panels (snapshot, blur, shifted-sample displacement, tint, soft edge), multi-scale diffusion, 2–4 radial lighting glows, seeded soft-light grain. Uses offscreen canvases via `document.createElement("canvas")`, `ctx.filter` blur and `Path2D` — all as in the original.
@@ -1681,19 +1689,22 @@ implementations combined with the user's style (flat hard-edged, all
   both ways from jittered seeds, spatial-grid collision avoidance,
   segmented probabilistic colour along ribbons, hero ribbons, quiet
   zone. Currents: Drift ~62%, Snap ~17%, Still ~15%, Spiral ~6%
-  (rare). Scale Micro/Fine/Chunky/Monumental weighted. Traits:
-  Current, Palette, Scale, Turbulence %. See
-  inventory-parts/ribboncurrent.md.
+  (rare). Scale Micro/Fine/Chunky/Monumental weighted. Traits
+  (from 11 Dec 2026): Current, Palette, Packing (Packed ~48% —
+  collision-free disc-chain packing / Layered ~52%), Scale /
+  Turbulence. See inventory-parts/ribboncurrent.md.
 - **TENSIONWORK** (`tensionwork`) <- Ringers/Cherniak. Peg subset +
   true external-tangent string wrapping at growing offsets, peg
   finishes, layouts grid/scatter/recursive/ring. Wrap: Orbit ~42%,
   Weave ~28%, Body ~16%, Sparse ~14%. Traits: Wrap, Palette, Pegs,
   Tension %. See inventory-parts/tensionwork.md.
-- **STRATAFIELD** (`stratafield`) <- Meridian/DesLauriers. Seeded
-  analytic heightfield sliced into 11 equal-area elevation bands,
-  thousands of contour-tangent strokes coloured by neighbouring
-  stratum and light side, sparse contour lines. Terrain: Ridge,
-  Basin, Delta, Eclipse rare ~6%. Traits: Terrain, Palette,
+- **STRATAFIELD** (`stratafield`) <- Meridian/DesLauriers. Rebuilt
+  11 Dec 2026 (v2): seeded heightfield in oblique view as hundreds of
+  stacked silhouette slices painted back to front, grouped into
+  geological beds of palette colour; tonal shadow strips, engraved
+  hatching, lit rims/grains and ink contours from a seeded light.
+  (v1: 11 grid-filled elevation bands + random strokes.) Terrain:
+  Ridge, Basin, Delta, Eclipse rare ~6%. Traits: Terrain, Palette,
   Frequency, Zoom. See inventory-parts/stratafield.md.
 - **SUBDIVISION** (`subdivision`) <- Archetype/Golid. Recursive
   guillotine sections, cell grids, one motif partition repeated per
@@ -1879,7 +1890,7 @@ collision avoidance, quiet zone, Spiral rare state and traits
   TENSIONWORK preserved: Ribbon stays dense/flowing (75% coverage in
   the polish metrics) vs Tension sparse/precise.
 
-### BEADCHAIN (new, 24th engine)
+### BEADCHAIN (new, 24th engine) — REMOVED 11 Dec 2026
 
 From the user's four watercolour bubble images: sparse
 chains/rings/clusters of varied-size circles linked by thin lines on
@@ -1945,7 +1956,7 @@ share). Palette: lightest = ground, darkest = ink, other 4 cycle via
 a bag whose first tokens hold each colour once. See
 inventory-parts/desordre.md.
 
-### APOLLONIAN (Descartes' theorem, exact tangency)
+### APOLLONIAN (Descartes' theorem, exact tangency) — REMOVED 11 Dec 2026
 
 Real exact tangency, not approximate placement: kissing circles
 computed with Descartes' curvature theorem
@@ -1962,7 +1973,7 @@ generation), Balance (% of bounding area covered, exact area sum).
 Palette: lightest = ground, darkest = ink, other colours cycle by
 generation. See inventory-parts/apollonian.md.
 
-### ONE TILE (Truchet / aperiodic tiling)
+### ONE TILE (Truchet / aperiodic tiling) — REMOVED 11 Dec 2026
 
 One tile, turned at random. Families: Truchet Arcs (two quarter-circle
 arcs per cell, seeded rotation, arcs join into wandering paths),
@@ -2478,3 +2489,210 @@ span 60–64.7% of the height against the 65% new-form bar, because the
 outermost arch is a faint ghost arc below the lit threshold); all
 renders opaque, deterministic and using all 5 palette colours; cross-size
 mean |Δ| 1.9–2.7/255; 4K render ≤ 2.0 s.
+
+## FLYOVER v2 — highway-infrastructure rebuild (11 Dec 2026)
+
+User: "Flyover needs you study and research highways infrastructure etc
+and adjust it". Research (AASHTO Green Book ch. 10, FHWA interchange
+guidance, NCDOT/WSDOT/SDDOT design manuals, UK DMRB CD 122, Shuto
+Expressway JCTs) turned into drawing rules — full notes in
+inventory-parts/flyover.md.
+
+- **6 typologies:** Four-Level Stack, Cloverleaf C-D (collector-
+  distributor roads), Turbine, Directional-T (major-fork stem, two
+  flyovers), Braided Ramps (grade-separated exit/entry pairs + cross-
+  street overbridges), Urban Elevated JCT (Shuto-style viaducts over a
+  river/canal city, usually left-hand traffic).
+- **Engineering detail:** constant-width multi-lane carriageways with
+  median barrier, shoulders and parapets; parallel speed-change lanes
+  + tapers; chevron-painted gores with crash cushions; tangent loops;
+  outer ramps sized to clear loops (> 5.83 × loop radius);
+  height hierarchy z 0–4.6 with shadows whose offset and blur scale
+  with height; expansion joints and pier shadows on elevated decks;
+  gantry trusses with sign panels; lane arrows; embankment hatching;
+  balancing ponds; terrain context (fields, contours, wetland, river,
+  city blocks) edge to edge.
+- **Traits:** Typology, Palette, Levels, Terrain (was Interchange,
+  Palette, Decks, Flow %).
+- **Verification:** `tools/flyover-check.js` — 29 engines through the
+  shell, 0 page errors; 2,044 FLYOVER renders (292 palettes × 7
+  ratios), 0 unpainted pixels, all 5 palette colours present in pixels,
+  deterministic, cross-size consistent; 4K renders of all typologies.
+
+## SPECTRA, TENSIONWORK, SELFSCRIPT rebuilds (11 Dec 2026)
+
+User review (11 Dec 2026), verbatim: "SPECTRA feels like it's not
+complete code judge by outputs -> either come up with sophisticated
+gallery museum Level upgrade or remove"; "Tension is just mess";
+"selfscript looks like nonsense". All three were rebuilt from scratch
+(same module paths, ids and display names, so saved state and batches
+keep working). Full notes: inventory-parts/spectra.md,
+inventory-parts/tensionwork.md, inventory-parts/selfscript.md.
+
+### SPECTRA (`spectra`) — refractive chromatic-optics engine
+
+Diagnosis: the old SPECTRA was the extracted QUZENU Bauhaus card engine
+with its palette generator switched off — 10–23 small flat motifs floating
+in a large empty ground, stray construction hairlines, mostly empty frames
+on non-square ratios, and nothing spectral or optical. Upgrade chosen over
+removal because a genuinely optical chromatic engine fills a gap no other
+engine covers.
+
+Research (principles only; nothing copied): Cruz-Diez *Physichromie* /
+induction chromatique (thin fins over a colour-field ground), Agam
+agamographs (two-faced ribs showing two scenes), reeded/fluted glass and
+glass block (each flute a cylindrical lens that inverts and compresses the
+scene), Fresnel lenses (ring facets, radial refraction), dispersion (Abbe
+number: crown ≈ 60, flint ≈ 36, dense flint ≈ 25) giving thin spectral
+fringes only on refracted edges.
+
+Pipeline: 5 hard-edge analytic scenes (Solstice, Target, Diagonal Bands,
+Arches, Colour Fields) → optic bends each pixel's ray back into the scene
+(Fluted Glass 30, Physichromie 20, Glass Block 18, Fresnel Lens 16, Prism
+Ribs 16) → pane (Full Pane / Arch Window / Column / Disc) → dispersion by
+the Glass trait (Crown 0.07 / Flint 0.16 / Dense Flint 0.28) → seeded
+composition search on a size-independent probe so every palette colour is
+transmitted → seeded triangular dither. Every pixel is computed, so the
+canvas is painted edge to edge at every ratio.
+
+Traits: Optic · Palette · Glass · Scene (replaces Motif · Palette ·
+Shapes · System). Palette: ground = darkest (60%) or lightest; other 4
+shuffled into scene roles; flat areas are exact palette colours, only lens
+shading, specular streaks and spectral fringes derive tones.
+
+Distinct from LAMELLA (additive emitters) and RETINAL (black-and-white
+phase fields): SPECTRA is a transmission engine — a flat colour
+composition seen through refracting glass.
+
+### TENSIONWORK (`tensionwork`) — taut-band pulley engine
+
+Diagnosis: 12–30 pegs of similar size; the Weave family mixed external and
+internal tangents so strings crossed themselves, ran through pegs and
+kinked; growing wrap radii made passes drift and tangle; the Body family
+laid a translucent fill over it — spaghetti with no readable tension line.
+
+Principles (studied from Dmitri Cherniak's *Ringers* and belt-and-pulley
+drafting; original system): 3–9 clearly sized pegs, generous negative
+space, one continuous taut band with exact geometry, disciplined roles and
+a flat matte ground.
+
+Exact geometry: closed sequence of wrap circles with signed radii
+(ρ > 0 inside the loop, ρ < 0 a dent); one bitangent closed form for
+external and internal tangents; exact contact arcs; parallel passes are
+exact offset curves so passes never cross. Layouts are validated (no
+self-crossing except the designed figure-eight crossover, no run through
+an unwrapped peg, convex wraps turn one revolution, dents bite, outer
+pass ≥ 4.5% of the short side inside the frame), with a fixed valid
+fallback.
+
+Wraps: Taut Hull 18 · Tension Dent 28 · Figure-Eight 16 · Nested Bands 20 ·
+Pulley Train 18. Lines: Solid Band (offset shadow), Two-Tone Tape, Fine
+Strings, Blueprint. Pegs: Solid, Ringed, Bull's-eye, Split.
+Traits: Wrap · Palette · Pegs ("6 · Lattice") · Line (replaces Wrap ·
+Palette · Pegs · Tension %). Palette: ground = lightest (55%) or darkest;
+the other 4 by contrast to the ground: band, peg body, peg detail, accent.
+
+### SELFSCRIPT (`selfscript`) — self-describing cellular-program engine
+
+Diagnosis: a "code listing" of random abstract glyphs mutated across
+panels, with noise-driven agent trails on top; the header encoded
+parameters in a private unreadable scheme and the glyphs came from no
+visible rule — glyph soup under spaghetti.
+
+Principles (nothing copied): Vera Molnár (systematic variation of one
+rule), Manfred Mohr (the drawing is the algorithm's output), 1960s plotter
+and punch-card sheets, Wolfram elementary cellular automata (rule-icon
+convention), the Quine idea. The artwork is the output of a deterministic
+program, and the complete program is printed on the sheet as its legend.
+
+Sheet: square-cell grid running edge to edge at every ratio; rule header
+on a coarser grid (every neighbourhood icon over its output cell, binary
+register of rule / code / generation); field of the evolved program; left
+generation ruler; right checksum column (row parity).
+Programs: Elementary 46 (curated even k=2 r=1 rules, live cells coloured
+by the rule entry that produced them) · Totalistic 30 (k=3, coloured by
+state × persisted/changed) · Parity Bloom 24 (2-D XOR rule, colour =
+first-birth generation in 4 keyed growth rings). Candidate rules are
+scored (distinctness, density 8–75%, every ink keys ≥ 1% of live cells).
+Seeds: Single Cell 42 / Random Block 34 / Sparse Seeds 24; 1-D layout
+Cascade 70 / Mirror 30. Syntax: Blocks · Dots · Runs · Punch.
+Traits: Program · Palette · Rule · Syntax (replaces Generation · Palette ·
+Agents · Chaos %). Palette: ground = darkest or lightest (better
+worst-case ink contrast); 4 inks by contrast key entries / states / rings
+and draw header, ruler and checksum.
+
+### Verification (11 Dec 2026, `tools/trio-check.js`, headless Chrome)
+
+- `node --check` passes for all three modules.
+- 29 engines registered and generate through the shell; 0 page errors.
+- 2,044 renders per engine (292 palettes × 7 ratios) at 512 px: 0
+  failures — fully opaque, exactly 4 traits, every palette colour listed
+  and painted, deterministic; all families appear (SPECTRA Fluted Glass
+  620 / Physichromie 426 / Glass Block 348 / Prism Ribs 332 / Fresnel
+  Lens 318; TENSIONWORK Tension Dent 594 / Nested Bands 418 / Pulley Train
+  360 / Taut Hull 346 / Figure-Eight 326; SELFSCRIPT Elementary 945 /
+  Totalistic 596 / Parity Bloom 503). 3:1 and 1:3 frames fully painted.
+- 4K render: SPECTRA 3.0 s (1:1), 1.9 s (16:9), 1.3 s (9:16);
+  TENSIONWORK 19–54 ms; SELFSCRIPT 17–34 ms.
+
+## RIBBONCURRENT Packing trait + STRATAFIELD v2 relief (11 Dec 2026)
+
+User review of the lab: "ribbon current is amazing but needs little bit
+of touch — add random non overlap trait for ribbons?" and "Strata field
+is not bad but feels off somehow".
+
+**RIBBONCURRENT** — everything that worked is kept (field, Currents,
+Scale, colour bag, heroes, quiet zone, dash ground). New Packing trait
+(seeded ~48% Packed / ~52% Layered). Packed is genuine collision-free
+packing: ribbons are disc chains; one shared spatial hash rejects any
+disc closer than r1 + r2 + a channel margin to another ribbon (or to
+its own body more than one width back); four width tiers (hero, main,
+thin, hairline) are laid largest first from denser and denser seed
+grids, grow both ways until collision / quiet zone / off-canvas, and
+short attempts are rolled back. Curvature guard prevents self-folding.
+Crisp butt-capped colour breaks with round true ends; dashes only in
+open channels. Layered keeps the original interwoven layers. Polish:
+inset margin removed, no end-chunk width step, blob ribbons dropped.
+Scale and Turbulence now share trait slot 4 ("Chunky / 42%") so the
+4-trait budget carries Packing.
+
+**STRATAFIELD v2** — diagnosis of v1: grid-rectangle band fills gave
+staircase edges; equal-weight sine waves made camo blobs that hid the
+landform; band order maximised luminance jumps (flicker); random dashes
+had no readable light logic; flat plan view with an inset border. v2:
+oblique stacked-slice relief painted back to front, geological beds
+(laminae / beds / massive beds) coloured by a seeded luminance walk
+with a visible-share guarantee, five-level tonal shadow with
+interpolated edges, engraved hatch lines, lit rims and stipple grains,
+ink contours (thinned in compressed far rows), edge to edge with no
+border; slice/sample counts independent of pixel size.
+
+Verification (headless Chrome, real shell, `tools/ribbon-strata-check.js`):
+- 29 engines register and Generate, 0 failures; the only console error
+  is the local test server's missing favicon.ico (not app code).
+- RIBBONCURRENT: 2,044 renders (292 palettes × 7 ratios): 0 exceptions,
+  0 unpainted pixels, all palette colours present as exact pixels,
+  exactly 4 traits; Packed 981 / Layered 1,063; brute-force clearance
+  audit over all 981 Packed renders: 0 overlaps, min gap +0.42 px at
+  360 px; deterministic; 4K 0.09–0.17 s.
+- STRATAFIELD: 2,044 renders: 0 exceptions, 0 unpainted pixels, all
+  palette colours present as exact pixels, exactly 4 traits; Ridge 626 /
+  Basin 672 / Delta 623 / Eclipse 123; deterministic; 4K 0.29–1.04 s.
+
+## Removed engines — 11 Dec 2026
+
+Removed at the user's direction ("2. Gradient morphism is just boring
+(I think we should drop it)" and "8. Remove beadchain, Apollonian,
+one tile, lunar abbr"): Gradient Morphism (`gradient-morphism`),
+BEADCHAIN (`beadchain`), APOLLONIAN (`apollonian`), ONE TILE
+(`one-tile`) and LUNAR ABBR (`lunar-abbr`). 29 engines down to 24.
+LUNAR GRID (`lunar-grid`) is NOT removed — it stays loaded in the
+shell as its own engine; only the abbreviation variant LUNAR ABBR is
+removed. Their engine files (`js/engines/<id>.js`), their
+`inventory-parts/<id>.md` files, their script tags in `index.html`, and
+their rows in README.md's traits and palette-role tables are deleted
+from this snapshot. The per-engine sections and verification entries
+earlier in this file that name them are history — they describe the app
+as it was before the removal. RETINAL's Bipolar Field lists "Apollonian
+circles" as one of its warp modes — that is a mode inside RETINAL, not
+the standalone APOLLONIAN engine.

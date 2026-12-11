@@ -19,9 +19,8 @@ INVENTORY.md                per-file extraction inventory + palette-set audit
 inventory-parts/            per-engine inventory fragments
 ```
 
-Engines loaded by the shell (29): Virelith, Generative Geometric Art
-(Cool_shit_Gen), Vortex Lines, SPECTRA, Gradient
-Morphism, GRIDS, RESONANCE, Finite Infinity, Grid Signal, AIRFIELD,
+Engines loaded by the shell (24): Virelith, Generative Geometric Art
+(Cool_shit_Gen), Vortex Lines, SPECTRA, GRIDS, RESONANCE, Finite Infinity, Grid Signal, AIRFIELD,
 MONOLITH, Genesis, plus five engines REBUILT
 ENTIRELY 6 Dec 2026 from the user's reference list — Fidenza (Tyler
 Hobbs), Ringers (Dmitri Cherniak), Wavelength (Kaleb Johnston),
@@ -31,17 +30,23 @@ and visual-language alignment only; no algorithm, artwork, name or
 trade dress copied. The previous five (FOLDLINE, LEXICON, SECTIONAL,
 LOOMSTATE, VESSEL) were discarded at the user's direction ("far from
 what I imagined") and replaced by: RIBBONCURRENT (dense flow-ribbon
-packing), TENSIONWORK (peg-and-string tangent wrapping), STRATAFIELD
+packing), TENSIONWORK (exact bitangent band-and-pulley wrapping, rebuilt
+11 Dec 2026), STRATAFIELD
 (stratified landform bands + contour strokes), SUBDIVISION (recursive
 partition, repeated motif, raised blocks), SELFSCRIPT
-(self-describing neural/code-grid generations). See INVENTORY.md
+(self-describing cellular programs with their rule printed as a legend,
+rebuilt 11 Dec 2026). SPECTRA was rebuilt 11 Dec 2026 as a refractive
+chromatic-optics engine (fluted glass, Fresnel, glass block, prism ribs,
+Physichromie). See INVENTORY.md
 research section + inventory-parts/.
 
 Two more original engines designed in-house 6 Dec 2026 at the user's
 request ("next 3 are yours to decide — pipeline routes, highways and
 intersections"): FLYOVER (layered highway interchanges —
-cloverleaf, stack, turbine and spaghetti, with over/under depth order,
-displaced overpass shadows and lane markings) and CROSSROADS (urban
+rebuilt 11 Dec 2026 as six civil-engineering typologies: four-level
+stack, cloverleaf with C-D roads, turbine, directional-T, braided
+ramps and urban elevated JCT, with gores, tapers, height-scaled
+shadows and bridge furniture) and CROSSROADS (urban
 street plans — downtown grid, diagonal avenues, one-way maze and
 roundabouts, with blocks, buildings, crosswalks and signals). See
 INVENTORY.md + inventory-parts/flyover.md,
@@ -66,6 +71,19 @@ added later on 11 Dec 2026 (domes, saddles, torus, orthogonal drift,
 bipolar field, folded louvers, tumbling blocks, wave curtain). See "RETINAL —
 op-art engine (11 Dec 2026)" below and inventory-parts/retinal.md.
 
+RIBBONCURRENT and STRATAFIELD were polished 11 Dec 2026 after the
+user's review. RIBBONCURRENT gained a **Packing** trait: Packed (~48%)
+is genuine collision-free packing — disc-chain ribbons in four width
+tiers laid largest first against one shared spatial hash, so they flow
+side by side and never cross — and Layered (~52%) keeps the original
+interwoven look; plus crisp square colour breaks, no inset margin and
+no blob ribbons. STRATAFIELD was rebuilt as an oblique stacked-slice
+relief: geological beds of palette colour folding over the landform,
+tonal shadow + engraved hatching + lit rims, smooth vector edges, edge
+to edge (v1's grid-staircase bands, camo heightfield and flickering
+colour order are gone). See inventory-parts/ribboncurrent.md and
+inventory-parts/stratafield.md; checked by `tools/ribbon-strata-check.js`.
+
 LAMELLA was added 11 Dec 2026 from the user's 10 reference images of
 stepped translucent light sculptures on a dark grained ground, after a
 research pass on the Light and Space movement (Turrell, Irwin, Flavin,
@@ -77,6 +95,22 @@ summed as linear light with a filmic shoulder (overlaps bloom to
 white-hot), then grained like an analog print. 20 forms (10 reference
 families + 2 originals, plus 8 second-wave forms added 11 Dec 2026). See "LAMELLA — laminated light engine
 (11 Dec 2026)" below and inventory-parts/lamella.md.
+
+## Removed engines (11 Dec 2026)
+
+Removed at the user's direction ("2. Gradient morphism is just boring
+(I think we should drop it)" and "8. Remove beadchain, Apollonian,
+one tile, lunar abbr"): Gradient Morphism, BEADCHAIN, APOLLONIAN,
+ONE TILE and LUNAR ABBR — 29 engines down to 24. LUNAR GRID is NOT
+removed — it stays in the shell as its own engine (plain eclipse
+discs, no text); only the abbreviation variant LUNAR ABBR is removed.
+Their engine files, inventory parts, script tags, traits-table rows
+and palette-role rows are deleted from this snapshot. Earlier
+verification/history entries below that name them describe the app as
+it was before the removal. Note: RETINAL's Bipolar Field lists
+"Apollonian circles" as one of its warp modes — that is a mode inside
+RETINAL, not the standalone APOLLONIAN engine.
+
 ## Removed engines (8 Dec 2026)
 
 Removed at the user's direction ("Remove: diamond nest, Chevron field,
@@ -168,8 +202,7 @@ Collections do not all share the same traits. Each engine reports exactly
 | Virelith | Mode | Palette | Detail | Tree Islands |
 | Generative Geometric Art | Layout | Palette | Grid Size | Negative Space |
 | Vortex Lines | Density | Palette | Disc % | Stripe Angle |
-| SPECTRA | Motif | Palette | Shapes | System |
-| Gradient Morphism | Family | Palette | Elements | Glass Panels |
+| SPECTRA | Optic | Palette | Glass | Scene |
 | GRIDS | Composition | Palette | Symmetry | Background |
 | RESONANCE | Layout | Palette | Density | Texture |
 | Finite Infinity | Category | Palette | Fusion | Radius |
@@ -177,20 +210,16 @@ Collections do not all share the same traits. Each engine reports exactly
 | AIRFIELD | Composition | Palette | Flow behaviour | Vortex personality |
 | MONOLITH | System | Palette | Frame | Rings |
 | Genesis | Pattern | Palette | Density | Disc % |
-| RIBBONCURRENT | Current | Palette | Scale | Turbulence % |
-| TENSIONWORK | Wrap | Palette | Pegs | Tension % |
+| RIBBONCURRENT | Current | Palette | Packing | Scale / Turbulence |
+| TENSIONWORK | Wrap | Palette | Pegs | Line |
 | STRATAFIELD | Terrain | Palette | Frequency | Zoom |
 | SUBDIVISION | Layout | Palette | Depth | Scene |
-| SELFSCRIPT | Generation | Palette | Agents | Chaos % |
-| FLYOVER | Interchange | Palette | Decks | Flow % |
+| SELFSCRIPT | Program | Palette | Rule | Syntax |
+| FLYOVER | Typology | Palette | Levels | Terrain |
 | CROSSROADS | District | Palette | Blocks | Signals |
-| BEADCHAIN | Form | Palette | Beads | Link % |
-| APOLLONIAN | Generation | Palette | Depth | Balance |
-| ONE TILE | Tile | Palette | Scale | Drift % |
 | SOLAR FAN | Fan | Palette | Disc % | Lines |
 | COLUMN CITY | Pattern | Palette | Columns | Height % |
 | LUNAR GRID | Pattern | Palette | Grid | Full % |
-| LUNAR ABBR | Pattern | Palette | League | Full % |
 | ORBITAL | Pattern | Palette | Rings | Bodies |
 | RETINAL | Field | Palette | Warp | Chroma |
 | LAMELLA | Form | Palette | Dispersion | Laminae |
@@ -216,8 +245,7 @@ documented grain/post effects):
 | Virelith | Original hierarchy preserved: darkest ground 82% / lightest ground 18%; remaining colours are water/land, opposite extreme is the highlight role |
 | Generative Geometric Art | Darkest colour = ground (original near-black ground); remaining colours split into primary/secondary roles + noise |
 | Vortex Lines | Darkest ground when genuinely dark, otherwise lightest ground; all other colours cycle through stripes/rings |
-| SPECTRA | Darkest colour = dominant background/ground; remaining colours keep supplied order, coverage lock distributes all colours across shapes |
-| Gradient Morphism | Supplied order preserved; every colour is a stop of the base gradient, fields/forms/glass/lighting pick from the palette |
+| SPECTRA | Ground = darkest (60%) or lightest; other 4 shuffled into scene roles (scene B uses a permutation); flat areas are exact palette colours, only lens shading, specular streaks and spectral fringes derive new tones; a composition probe guarantees every colour is transmitted |
 | GRIDS | Lightest = light neutral, darkest = dark neutral, original 50/50 dark/light background flip restored; accents cycle through all colours |
 | RESONANCE | Lightest = background/light role, second-lightest = secondary light, darkest = ink; module bases cycle through all colours |
 | Finite Infinity | Darkest ground when genuinely dark, otherwise lightest; ink = opposite extreme (frame + lead motif); remaining colours cycle through motifs; guarantee discs for any colour a sparse category misses |
@@ -225,20 +253,16 @@ documented grain/post effects):
 | AIRFIELD | Darkest = deep ground; remaining colours = currents ordered by contrast vs ground with original weighting; guarantee streamlines for every colour |
 | MONOLITH | Lightest = ground, darkest = ink; remaining colours cycle through accent slots (mostly on ink); guarantee instrument cells for unused accents |
 | Genesis | Lightest = frame/background; field elements cycle through all remaining colours in palette order; disc elements cycle the same colours shifted by one (disc reads as re-coloured field); grout outlines = background |
-| RIBBONCURRENT | Ground by luminance (darkest if genuinely dark, else lightest paper); other 4 colours segmented along ribbons via shuffled probabilistic bag, occasional ground breaks; dashed flow-field background in ribbon colours at low alpha |
-| BEADCHAIN | Lightest = paper ground; darkest = link ink; other 3 colours cycle beads via a bag whose first tokens hold each bead colour once; beads are flat fills with same-colour wash blob/rim |
-| TENSIONWORK | Ground by luminance; other 4 colours cycle string passes/pegs/body via shuffled bag, every colour in multiple passes |
-| STRATAFIELD | Colours ordered by luminance cycling 11 equal-area elevation bands (each colour 2–3 bands); strokes neighbouring stratum by light/shadow side |
+| RIBBONCURRENT | Ground by luminance (darkest if genuinely dark, else lightest paper); other 4 colours segmented along ribbons via shuffled probabilistic bag, occasional ground breaks; dashed flow-field background in ribbon colours at low alpha (Packed: only in open channels) |
+| TENSIONWORK | Ground = lightest (55%) or darkest; other 4 by contrast to ground: band (highest), peg body, peg detail, accent (offset shadow / tape stripe / alternate strings / construction + contact points / second pulley belt) |
+| STRATAFIELD | Colours ordered by luminance; geological beds follow a seeded luminance walk (every colour ≥ 8% of visible bed area); darkest = ink contours/shadow/hatching; each bed's lighter neighbour = lit rims and grains |
 | SUBDIVISION | Lightest or darkest = ground/gutter; full palette on block tops under Cluster/Lead/Scatter/Mono colouring; faces shaded toward extremes |
-| SELFSCRIPT | Darkest = ground; lightest = ink/focal; middle accents + ink in cells/agents via shuffled bag; header palette row draws all 5 |
-| FLYOVER | Ground by luminance = terrain; darkest (or lightest on dark ground) = asphalt edge of every road; other 3 colours cycle road decks via a bag whose first 3 tokens hold each deck colour once; lightest = lane markings/gantry posts |
+| SELFSCRIPT | Ground = darkest or lightest (better worst-case ink contrast); 4 inks by contrast key the rule entries / states / growth rings and draw header, ruler and checksum |
+| FLYOVER | Ground = lightest (paper) or darkest (night); ink = opposite extreme for parapets, median barrier, gantries; two mids with most ground contrast = deck-main → deck-high by level; remaining mid = accent (ponds, rivers, city blocks, sign panels, crash cushions); markings = ground or ink, whichever contrasts more with the decks |
 | CROSSROADS | Lightest = paper ground (city-plan identity); darkest = street ink; other 3 colours cycle block tints/buildings/signals via bags whose first tokens hold each accent once |
-| APOLLONIAN | Lightest = ground; darkest = ink (bounding ring/baseline/outlines); other colours cycle by generation via a bag whose first tokens hold each colour once |
-| ONE TILE | Lightest = ground; other 4 colours cycle tile fills via a bag whose first tokens hold each colour once; arcs/outlines in darkest ink |
 | SOLAR FAN | Darkest = ground; lightest = fan lines; most vivid of the rest = hero disc; remaining two = echo disc + accent fan lines / disc ring + corner ticks |
 | COLUMN CITY | Darkest = ground; lightest = lines/most tops; other 3 ordered by saturation as accents via a bag whose first tokens hold each once |
 | LUNAR GRID | Lightest = ground; darkest = disc body; most saturated middle = main crescent accent; other two middles = seeded patch clusters (crescent + thin highlight ring) |
-| LUNAR ABBR | Lightest = ground; darkest = disc body; most saturated middle = main crescent accent; other two middles = seeded patch clusters (crescent + thin highlight ring); abbreviation text fill/outline are contrast-picked palette colours per disc |
 | ORBITAL | Darkest = ground; lightest = rings/hero planet/light moons; most saturated middle = textured hero planet; other two middles = a seeded subset of rings + two moons + speckles in the hero planet |
 | RETINAL | By Chroma trait. Ink (default): lightest = ground, darkest = ink + eye cores (black-and-white field), the 3 middles only inside structural pupils (balls, tiles, columns, rows, iris rings, tubes, line runs) cycling by stripe. Duotone: most saturated middle = ink on whichever extreme contrasts more, other extreme = cores + pupils. Cadence: lightest ground, ink cycles stripe by stripe through darkest + middles (interleaved with darkest when a middle is weak). Ramp: darkest ground, ink steps middles → lightest in luminance order, ping-pong groups |
 | LAMELLA | By Dispersion trait, every colour is a stop of an OKLab spectral emission ramp (each stop emits light of its own chromaticity; saturated colours lifted toward full intensity, neutrals kept, greys lifted to a dim glow, black stays dark). Prism: hue order from the largest hue gap, warm/light end hot, light neutrals hot / dark neutrals cold. Thermal: by luminance, brightest hot. Eclipse: brightest and second brightest at the ends, darkest in the waist. Dim end stops walk inward (≤ 2 places) so leading edges always emit; dark stops own narrower ramp bands. Ground = darkest colour's hue crushed to OKLab L 0.115–0.155 |
@@ -582,11 +606,9 @@ GitHub Pages serving is live at https://aka30art.github.io/GENARTLAB/.
   logical short edge 500 and long edge expanded by aspect, module counts
   adapted, so non-portrait pieces differ from the portrait originals. No
   distortion or cropping.
-  SPECTRA logical space expands along the long axis. See INVENTORY.md.
 - Universal palettes still change colour relationships versus each engine's
   internal palettes (see INVENTORY.md per engine), even with the per-engine
-  role adjustment above. SPECTRA's unlimited random-palette generator is
-  replaced by the universal palette; its geometry remains. Internal
+  role adjustment above. Internal
   palettes remain as fallback only when no palette is passed, which the
   shell never does.
 - Some engines are heavy at 4096: large batches including them will be slow.
@@ -820,3 +842,20 @@ render ≤ 2.0 s. Framing: 3 renders fall short of the new-form bar
 outermost arch is a faint ghost arc below the checker's lit threshold
 (9:16 lit span 60–62%, 3:4 64.7%; the visible arc reaches further). The
 textured ground itself covers every pixel at every ratio.
+
+## FLYOVER v2 — highway-infrastructure rebuild (11 Dec 2026)
+
+FLYOVER was rebuilt from scratch after the user asked for real
+highway-infrastructure study. It now draws plan-view interchanges
+the way highway engineers lay them out (AASHTO Green Book / FHWA / UK
+DMRB / Shuto Expressway practice): 6 typologies (Four-Level Stack,
+Cloverleaf C-D, Turbine, Directional-T, Braided Ramps, Urban Elevated
+JCT), constant-width multi-lane carriageways with median barriers and
+parapets, parallel speed-change lanes and tapers, chevron gores,
+tangent loops, a z 0–4.6 height hierarchy with height-scaled soft
+shadows, bridge furniture (expansion joints, pier shadows, gantries,
+lane arrows) and full-frame terrain context. Traits: Typology,
+Palette, Levels, Terrain. Research notes: inventory-parts/flyover.md.
+Check: `node tools/flyover-check.js` (2,044 renders, 0 unpainted
+pixels, all 5 colours present, deterministic, 0 page errors).
+
