@@ -19,7 +19,7 @@ INVENTORY.md                per-file extraction inventory + palette-set audit
 inventory-parts/            per-engine inventory fragments
 ```
 
-Engines loaded by the shell (25, ALLUVION added 12 Dec 2026): Virelith, Generative Geometric Art
+Engines loaded by the shell (26, ALLUVION and APEIRON added 12 Dec 2026): Virelith, Generative Geometric Art
 (Cool_shit_Gen), Vortex Lines, SPECTRA, GRIDS, RESONANCE, Finite Infinity, Grid Signal, AIRFIELD,
 MONOLITH, Genesis, plus five engines REBUILT
 ENTIRELY 6 Dec 2026 from the user's reference list — Fidenza (Tyler
@@ -226,6 +226,7 @@ Collections do not all share the same traits. Each engine reports exactly
 | RETINAL | Field | Palette | Warp | Chroma |
 | LAMELLA | Form | Palette | Dispersion | Laminae |
 | ALLUVION | Family | Palette | Packing | Relief |
+| APEIRON | Family | Palette | Dispersion | Depth |
 
 Traits are shown under the artwork (labels change per engine), in gallery
 captions, and in batch ZIPs. Batch `traits.json` entries are
@@ -911,6 +912,34 @@ Notes: VORTEX LINES has no discrete types (one composition), so it is one
 family; GRID SIGNAL's six layout labels only differ cosmetically (only the
 two column layouts change the drawing), so its families are the two real types,
 Signal Bands and Signal Columns.
+
+Updated 12 Dec 2026: with ALLUVION (8 families) and APEIRON (11 families)
+added, all 26 engines expose families — 212 families in total.
+
+## APEIRON: luminous infinity engine (12 Dec 2026)
+
+This is a new engine fused from **LAMELLA × FINITE INFINITY** ("try to
+combine Lamela & FINITE infinity … and create brand new engines"). FINITE
+INFINITY's mathematical systems are rebuilt as recursions converging on a
+limit: a vanishing point, a spiral eye, a horizon line or a rosette centre.
+Every element of a recursion is a LAMELLA light lamina, with a crisp lit
+leading edge and an exponential translucent body. The laminae are summed
+as light, so the limit blooms toward incandescence. Depth through the
+recursion walks the palette's spectral ramp, so the infinity is a
+dispersion of the palette. The renderer adds exact signed-distance
+anti-aliasing and visits only the pixels inside an edge's glow window. It
+reuses LAMELLA's OKLab ramp, bloom, ACES shoulder and grain, adds
+size-independent auto-exposure, and re-spaces each lamina's ramp position
+by its weight while keeping depth order, so all 5 palette colours emit.
+
+- **11 families:** Infinite Corridor, Whirling Polygons, Recursive Portal,
+  Eccentric Well, Modular Recursion, Zeno Sunburst, Vesica Lattice,
+  Checker Abyss, Golden Pinwheel, Horizon Compression, Toroidal Rosette.
+  All are exposed as `families` and `forcePattern` ids, so "One per family"
+  exports 11 PNGs.
+- **Traits:** `Family · Palette · Dispersion · Depth`.
+- **Verified** with `node tools/apeiron-check.js` in headless Chrome. See
+  inventory-parts/apeiron.md.
 
 ## ALLUVION — VIRELITH × RIBBONCURRENT hybrid (12 Dec 2026)
 

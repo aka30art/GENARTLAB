@@ -55,6 +55,7 @@ genuinely changes an engine's identity.
 | Op-art research + user reference sheet (11 Dec 2026) | retinal | Canvas 2D ImageData strips, per-pixel domain-warped fields, 19 field families (8 added 11 Dec 2026) | Original engine, no source file | Yes (added 11 Dec 2026) | Field, Palette, Warp, Chroma |
 | Light research + user's 10 light-sculpture references (11 Dec 2026) | lamella | Canvas 2D ImageData strips, analytic row-span rasteriser, float additive light + filmic shoulder + grain, 20 form families (8 added 11 Dec 2026) | Original engine, no source file | Yes (added 11 Dec 2026) | Form, Palette, Dispersion, Laminae |
 | Hybrid of VIRELITH × RIBBONCURRENT (12 Dec 2026, user request) | alluvion | Canvas 2D, potential-flow river field + disc-chain ribbon packing with islands in the collision test, 8 families | Original engine, no source file | Yes (added 12 Dec 2026) | Family, Palette, Packing, Relief |
+| LAMELLA × FINITE INFINITY fusion (12 Dec 2026) | apeiron | Canvas 2D ImageData strips, analytic signed-distance lamina rasteriser (half-planes + round + hole), float additive light + bloom + auto-exposure + filmic shoulder + grain, 11 recursion families | Original engine, no source file | Yes (added 12 Dec 2026) | Family, Palette, Dispersion, Depth |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
 (68 lines) contains `<!-- ... existing code ... -->` placeholders and palette
@@ -105,10 +106,13 @@ Later on 11 Dec 2026, five engines were
 removed at the user's direction — Gradient Morphism, BEADCHAIN,
 APOLLONIAN, ONE TILE and LUNAR ABBR (LUNAR GRID stays) — 24 engines
 are now in the shell (see "Removed engines — 11 Dec 2026" at the end
-of this file). 12 Dec 2026: ALLUVION, a new hybrid engine fusing
+of this file). 12 Dec 2026: two new hybrid engines were added at the
+user's request ("try to combine Lamela & FINITE infinity, VIRELITH &
+Ribbon Current and create brand new engines") — ALLUVION, fusing
 VIRELITH's river hydrology and engraved islands with RIBBONCURRENT's
-packed ribbons, was added at the user's request — 25 engines are now in
-the shell (see inventory-parts/alluvion.md).
+packed ribbons (see inventory-parts/alluvion.md), and APEIRON, fusing
+LAMELLA's light laminae with FINITE INFINITY's recursions (see
+inventory-parts/apeiron.md) — 26 engines are now in the shell.
 
 ## Palette sets
 
@@ -2701,7 +2705,7 @@ as it was before the removal. RETINAL's Bipolar Field lists "Apollonian
 circles" as one of its warp modes — that is a mode inside RETINAL, not
 the standalone APOLLONIAN engine.
 
-## One per family — family map for all 24 engines (11 Dec 2026)
+## One per family — family map for all 26 engines (11 Dec 2026; ALLUVION and APEIRON added 12 Dec 2026)
 
 Shell batch mode "One per family — each in a different palette". Each engine
 exposes `families: [{id, name}]` (its individual types of output; the engine's
@@ -2736,6 +2740,8 @@ then overridden only when a family is forced).
 | orbital | 4 | Corner, Edge, Deep, Close |
 | retinal | 19 | Lens Lattice, Twin Vortex, Square Tunnel, Swirl Check, Arc Columns, Chevron Weave, Hourglass Bands, Tube Field, Ray Bloom, Current, Interference, Vega Dome, Saddle Sheet, Torus Portal, Orthogonal Drift, Bipolar Field, Folded Louvers, Tumbling Blocks, Wave Curtain |
 | lamella | 20 | Chevron Stack, Light Corridor, Quarter Arch, Horizon Spire, Rising Fan, Capsule Choir, Pyramid Cascade, Radiant Cone, Disc Column, Rhombus Totem, Twin Prism, Stepped Aperture, Eclipse Rings, Light Vessel, Rift Slabs, Stepped Ziggurat, S-Lamellae, Cathedral Nave, Brise-Soleil, Faceted Lens |
+| alluvion | 8 | Braided Channel, Meander Belt, Delta Fan, Canyon Switchback, Archipelago, Maelstrom, Confluence, Still Lagoon |
+| apeiron | 11 | Infinite Corridor, Whirling Polygons, Recursive Portal, Eccentric Well, Modular Recursion, Zeno Sunburst, Vesica Lattice, Checker Abyss, Golden Pinwheel, Horizon Compression, Toroidal Rosette |
 
 Forcing details for the 12 engines that did not have it: VIRELITH (mode),
 COOL SHIT GEN (layout), GRIDS (composition), RESONANCE (base-layer layout; the
@@ -2744,3 +2750,13 @@ id = index), GRID SIGNAL (bands / columns — see README), AIRFIELD (archetype),
 MONOLITH (orbital system), VORTEX LINES (single family, nothing to force).
 SPECTRA, TENSIONWORK, SELFSCRIPT already forced via `forcePattern`; only the
 list was added. Check: `node tools/family-export-check.js` (see README).
+
+12 Dec 2026: ALLUVION (8 families) and APEIRON (11 families) were added — 26 engines, 212 families in total.
+
+## APEIRON — LAMELLA × FINITE INFINITY (12 Dec 2026)
+
+APEIRON was added as a new hybrid engine alongside ALLUVION; together they
+bring the shell to 26 engines.
+It has 11 recursion families rendered as LAMELLA light laminae. See
+inventory-parts/apeiron.md for the concept, renderer, families and
+verification.
