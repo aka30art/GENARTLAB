@@ -118,7 +118,7 @@ function inPageSuite() {
     console.log(`     ${r.id.padEnd(16)} ${String(r.n).padStart(2)} families · forced traits reflect family ${r.reflected}/${r.n} · distinct same-seed renders ${r.distinctHashes}/${r.n}`);
     if (r.n > 1 && r.distinctHashes < r.n) fail(`${r.id}: families are not visually distinct (${r.distinctHashes}/${r.n} distinct same-seed renders)`);
   });
-  if (famReport.length !== 24) fail('expected 24 engines, found ' + famReport.length);
+  if (famReport.length !== 26) fail('expected 26 engines, found ' + famReport.length);
   ok(`${famReport.length} engines, ${total} families checked (forced, 3 aspect ratios each, painted + deterministic)`);
 
   // ---- 3: unforced regression vs reference ----
@@ -134,7 +134,7 @@ function inPageSuite() {
     const a = await page.evaluate(probe, inPageSuite.toString()), b = await refPage.evaluate(probe, inPageSuite.toString());
     const diff = Object.keys(a).filter(k => a[k] !== b[k]);
     if (diff.length || Object.keys(a).length !== Object.keys(b).length) fail('unforced output differs from reference: ' + diff.join(', '));
-    else ok(`unforced random generation byte-identical to reference for ${Object.keys(a).length} renders (24 engines × 4)`);
+    else ok(`unforced random generation byte-identical to reference for ${Object.keys(a).length} renders (${Object.keys(a).length / 4} engines × 4)`);
     await refPage.close();
   }
 

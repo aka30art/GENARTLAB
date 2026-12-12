@@ -19,7 +19,7 @@ INVENTORY.md                per-file extraction inventory + palette-set audit
 inventory-parts/            per-engine inventory fragments
 ```
 
-Engines loaded by the shell (25): Virelith, Generative Geometric Art
+Engines loaded by the shell (26, ALLUVION and APEIRON added 12 Dec 2026): Virelith, Generative Geometric Art
 (Cool_shit_Gen), Vortex Lines, SPECTRA, GRIDS, RESONANCE, Finite Infinity, Grid Signal, AIRFIELD,
 MONOLITH, Genesis, plus five engines REBUILT
 ENTIRELY 6 Dec 2026 from the user's reference list — Fidenza (Tyler
@@ -225,6 +225,7 @@ Collections do not all share the same traits. Each engine reports exactly
 | ORBITAL | Pattern | Palette | Rings | Bodies |
 | RETINAL | Field | Palette | Warp | Chroma |
 | LAMELLA | Form | Palette | Dispersion | Laminae |
+| ALLUVION | Family | Palette | Packing | Relief |
 | APEIRON | Family | Palette | Dispersion | Depth |
 
 Traits are shown under the artwork (labels change per engine), in gallery
@@ -269,6 +270,7 @@ documented grain/post effects):
 | ORBITAL | Darkest = ground; lightest = rings/hero planet/light moons; most saturated middle = textured hero planet; other two middles = a seeded subset of rings + two moons + speckles in the hero planet |
 | RETINAL | By Chroma trait. Ink (default): lightest = ground, darkest = ink + eye cores (black-and-white field), the 3 middles only inside structural pupils (balls, tiles, columns, rows, iris rings, tubes, line runs) cycling by stripe. Duotone: most saturated middle = ink on whichever extreme contrasts more, other extreme = cores + pupils. Cadence: lightest ground, ink cycles stripe by stripe through darkest + middles (interleaved with darkest when a middle is weak). Ramp: darkest ground, ink steps middles → lightest in luminance order, ping-pong groups |
 | LAMELLA | By Dispersion trait, every colour is a stop of an OKLab spectral emission ramp (each stop emits light of its own chromaticity; saturated colours lifted toward full intensity, neutrals kept, greys lifted to a dim glow, black stays dark). Prism: hue order from the largest hue gap, warm/light end hot, light neutrals hot / dark neutrals cold. Thermal: by luminance, brightest hot. Eclipse: brightest and second brightest at the ends, darkest in the waist. Dim end stops walk inward (≤ 2 places) so leading edges always emit; dark stops own narrower ramp bands. Ground = darkest colour's hue crushed to OKLab L 0.115–0.155 |
+| ALLUVION | Ground by luminance (darkest if genuinely dark, else lightest paper, as RIBBONCURRENT); other 4 colours: ribbon colour bag (all 4 within the first 8 segments), island fills/relief via shuffled deck, filaments and bank isobaths at low alpha; darkest colour = carved shadows |
 
 ## Universal system behaviour
 
@@ -911,6 +913,9 @@ family; GRID SIGNAL's six layout labels only differ cosmetically (only the
 two column layouts change the drawing), so its families are the two real types,
 Signal Bands and Signal Columns.
 
+Updated 12 Dec 2026: with ALLUVION (8 families) and APEIRON (11 families)
+added, all 26 engines expose families — 212 families in total.
+
 ## APEIRON: luminous infinity engine (12 Dec 2026)
 
 This is a new engine fused from **LAMELLA × FINITE INFINITY** ("try to
@@ -935,3 +940,67 @@ by its weight while keeping depth order, so all 5 palette colours emit.
 - **Traits:** `Family · Palette · Dispersion · Depth`.
 - **Verified** with `node tools/apeiron-check.js` in headless Chrome. See
   inventory-parts/apeiron.md.
+
+## ALLUVION — VIRELITH × RIBBONCURRENT hybrid (12 Dec 2026)
+
+Module `js/engines/alluvion.js`, id `alluvion`, display name "ALLUVION"
+(alluvion: land formed by flowing water). A new engine fusing the two
+parents at the structural core, not as an overlay:
+
+- **VIRELITH** gives the hydrology and the land: a downstream current shaped
+  per family (braided / meandering / delta / canyon / confluence…), engraved
+  tree/land islands with nested canopy rings, spokes and leaf marks, bank
+  isobath halos around every island, hairline engraved current filaments on
+  the ground and editorial corner registration ticks.
+- **RIBBONCURRENT** gives the matter of the water: thick, flat,
+  colour-chunked ribbons in four width tiers (hero, main, thin, hairline),
+  disc-chain spatial-hash packing, the colour bag that guarantees all four
+  ribbon colours early, and the **Packed / Layered** trait.
+- **Fusion:** the field is ideal potential flow past every island (uniform
+  flow + R²/r² doublet terms in the local current frame, faded smoothly
+  beyond 2.5 R), so streamlines genuinely part around and hug the islands;
+  the islands sit inside the ribbon packer's collision test, so ribbons stop
+  at a bank, part, and wrap instead of crossing land; one light direction
+  gives ribbons a short carved shadow and the raised islands a longer one
+  falling over the current.
+
+| Family | id | Current (base flow) | Islands |
+|---|---|---|---|
+| Braided Channel | `braided` | low-amplitude interleaved sinusoidal drift along the long axis | many small bars (~9 per short-edge square) |
+| Meander Belt | `meander` | slope-of-a-sine field: every streamline is a parallel copy of one meander | point-bar islands on the inner bends |
+| Delta Fan | `delta` | distributaries radiating from an apex upstream of the frame | islands grow in size and number downstream |
+| Canyon Switchback | `switchback` | strong sinusoid, final angle quantised to 30°/22.5° steps (angular canyon walls; square ribbon ends) | a few buttes, wrapped in faceted bends |
+| Archipelago | `archipelago` | RIBBONCURRENT's layered sin/cos drift, tilted | scattered large and small isles |
+| Maelstrom | `maelstrom` | spiral vortex around a central island | one big central island + satellites |
+| Confluence | `confluence` | two tributaries converging (tanh cross-flow fading downstream) into one current | a spit island where they meet + downstream bars |
+| Still Lagoon | `lagoon` | near-straight long currents | 3–6 monumental islands, broad potential-flow wrap |
+
+Traits (4): **Family · Palette · Packing · Relief**.
+Packing: *Packed* (~50%, one collision-free hash for all four tiers — ribbons
+never cross) or *Layered* (~50%, a thin/hairline layer and a hero/main layer
+packed independently, so they weave over each other). Relief (island
+treatment, plus the island count, e.g. `Terraced · 7 isles`): *Engraved*
+(VIRELITH canopy engraving), *Terraced* (stepped topographic plateaus shifted
+toward the light, each step with its own shadow) or *Coiled* (the island is
+a RIBBONCURRENT ribbon coiled into concentric colour-chunked rings).
+Scale (Fine / Chunky / Monumental ribbon width) is seeded but not a trait;
+Braided Channel and Delta Fan never use Monumental.
+
+Palette: ground by RIBBONCURRENT's luminance rule (darkest if genuinely dark,
+else lightest paper); the other four colours drive ribbons (bag), islands
+(shuffled deck), filaments and halos; shadow = darkest colour at low alpha.
+Everything is in units of the short edge, the ground is filled opaque, ribbons
+run off every edge, seeded rng only.
+
+Verified (`node tools/alluvion-check.js`, headless Chrome, puppeteer-core
+from outside the repo): 25 engines generate through the shell with 0 page /
+console errors; 2,044 ALLUVION renders (292 palettes × 7 aspect ratios):
+0 failures — 0 unpainted pixels, exactly 4 traits, deterministic (second
+render byte-identical), all 5 palette colours present in the pixels
+(within RGB distance 10) and in `coloursUsed`, 2,044/2,044 unique; 72 forced
+renders (8 families × 1:1/16:9/9:16 × 3 palettes) pass the same checks with
+the family reflected in trait 1; preview vs 8× size downscaled agree
+(mean |Δ| ≤ 10.1/255); 4K renders 117–184 ms including pixel readback; the
+real "One per family" Batch ZIP for ALLUVION holds 8 PNGs, one per family,
+8 distinct palettes. Contact sheet: `node tools/alluvion-sheet.js`.
+`tools/family-export-check.js` now expects 25 engines.
