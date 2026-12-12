@@ -222,7 +222,7 @@ Collections do not all share the same traits. Each engine reports exactly
 | SOLAR FAN | Fan | Palette | Disc % | Lines |
 | COLUMN CITY | Pattern | Palette | Columns | Height % |
 | LUNAR GRID | Pattern | Palette | Grid | Full % |
-| ORBITAL | Pattern | Palette | Rings | Bodies |
+| ORBITAL | Family | Palette | Optics | Bodies |
 | RETINAL | Field | Palette | Warp | Chroma |
 | LAMELLA | Form | Palette | Dispersion | Laminae |
 | ALLUVION | Family | Palette | Packing | Relief |
@@ -267,7 +267,7 @@ documented grain/post effects):
 | SOLAR FAN | Darkest = ground; lightest = fan lines; most vivid of the rest = hero disc; remaining two = echo disc + accent fan lines / disc ring + corner ticks |
 | COLUMN CITY | Darkest = ground; lightest = lines/most tops; other 3 ordered by saturation as accents via a bag whose first tokens hold each once |
 | LUNAR GRID | Lightest = ground; darkest = disc body; most saturated middle = main crescent accent; other two middles = seeded patch clusters (crescent + thin highlight ring) |
-| ORBITAL | Darkest = ground; lightest = rings/hero planet/light moons; most saturated middle = textured hero planet; other two middles = a seeded subset of rings + two moons + speckles in the hero planet |
+| ORBITAL | Darkest = void, lightest = paper, most saturated middle = accent, other two = secondaries; Deep Space (ground = void) or Plate (ground = paper); all five also shown as solid swatches in the colour-register bar |
 | RETINAL | By Chroma trait. Ink (default): lightest = ground, darkest = ink + eye cores (black-and-white field), the 3 middles only inside structural pupils (balls, tiles, columns, rows, iris rings, tubes, line runs) cycling by stripe. Duotone: most saturated middle = ink on whichever extreme contrasts more, other extreme = cores + pupils. Cadence: lightest ground, ink cycles stripe by stripe through darkest + middles (interleaved with darkest when a middle is weak). Ramp: darkest ground, ink steps middles → lightest in luminance order, ping-pong groups |
 | LAMELLA | By Dispersion trait, every colour is a stop of an OKLab spectral emission ramp (each stop emits light of its own chromaticity; saturated colours lifted toward full intensity, neutrals kept, greys lifted to a dim glow, black stays dark). Prism: hue order from the largest hue gap, warm/light end hot, light neutrals hot / dark neutrals cold. Thermal: by luminance, brightest hot. Eclipse: brightest and second brightest at the ends, darkest in the waist. Dim end stops walk inward (≤ 2 places) so leading edges always emit; dark stops own narrower ramp bands. Ground = darkest colour's hue crushed to OKLab L 0.115–0.155 |
 | ALLUVION | Ground by luminance (darkest if genuinely dark, else lightest paper, as RIBBONCURRENT); other 4 colours: ribbon colour bag (all 4 within the first 8 segments), island fills/relief via shuffled deck, filaments and bank isobaths at low alpha; darkest colour = carved shadows |
@@ -1053,3 +1053,5 @@ the family reflected in trait 1; preview vs 8× size downscaled agree
 real "One per family" Batch ZIP for ALLUVION holds 8 PNGs, one per family,
 8 distinct palettes. Contact sheet: `node tools/alluvion-sheet.js`.
 `tools/family-export-check.js` expects 26 engines.
+
+- 12 Dec 2026 — ORBITAL v2: rebuilt as a celestial-mechanics plate engine (6 families: Orrery, Binary Waltz, Eclipse Alignment, Resonance Web, Comet & Belt, Tilted Observatory; true tilted Keplerian orbits, shaded spheres with terminators, ringed planets, star optics, Deep Space / Plate modes). Traits: Family, Palette, Optics, Bodies. See inventory-parts/orbital.md and tools/orbital-check.js.
