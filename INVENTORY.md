@@ -54,6 +54,7 @@ genuinely changes an engine's identity.
 | User reference images (8 Dec 2026) | orbital | Canvas 2D, 4 centre-position families | Original engine, no source file | Yes (added 8 Dec 2026) | Pattern, Palette, Rings, Bodies |
 | Op-art research + user reference sheet (11 Dec 2026) | retinal | Canvas 2D ImageData strips, per-pixel domain-warped fields, 19 field families (8 added 11 Dec 2026) | Original engine, no source file | Yes (added 11 Dec 2026) | Field, Palette, Warp, Chroma |
 | Light research + user's 10 light-sculpture references (11 Dec 2026) | lamella | Canvas 2D ImageData strips, analytic row-span rasteriser, float additive light + filmic shoulder + grain, 20 form families (8 added 11 Dec 2026) | Original engine, no source file | Yes (added 11 Dec 2026) | Form, Palette, Dispersion, Laminae |
+| Hybrid of VIRELITH × RIBBONCURRENT (12 Dec 2026, user request) | alluvion | Canvas 2D, potential-flow river field + disc-chain ribbon packing with islands in the collision test, 8 families | Original engine, no source file | Yes (added 12 Dec 2026) | Family, Palette, Packing, Relief |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
 (68 lines) contains `<!-- ... existing code ... -->` placeholders and palette
@@ -104,7 +105,10 @@ Later on 11 Dec 2026, five engines were
 removed at the user's direction — Gradient Morphism, BEADCHAIN,
 APOLLONIAN, ONE TILE and LUNAR ABBR (LUNAR GRID stays) — 24 engines
 are now in the shell (see "Removed engines — 11 Dec 2026" at the end
-of this file).
+of this file). 12 Dec 2026: ALLUVION, a new hybrid engine fusing
+VIRELITH's river hydrology and engraved islands with RIBBONCURRENT's
+packed ribbons, was added at the user's request — 25 engines are now in
+the shell (see inventory-parts/alluvion.md).
 
 ## Palette sets
 
