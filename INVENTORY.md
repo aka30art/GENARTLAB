@@ -54,6 +54,7 @@ genuinely changes an engine's identity.
 | User reference images (8 Dec 2026) | orbital | Canvas 2D, 4 centre-position families | Original engine, no source file | Yes (added 8 Dec 2026) | Pattern, Palette, Rings, Bodies |
 | Op-art research + user reference sheet (11 Dec 2026) | retinal | Canvas 2D ImageData strips, per-pixel domain-warped fields, 19 field families (8 added 11 Dec 2026) | Original engine, no source file | Yes (added 11 Dec 2026) | Field, Palette, Warp, Chroma |
 | Light research + user's 10 light-sculpture references (11 Dec 2026) | lamella | Canvas 2D ImageData strips, analytic row-span rasteriser, float additive light + filmic shoulder + grain, 20 form families (8 added 11 Dec 2026) | Original engine, no source file | Yes (added 11 Dec 2026) | Form, Palette, Dispersion, Laminae |
+| LAMELLA × FINITE INFINITY fusion (12 Dec 2026) | apeiron | Canvas 2D ImageData strips, analytic signed-distance lamina rasteriser (half-planes + round + hole), float additive light + bloom + auto-exposure + filmic shoulder + grain, 11 recursion families | Original engine, no source file | Yes (added 12 Dec 2026) | Family, Palette, Dispersion, Depth |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
 (68 lines) contains `<!-- ... existing code ... -->` placeholders and palette
@@ -2235,7 +2236,7 @@ A30-palette.pdf extracted verbatim — 30 named palettes, 163 colours
 OG muted/editorial/earth-led, warm-dominant, chroma median 8.5, half
 dark-ground / half light-ground; VIB same 30 ideas at full saturation,
 chroma 4.5× OG, hues balanced across the wheel, dark grounds dominate.
-6→5 rule (app uses 5 colours per palette): protect Background, Accent
+5 rule (app uses 5 colours per palette): protect Background, Accent
 and darkest colour; drop the most redundant remaining colour — 43
 dropped in total, each listed in PALETTE-REBUILD-REPORT.md. Six further
 sets generated from the measured DNA (seeded, audit-repaired): A30
@@ -2740,3 +2741,10 @@ id = index), GRID SIGNAL (bands / columns — see README), AIRFIELD (archetype),
 MONOLITH (orbital system), VORTEX LINES (single family, nothing to force).
 SPECTRA, TENSIONWORK, SELFSCRIPT already forced via `forcePattern`; only the
 list was added. Check: `node tools/family-export-check.js` (see README).
+
+## APEIRON — LAMELLA × FINITE INFINITY (12 Dec 2026)
+
+APEIRON was added as a new hybrid engine, bringing the shell to 25 engines.
+It has 11 recursion families rendered as LAMELLA light laminae. See
+inventory-parts/apeiron.md for the concept, renderer, families and
+verification.
