@@ -15,9 +15,26 @@
 //     shadow, islands (raised land) cast a longer one over the current.
 // Families (forcePattern ids): braided, meander, delta, switchback,
 // archipelago, maelstrom, confluence, lagoon.
-// Traits (4): Family, Palette, Packing (Packed collision-free / Layered
-// two independent woven layers), Relief (Engraved / Terraced / Coiled
+// Traits (4): Family, Palette, Packing (always "No-Overlap" — strictly
+// collision-free packing, graded Tight / Balanced / Open by the clean
+// clearance kept between neighbours), Relief (Engraved / Terraced / Coiled
 // island relief + island count).
+//
+// STRICT NO-OVERLAP (13 Dec 2026): every render is 100% collision-free; the old
+// "Layered" two-pass mode (which deliberately overlapped ribbons) is gone.
+//   * ribbons: one disc-chain packer; every disc's collision radius covers the
+//     whole painted stroke (half-width + the sqrt(r^2+(step/2)^2) mid-segment
+//     bulge, and the end cap corner), plus a visible clearance gap between ANY
+//     two discs of different ribbons;
+//   * self: far-apart parts of one ribbon obey the same gap, and the path's
+//     turn rate is capped so the inner edge of a bend can never fold over
+//     itself (also for Canyon Switchback, whose snapped headings are steered
+//     with that same capped turn rate instead of hard kinks);
+//   * islands: collide at their full VISUAL radius (engraved rim stroke
+//     included) + bank clearance + ribbon half-width; islands keep a clearance
+//     from each other; bank isobath rings stay inside the bank so ripples live
+//     on the river bed under the ribbons and never touch a ribbon or an island.
+// tools/alluvion-check.js verifies this exactly (geometry + pixel mask).
 // Full canvas by construction (opaque ground fill); all geometry in units
 // of the short edge S, so every aspect ratio and size match; seeded rng only.
 (function () {
@@ -42,6 +59,8 @@
     { id: 'terraced', name: 'Terraced', weight: 0.34 },
     { id: 'coiled', name: 'Coiled', weight: 0.30 }
   ];
+  var GAP_TIGHT = 0.10, GAP_OPEN = 0.14; /* clearance / ribbon gauge thresholds for the Packing trait */
+  var VIS = 1.0225; /* widest thing an island draws: its engraved rim stroke (R * 0.045 wide) reaches 1.0225 R */
   function rgbOf(hex) {
     var h = String(hex).replace('#', '');
     if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
@@ -62,6 +81,7 @@
     for (var i = 0; i < items.length; i++) { acc += items[i].weight; if (r < acc) return items[i]; }
     return items[items.length - 1];
   }
+  var CAP_R = 1.035; /* reserved disc radius factor: covers a square end cap of length 0.25 r (corner = 1.0308 r) */
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function makeBag(rng, cols, ground) {
     var weights = cols.map(function () { return 0.4 + rng() * rng() * 1.5; });
@@ -116,12 +136,13 @@
       /* island-rich families stay legible: Monumental ribbons crowd many small isles */
       if (scale.name === 'Monumental' && (fam.id === 'braided' || fam.id === 'delta')) scale = SCALES[1];
       var relief = weightedPick(rng, RELIEFS);
-      var packed = rng() < 0.5;
-      if (options.forcePacking) packed = options.forcePacking === 'packed';
+      rng(); /* legacy Packed/Layered draw — kept so seeds keep their old layout; Layered no longer exists */
       if (options.forceRelief) for (var ri0 = 0; ri0 < RELIEFS.length; ri0++) if (RELIEFS[ri0].id === options.forceRelief) relief = RELIEFS[ri0];
       var ribbonW = S * (scale.wMin + rng() * (scale.wMax - scale.wMin));
       var bank = ribbonW * (0.45 + rng() * 0.3);
       var gapPx = Math.max(S * 0.0026, ribbonW * (0.07 + rng() * 0.09));
+      var gapRatio = gapPx / ribbonW;
+      var packClass = gapRatio < GAP_TIGHT ? 'Tight' : gapRatio < GAP_OPEN ? 'Balanced' : 'Open';
       var lightAng = -Math.PI * 0.75 + (rng() - 0.5) * 0.9;
       var lX = Math.cos(lightAng), lY = Math.sin(lightAng);
       var shX = -lX * S * 0.0024, shY = -lY * S * 0.0024;
@@ -145,6 +166,7 @@
 
       /* ---- islands (VIRELITH land forms) ---- */
       var islands = [], minR = Math.max(ribbonW * 1.7, S * 0.03);
+      function mkIsland(x, y, r, flow, fr) { return { x: x, y: y, r: r, rv: r * VIS + S * 0.0006, flow: flow, fr: fr }; }
       function tryIsland(lx, ly, r, noFlow) {
         r = Math.max(r, minR);
         var g = toGlobal(lx, ly);
@@ -152,9 +174,9 @@
         var sep = ribbonW * 2.4 + bank * 2;
         for (var i = 0; i < islands.length; i++) {
           var o = islands[i], dx = o.x - g[0], dy = o.y - g[1];
-          if (dx * dx + dy * dy < Math.pow(o.r + r + sep, 2)) return false;
+          if (dx * dx + dy * dy < Math.pow(o.rv + r * VIS + S * 0.0006 + sep, 2)) return false;
         }
-        islands.push({ x: g[0], y: g[1], r: r, flow: !noFlow, fr: r + bank + ribbonW * 0.35 });
+        islands.push(mkIsland(g[0], g[1], r, !noFlow, r + bank + ribbonW * 0.35));
         return true;
       }
       function uni() { return [(rng() * 2 - 1) * LA, (rng() * 2 - 1) * LC, 1]; }
@@ -183,7 +205,7 @@
         case 'switchback': scatter(Math.round(5 * areaF), 0.045, 0.09); break;
         case 'archipelago': scatter(Math.round(6 * areaF), 0.035, 0.12); break;
         case 'maelstrom':
-          islands.push({ x: mx, y: my, r: S * (0.09 + rng() * 0.05), flow: false, fr: 0 });
+          islands.push(mkIsland(mx, my, S * (0.09 + rng() * 0.05), false, 0));
           scatter(Math.round(4 * areaF), 0.03, 0.06); break;
         case 'confluence':
           tryIsland(-LA, 0, S * (0.17 + rng() * 0.05));
@@ -232,7 +254,7 @@
       }
       function inIsland(x, y, pad) {
         for (var i = 0; i < islands.length; i++) {
-          var I = islands[i], dx = x - I.x, dy = y - I.y, lim = I.r + pad;
+          var I = islands[i], dx = x - I.x, dy = y - I.y, lim = I.rv + pad;
           if (dx * dx + dy * dy < lim * lim) return true;
         }
         return false;
@@ -260,7 +282,7 @@
           if (r > rPlaced) rPlaced = r; return n++;
         }
         function rollback(to) { while (n > to) { n--; buckets[bIndex(PX[n], PY[n])].pop(); } }
-        function collides(x, y, r, id, k, skip) {
+        function collides(x, y, r, id, k, skip, stp) {
           if (inIsland(x, y, bank + r)) return true;
           var range = r + rPlaced + gapPx;
           var c0 = clamp(Math.floor((x - range + pad) / cs) + 1, 0, gw - 1), c1 = clamp(Math.floor((x + range + pad) / cs) + 1, 0, gw - 1);
@@ -269,8 +291,15 @@
             var bk = buckets[cy * gw + cx]; if (!bk) continue;
             for (var q = 0; q < bk.length; q++) {
               var j = bk[q];
-              if (PI[j] === id) { var dk = PK[j] - k; if (dk < 0) dk = -dk; if (dk <= skip) continue; }
               var ddx = PX[j] - x, ddy = PY[j] - y, lim = r + PR[j] + gapPx;
+              if (PI[j] === id) {
+                var dk = PK[j] - k; if (dk < 0) dk = -dk;
+                if (dk <= skip) {
+                  /* path neighbours: fine while the path runs on; if it folds back (chord < 0.8 x arc) the ribbon is bending onto itself */
+                  var arc = dk * stp; if (dk > 1 && ddx * ddx + ddy * ddy < 0.64 * arc * arc) return true;
+                  continue;
+                }
+              }
               if (ddx * ddx + ddy * ddy < lim * lim) return true;
             }
           }
@@ -288,26 +317,31 @@
           shuffle(rng, seeds);
           for (var si = 0; si < seeds.length && totalSteps < budget; si++) {
             var sd = seeds[si], w = ribbonW * (T.wMin + rng() * (T.wMax - T.wMin)), r = w / 2, id = out.length;
-            var stp = Math.max(r * 0.5, S * 0.0009), skip = Math.ceil((2 * r + gapPx) / stp) + 1;
-            if (pk.collides(sd.x, sd.y, r, id, 0, skip)) continue;
-            var startN = pk.n(); pk.add(sd.x, sd.y, r, id, 0);
+            var stp = Math.max(r * 0.5, S * 0.0009);
+            /* collision radius = everything the stroke can paint around a path point: the mid-segment bulge
+               sqrt(r^2+(stp/2)^2) and the (<= 0.25r) square end-cap corner of Canyon Switchback */
+            var rc = Math.max(Math.sqrt(r * r + stp * stp / 4), r * CAP_R), skip = Math.ceil((2 * rc + gapPx) / stp) + 1;
+            if (pk.collides(sd.x, sd.y, rc, id, 0, skip, stp)) continue;
+            var startN = pk.n(); pk.add(sd.x, sd.y, rc, id, 0);
             var maxStepsR = Math.round(S * T.maxLen * (fam.id === 'lagoon' ? 1.4 : 1) / stp / 2), fwd = [], back = [];
             for (var dirn = 0; dirn < 2; dirn++) {
               var sign = dirn === 0 ? 1 : -1, x = sd.x, y = sd.y, list = dirn === 0 ? fwd : back, prevA = null;
               for (var st = 1; st <= maxStepsR; st++) {
                 var a = fieldAngle(x, y);
-                if (prevA !== null && fam.id !== 'switchback') {
+                if (prevA !== null) {
                   var dA = a - prevA; while (dA > Math.PI) dA -= 2 * Math.PI; while (dA < -Math.PI) dA += 2 * Math.PI;
-                  if (Math.abs(dA) > stp / (r * 1.2)) break;
+                  var maxTurn = stp / (r * 1.2); /* bend radius >= 1.2 r: the inner edge can never fold over itself */
+                  if (fam.id === 'switchback') { a = prevA + clamp(dA, -maxTurn, maxTurn); } /* steer the snapped headings */
+                  else if (Math.abs(dA) > maxTurn) break;
                 }
                 prevA = a;
                 var nx = x + Math.cos(a) * stp * sign, ny = y + Math.sin(a) * stp * sign, kk = sign * st;
                 if (nx < -r * 1.05 || nx > W + r * 1.05 || ny < -r * 1.05 || ny > H + r * 1.05) {
-                  if (!pk.collides(nx, ny, r, id, kk, skip)) { pk.add(nx, ny, r, id, kk); list.push({ x: nx, y: ny }); }
+                  if (!pk.collides(nx, ny, rc, id, kk, skip, stp)) { pk.add(nx, ny, rc, id, kk); list.push({ x: nx, y: ny }); }
                   break;
                 }
-                if (pk.collides(nx, ny, r, id, kk, skip)) break;
-                pk.add(nx, ny, r, id, kk); list.push({ x: nx, y: ny }); x = nx; y = ny;
+                if (pk.collides(nx, ny, rc, id, kk, skip, stp)) break;
+                pk.add(nx, ny, rc, id, kk); list.push({ x: nx, y: ny }); x = nx; y = ny;
               }
             }
             var pts = back.reverse().concat([{ x: sd.x, y: sd.y }], fwd), lenPx = (pts.length - 1) * stp;
@@ -338,13 +372,8 @@
           { wMin: 0.16, wMax: 0.22, grid: 0.34, keep: scale.name === 'Fine' ? 0 : 1, minLen: 8, maxLen: 1.0, segMin: 6, segMax: 16 }
         ];
       };
-      var layers = [];
-      if (packed) layers.push(packTiers(makePacker(), TIERS(), 30000, []));
-      else {
-        var tA = TIERS(), tB = TIERS();
-        layers.push(packTiers(makePacker(), [tA[2], tA[3]], 14000, []));
-        layers.push(packTiers(makePacker(), [tB[0], tB[1]], 18000, []));
-      }
+      /* one packer, one shared hash: ribbons of every tier avoid each other, themselves and the islands */
+      var layers = [packTiers(makePacker(), TIERS(), 30000, [])];
 
       /* ---- draw ---- */
       ctx.save();
@@ -353,7 +382,7 @@
       var fStep = S * 0.021, fLen = S * 0.0065, fCols = others.map(function () { return []; }), fi2 = 0;
       for (var gy2 = fStep * 0.5; gy2 < H; gy2 += fStep) for (var gx2 = fStep * 0.5; gx2 < W; gx2 += fStep) {
         var x0 = gx2 + (rng() - 0.5) * fStep * 0.8, y0 = gy2 + (rng() - 0.5) * fStep * 0.8;
-        if (inIsland(x0, y0, bank * 0.2)) continue;
+        if (inIsland(x0, y0, bank * 0.2)) continue; /* hairlines stay on the river bed, off the islands */
         var pl = [x0, y0], xx = x0, yy = y0;
         for (var s2 = 0; s2 < 9; s2++) {
           var aa = fieldAngle(xx, yy); xx += Math.cos(aa) * fLen; yy += Math.sin(aa) * fLen;
@@ -385,7 +414,7 @@
       layers.forEach(function (list) {
         /* carved shadow */
         ctx.save(); ctx.translate(shX, shY); ctx.strokeStyle = alpha(shadowCol, darkGround ? 0.55 : 0.32);
-        ctx.lineCap = squareEnds ? 'square' : 'round';
+        ctx.lineCap = squareEnds ? 'butt' : 'round';
         list.forEach(function (rb) { ctx.lineWidth = rb.w; strokePath(rb.pts, 0, rb.pts.length - 1); });
         ctx.restore();
         list.forEach(function (rb) {
@@ -399,7 +428,7 @@
             ctx.fillStyle = e[1];
             if (squareEnds) {
               var ang = Math.atan2(e[0].y - e[2].y, e[0].x - e[2].x);
-              ctx.save(); ctx.translate(e[0].x, e[0].y); ctx.rotate(ang); ctx.fillRect(-rb.w * 0.02, -rb.w / 2, rb.w / 2, rb.w); ctx.restore();
+              ctx.save(); ctx.translate(e[0].x, e[0].y); ctx.rotate(ang); ctx.fillRect(-rb.w * 0.02, -rb.w / 2, rb.w * 0.02 + rb.w * 0.125, rb.w); ctx.restore(); /* cap length 0.25 r: inside the reserved disc */
             } else { ctx.beginPath(); ctx.arc(e[0].x, e[0].y, rb.w / 2, 0, Math.PI * 2); ctx.fill(); }
           });
         });
@@ -476,11 +505,12 @@
         pattern: fam.name,
         paletteName: paletteName,
         ribbons: nRib, islands: islands.length,
+        geometry: options.collectGeometry ? { W: W, H: H, S: S, gap: gapPx, bank: bank, caps: squareEnds ? 'ext' : 'round', capExtW: squareEnds ? 0.125 : 0, layers: layers, islands: islands } : undefined,
         coloursUsed: palette.filter(function (c) { return used.has(String(c).toUpperCase()); }),
         traitList: [
           { name: 'Family', value: fam.name },
           { name: 'Palette', value: paletteName },
-          { name: 'Packing', value: packed ? 'Packed' : 'Layered' },
+          { name: 'Packing', value: 'No-Overlap · ' + packClass },
           { name: 'Relief', value: relief.name + ' · ' + islands.length + (islands.length === 1 ? ' isle' : ' isles') }
         ]
       };

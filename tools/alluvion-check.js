@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// ALLUVION verification (added 12 Dec 2026), adapted from tools/alluvion-check.js.
+// ALLUVION verification (added 12 Dec 2026; strict zero-overlap proof added 13 Dec 2026).
 //
 // Runs the real GENARTLAB page in headless Chrome and checks:
 //   1. shell: every loaded engine generates through the Generate button
@@ -12,8 +12,15 @@
 //          colour is actually present in the pixels (some pixel within a
 //          small RGB distance);
 //        - determinism: a second render of the same seed is identical;
+//        - STRICT NO-OVERLAP (exact geometry, tools/alluvion-overlap-lib.js): 0 ribbon-ribbon overlaps,
+//          0 ribbon-island overlaps, 0 island-island overlaps, 0 ribbon self-overlaps/folds, 0 end caps poking out of
+//          the reserved collision disc, and every pair keeps its visible clearance (gap / bank); the Packing trait
+//          must read 'No-Overlap · Tight|Balanced|Open' (never Layered);
+//   2b. pixel proof: forced families x 7 ratios x seeds drawn into an additive mask at 720 px: 0 pixels shared by
+//        two shapes (ribbon/ribbon, ribbon/island, island/island);
 //   3. cross-size: same seed at preview size vs 8x size downscaled match;
-//   4. 4K: one 4K render of every typology at 1:1, 16:9 and 9:16, timed.
+//   4. 4K: one 4K render of every typology at 1:1, 16:9 and 9:16, timed; plus geometry + pixel proof at 2048 px.
+//   (--overlap-only runs just 2b + the 2048 px proof.)
 // Usage (repo root): npm i --no-save puppeteer-core; node tools/alluvion-check.js [--size 320] [--json out.json]
 // Environment: CHROME=/path/to/chrome (default /usr/bin/google-chrome).
 'use strict';
@@ -28,6 +35,9 @@ const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf('--' + name); return i >= 0 ? args[i + 1] : def; };
 const LONG = +opt('size', 320);
 const JSON_OUT = opt('json', null);
+const OVERLAP_ONLY = args.includes('--overlap-only');
+const lib = require('./alluvion-overlap-lib.js');
+const MASK_SEEDS = +opt('mask-seeds', 3);
 const RATIOS = [['1:1', 1, 1], ['16:9', 16, 9], ['9:16', 9, 16], ['4:3', 4, 3], ['3:4', 3, 4], ['7:5', 7, 5], ['5:7', 5, 7]];
 const FORMS = ['braided', 'meander', 'delta', 'switchback', 'archipelago', 'maelstrom', 'confluence', 'lagoon'];
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
@@ -55,7 +65,7 @@ function pageRender(seed, palIndex, W, H, extra) {
   ctx.clearRect(0, 0, W, H);
   const rng = window.GenesisRng.makeRng(seed + '|alluvion');
   const t0 = performance.now();
-  const meta = window.GenesisEngines.alluvion.render(ctx, W, H, rng, Object.assign({ palette: pal.colours, paletteName: pal.name }, extra || {}));
+  const meta = window.GenesisEngines.alluvion.render(ctx, W, H, rng, Object.assign({ palette: pal.colours, paletteName: pal.name, collectGeometry: true }, extra || {}));
   const ms = performance.now() - t0;
   return { c, ctx, meta, ms, pal };
 }
@@ -63,6 +73,10 @@ function sweepOne(seed, palIndex, W, H) {
   const out = { fails: [] };
   let a;
   try { a = window.__alluRender(seed, palIndex, W, H); } catch (e) { return { fails: ['exception ' + e.message] }; }
+  const ov = window.__alluGeom(a.meta.geometry); a.meta.geometry = null;
+  const ovBad = ['rrOverlap', 'rrTight', 'ssOverlap', 'ssTight', 'riOverlap', 'riTight', 'iiOverlap', 'iiTight', 'folds', 'caps', 'crossLayer'].filter(k => ov[k]);
+  if (ovBad.length) out.fails.push('OVERLAP ' + ovBad.map(k => k + '=' + ov[k]).join(' '));
+  out.ov = { rr: ov.rrOverlap, ri: ov.riOverlap, ii: ov.iiOverlap, ss: ov.ssOverlap, ribbons: ov.ribbons, islands: ov.islands };
   const d = a.ctx.getImageData(0, 0, W, H).data;
   let transparent = 0, h = 2166136261;
   for (let i = 0; i < d.length; i += 4) {
@@ -87,6 +101,8 @@ function sweepOne(seed, palIndex, W, H) {
   const missing = a.pal.colours.filter(c => !used.has(c.toUpperCase()));
   if (missing.length) out.fails.push('coloursUsed missing ' + missing.join(','));
   if (!m.traitList || m.traitList.length !== 4) out.fails.push('traits');
+  if (!/^No-Overlap · (Tight|Balanced|Open)$/.test(m.traitList[2].value) || m.traitList[2].name !== 'Packing') out.fails.push('packing trait ' + m.traitList[2].value);
+  out.pack = m.traitList[2].value;
   out.form = m.traitList && m.traitList[0].value; out.disp = m.traitList && m.traitList[3].value; out.hash = (h >>> 0).toString(16);
   out.ms = Math.round(a.ms);
   a.c.width = 0;
@@ -134,6 +150,35 @@ function time4k(form, W, H) {
   }
   console.log('shell generate: all', info.engines.length, 'engines, page errors so far', errs.length);
 
+  await page.evaluate((a, b) => { window.__alluGeom = new Function('return ' + a)(); window.__alluMask = new Function('return ' + b)(); }, lib.alluvionGeomCheck.toString(), lib.alluvionMaskCheck.toString());
+  const overlapProof = async (label, size, seeds) => {
+    // forced family x 7 ratios x seeds: exact geometry + additive pixel mask, all must be zero
+    const RR = RATIOS.map(r => dims(r[1], r[2], size));
+    const tot = { renders: 0, rr: 0, ri: 0, ii: 0, ss: 0, tight: 0, folds: 0, caps: 0, maskPx: 0, ribbons: 0, islands: 0 };
+    let minRR = 1e9; const packs = {};
+    for (const f of FORMS) for (let ri = 0; ri < RR.length; ri++) for (let s = 0; s < seeds; s++) {
+      const o = await page.evaluate((f, ri, s, W, H) => {
+        const pal = window.GenesisAllPalettes()[(ri * 41 + s * 67 + f.length * 13 + 7) % window.GenesisAllPalettes().length];
+        const c = document.createElement('canvas'); c.width = W; c.height = H;
+        const meta = window.GenesisEngines.alluvion.render(c.getContext('2d'), W, H, window.GenesisRng.makeRng('proof-' + f + '-' + ri + '-' + s + '|alluvion'), { palette: pal.colours, paletteName: pal.name, forcePattern: f, collectGeometry: true });
+        const g = window.__alluGeom(meta.geometry); g.maskPx = window.__alluMask(meta.geometry); g.pack = meta.traitList[2].value; g.S = Math.min(W, H); c.width = 0; return g;
+      }, f, ri, s, RR[ri][0], RR[ri][1]);
+      tot.renders++; tot.rr += o.rrOverlap; tot.ri += o.riOverlap; tot.ii += o.iiOverlap; tot.ss += o.ssOverlap;
+      tot.tight += o.rrTight + o.ssTight + o.riTight + o.iiTight; tot.folds += o.folds; tot.caps += o.caps; tot.maskPx += o.maskPx; tot.ribbons += o.ribbons; tot.islands += o.islands;
+      minRR = Math.min(minRR, o.minRR / o.S); packs[o.pack] = (packs[o.pack] || 0) + 1;
+      const bad = o.rrOverlap + o.riOverlap + o.iiOverlap + o.ssOverlap + o.rrTight + o.ssTight + o.riTight + o.iiTight + o.folds + o.caps + o.maskPx;
+      if (bad) report.fails.push(label + ' ' + f + ' ' + RATIOS[ri][0] + ' seed' + s + ': ' + JSON.stringify({ rr: o.rrOverlap, ri: o.riOverlap, ii: o.iiOverlap, ss: o.ssOverlap, tight: o.rrTight + o.ssTight + o.riTight + o.iiTight, folds: o.folds, caps: o.caps, maskPx: o.maskPx }));
+    }
+    console.log(label, JSON.stringify(Object.assign({ minRibbonGap_xS: +minRR.toFixed(5), packing: packs }, tot)));
+    report[label] = Object.assign({ packing: packs, minRibbonGap_xS: minRR }, tot);
+  };
+  if (OVERLAP_ONLY) {
+    await overlapProof('pixelProof720', 720, MASK_SEEDS);
+    await overlapProof('pixelProof2048', 2048, 1);
+    console.log(report.fails.length ? 'FAIL ' + report.fails.length + '\n' + report.fails.slice(0, 20).join('\n') : 'PASS (zero overlap)');
+    await browser.close(); srv.close(); process.exit(report.fails.length ? 1 : 0);
+  }
+
   // 2. sweep
   await page.evaluate((pageRender, sweepOne) => { window.__alluRender = new Function('return ' + pageRender)(); const sw = new Function('return ' + sweepOne)(); window.__alluForced = (seed, p, W, H, f) => { const keep = window.__alluRender; window.__alluRender = (s, pi, w, h, extra) => keep(s, pi, w, h, Object.assign({ forcePattern: f }, extra || {})); try { const o = sw(seed, p, W, H); const m = keep(seed, p, W, H, { forcePattern: f }).meta; if (m.traitList[0].value !== window.GenesisEngines.alluvion.families.find(x => x.id === f).name) o.fails.push('family not reflected'); return o; } finally { window.__alluRender = keep; } }; }, pageRender.toString(), sweepOne.toString());
   const rows = [];
@@ -147,10 +192,11 @@ function time4k(form, W, H) {
     }
     if (p % 50 === 49) console.log('swept', p + 1, 'palettes ·', report.fails.length, 'failures');
   }
-  const formCount = {}, dispCount = {};
-  rows.forEach(r => { formCount[r.form] = (formCount[r.form] || 0) + 1; dispCount[r.disp] = (dispCount[r.disp] || 0) + 1; });
+  const formCount = {}, dispCount = {}, packCount = {};
+  const ovTot = { rr: 0, ri: 0, ii: 0, ss: 0, ribbons: 0, islands: 0 };
+  rows.forEach(r => { formCount[r.form] = (formCount[r.form] || 0) + 1; dispCount[r.disp] = (dispCount[r.disp] || 0) + 1; packCount[r.pack] = (packCount[r.pack] || 0) + 1; if (r.ov) for (const k in ovTot) ovTot[k] += r.ov[k]; });
   const hashes = new Set(rows.map(r => r.hash));
-  report.sweep = { renders: rows.length, unique: hashes.size, forms: formCount, terrains: dispCount,
+  report.sweep = { renders: rows.length, unique: hashes.size, forms: formCount, reliefs: dispCount, packing: packCount, overlaps: ovTot,
     meanMs: Math.round(rows.reduce((s, r) => s + (r.ms || 0), 0) / rows.length) };
   console.log('sweep', JSON.stringify(report.sweep));
 
@@ -174,6 +220,10 @@ function time4k(form, W, H) {
   const worst = Math.max.apply(null, Object.values(t).flat());
   console.log('4K render ms (1:1, 16:9, 9:16):', JSON.stringify(t), 'worst', worst);
 
+
+  // 4b. strict zero-overlap proof: exact geometry + additive pixel mask
+  await overlapProof('pixelProof720', 720, MASK_SEEDS);
+  await overlapProof('pixelProof2048', 2048, 1);
 
   // 5. forced renders of every family at 1:1, 16:9, 9:16 (painted, deterministic, 4 traits, all 5 colours, family reflected)
   let forced = 0;

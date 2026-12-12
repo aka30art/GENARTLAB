@@ -54,7 +54,7 @@ genuinely changes an engine's identity.
 | User reference images (8 Dec 2026) | orbital | Canvas 2D, 4 centre-position families | Original engine, no source file | Yes (added 8 Dec 2026) | Pattern, Palette, Rings, Bodies |
 | Op-art research + user reference sheet (11 Dec 2026) | retinal | Canvas 2D ImageData strips, per-pixel domain-warped fields, 19 field families (8 added 11 Dec 2026) | Original engine, no source file | Yes (added 11 Dec 2026) | Field, Palette, Warp, Chroma |
 | Light research + user's 10 light-sculpture references (11 Dec 2026) | lamella | Canvas 2D ImageData strips, analytic row-span rasteriser, float additive light + filmic shoulder + grain, 20 form families (8 added 11 Dec 2026) | Original engine, no source file | Yes (added 11 Dec 2026) | Form, Palette, Dispersion, Laminae |
-| Hybrid of VIRELITH × RIBBONCURRENT (12 Dec 2026, user request) | alluvion | Canvas 2D, potential-flow river field + disc-chain ribbon packing with islands in the collision test, 8 families | Original engine, no source file | Yes (added 12 Dec 2026) | Family, Palette, Packing, Relief |
+| Hybrid of VIRELITH × RIBBONCURRENT (12 Dec 2026, user request) | alluvion | Canvas 2D, potential-flow river field + strictly collision-free disc-chain ribbon packing (no Layered mode; islands at visual radius in the collision test), 8 families | Original engine, no source file | Yes (added 12 Dec 2026) | Family, Palette, Packing, Relief |
 | LAMELLA × FINITE INFINITY fusion (12 Dec 2026) | apeiron | Canvas 2D ImageData strips, analytic signed-distance lamina rasteriser (half-planes + round + hole), float additive light + bloom + auto-exposure + filmic shoulder + grain, 11 recursion families | Original engine, no source file | Yes (added 12 Dec 2026) | Family, Palette, Dispersion, Depth |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
@@ -112,7 +112,9 @@ Ribbon Current and create brand new engines") — ALLUVION, fusing
 VIRELITH's river hydrology and engraved islands with RIBBONCURRENT's
 packed ribbons (see inventory-parts/alluvion.md), and APEIRON, fusing
 LAMELLA's light laminae with FINITE INFINITY's recursions (see
-inventory-parts/apeiron.md) — 26 engines are now in the shell.
+inventory-parts/apeiron.md) — 26 engines are now in the shell. 13 Dec 2026:
+ALLUVION was made strictly 100% no-overlap at the user's request (Layered mode
+removed; Packing trait now reads No-Overlap · Tight / Balanced / Open).
 
 ## Palette sets
 
@@ -2760,3 +2762,18 @@ bring the shell to 26 engines.
 It has 11 recursion families rendered as LAMELLA light laminae. See
 inventory-parts/apeiron.md for the concept, renderer, families and
 verification.
+
+## ALLUVION strict no-overlap (13 Dec 2026)
+
+User request: "Alluvion - make sure 'no overlap' is in place". Audit: the
+Layered Packing mode overlapped two ribbon layers by design and was removed;
+the single packer now reserves each ribbon's full painted radius (mid-segment
+bulge, end cap) plus the visible gap, islands collide at their visual radius
+(rim stroke included) plus bank clearance, Canyon Switchback's end caps are
+shortened to stay inside the reserved disc and its snapped headings are
+steered at the same capped turn rate as every other family (bend radius
+>= 1.2 r, no folds), and near path neighbours may not fold back onto each
+other. Packing trait: No-Overlap · Tight / Balanced / Open (clearance ÷ ribbon
+gauge). Verified with exact geometry on 2,044 renders and an additive pixel
+mask on 224 forced renders: 0 ribbon/ribbon, ribbon/island, island/island and
+self overlaps. Details: inventory-parts/alluvion.md.
