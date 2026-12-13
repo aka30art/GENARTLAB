@@ -60,6 +60,7 @@ genuinely changes an engine's identity.
 | User's 10 Posterlad / Czech neo-Bauhaus reference boards (13 Dec 2026) | trakta | Canvas 2D turtle centrelines (lines + tangent arcs) stroked as nested parallel stripes, alternating over/under weave with knockout halos, registration key + print grain, 7 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Cadence |
 | Spun out of TRAKTA's Track Circuit family (13 Dec 2026, user request) | circuita | Canvas 2D turtle centrelines (lines + exact arcs) stroked as 5-11 exact offset lanes with per-lane accents, alternating over/under bridges with knockout halos, ringed stations + interchange hubs, registration key + print grain, 7 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Layout |
 | Spun out of TRAKTA's Woven Curves family (13 Dec 2026, user request) | weft | Canvas 2D turtle centrelines (lines + exact arcs: Truchet, mirror-curve knots, S-arc plaits, rounded loops) stroked as 5-11 exact offset lines, alternating over/under weave with knockout halos and collision pruning, twill/basket lattice rule, registration key + print grain, 7 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Weave |
+| Spun out of TRAKTA's United Chains family (13 Dec 2026, user request) | catena | Canvas 2D rigid stadium / ring links placed by chord along swaying, draping, coiling centrelines, face-on / edge-turned alternation with progressive twist, 5-11 offset lines per link, two-crossing interlock with strict over/under and knockout halos, geometry audit + calmer re-seed, registration key + print grain, 7 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Links |
 | LAMELLA × FINITE INFINITY fusion (12 Dec 2026) | apeiron | Canvas 2D ImageData strips, analytic signed-distance lamina rasteriser (half-planes + round + hole), float additive light + bloom + auto-exposure + filmic shoulder + grain, 11 recursion families | Original engine, no source file | Yes (added 12 Dec 2026) | Family, Palette, Dispersion, Depth |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
@@ -2751,6 +2752,7 @@ then overridden only when a family is forced).
 | trakta | 7 | Woven Curves, United Chains, Vinyl Grooves, Corridor Maze, Interference Spheres, Hyperbolic Spire, Track Circuit |
 | circuita | 7 | Grand Loop, Twin Interchange, Nested Velodrome, Metro Ring, Figure Eight, Serpentine Circuit, Hub Constellation |
 | weft | 7 | Orthogonal Weave, Celtic Knot, Braid Columns, Basket Lattice, Loop Garden, Split Tapestry, Ribbon Portal |
+| catena | 7 | Vertical Pendant, Chain Curtain, Closed Collar, Chain Mesh, Diagonal Tether, Trefoil Clasp, Branching Links |
 
 Forcing details for the 12 engines that did not have it: VIRELITH (mode),
 COOL SHIT GEN (layout), GRIDS (composition), RESONANCE (base-layer layout; the
@@ -2804,3 +2806,7 @@ CIRCUITA was added as standalone engine 1 of 3 spun out of TRAKTA's Track Circui
 ## WEFT: museum-gallery woven-ribbon poster engine (13 Dec 2026)
 
 WEFT was added as standalone engine 2 of 3 spun out of TRAKTA's Woven Curves family (TRAKTA and CIRCUITA are unchanged). The shell now has 31 engines and 251 families. It has 7 woven families (orthogonal Truchet weave, Celtic knot, braid columns, basket lattice, loop garden, split tapestry, ribbon portal). Traits: Family, Palette, Ground, Weave. See inventory-parts/weft.md for the concept, the families and the verification.
+
+## CATENA: museum-gallery suspended-chain poster engine (13 Dec 2026)
+
+CATENA was added as standalone engine 3 of 3 spun out of TRAKTA's United Chains family (TRAKTA, CIRCUITA and WEFT are unchanged). The shell now has 32 engines and 258 families. It has 7 suspended-chain families (vertical pendant, chain curtain, closed collar, chain mesh, diagonal tether, trefoil clasp, branching links) where links hang, drape, sway and twist in mid-air and every linked pair interlocks over/under. Traits: Family, Palette, Ground, Links. See inventory-parts/catena.md for the concept, the families and the verification.
