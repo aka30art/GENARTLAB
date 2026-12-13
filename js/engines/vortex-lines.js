@@ -58,6 +58,232 @@
     return a;
   }
 
+
+  // ---- 12-family minimum (13 Dec 2026): eleven more compositions built
+  // only from the original vocabulary — solid / dashed-split / pointillist
+  // stripes, solid / segmented / bead / tick vortex rings, the core disc
+  // and the paper-grain pass. The original family keeps its exact code
+  // path and rng order (byte-identical when forced).
+  var NEW_FAMILIES = [
+    { id: 'twin', name: 'Twin Vortices' },
+    { id: 'spiral', name: 'Spiral Arm' },
+    { id: 'field', name: 'Vortex Field' },
+    { id: 'chevron', name: 'Chevron Current' },
+    { id: 'sunburst', name: 'Sunburst' },
+    { id: 'tunnel', name: 'Eccentric Tunnel' },
+    { id: 'horizon', name: 'Horizon Rise' },
+    { id: 'grid', name: 'Vortex Grid' },
+    { id: 'crosshatch', name: 'Crosshatch Weave' },
+    { id: 'rosette', name: 'Rosette' },
+    { id: 'orbit', name: 'Orbit Chain' }
+  ];
+  var NEW_IDS = NEW_FAMILIES.map(function (f) { return f.id; });
+
+  function renderFamily(ctx, w, h, rng, options, fam) {
+    var famName = NEW_FAMILIES[NEW_IDS.indexOf(fam)].name;
+    var shortEdge = Math.min(w, h), TAU = Math.PI * 2;
+    var density = rng.range(15, 65), scale = rng.range(40, 110), angle = rng.range(0, 90);
+    var texture = rng.range(15, 95), noise = rng.range(5, 45);
+    var bg, ink, paletteName;
+    if (options.palette && options.palette.length) {
+      var sorted = options.palette.slice().sort(function (a, b) { return luminance(b) - luminance(a); });
+      var darkest = sorted[sorted.length - 1];
+      bg = luminance(darkest) < 64 ? darkest : sorted[0];
+      ink = sorted.filter(function (c) { return c !== bg; });
+      if (!ink.length) ink = [bg];
+      paletteName = options.paletteName || null;
+    } else {
+      var pal = rng.pick(PALETTES); bg = pal.background; ink = pal.colors.slice(); paletteName = pal.name;
+    }
+    var used = [];
+    function note(c) { if (used.indexOf(c) === -1) used.push(c); }
+    note(bg);
+    var queue = shuffled(rng, ink);
+    function getColour() { var c = queue.length ? queue.shift() : rng.pick(ink); note(c); return c; }
+    var pStr = texture / 100, vScale = scale / 100;
+    ctx.save(); ctx.globalAlpha = 1; ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+    // one stripe of the original three kinds, in the current transform, spanning v0..v1
+    function stripe(off, sw, v0, v1, kindBias) {
+      ctx.fillStyle = getColour();
+      var t = rng() * (kindBias || 1);
+      if (t < 0.6) ctx.fillRect(off, v0, sw, v1 - v0);
+      else if (t < 0.85) {
+        ctx.save(); ctx.beginPath(); ctx.rect(off, v0, sw, v1 - v0); ctx.clip();
+        for (var sy = v0; sy < v1;) { var sh = rng() * shortEdge * 0.08 + shortEdge * 0.01; ctx.fillStyle = getColour(); ctx.fillRect(off, sy, sw, sh); sy += sh + rng() * shortEdge * 0.04 + 5; }
+        ctx.restore();
+      } else {
+        var dr = rng() * shortEdge * 0.003 + shortEdge * 0.001, nc = Math.max(1, Math.floor(sw / (dr * 2.5)));
+        for (var ci = 0; ci < nc; ci++) { ctx.fillStyle = getColour(); var px = off + ci * sw / nc + dr; ctx.beginPath(); for (var dy = v0; dy < v1; dy += dr * (3 + rng() * 3)) { ctx.moveTo(px + dr, dy); ctx.arc(px, dy, dr * (0.8 + rng() * 0.4), 0, TAU); } ctx.fill(); }
+      }
+    }
+    function stripeField(ang, cx, cy, span, maxW, bias) {
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
+      for (var off = -span; off < span;) { var sw = rng() * shortEdge * (maxW || 0.12) + shortEdge * 0.015; stripe(off, sw, -span, span, bias); off += sw + rng() * shortEdge * 0.01; }
+      ctx.restore();
+    }
+    // the original ring stack, optional radius wobble (k petals) and per-ring centre drift
+    var ringTotal = 0;
+    function vortex(cx, cy, maxR, nRings, opt) {
+      opt = opt || {};
+      var cur = maxR, dx = opt.dx || 0, dy = opt.dy || 0, wob = opt.wob || 0, pk = opt.petals || 0, ph = rng() * TAU;
+      function path(ccx, ccy, r, a0, a1) {
+        if (!wob) { ctx.arc(ccx, ccy, r, a0, a1); return; }
+        var n = Math.max(24, Math.ceil((a1 - a0) * r / 3));
+        for (var q = 0; q <= n; q++) { var a = a0 + (a1 - a0) * q / n, rr = r * (1 + wob * Math.sin(pk * a + ph)); if (q) ctx.lineTo(ccx + rr * Math.cos(a), ccy + rr * Math.sin(a)); else ctx.moveTo(ccx + rr * Math.cos(a), ccy + rr * Math.sin(a)); }
+      }
+      for (var i = 0; i < nRings; i++) {
+        var rw = (maxR / nRings) * (0.4 + rng() * 1.5);
+        if (cur - rw < 2) break;
+        ringTotal++;
+        var f = 1 - cur / maxR, ccx = cx + dx * f, ccy = cy + dy * f, rr = cur - rw / 2, st = rng(), col = getColour();
+        if (st < 0.3) { ctx.strokeStyle = col; ctx.lineWidth = rw; ctx.beginPath(); path(ccx, ccy, rr, 0, TAU); ctx.stroke(); }
+        else if (st < 0.6) {
+          var sc = Math.max(3, Math.floor(TAU * cur / (rng() * 25 + 15))), al = TAU / sc; ctx.lineWidth = rw;
+          for (var s = 0; s < sc; s++) { if (rng() < 0.15) continue; ctx.strokeStyle = getColour(); ctx.beginPath(); path(ccx, ccy, rr, s * al, s * al + al * 0.75); ctx.stroke(); }
+        } else if (st < 0.85) {
+          var bc = Math.floor(TAU * cur / Math.max(3, shortEdge * 0.003)), as = TAU / bc, brd = Math.max(1, rw * (0.2 + rng() * 0.4));
+          var bcols = [getColour(), getColour(), getColour()];
+          for (var bi = 0; bi < 3; bi++) {
+            ctx.fillStyle = bcols[bi]; ctx.beginPath();
+            for (var b = bi; b < bc; b += 3) { if (rng() > pStr * 1.2) continue; var th = b * as, ro = rr * (wob ? 1 + wob * Math.sin(pk * th + ph) : 1) + (rng() - 0.5) * rw * 0.3; var px = ccx + ro * Math.cos(th), py = ccy + ro * Math.sin(th); ctx.moveTo(px + brd, py); ctx.arc(px, py, brd, 0, TAU); }
+            ctx.fill();
+          }
+        } else {
+          var tc = Math.floor(TAU * cur / (shortEdge * 0.012)), ts = TAU / tc, c2 = [getColour(), getColour()];
+          ctx.lineWidth = Math.max(1.5, shortEdge * 0.0015);
+          for (var tk = 0; tk < 2; tk++) { ctx.strokeStyle = c2[tk]; ctx.beginPath(); for (var t = tk; t < tc; t += 2) { var ta = t * ts; ctx.moveTo(ccx + (cur - rw) * Math.cos(ta), ccy + (cur - rw) * Math.sin(ta)); ctx.lineTo(ccx + cur * Math.cos(ta), ccy + cur * Math.sin(ta)); } ctx.stroke(); }
+        }
+        cur -= rw;
+      }
+      var ex = cx + dx * (1 - cur / maxR), ey = cy + dy * (1 - cur / maxR);
+      ctx.beginPath(); ctx.arc(ex, ey, Math.max(2, maxR * 0.04), 0, TAU); ctx.fillStyle = getColour(); ctx.fill();
+      ctx.strokeStyle = bg; ctx.lineWidth = Math.max(1, maxR * 0.01); ctx.stroke();
+    }
+    var diag = Math.hypot(w, h), ang = angle * Math.PI / 180, discPct = 96 * vScale;
+    var cx = w * rng.range(0.3, 0.7), cy = h * rng.range(0.3, 0.7), R = shortEdge * 0.48 * vScale;
+    var nR = Math.floor(density * 1.5 * vScale);
+    if (fam === 'twin') {
+      stripeField(ang, w / 2, h / 2, diag / 2);
+      var dA = rng() * TAU, sep = shortEdge * rng.range(0.22, 0.32), r1 = shortEdge * rng.range(0.24, 0.34), r2 = r1 * rng.range(0.55, 0.85);
+      vortex(w / 2 + Math.cos(dA) * sep, h / 2 + Math.sin(dA) * sep, r1, Math.floor(density * 1.2));
+      vortex(w / 2 - Math.cos(dA) * sep, h / 2 - Math.sin(dA) * sep, r2, Math.floor(density * 0.9));
+      discPct = 200 * r1 / shortEdge;
+    } else if (fam === 'spiral') {
+      stripeField(ang, w / 2, h / 2, diag / 2);
+      // Archimedean spiral band laid as consecutive arc segments in the ring styles
+      var turns = rng.range(4, 9), Rs = Math.min(w, h) * rng.range(0.38, 0.5), bw = Rs / turns, a = 0, segA = rng.range(0.18, 0.4), sty = 0;
+      while (true) {
+        var r = Rs * (1 - a / (turns * TAU)); if (r < bw * 0.6) break;
+        if (Math.floor(a / TAU * 3) !== sty) sty = Math.floor(a / TAU * 3);
+        var mode = sty % 3;
+        if (mode === 0) { ctx.strokeStyle = getColour(); ctx.lineWidth = bw * 0.82; ctx.beginPath(); for (var q = 0; q <= 8; q++) { var aa = a + segA * q / 8, ra = Rs * (1 - aa / (turns * TAU)); var X = cx + ra * Math.cos(aa), Y = cy + ra * Math.sin(aa); if (q) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); } ctx.stroke(); }
+        else if (mode === 1) { ctx.fillStyle = getColour(); ctx.beginPath(); for (var q2 = 0; q2 < 6; q2++) { var ab = a + segA * q2 / 6, rb = Rs * (1 - ab / (turns * TAU)), bx = cx + rb * Math.cos(ab), by = cy + rb * Math.sin(ab); ctx.moveTo(bx + bw * 0.22, by); ctx.arc(bx, by, bw * 0.22, 0, TAU); } ctx.fill(); }
+        else { ctx.strokeStyle = getColour(); ctx.lineWidth = Math.max(1.5, shortEdge * 0.0018); ctx.beginPath(); for (var q3 = 0; q3 < 6; q3++) { var at = a + segA * q3 / 6, rt = Rs * (1 - at / (turns * TAU)); ctx.moveTo(cx + (rt - bw * 0.4) * Math.cos(at), cy + (rt - bw * 0.4) * Math.sin(at)); ctx.lineTo(cx + (rt + bw * 0.4) * Math.cos(at), cy + (rt + bw * 0.4) * Math.sin(at)); } ctx.stroke(); }
+        ringTotal++;
+        a += segA * (Rs / Math.max(r, Rs * 0.15)) * 0.5 + segA * 0.5;
+      }
+      ctx.beginPath(); ctx.arc(cx, cy, bw * 0.5, 0, TAU); ctx.fillStyle = getColour(); ctx.fill();
+      discPct = 200 * Rs / shortEdge;
+    } else if (fam === 'field') {
+      stripeField(ang, w / 2, h / 2, diag / 2, 0.06);
+      var circles = [], tries = 0, maxRr = shortEdge * rng.range(0.16, 0.26);
+      while (tries++ < 900 && circles.length < 40) {
+        var rr0 = maxRr * Math.pow(rng(), 0.8) + shortEdge * 0.04, px = rng() * w, py = rng() * h, ok = true;
+        for (var c = 0; c < circles.length; c++) if (Math.hypot(px - circles[c][0], py - circles[c][1]) < rr0 + circles[c][2] + shortEdge * 0.012) { ok = false; break; }
+        if (ok) circles.push([px, py, rr0]);
+      }
+      circles.forEach(function (cc) { vortex(cc[0], cc[1], cc[2], Math.max(3, Math.floor(density * 0.6 * cc[2] / maxRr))); });
+      discPct = 200 * maxRr / shortEdge;
+    } else if (fam === 'chevron') {
+      // V-shaped stripes: mirror the stripe field about a spine
+      var spineV = rng() < 0.5, half = rng.range(0.35, 0.65), tilt = rng.range(0.35, 0.9);
+      for (var side = 0; side < 2; side++) {
+        ctx.save(); ctx.beginPath();
+        if (spineV) ctx.rect(side ? w * half : 0, 0, side ? w * (1 - half) : w * half, h); else ctx.rect(0, side ? h * half : 0, w, side ? h * (1 - half) : h * half);
+        ctx.clip();
+        var ccx = spineV ? w * half : w / 2, ccy = spineV ? h / 2 : h * half;
+        stripeField((spineV ? 0 : Math.PI / 2) + (side ? 1 : -1) * tilt, ccx, ccy, diag);
+        ctx.restore();
+      }
+      vortex(cx, cy, R, nR);
+    } else if (fam === 'sunburst') {
+      // radial wedges from the vortex centre, each in a stripe style
+      var nW = rng.int(18, 48), a0 = rng() * TAU, Rb = diag;
+      for (var wi = 0; wi < nW; wi++) {
+        var aw0 = a0 + wi * TAU / nW, aw1 = aw0 + TAU / nW;
+        ctx.save(); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, Rb, aw0, aw1 + 0.002); ctx.closePath(); ctx.clip();
+        ctx.translate(cx, cy); ctx.rotate((aw0 + aw1) / 2 - Math.PI / 2);
+        stripe(-Rb * Math.tan(Math.PI / nW) - 2, 2 * Rb * Math.tan(Math.PI / nW) + 4, 0, Rb, wi % 3 === 0 ? 1 : 0.55);
+        ctx.restore();
+      }
+      vortex(cx, cy, R, nR);
+    } else if (fam === 'tunnel') {
+      stripeField(ang, w / 2, h / 2, diag / 2);
+      var Rt = shortEdge * rng.range(0.42, 0.52), dA2 = rng() * TAU, dd = Rt * rng.range(0.35, 0.6);
+      vortex(w / 2, h / 2, Rt, Math.floor(density * 1.4), { dx: Math.cos(dA2) * dd, dy: Math.sin(dA2) * dd });
+      discPct = 200 * Rt / shortEdge;
+    } else if (fam === 'horizon') {
+      // horizontal stripe bands; a giant vortex rises from one edge
+      stripeField(Math.PI / 2 + rng.range(-0.06, 0.06), w / 2, h / 2, diag / 2);
+      var edge = rng.int(0, 3), hx = edge === 1 ? w : edge === 3 ? 0 : w * rng.range(0.3, 0.7), hy = edge === 0 ? h : edge === 2 ? 0 : h * rng.range(0.3, 0.7);
+      var Rh = (edge % 2 === 0 ? Math.max(w * 0.42, h * 0.62) : Math.max(h * 0.42, w * 0.62)) * rng.range(0.85, 1.05);
+      vortex(hx, hy, Rh, Math.floor(density * 1.6));
+      discPct = 200 * Rh / shortEdge;
+    } else if (fam === 'grid') {
+      stripeField(ang, w / 2, h / 2, diag / 2, 0.05);
+      var gn = rng.int(2, 4), cell = shortEdge / gn, gc = Math.round(w / cell), gr = Math.round(h / cell), cwg = w / gc, chg = h / gr, rg = Math.min(cwg, chg) * rng.range(0.4, 0.47);
+      for (var gy = 0; gy < gr; gy++) for (var gx = 0; gx < gc; gx++) vortex((gx + 0.5) * cwg, (gy + 0.5) * chg, rg * ((gx + gy) % 2 ? rng.range(0.75, 1) : 1), Math.floor(density * 0.7));
+      discPct = 200 * rg / shortEdge;
+    } else if (fam === 'crosshatch') {
+      stripeField(ang, w / 2, h / 2, diag / 2);
+      // second, perpendicular layer of narrow dashed / beaded stripes with gaps
+      ctx.save(); ctx.translate(w / 2, h / 2); ctx.rotate(ang + Math.PI / 2);
+      for (var off2 = -diag / 2; off2 < diag / 2;) { var sw2 = rng() * shortEdge * 0.03 + shortEdge * 0.008; stripe(off2, sw2, -diag / 2, diag / 2, 0.4 + 0.6 * rng()); off2 += sw2 + rng() * shortEdge * 0.05 + shortEdge * 0.015; }
+      ctx.restore();
+      vortex(cx, cy, R, nR);
+    } else if (fam === 'rosette') {
+      stripeField(ang, w / 2, h / 2, diag / 2);
+      var Rr = shortEdge * rng.range(0.36, 0.44);
+      vortex(w / 2, h / 2, Rr, Math.floor(density * 1.3), { wob: rng.range(0.05, 0.12), petals: rng.int(5, 12) });
+      discPct = 200 * Rr / shortEdge;
+    } else if (fam === 'orbit') {
+      stripeField(ang, w / 2, h / 2, diag / 2);
+      var ox = w / 2, oy = h / 2, oR = Math.min(w, h) * rng.range(0.3, 0.36), nV = rng.int(6, 11), vr = Math.min(oR * Math.sin(Math.PI / nV) * 0.92, shortEdge * 0.16), o0 = rng() * TAU;
+      ctx.strokeStyle = getColour(); ctx.lineWidth = Math.max(2, shortEdge * 0.006); ctx.beginPath(); ctx.arc(ox, oy, oR, 0, TAU); ctx.stroke();
+      for (var vi = 0; vi < nV; vi++) { var va = o0 + vi * TAU / nV; vortex(ox + Math.cos(va) * oR, oy + Math.sin(va) * oR, vr * (vi % 2 ? 0.8 : 1), Math.floor(density * 0.5)); }
+      vortex(ox, oy, (oR - vr) * 0.75, Math.floor(density * 0.8));
+      discPct = 200 * oR / shortEdge;
+    }
+    // any ink still unused: a solid stripe across one corner
+    ink.forEach(function (c, i) { if (used.indexOf(c) === -1) { ctx.fillStyle = c; ctx.save(); ctx.translate(0, h); ctx.rotate(-Math.PI / 4); ctx.fillRect(-diag, shortEdge * (0.04 + i * 0.03), diag * 2, shortEdge * 0.02); ctx.restore(); note(c); } });
+    ctx.restore();
+    // paper grain: the original per-pixel formula, with sin(idx * 1e-4)
+    // advanced by an angle-addition recurrence (resynced every row)
+    var str = noise * 0.45, d = 0.0004, cd = Math.cos(d), sd = Math.sin(d);
+    for (var y0 = 0; y0 < h; y0 += 256) {
+      var rows = Math.min(256, h - y0), img = ctx.getImageData(0, y0, w, rows), D = img.data;
+      for (var ry = 0; ry < rows; ry++) {
+        var base = ((y0 + ry) * w) * 4, s = Math.sin(base * 0.0001), co = Math.cos(base * 0.0001), j = ry * w * 4, end = j + w * 4;
+        for (; j < end; j += 4) {
+          var rn = (s * 43758.5453) % 1, nf = (rn - 0.5) * str;
+          D[j] += nf; D[j + 1] += nf; D[j + 2] += nf;
+          var ns = s * cd + co * sd; co = co * cd - s * sd; s = ns;
+        }
+      }
+      ctx.putImageData(img, 0, y0);
+    }
+    return {
+      density: density, discPercent: discPct, pattern: famName, paletteName: paletteName, coloursUsed: used,
+      traitList: [
+        { name: 'Pattern', value: famName },
+        { name: 'Palette', value: paletteName },
+        { name: 'Rings', value: ringTotal },
+        { name: 'Disc %', value: Math.round(discPct) + '%' }
+      ]
+    };
+  }
+
   window.GenesisEngines = window.GenesisEngines || {};
   window.GenesisEngines['vortex-lines'] = {
     id: 'vortex-lines',
@@ -68,9 +294,14 @@
     traits: { density: true, disc: true },
 
     // Vortex Lines has one composition type (no discrete modes): a single family.
-    families: [{ id: 'vortex-lines', name: 'Vortex Lines' }],
+    families: [{ id: 'vortex-lines', name: 'Vortex Lines' }].concat(NEW_FAMILIES),
     render: function (ctx, width, height, rng, options) {
       options = options || {};
+      if (NEW_IDS.indexOf(options.forcePattern) !== -1) return renderFamily(ctx, width, height, rng, options, options.forcePattern);
+      if (!options.forcePattern) {
+        var famR = rng();
+        if (famR >= 1 / 12) return renderFamily(ctx, width, height, rng, options, NEW_IDS[Math.min(10, Math.floor((famR - 1 / 12) * 12))]);
+      }
       var w = width, h = height;
       // Aspect: diagonal stripes span the full diagonal at any ratio;
       // stripe/dot/tick scale follows the short edge (= w at 1:1) so
