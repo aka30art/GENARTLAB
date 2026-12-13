@@ -19,7 +19,7 @@ INVENTORY.md                per-file extraction inventory + palette-set audit
 inventory-parts/            per-engine inventory fragments
 ```
 
-Engines loaded by the shell (39; ALLUVION and APEIRON added 12 Dec 2026, KAPSULA, VELUM, TRAKTA, CIRCUITA, WEFT, CATENA, TOTEMA, RONDA, SERPENTA, SPANDRA, MONOLITA, PERSPEKT and TROMINA added 13 Dec 2026): Virelith, Generative Geometric Art
+Engines loaded by the shell (40; ALLUVION and APEIRON added 12 Dec 2026, KAPSULA, VELUM, TRAKTA, CIRCUITA, WEFT, CATENA, TOTEMA, RONDA, SERPENTA, SPANDRA, MONOLITA, PERSPEKT, TROMINA and HORIZA added 13 Dec 2026): Virelith, Generative Geometric Art
 (Cool_shit_Gen), Vortex Lines, SPECTRA, GRIDS, RESONANCE, Finite Infinity, Grid Signal, AIRFIELD,
 MONOLITH, Genesis, plus five engines REBUILT
 ENTIRELY 6 Dec 2026 from the user's reference list — Fidenza (Tyler
@@ -240,6 +240,7 @@ Collections do not all share the same traits. Each engine reports exactly
 | MONOLITA | Family | Palette | Ground | Massing |
 | PERSPEKT | Family | Palette | Ground | Projection |
 | TROMINA | Family | Palette | Ground | Mosaic |
+| HORIZA | Family | Palette | Ground | Horizon |
 
 Traits are shown under the artwork (labels change per engine), in gallery
 captions, and in batch ZIPs. Batch `traits.json` entries are
@@ -1883,3 +1884,50 @@ Tromino Mosaic's flat-colour neo-Bauhaus / Posterlad screenprint DNA elevated in
   engines are byte-identical to the reference. "One per family" for TROMINA exports 7 PNGs = 7 families in 7 palettes.
 
 Updated 13 Dec 2026: with TROMINA (7 families) added, all 39 engines expose families (307 families in total).
+
+## HORIZA (`horiza`): museum-gallery neo-Bauhaus geometric-landscape poster engine (13 Dec 2026)
+
+File: `js/engines/horiza.js` · Registered id `horiza`, name `HORIZA` ·
+`supportsExternalPalette: true` · added 13 Dec 2026.
+
+Standalone engine 8 of 8 spun out of KAPSULA's `Horizon Totem` family at the user's request
+("each family in KAPSULA has to become own engine"), and milestone engine #40. KAPSULA, TOTEMA, RONDA, SERPENTA, SPANDRA, MONOLITA, PERSPEKT, TROMINA and every other engine are unchanged.
+
+### Concept
+
+Horizon Totem's flat-colour neo-Bauhaus / Posterlad screenprint DNA elevated into monumental landscape posters
+(Czech Posterlad *Woodland* / *Trees* / *Horizon*, mid-century Japanese / Swiss minimalist landscape prints): an
+integer-exact horizon split, flat sky bands, sun / moon discs sliced by the horizon, rounded-cap pines, pill-topped
+monoliths, scalloped dunes, arch shrines, viaducts and stepped pill-stripe water reflections, inside a monumental
+poster panel (~85–88% of the short edge) in a ground-colour margin. No gradients, blur, shadows, fog or text.
+
+- **Ground:** `Paper Plate`, `Obsidian`, `Chroma Plate` (only when at least 2 contrasting inks exist).
+- **Printer's colour key** in the bottom margin, **±2-level mono print grain**.
+
+### Families
+
+| Family [forcePattern id] | Description |
+|---|---|
+| Solar Horizon [solar-horizon] | Integer-exact horizon split, a monumental sun / moon disc rising, setting or hanging high (solid, horizontally sliced, ringed, crescent or halo moon), 2–4 earth strata thickening toward the viewer, an optional distant dome hill and one (or, on wide formats, two) grounded geometric totem stacks of blocks, discs, pills, bowls, arches and domes (KAPSULA's Horizon Totem elevated). |
+| Woodland Pines [woodland-pines] | 3–5 rhythmic tiers of geometric Bauhaus trees (2- and 3-tier stacked triangles, cones, rounded pills, stacked half-discs, lollipop discs on slim trunks) drawn back to front along the horizon, each tier standing on its own flat ground band, under a sun, sliced sun, ringed sun, crescent or halo moon. |
+| Twin Monoliths [twin-monoliths] | Two (or three, with a shorter central stone) symmetric pill-topped, slanted, stepped or slab monoliths with optional punched Bauhaus eye / slot, standing in the earth strata, with a celestial orb poised cleanly between them on or above the horizon. |
+| Coastal Mirror [coastal-mirror] | A serene water line; above it a sun (solid / sliced / ringed / halo), a 3–5 band rainbow arch (optionally with a rising sun inside) or a totem with a sun or moon, plus an optional dome isle; below it crisp stepped horizontal pill-stripe reflections of every shape (analytic chord widths mirrored about the horizon, thickening with depth), optional hairline ripple rules. |
+| Dune Strata [dune-strata] | A flat distant plain at the horizon, then 4–7 scalloped (rows of exact circular arcs), sweeping (one or two huge arcs) or mixed dune bands marching forward in contrasting flat inks beneath a bold celestial disc and optional stacked sky bands. |
+| Eclipse Shrine [eclipse-shrine] | A central semicircular (or square-shouldered) gateway of 2–4 nested arch frames on a stepped plinth, framing a total, ringed, diamond-ring or crescent eclipse exactly on the horizon line with stepped reflections inside the opening, flanked by horizontal sky strata (pinstripes or bands) and earth strata. |
+| Bridge & Moon [bridge-and-moon] | A 3–7 arch viaduct or a single-span semicircular bridge across the water line (even-odd cut openings, optional arch rings and deck cornice), mirrored into the water as striped arches, with a crescent, halo or full moon and its stepped glint path. |
+
+### Traits
+
+- **Family**, **Palette**, **Ground** (`Paper Plate` / `Obsidian` / `Chroma Plate`)
+- **Horizon:** real seeded parameters, e.g. `Low Horizon · Rising Sun · 3-Tier Strata`, `Mid Horizon · Halo Moon · 4 Pine Tiers`, `Low Horizon · Crescent Moon · 5-Arch Viaduct`.
+
+### Verification (`node tools/horiza-check.js --sheet horiza-sheet.png`, headless Chrome)
+
+- All 40 engines generate through the shell with 0 page or console errors.
+- 7 families × 7 aspect ratios × 3 palettes + 200 random renders (347) pass: 0 unpainted pixels, 4 traits with a
+  valid Ground, exact determinism, every palette colour present (distance ≤ 10), forcePattern reflected in the Family trait.
+- 4K renders take about 75–225 ms (limit 1.0 s).
+- `node tools/family-export-check.js --ref <origin/main checkout>` (40 engines, 314 families) passes. The 39 existing
+  engines are byte-identical to the reference. "One per family" for HORIZA exports 7 PNGs = 7 families in 7 palettes.
+
+Updated 13 Dec 2026: with HORIZA (7 families) added, all 40 engines expose families (314 families in total).
