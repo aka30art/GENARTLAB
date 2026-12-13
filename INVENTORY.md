@@ -63,6 +63,7 @@ genuinely changes an engine's identity.
 | Spun out of TRAKTA's United Chains family (13 Dec 2026, user request) | catena | Canvas 2D rigid stadium / ring links placed by chord along swaying, draping, coiling centrelines, face-on / edge-turned alternation with progressive twist, 5-11 offset lines per link, two-crossing interlock with strict over/under and knockout halos, geometry audit + calmer re-seed, registration key + print grain, 7 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Links |
 | Spun out of KAPSULA's Capsule Totem family (13 Dec 2026, user request) | totema | Canvas 2D crisp flat vector fills: exact circular-cap pills, tangent discs, half-pill arches, horseshoes with cradled discs, nested concentric capsules, integer-pixel module stacks with flush or hairline joins, registration key + print grain, 7 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Structure |
 | Spun out of KAPSULA's Circular Lock family (13 Dec 2026, user request) | ronda | Canvas 2D crisp flat vector fills: exact discs, pole-tangent nested eyes, solved mutually tangent disc clusters, external-tangent hulls / wedges / fillet bridges / long shadows / flat cylinders, terminator and eclipse moon slices, kissing disc grids, corner quarter arcs, registration key + print grain, 7 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Geometry |
+| Spun out of KAPSULA's Serpent Chain family (13 Dec 2026, user request) | serpenta | Canvas 2D crisp flat vector fills: exact line + circular-arc centrelines (turtle paths, 90°/180° grid bends, analytically solved arc-and-straight waves) stroked as rounded tubes, colour-blocked segments, tangent inset discs, split-half beads, concave-fillet waist joints, fillet-bridged metaball disc chains, Bauhaus eye heads and caps, over/under knockout crossings, registration key + print grain, 7 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Spine |
 | LAMELLA × FINITE INFINITY fusion (12 Dec 2026) | apeiron | Canvas 2D ImageData strips, analytic signed-distance lamina rasteriser (half-planes + round + hole), float additive light + bloom + auto-exposure + filmic shoulder + grain, 11 recursion families | Original engine, no source file | Yes (added 12 Dec 2026) | Family, Palette, Dispersion, Depth |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
@@ -2757,6 +2758,7 @@ then overridden only when a family is forced).
 | catena | 7 | Vertical Pendant, Chain Curtain, Closed Collar, Chain Mesh, Diagonal Tether, Trefoil Clasp, Branching Links |
 | totema | 7 | Stacked Spire, Twin Columns, Split Capsule, Arch & Pill, Nested Chamber, Cantilever Stack, Totem Choir |
 | ronda | 7 | Bauhaus Eye, Tangent Lock, Cast Hull, Solar Stack, Lunar Phases, Orbit Cluster, Disc Matrix |
+| serpenta | 7 | Metaball Spine, Fillet Ribbon, Coil Labyrinth, Twin Serpents, Pearl Conduit, Zigzag Conduit, Portal Coil |
 
 Forcing details for the 12 engines that did not have it: VIRELITH (mode),
 COOL SHIT GEN (layout), GRIDS (composition), RESONANCE (base-layer layout; the
@@ -2822,3 +2824,7 @@ TOTEMA was added as standalone engine 1 of 8 spun out of KAPSULA's Capsule Totem
 ## RONDA: museum-gallery neo-Bauhaus disc poster engine (13 Dec 2026)
 
 RONDA was added as standalone engine 2 of 8 spun out of KAPSULA's Circular Lock family (KAPSULA and TOTEMA are unchanged). The shell now has 34 engines and 272 families. It has 7 flat-colour disc families (bauhaus eye, tangent lock, cast hull, solar stack, lunar phases, orbit cluster, disc matrix). Traits: Family, Palette, Ground, Geometry. See inventory-parts/ronda.md for the concept, the families and the verification.
+
+## SERPENTA: museum-gallery neo-Bauhaus serpent poster engine (13 Dec 2026)
+
+SERPENTA was added as standalone engine 3 of 8 spun out of KAPSULA's Serpent Chain family (KAPSULA, TOTEMA and RONDA are unchanged). The shell now has 35 engines and 279 families. It has 7 flat-colour serpent families (metaball spine, fillet ribbon, coil labyrinth, twin serpents, pearl conduit, zigzag conduit, portal coil). Traits: Family, Palette, Ground, Spine. See inventory-parts/serpenta.md for the concept, the families and the verification.
