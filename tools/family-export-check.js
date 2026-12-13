@@ -118,7 +118,7 @@ function inPageSuite() {
     console.log(`     ${r.id.padEnd(16)} ${String(r.n).padStart(2)} families · forced traits reflect family ${r.reflected}/${r.n} · distinct same-seed renders ${r.distinctHashes}/${r.n}`);
     if (r.n > 1 && r.distinctHashes < r.n) fail(`${r.id}: families are not visually distinct (${r.distinctHashes}/${r.n} distinct same-seed renders)`);
   });
-  if (famReport.length !== 26) fail('expected 26 engines, found ' + famReport.length);
+  if (famReport.length !== 27) fail('expected 27 engines, found ' + famReport.length);
   ok(`${famReport.length} engines, ${total} families checked (forced, 3 aspect ratios each, painted + deterministic)`);
 
   // ---- 3: unforced regression vs reference ----
@@ -132,9 +132,10 @@ function inPageSuite() {
       return r;
     };
     const a = await page.evaluate(probe, inPageSuite.toString()), b = await refPage.evaluate(probe, inPageSuite.toString());
-    const diff = Object.keys(a).filter(k => a[k] !== b[k]);
-    if (diff.length || Object.keys(a).length !== Object.keys(b).length) fail('unforced output differs from reference: ' + diff.join(', '));
-    else ok(`unforced random generation byte-identical to reference for ${Object.keys(a).length} renders (${Object.keys(a).length / 4} engines × 4)`);
+    // engines added since the reference (absent there) are new, not regressions
+    const diff = Object.keys(b).filter(k => a[k] !== b[k]);
+    if (diff.length || Object.keys(b).some(k => !(k in a))) fail('unforced output differs from reference: ' + diff.join(', '));
+    else ok(`unforced random generation byte-identical to reference for ${Object.keys(b).length} renders (${Object.keys(b).length / 4} reference engines × 4; ${(Object.keys(a).length - Object.keys(b).length) / 4} new engine(s) not in the reference)`);
     await refPage.close();
   }
 
@@ -165,7 +166,7 @@ function inPageSuite() {
     return { label, btn, msg, file, pngs, traits, csv, dir };
   }
   const famTests = [
-    { engine: 'lamella', set: '__all__' }, { engine: 'flyover', set: '__all__' }, { engine: 'spectra', set: '__all__' },
+    { engine: 'kapsula', set: '__all__' }, { engine: 'lamella', set: '__all__' }, { engine: 'flyover', set: '__all__' }, { engine: 'spectra', set: '__all__' },
     { engine: 'virelith', set: '__all__' }, { engine: 'finite-infinity', set: '__all__' }, { engine: 'vortex-lines', set: '__all__' },
     { engine: 'lamella', set: 'nhl-teams' }, // 32 palettes >= 20
   ];
