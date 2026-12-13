@@ -50,3 +50,13 @@ Monolith Blocks' flat-colour neo-Bauhaus / Posterlad screenprint DNA elevated in
 - 4K renders take about 80–210 ms (limit 1.0 s).
 - `node tools/family-export-check.js --ref <origin/main checkout>` (37 engines, 293 families) passes. The 36 existing
   engines are byte-identical to the reference. "One per family" for MONOLITA exports 7 PNGs = 7 families in 7 palettes.
+
+## 12-family minimum (13 Dec 2026)
+
+Skybridge Slab [skybridge-slab], Obelisk Triad [obelisk-triad], Stair Citadel [stair-citadel], Split-Seam Twins [split-seam-twins], Terraced Amphitheatre [terraced-amphitheatre] — flat vector fills only (no gradients, blur, shadows or text), poster panel ~85–88% of the short edge, Paper Plate / Obsidian / Chroma Plate grounds, printer's colour key and ±2-level grain unchanged. The engine now exposes 12 families (families: [{id, name}] and options.forcePattern); the original 7 families render byte-identically when forced.
+
+- Skybridge Slab [skybridge-slab]: 2–3 fenestrated towers (floor bands, window grids or vertical fins) locked together by a heavy skybridge slab with a pill ribbon window and mullions, optionally cantilevered past the outer tower, plus a lower link slab.
+- Obelisk Triad [obelisk-triad]: three tapered obelisks (pyramidion, round or stepped crowns) on a stepped plinth before a sun disc, each pierced by an arch, keyhole or twin portal and a column of oculi.
+- Stair Citadel [stair-citadel]: 5–13 bastion columns stepping up to an arched keep, quarter-round / chamfered outer shoulders and slit windows, crossed by one or two climbing staircases clipped to the massing.
+- Split-Seam Twins [split-seam-twins]: two monoliths split by a razor seam (split arch, mirrored quarters, chamfered shoulders or flat lintel) with inner face bands, mirrored reveals, a luminous pill core bar and a shared keyhole / orb / ring node.
+- Terraced Amphitheatre [terraced-amphitheatre]: a plan-view cavea of 9–16 concentric terraces in 2–3 tiers with diazoma walkways, radial stair aisles doubling per tier, an orchestra disc and an arched-niche scaena front.

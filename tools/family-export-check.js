@@ -119,7 +119,7 @@ function inPageSuite() {
     if (r.n > 1 && r.distinctHashes < r.n) fail(`${r.id}: families are not visually distinct (${r.distinctHashes}/${r.n} distinct same-seed renders)`);
   });
   if (famReport.length !== 40) fail('expected 40 engines, found ' + famReport.length);
-  if (total !== 347) fail('expected 347 families in total, found ' + total);
+  if (total !== 367) fail('expected 367 families in total, found ' + total);
   ok(`${famReport.length} engines, ${total} families checked (forced, 3 aspect ratios each, painted + deterministic)`);
 
   // ---- 3: unforced regression vs reference ----
@@ -141,7 +141,7 @@ function inPageSuite() {
     // engines whose family list grew since the reference (12-family minimum, 13 Dec 2026): their
     // unforced pick draws from more families so random output legitimately moves, but every
     // reference family must still render byte-identically when forced
-    const EXPANDED = ['apeiron', 'alluvion', 'velum', 'kapsula', 'totema', 'ronda', 'serpenta', 'spandra'];
+    const EXPANDED = ['apeiron', 'alluvion', 'velum', 'kapsula', 'totema', 'ronda', 'serpenta', 'spandra', 'monolita', 'perspekt', 'tromina', 'horiza'];
     const diff = Object.keys(b).filter(k => a[k] !== b[k] && !(k.indexOf('#') > 0 && EXPANDED.includes(k.split('#')[0])));
     const forcedN = Object.keys(b).filter(k => k.indexOf('@') > 0).length;
     if (!diff.length) ok('forced renders of all ' + forcedN + ' reference families byte-identical (incl. existing families of expanded engines: ' + EXPANDED.join(', ') + ')');
