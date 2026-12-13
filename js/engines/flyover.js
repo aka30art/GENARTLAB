@@ -25,10 +25,13 @@
 //     decks, overhead gantry trusses with sign panels, lane arrows,
 //     embankment slope hatching (engineering earthwork symbol).
 //
-// Typologies (6, uniform; forcePattern ids in brackets):
+// Typologies (12, uniform; forcePattern ids in brackets):
 //   Four-Level Stack [stack], Cloverleaf C-D [clover], Turbine
 //   [turbine], Directional-T [trumpet], Braided Ramps [braid],
-//   Urban Elevated JCT [urban].
+//   Urban Elevated JCT [urban]; added in the 12-family minimum batch 5:
+//   Diamond SPUI [spui], Three-Level Rotary [rotary], Spiral Helix Ramps
+//   [helix], Causeway Split [causeway], Parclo A4 [parclo], Cliffside
+//   Switchbacks [switchback].
 //
 // Palette roles (5 of 5 used): ground (paper = lightest, or night =
 // darkest), ink (opposite extreme: barriers, gantries, line work),
@@ -51,7 +54,14 @@
     { id: 'turbine', name: 'Turbine' },
     { id: 'trumpet', name: 'Directional-T' },
     { id: 'braid', name: 'Braided Ramps' },
-    { id: 'urban', name: 'Urban Elevated JCT' }
+    { id: 'urban', name: 'Urban Elevated JCT' },
+    /* 12-family minimum (batch 5) */
+    { id: 'spui', name: 'Diamond SPUI' },
+    { id: 'rotary', name: 'Three-Level Rotary' },
+    { id: 'helix', name: 'Spiral Helix Ramps' },
+    { id: 'causeway', name: 'Causeway Split' },
+    { id: 'parclo', name: 'Parclo A4' },
+    { id: 'switchback', name: 'Cliffside Switchbacks' }
   ];
 
   /* ---------- colour ---------- */
@@ -143,6 +153,7 @@
       var cx = W / 2 + (rng() - 0.5) * 0.06 * S, cy = H / 2 + (rng() - 0.5) * 0.06 * S;
       var theta = (rng() - 0.5) * 0.62;
       if (T === 'braid' && H > W) theta += Math.PI / 2;
+      if (T === 'causeway' && H > W * 1.15) theta += Math.PI / 2;
       if (T !== 'braid' && rng() < 0.18) theta += Math.PI / 4;
       var mx = (T === 'urban' ? rng() < 0.8 : rng() < 0.3) ? -1 : 1; /* LHT = mirror image */
       var R0 = DIAG * 0.56;
@@ -446,6 +457,117 @@
           corridor([xo, 0], Math.PI / 2 + (rng() - 0.5) * 0.5, 2, true, 2.6, { embank: false, median: 0.3 });
         }
         gantry(A, vr[0] + (vr[1] - vr[0]) * 0.3); gantry(A, vr[0] + (vr[1] - vr[0]) * 0.72);
+      } else if (T === 'spui') { /* single-point urban interchange: every ramp meets one signalised point on the arterial bridge */
+        var A = corridor([0, 0], 0, mainLanes, true, 1);
+        var B = corridor([0, 0], Math.PI / 2, 2 + Math.floor(rng() * 2), true, 2, { embank: false, median: 0.35 });
+        var dA = S * (0.55 + rng() * 0.12), dB = A.half + lw * (2.5 + rng() * 1.5);
+        var dOf = function (e, f) { return e.c === A ? dA * f : dB; };
+        [[-1, 1], [-1, -1], [1, -1], [1, 1]].forEach(function (q) {
+          var Q = quad(A, B, q[0], q[1]), Qo = quad(A, B, -q[0], -q[1]);
+          ramp({ a: at(Q.I, dOf(Q.I, 1)), b: at(Q.O, dOf(Q.O, 1.05)), lanes: 2, zA: Q.I.c.z, zB: Q.O.c.z, kA: 0.45, Lp: 3, Lt: 4 });
+          if (Q.I.c === A) ramp({ a: at(Q.I, dA * 0.82), b: at(Qo.O, dB * 1.6), lanes: 1, zA: 1, zB: 2, kA: 0.5, kB: 0.6, Lp: 3, Lt: 4 });
+        });
+        ponds.push({ c: [S * 0.32 * (rng() < 0.5 ? 1 : -1), S * 0.3 * (rng() < 0.5 ? 1 : -1)], r: S * 0.045 });
+        gantry(A, -dA - lw * 12); gantry(A, dA + lw * 12);
+        if (rng() < 0.7) corridor([0, (A.half + S * 0.36) * (rng() < 0.5 ? 1 : -1)], (rng() - 0.5) * 0.2, 1, true, 0, { embank: false, median: 0.25 });
+      } else if (T === 'rotary') { /* three-level roundabout: motorway below, elevated ring, flyover above */
+        var A = corridor([0, 0], 0, mainLanes, true, 1);
+        var B = corridor([0, 0], Math.PI / 2, 2 + Math.floor(rng() * 2), true, 3, { embank: false, median: 0.35 });
+        var Rr = S * (0.2 + rng() * 0.05), wr = rampW(2), Dx = Rr + S * (0.32 + rng() * 0.08), sp6 = 0.55 + rng() * 0.15;
+        var rp = function (f) { return [Math.cos(f) * Rr, Math.sin(f) * Rr]; }, rt = function (f) { return [Math.sin(f), -Math.cos(f)]; };
+        for (var k6 = 0; k6 < 4; k6++) {
+          var f0 = Math.PI / 4 - k6 * Math.PI / 2 + 0.02, f1 = f0 - Math.PI / 2 - 0.04;
+          (function (f0, f1) { ramp({ a: { p: rp(f0), h: rt(f0) }, b: { p: rp(f1), h: rt(f1) }, w: wr, lanes: 2, zA: 2, zB: 2, mid: function () { return arc([0, 0], Rr, f0, f1 - f0, 40); } }); })(f0, f1);
+        }
+        [[A, 1, Math.PI / 2], [A, -1, -Math.PI / 2], [B, 1, Math.PI], [B, -1, 0]].forEach(function (e) {
+          var c = e[0], sd = e[1], base = e[2], fi = base + sp6, fo = base - sp6;
+          ramp({ a: { c: c, side: sd, s: -sd * Dx }, b: { p: rp(fi), h: rt(fi) }, lanes: 1, zA: c.z, zB: 2, kA: 0.45, kB: 0.3 });
+          ramp({ a: { p: rp(fo), h: rt(fo) }, b: { c: c, side: sd, s: sd * Dx }, lanes: 1, zA: 2, zB: c.z, kA: 0.3, kB: 0.45 });
+        });
+        ponds.push({ c: [Rr * 0.42, -Rr * 0.4], r: Rr * 0.28 });
+        gantry(A, -Dx - lw * 12); gantry(A, Dx + lw * 12); gantry(B, -Dx - lw * 10); gantry(B, Dx + lw * 10);
+      } else if (T === 'helix') { /* Nanpu-style spiral helix ramps lifting the boulevards onto an elevated expressway */
+        var A = corridor([0, 0], 0, mainLanes, true, 3, { embank: false });
+        var hb = 2, gapH = S * (0.44 + rng() * 0.06), turnsK = rng() < 0.5 ? 1 : 2;
+        var offB = A.half + gapH + (hb * lw + lw * 0.75 + lw * 0.9);
+        var B1 = corridor([0, offB], 0, hb, true, 1, { embank: false, median: 0.3 });
+        var B2 = corridor([0, -offB], 0, hb, true, 1, { embank: false, median: 0.3 });
+        var xc = -S * (0.2 + rng() * 0.06), lead = S * (0.2 + rng() * 0.05);
+        [[B1, -1, A, 1, 1], [B2, 1, A, -1, -1]].forEach(function (h6) {
+          var sg = h6[4], xcc = sg * xc;
+          ramp({ a: { c: h6[0], side: h6[1], s: xcc + sg * lead }, b: { c: h6[2], side: h6[3], s: xcc + sg * lead }, lanes: 1, zA: 1, zB: 3, Lp: 3, Lt: 4,
+            mid: function (pA, hA, pB, hB) {
+              var w6 = rampW(1), sweep = Math.PI + 2 * Math.PI * turnsK, gapY = Math.abs(pA[1] - pB[1]) - w6 * 0.6, d6 = w6 * 1.7 * (turnsK + 0.5);
+              var R1 = (gapY + d6) / 2, R2 = (gapY - d6) / 2, yc = (pA[1] + pB[1]) / 2 + sg * (R1 - R2) / 2 * 0 + sg * (d6 / 2) * 0;
+              yc = pA[1] - sg * (R1 + w6 * 0.3);
+              var pts = [], n6 = 160, f0 = sg > 0 ? Math.PI / 2 : -Math.PI / 2;
+              for (var i = 0; i <= n6; i++) { var t = i / n6, r = R1 + (R2 - R1) * t, f = f0 + sweep * t; pts.push([xcc + Math.cos(f) * r, yc + Math.sin(f) * r]); }
+              var s0 = pts[0], s1 = pts[pts.length - 1], k1 = vlen(sub(s0, pA)) * 0.4, k2 = vlen(sub(pB, s1)) * 0.4;
+              return bez(pA, add(pA, scl(hA, k1)), sub(s0, scl(hA, k1)), s0, 32).concat(pts.slice(1), bez(s1, add(s1, scl(hB, k2)), sub(pB, scl(hB, k2)), pB, 32).slice(1));
+            } });
+        });
+        gantry(A, -S * 0.6); gantry(A, S * 0.6);
+      } else if (T === 'causeway') { /* sea causeway on a viaduct, splitting into diverging carriageways at the landfall */
+        var A = corridor([0, 0], 0, mainLanes, true, 2, { embank: false, s1: S * (0.08 + rng() * 0.1) });
+        var spX = A.s1, al = 0.18 + rng() * 0.14, Ls = S * (0.16 + rng() * 0.05), cw6 = rampW(mainLanes);
+        [1, -1].forEach(function (sd) {
+          var dir = sd, ang = sd * al, u6 = [Math.cos(ang), Math.sin(ang)];
+          var o6 = [spX + Ls, sd * (A.half * 0.5 + Ls * Math.tan(al) * 0.9)];
+          var P = corridor(o6, ang, mainLanes, false, 1, { dir: 1, s0: 0 });
+          var lane0 = [spX, sd * (A.mH + A.ish + mainLanes * lw / 2 + lw * 0.1)];
+          if (dir > 0) ramp({ a: { p: lane0, h: [1, 0] }, b: { p: o6, h: u6 }, w: cw6, lanes: mainLanes, zA: 2, zB: 1, kA: 0.45 });
+          else { P.dir = -1; ramp({ a: { p: o6, h: scl(u6, -1) }, b: { p: lane0, h: [-1, 0] }, w: cw6, lanes: mainLanes, zA: 1, zB: 2, kA: 0.45 }); }
+        });
+        var shore = spX + S * (0.05 + rng() * 0.05);
+        corridor([shore + lw * 6, 0], Math.PI / 2 + (rng() - 0.5) * 0.2, 2, true, 0, { embank: false, median: 0.3 });
+        gantry(A, spX - lw * 14);
+      } else if (T === 'parclo') { /* partial cloverleaf A4: loops in two opposite quadrants, diagonal ramps in the others */
+        var A = corridor([0, 0], 0, mainLanes, true, 1);
+        var B = corridor([0, 0], Math.PI / 2, 2 + Math.floor(rng() * 2), true, 2);
+        var Rl = S * (0.08 + rng() * 0.02), rk = 5.6 + rng() * 0.8, wl = rampW(1);
+        var lineB = B.half - ov + wl / 2, lineA = A.half - ov + wl / 2, dR = S * (0.5 + rng() * 0.1);
+        var loopSet = rng() < 0.5 ? '-1,1|1,-1' : '-1,-1|1,1';
+        [[-1, 1], [-1, -1], [1, -1], [1, 1]].forEach(function (q) {
+          var sx = q[0], sy = q[1], V = [sx * lineB, sy * lineA];
+          var Ae = { c: A, side: sy, sg: sx }, Be = { c: B, side: -sx, sg: sy }, Ain = (sy === -sx);
+          var I = Ain ? Ae : Be, O = Ain ? Be : Ae;
+          if (loopSet.split('|').indexOf(q.join(',')) < 0) {
+            ramp({ a: at(I, dR), b: at(O, dR * 0.92), lanes: 1, zA: I.c.z, zB: O.c.z, kA: 0.5 });
+            return;
+          }
+          var tg = function (R) { var cc = [V[0] + sx * R, V[1] + sy * R]; return { c: cc, TA: [cc[0], V[1]], TB: [V[0], cc[1]] }; };
+          var sOf = function (e, p) { return e.c === B ? p[1] : p[0]; };
+          var t1 = tg(Rl), pO = O === Ae ? t1.TA : t1.TB, pI = I === Ae ? t1.TA : t1.TB;
+          var a0 = Math.atan2(pO[1] - t1.c[1], pO[0] - t1.c[0]), a1 = Math.atan2(pI[1] - t1.c[1], pI[0] - t1.c[0]);
+          var d = wrapPi(a1 - a0), longW = d > 0 ? d - 2 * Math.PI : d + 2 * Math.PI;
+          ramp({ a: { c: O.c, side: O.side, s: sOf(O, pO) }, b: { c: I.c, side: I.side, s: sOf(I, pI) }, lanes: 1, zA: O.c.z, zB: I.c.z, mid: function () { return arc(t1.c, Rl, a0, longW, 120); } });
+          ponds.push({ c: t1.c, r: Rl * 0.5 });
+          var t2 = tg(Rl * rk), qI = I === Ae ? t2.TA : t2.TB, qO = O === Ae ? t2.TA : t2.TB;
+          var b0 = Math.atan2(qI[1] - t2.c[1], qI[0] - t2.c[0]), b1 = Math.atan2(qO[1] - t2.c[1], qO[0] - t2.c[0]);
+          ramp({ a: { c: I.c, side: I.side, s: sOf(I, qI) }, b: { c: O.c, side: O.side, s: sOf(O, qO) }, lanes: 1, zA: I.c.z, zB: O.c.z, mid: function () { return arc(t2.c, Rl * rk, b0, wrapPi(b1 - b0), 120); } });
+        });
+        gantry(A, -dR - lw * 14); gantry(A, dR + lw * 14);
+      } else if (T === 'switchback') { /* cliffside hairpins: a mountain road climbs from the valley motorway to the ridge road on viaducts */
+        var Y0 = S * (0.4 + rng() * 0.05), X6 = S * (0.3 + rng() * 0.08);
+        var A = corridor([0, Y0], 0, mainLanes, true, 1);
+        var Cr = corridor([0, -Y0], (rng() - 0.5) * 0.08, 2, true, 4, { embank: false, median: 0.3 });
+        var legs = rng() < 0.5 ? 4 : 6;
+        ramp({ a: { c: A, side: -1, s: X6 * 0.55 }, b: { c: Cr, side: 1, s: X6 * 0.55 }, lanes: 2, zA: 1, zB: 4, Lp: 3, Lt: 4,
+          mid: function (pA, hA, pB, hB) {
+            var sp = (pA[1] - pB[1]) / (legs - 1), r = sp / 2, pts = [pA], y = pA[1];
+            for (var k = 0; k < legs - 1; k++) {
+              var left = k % 2 === 0, xe = left ? -X6 : X6;
+              pts.push([xe, y]);
+              var c6 = [xe, y - r], arcP = left ? arc(c6, r, Math.PI / 2, Math.PI, 40) : arc(c6, r, Math.PI / 2, -Math.PI, 40);
+              pts = pts.concat(arcP.slice(1)); y -= sp;
+            }
+            var out = [], i;
+            for (i = 1; i < pts.length; i++) { var a = pts[i - 1], b = pts[i], L = vlen(sub(b, a)), m = Math.max(1, Math.ceil(L / lw)); for (var j = 0; j < m; j++) out.push([a[0] + (b[0] - a[0]) * j / m, a[1] + (b[1] - a[1]) * j / m]); }
+            out.push(pts[pts.length - 1]);
+            var last = out[out.length - 1];
+            return out.concat(bez(last, add(last, [lw * 2, 0]), sub(pB, scl(hB, lw * 2)), pB, 16).slice(1));
+          } });
+        gantry(A, -S * 0.55); gantry(A, S * 0.7);
       } else { /* urban */
         var psi = (Math.PI / 2) + (rng() < 0.5 ? -1 : 1) * (0.3 + rng() * 0.35);
         var A = corridor([0, 0], 0, 2, true, 2, { embank: false, median: 0.3 });
@@ -482,6 +604,8 @@
       ctx.translate(cx, cy); ctx.rotate(theta); ctx.scale(mx, 1);
       var terrain;
       if (T === 'urban') terrain = rng() < 0.6 ? 'Riverside City' : 'Canal City';
+      else if (T === 'causeway') terrain = 'Coastal';
+      else if (T === 'switchback') terrain = 'Contours';
       else terrain = ['Farmland', 'Contours', 'Riverside', 'Farmland', 'Wetland'][Math.floor(rng() * 5)];
 
       /* retention / balancing ponds in the open land between roads */
@@ -512,6 +636,11 @@
         ctx.stroke();
       }
       var river = null;
+      if (terrain === 'Coastal') { /* causeway: a broad sea strait crossing under the viaduct */
+        var cu = [0, 1], cn = rn(cu), camp = S * (0.02 + rng() * 0.03), cwl = S * (0.8 + rng() * 0.5), cph = rng() * 6, cro = -S * (0.32 + rng() * 0.12) + A.s1 * 0.6, cpts = [];
+        for (var ct = -R0 * 1.2; ct <= R0 * 1.2; ct += lw) cpts.push(add(scl(cu, ct), scl(cn, -cro + Math.sin(ct / cwl * 6.283 + cph) * camp)));
+        river = { pts: cpts, w: Math.max(S * 0.5, (A.s1 - cro) * 2 - S * 0.1) };
+      }
       if (terrain === 'Riverside' || terrain === 'Riverside City' || terrain === 'Canal City') {
         var ra = T === 'urban' ? (rng() - 0.5) * 0.3 : (rng() - 0.5) * 1.2 + (rng() < 0.5 ? 0.7 : -0.7);
         var ro = T === 'urban' ? (rng() < 0.5 ? -1 : 1) * (lw * 4 + S * (0.1 + rng() * 0.08)) : (rng() - 0.5) * S * 0.5;

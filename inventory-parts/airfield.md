@@ -201,3 +201,15 @@ different seeds differ. Plus: 200-seed sweep across ratios with the
 exercised (internal palette, 5 colours used), 4096×2304 stub render ≈55 ms.
 `node --check` passes; no `Math.random` in the module. No real
 browser/pixel render check (stub canvas only).
+
+### 12-family minimum upgrade — batch 5 (13 Dec 2026)
+
+Now 12 families. Added (forcePattern ids in brackets):
+
+- The Lee [the-lee] — a ridge stream function launches decaying trapped lee waves downstream, with gaussian rotor vortices beneath the crests and a soft saddle on the ridge crest
+- The Wake [the-wake] — uniform flow past a potential-flow calm island sheds a von Kármán street (staggered rows, h/l ≈ 0.28, growing downstream) with front and rear stagnation marks
+- The Gyre [the-gyre] — Stommel-style double / triple ocean gyre with a sharp western boundary current, calm gyre eyes, separation saddles and mesoscale eddies at the inter-gyre front
+- The Archipelago [the-archipelago] — a chain of 4-6 non-overlapping calm islands parting one broad current, each with paired lee eddies and a front stagnation mark
+- The Outflow [the-outflow] — a downburst source in the ambient wind forms a Rankine half-body gust front with an upstream saddle, flank rotor vortices and radial colour banding
+
+The 7 original archetypes are unchanged and byte-identical when forced.

@@ -4,7 +4,10 @@
 // Identity preserved: a wind / vortex streamline engine with the original seven
 // poetic archetypes (The Wall, The Passage, The Drift, The Basin, The Break,
 // The Convergence, The Expanse), six flow behaviours and four vortex
-// personalities. v2 rebuilds the physics and the rendering:
+// personalities. 12-family minimum (batch 5) adds five archetypes: The Lee
+// (ridge lee waves + rotors), The Wake (von Karman street behind an island),
+// The Gyre (double gyre, western boundary current), The Archipelago (island
+// chain with lee eddies) and The Outflow (downburst gust front, Rankine body). v2 rebuilds the physics and the rendering:
 //  * every archetype is an analytic stream function (incompressible, so
 //    streamlines never cross) plus optional velocity potentials (sinks /
 //    sources for spiral inflow); calm islands deflect the flow as true
@@ -42,7 +45,11 @@
     { name: 'The Wall', type: 0 }, { name: 'The Passage', type: 1 },
     { name: 'The Drift', type: 2 }, { name: 'The Basin', type: 3 },
     { name: 'The Break', type: 4 }, { name: 'The Convergence', type: 5 },
-    { name: 'The Expanse', type: 6 }
+    { name: 'The Expanse', type: 6 },
+    // 12-family minimum (batch 5): five further synoptic archetypes
+    { name: 'The Lee', type: 7 }, { name: 'The Wake', type: 8 },
+    { name: 'The Gyre', type: 9 }, { name: 'The Archipelago', type: 10 },
+    { name: 'The Outflow', type: 11 }
   ];
   var BEHAVIOURS = ['Laminar flow', 'Shear layers', 'Localized turbulence',
     'Recirculation', 'Divergent streams', 'Confluence'];
@@ -269,6 +276,118 @@
           var c5 = fc.xy(0, 0); saddles.push({ x: c5[0], y: c5[1] });
           glow = { x: c5[0], y: c5[1] };
           dsep = 0.028; break;
+        }
+        case 7: { // The Lee — mountain lee waves: a ridge launches trapped waves with rotors beneath the crests
+          var tl = (tall ? Math.PI / 2 : 0) + rng.range(-0.18, 0.18) + (rng() < 0.5 ? Math.PI : 0);
+          var fl = frame(tl, cx, cy);
+          addUniform(1, tl);
+          var pr = -fl.hp * rng.range(0.42, 0.6), wr = rng.range(0.06, 0.1), hq0 = -fl.hq * (rng() < 0.5 ? 1 : -1), qs = hq0 < 0 ? 1 : -1;
+          var lam = rng.range(0.2, 0.32) * Math.min(1.2, Math.max(1, fl.hp)), kw = TAU / lam, Ld = rng.range(0.9, 1.6), Dw = fl.hq * rng.range(1.4, 2.2);
+          var Aw = rng.range(0.1, 0.15), hr = rng.range(0.12, 0.17), Dr = Math.max(hr * 1.6, fl.hq * 0.55);
+          var mq = TAU / (fl.hq * rng.range(1.2, 1.8)), mph = rng() * TAU;
+          psiT.push(function (x, y) {
+            var p = fl.p(x, y), q = fl.q(x, y), dq = (q - hq0) * qs, d = p - pr;
+            var eta = hr * Math.exp(-d * d / (wr * wr)) * Math.exp(-dq / Dr);
+            if (d > -wr) {
+              var on = d < wr ? (d + wr) / (2 * wr) : 1;
+              eta += Aw * on * on * Math.exp(-Math.max(0, d) / Ld) * Math.sin(kw * Math.max(0, d)) * Math.exp(-dq / Dw) * (1 + 0.25 * Math.cos(mq * q + mph));
+            }
+            return q - qs * eta;
+          });
+          for (var n7 = 0; n7 < 8; n7++) {
+            var pc7 = pr + (n7 + 0.75) * lam;
+            if (pc7 > fl.hp + 0.05) break;
+            var xy7 = fl.xy(pc7, hq0 + qs * rng.range(0.09, 0.14));
+            marks.push(addVortex(xy7[0], xy7[1], qs * rng.range(0.55, 0.85) * Math.exp(-(pc7 - pr) / (Ld * 1.5)), rng.range(0.035, 0.05), 'gauss'));
+          }
+          var cr7 = fl.xy(pr, hq0 + qs * hr * 0.9); saddles.push({ x: cr7[0], y: cr7[1], soft: true });
+          var g7 = fl.xy(pr + lam * 0.25, 0); glow = { x: g7[0], y: g7[1] };
+          dsep = 0.026; break;
+        }
+        case 8: { // The Wake — von Karman vortex street shed behind a calm island
+          var tk = (wide ? 0 : tall ? Math.PI / 2 : rng.pick([0, Math.PI / 2])) + rng.range(-0.22, 0.22) + (rng() < 0.5 ? Math.PI : 0);
+          var fk = frame(tk, cx, cy);
+          addUniform(1, tk);
+          var ak = rng.range(0.07, 0.1), pck = -fk.hp + Math.max(0.2, fk.hp * 0.32), qck = rng.range(-0.04, 0.04);
+          var c8 = fk.xy(pck, qck); obst.push({ x: c8[0], y: c8[1], a: ak });
+          var hk = ak * rng.range(1.5, 1.9), lk = hk / 0.281 * rng.range(0.9, 1.05), sg8 = rng() < 0.5 ? 1 : -1, pk0 = pck + ak * 2.6;
+          for (var n8 = 0; n8 < 14; n8++) {
+            var p8 = pk0 + n8 * lk * 0.5;
+            if (p8 > fk.hp + 0.1) break;
+            var row = n8 % 2 ? 1 : -1, grow = 1 + (p8 - pk0) * 0.35;
+            var xy8 = fk.xy(p8, qck + row * hk * 0.5 * grow);
+            marks.push(addVortex(xy8[0], xy8[1], sg8 * row * rng.range(0.8, 1.0), ak * 0.62 * grow, 'gauss'));
+          }
+          var st8 = fk.xy(pck + ak * 1.02, qck); saddles.push({ x: st8[0], y: st8[1], soft: true });
+          var fr8 = fk.xy(pck - ak * 1.02, qck); saddles.push({ x: fr8[0], y: fr8[1] });
+          glow = { x: c8[0], y: c8[1] };
+          dsep = 0.025; break;
+        }
+        case 9: { // The Gyre — ocean-basin double gyre with a western boundary current
+          var tg = (ax >= ay ? Math.PI / 2 : 0) + rng.range(-0.12, 0.12) + (rng() < 0.5 ? Math.PI : 0);
+          var fg = frame(tg, cx, cy);
+          var ng = (Math.max(ax, ay) / Math.min(ax, ay) > 1.5 ? 3 : 2) + (rng() < 0.25 ? 1 : 0), dlt = rng.range(0.06, 0.1), Gg = rng.range(0.9, 1.2), hpq = fg.hp * 1.04, hqq = fg.hq * 1.04;
+          var amp9 = [];
+          for (var g9 = 0; g9 < ng; g9++) amp9.push(rng.range(0.75, 1.15));
+          psiT.push(function (x, y) {
+            var p = fg.p(x, y), q = fg.q(x, y), xi = (p + hpq) / (2 * hpq), et = (q + hqq) / (2 * hqq);
+            var X = (1 - Math.exp(-Math.max(-0.3, xi) / dlt)) * (1 - xi);
+            var gi = clamp(Math.floor(et * ng), 0, ng - 1);
+            return Gg * amp9[gi] * X * Math.sin(Math.PI * ng * et) * 0.6;
+          });
+          for (var g10 = 0; g10 < ng; g10++) {
+            var et0 = (g10 + 0.5) / ng, xyg = fg.xy(-hpq + 2 * hpq * rng.range(0.22, 0.32), -hqq + 2 * hqq * et0);
+            marks.push({ x: xyg[0], y: xyg[1], r: 0.05, eye: true }); eyes.push({ x: xyg[0], y: xyg[1], r: 0.018 });
+            if (g10 < ng - 1) {
+              var sep = fg.xy(-hpq + 2 * hpq * rng.range(0.1, 0.18), -hqq + 2 * hqq * (g10 + 1) / ng);
+              saddles.push({ x: sep[0], y: sep[1] });
+              for (var e9 = 0; e9 < 2; e9++) {
+                var xye = fg.xy(-hpq + 2 * hpq * rng.range(0.3, 0.75), -hqq + 2 * hqq * ((g10 + 1) / ng + (e9 ? 1 : -1) * rng.range(0.03, 0.06)));
+                marks.push(addVortex(xye[0], xye[1], (e9 ? 1 : -1) * rng.range(0.25, 0.4), rng.range(0.03, 0.045), 'gauss'));
+              }
+            }
+          }
+          var wb = fg.xy(-hpq + 2 * hpq * dlt, 0); glow = { x: clamp(wb[0], 0.1, ax - 0.1), y: clamp(wb[1], 0.1, ay - 0.1) };
+          dsep = 0.027; break;
+        }
+        case 10: { // The Archipelago — a chain of calm islands parting one broad current
+          var ta = rng() * TAU, fa = frame(ta, cx, cy);
+          addUniform(1, ta);
+          var chainA = ta + Math.PI / 2 + rng.range(-0.6, 0.6), ux = Math.cos(chainA), uy = Math.sin(chainA), isl = [], tries = 0;
+          var span = Math.abs(ux) * ax + Math.abs(uy) * ay, t0 = -span * 0.42, want = rng.int(4, 6);
+          while (isl.length < want && tries++ < 80) {
+            var ai = rng.range(0.035, 0.085) * (isl.length === 0 ? 1.3 : 1), tt = t0 + rng.range(0, span * 0.84), off = rng.range(-0.14, 0.14);
+            var ix = cx + ux * tt - uy * off, iy = cy + uy * tt + ux * off;
+            if (ix < ai + 0.04 || iy < ai + 0.04 || ix > ax - ai - 0.04 || iy > ay - ai - 0.04) continue;
+            if (isl.some(function (o) { return Math.hypot(o.x - ix, o.y - iy) < o.a + ai + 0.06; })) continue;
+            isl.push({ x: ix, y: iy, a: ai });
+          }
+          if (!isl.length) isl.push({ x: cx, y: cy, a: 0.08 });
+          isl.forEach(function (o) {
+            obst.push(o);
+            var lee = fa.p(o.x, o.y) + o.a * rng.range(2.0, 2.6), q0 = fa.q(o.x, o.y), sgn = rng() < 0.5 ? 1 : -1;
+            [-1, 1].forEach(function (sd) { var xy = fa.xy(lee, q0 + sd * o.a * 0.7); marks.push(addVortex(xy[0], xy[1], sgn * sd * rng.range(0.35, 0.55), o.a * 0.45, 'gauss', true)); });
+            var fs = fa.xy(fa.p(o.x, o.y) - o.a * 1.02, q0); saddles.push({ x: fs[0], y: fs[1], soft: true });
+          });
+          glow = { x: isl[0].x, y: isl[0].y };
+          dsep = 0.025; break;
+        }
+        case 11: { // The Outflow — a downburst gust front: radial outflow spreading into the ambient wind
+          var to = rng() * TAU, fo = frame(to, cx, cy);
+          var U11 = rng.range(0.6, 0.9);
+          addUniform(U11, to);
+          var po = -fo.hp * rng.range(0.15, 0.4), qo = fo.hq * rng.range(-0.2, 0.2), so = fo.xy(po, qo), rco = rng.range(0.05, 0.08), mo = rng.range(1.4, 1.9);
+          addSink(so[0], so[1], -mo, rco);
+          var rs = 2 * mo * rco / U11, stg = fo.xy(po - rs, qo);
+          saddles.push({ x: stg[0], y: stg[1] });
+          [-1, 1].forEach(function (sd) {
+            var xy = fo.xy(po - rs * 0.35, qo + sd * rs * 0.95);
+            marks.push(addVortex(xy[0], xy[1], sd * rng.range(0.7, 1.0), rng.range(0.05, 0.07), 'gauss'));
+          });
+          eyes.push({ x: so[0], y: so[1], r: rco * 0.55 }); marks.push({ x: so[0], y: so[1], r: rco * 0.55, eye: true });
+          bandMode = 'spiral'; spiral = { x: so[0], y: so[1], n: rng.int(4, 7), b: rng.range(-0.25, 0.25) };
+          glow = { x: so[0], y: so[1] };
+          dsep = 0.026; break;
         }
         default: { // The Expanse — grand synoptic multi-cell field
           addUniform(rng.range(0.3, 0.55), rng() * TAU);

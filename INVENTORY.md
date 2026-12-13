@@ -25,11 +25,11 @@ genuinely changes an engine's identity.
 | Lines_and_circles.html | lines-and-circles | — fragment, palettes only, **no drawing code** | **No engine present** | **No — excluded** | — |
 | SPECTRA_Unlimited_Random_Palettes.html | spectra | Procedural SVG (original); rebuilt 11 Dec 2026 as Canvas 2D per-pixel refractive optics, 5 optics | Yes, replayed on Canvas 2D via Path2D (original) | Yes (rebuilt 11 Dec 2026) | Optic, Palette, Glass, Scene |
 | gradient_morphism_engine_v1.html | gradient-morphism | Canvas 2D | Yes | **Removed 11 Dec 2026** | Family, Palette, Elements, Glass Panels |
-| GRIDS_DENZA.html | grids | Canvas 2D (500×750 portrait) | Yes | Yes | Composition, Palette, Symmetry, Background |
-| RESONANCE.html | resonance | Canvas 2D | Yes | Yes | Layout, Palette, Density, Texture |
+| GRIDS_DENZA.html | grids | Canvas 2D (500×750 portrait), 12 compositions (5 added in the 12-family minimum batch 5) | Yes | Yes | Composition, Palette, Symmetry, Background |
+| RESONANCE.html | resonance | Canvas 2D, 12 layouts (5 added in the 12-family minimum batch 5) | Yes | Yes | Layout, Palette, Density, Texture |
 | FiniteInfinity_QUZENU_v2.8_OUTPUT_NAMING.html | finite-infinity | Canvas 2D (v3 13 Dec 2026: flat Bauhaus restoration of v1, Swiss scale, name-true flat geometry, colour key, ±2 grain) | Yes | Yes | Category, Palette, Fusion, Plate |
 | grid_signal_batch_engine__1.html | grid-signal | Seeded SVG builder, replayed on Canvas 2D | Yes | Yes | Layout, Palette, Bands, Marks |
-| AIRFIELD_Pure_SVG_Studio_3_1_4K_PNG__2.html; v2 rebuilt 13 Dec 2026 | airfield | Canvas 2D: analytic stream functions + potential-flow islands, Jobard-Lefer even streamlines, tapered velocity-weighted ribbons, isobars | Yes | Yes | Composition, Palette, Flow behaviour, Atmosphere |
+| AIRFIELD_Pure_SVG_Studio_3_1_4K_PNG__2.html; v2 rebuilt 13 Dec 2026 | airfield | Canvas 2D: analytic stream functions + potential-flow islands, Jobard-Lefer even streamlines, tapered velocity-weighted ribbons, isobars, 12 archetypes (5 added in the 12-family minimum batch 5) | Yes | Yes | Composition, Palette, Flow behaviour, Atmosphere |
 | MONOLITH_Structural_Intelligence_v1.3_4K_SVG.html | monolith | Canvas 2D (SVG export was a PNG wrapper) | Yes | Yes | System, Palette, Frame, Rings |
 | Genesis Engine space (ts-spaces/genesis-engine/index.html) | genesis | Canvas 2D, 7 pattern systems | Yes, exact code recovered | Yes (added 6 Dec 2026) | Pattern, Palette, Density, Disc % |
 | Designed in-house (ice hockey / NHL) | blueline | Canvas 2D, 7 play families | Original engine, no source file | **Removed 8 Dec 2026** | Play, Palette, Tempo %, Markings % |
@@ -39,7 +39,7 @@ genuinely changes an engine's identity.
 | Original gallery engine (NFT-principles analysis) | loomstate | Canvas 2D, 4 weaves | Original engine, no source file | Yes (added 6 Dec 2026) | Weave, Palette, Threads, Aperture % |
 | Original gallery engine (NFT-principles analysis) | vessel | Canvas 2D, 4 forms | Original engine, no source file | Yes (added 6 Dec 2026) | Form, Palette, Bands, Height % |
 | Designed in-house (pipeline routes) | manifold | Canvas 2D, 4 route families | Original engine, no source file | **Removed 8 Dec 2026** | Route, Palette, Pressure %, Junctions |
-| Designed in-house (highway interchanges) | flyover | Canvas 2D, 6 civil-engineering interchange typologies (rebuilt 11 Dec 2026) | Original engine, no source file | Yes (added 6 Dec 2026, rebuilt 11 Dec 2026) | Typology, Palette, Levels, Terrain |
+| Designed in-house (highway interchanges) | flyover | Canvas 2D, 12 civil-engineering interchange typologies (rebuilt 11 Dec 2026; 6 added in the 12-family minimum batch 5) | Original engine, no source file | Yes (added 6 Dec 2026, rebuilt 11 Dec 2026) | Typology, Palette, Levels, Terrain |
 | Designed in-house (urban intersections) | crossroads | Canvas 2D, 4 district families | Original engine, no source file | Yes (added 6 Dec 2026) | District, Palette, Blocks, Signals |
 | GART study (gartbook.com, "1% disorder") | desordre | Canvas 2D, 4 families | Original engine, no source file | **Removed 8 Dec 2026** | Pattern, Palette, Disorder %, Clearings % |
 | GART study (Descartes / Apollonian gasket) | apollonian | Canvas 2D, 4 families, exact tangency | Original engine, no source file | **Removed 11 Dec 2026** | Generation, Palette, Depth, Balance |
@@ -2733,11 +2733,11 @@ then overridden only when a family is forced).
 | cool-shit-gen | 14 | Orthogonal, Recursive, Staggered, Golden Ratio, Pi Division, Log Spiral, Tertiary Grid, Meta Diagonal, Meta Checker, Meta Quarter, Grid, Grid Deformation, Circular, Agent Field |
 | vortex-lines | 1 | Vortex Lines |
 | spectra | 5 | Fluted Glass, Fresnel Lens, Glass Block, Prism Ribs, Physichromie |
-| grids | 7 | Orthogonal, Recursive, Staggered, Golden Ratio, Pi Division, Log Spiral, Tertiary Grid |
-| resonance | 7 | Orthogonal, Recursive, Staggered, Golden Ratio, Pi Division, Log Spiral / Fibonacci, Tertiary Grid |
+| grids | 12 | Orthogonal, Recursive, Staggered, Golden Ratio, Pi Division, Log Spiral, Tertiary Grid, Isometric Lattice, Brick Bond, Swiss Modular, Parquet Weave, Tartan Sett |
+| resonance | 12 | Orthogonal, Recursive, Staggered, Golden Ratio, Pi Division, Log Spiral / Fibonacci, Tertiary Grid, Harmonic Series, Standing Wave, Beat Frequency, Spectrum Bars, Concentric Chamber |
 | finite-infinity | 32 | Concentric Arch Portal, Twin Opposing Corner Arches, Vertical Hairpin Ribbon, Horizontal Interference Waves, Pinched Dumbbell Constellation, Quarter-Circle Pinwheel Lattice, Vesica Flower Network, Overlapping Striped Discs, Horizon-Split Pinstripe Disc, Vertical Bisection Disc, Layered Radial Curtain, Rising Sunburst, Serpentine Contour Capsules, Variable Horizontal Wave Field, Horizontal Bar Gradation, Concentric Target System, Alternating Half-Disc Moiré Tiles, Expanded Circle-Flower Lattice, Dumbbell and Dot Constellation, Parallel-Line Elbow, Semicircle Block Mosaic, Vertical S-Wave Zebra, Perspective Checkerboard Tunnel, Diamond Compression Field, Nested Square Spiral, Modular Grid Interruption, Orthogonal Crosshatch, Curved Modular Tessellation, Warped Checkerboard, Outlined Vesica Matrix, Concentric Orbital Grid, Interlocking Circle Rosette |
 | grid-signal | 2 | Signal Bands, Signal Columns |
-| airfield | 7 | The Wall, The Passage, The Drift, The Basin, The Break, The Convergence, The Expanse |
+| airfield | 12 | The Wall, The Passage, The Drift, The Basin, The Break, The Convergence, The Expanse, The Lee, The Wake, The Gyre, The Archipelago, The Outflow |
 | monolith | 5 | Concentric Orbit, Eccentric Orbit, Orbital Lattice, Binary Orbit, Fractured Orbit |
 | genesis | 24 | Scales, Vortex, Pill Bars, Zigzag Rings, Lens Columns, Triangles, Warped Grid, Café Wall, Hermann Grid, Fraser Spiral, Peripheral Drift, Moiré, Hering Lines, Zöllner Lines, Ebbinghaus, Ponzo, Orbison Checker, Kanizsa Contour, Pinna Rings, Eclipse Discs, Nested Diamonds, Isometric Columns, Sun Disc Lines, Chevron Lines |
 | ribboncurrent | 4 | Drift, Snap, Spiral, Still |
@@ -2745,7 +2745,7 @@ then overridden only when a family is forced).
 | stratafield | 4 | Ridge, Basin, Delta, Eclipse |
 | subdivision | 4 | Order, Balance, Chaos, Tower |
 | selfscript | 3 | Elementary, Totalistic, Parity Bloom |
-| flyover | 6 | Four-Level Stack, Cloverleaf C-D, Turbine, Directional-T, Braided Ramps, Urban Elevated JCT |
+| flyover | 12 | Four-Level Stack, Cloverleaf C-D, Turbine, Directional-T, Braided Ramps, Urban Elevated JCT, Diamond SPUI, Three-Level Rotary, Spiral Helix Ramps, Causeway Split, Parclo A4, Cliffside Switchbacks |
 | crossroads | 4 | Downtown Grid, Diagonal Cut, One-Way Maze, Roundabout |
 | solarfan | 4 | Diagonal, Edge, Corner Pair, Sweep |
 | columncity | 4 | Skyline, Low Rise, Spires, Terraces |
@@ -2905,3 +2905,7 @@ MONOLITA, PERSPEKT, TROMINA and HORIZA went from 7 to 12 families each (+20; 40 
 ### 12-family minimum — batch 4 (13 Dec 2026)
 
 TRAKTA, CIRCUITA, WEFT and CATENA went from 7 to 12 families each (+20; 40 engines / 387 families in total). New families: TRAKTA Braided Interchange, Orbital Racetrack, Escalator Steps, Pretzel Knot, Switchyard Fan; CIRCUITA Cloverleaf Interchange, Parking Helix, Dual-Gauge Eight, Radial Turntable, Terraced Viaduct; WEFT Herringbone Twill, Basket Medallion, Double-Helix Warp, Jacquard Diamond, Satin Drape; CATENA Twin Helix, Chandelier Festoon, Whip Cascade, Anchor Drape, Vortex Spiral. Existing families render byte-identically when forced. See README.md and inventory-parts/{trakta,circuita,weft,catena}.md.
+
+### 12-family minimum — batch 5 (13 Dec 2026)
+
+AIRFIELD, GRIDS and RESONANCE went from 7 to 12 families each and FLYOVER from 6 to 12 (+21; 40 engines / 408 families in total). New families: AIRFIELD The Lee, The Wake, The Gyre, The Archipelago, The Outflow; GRIDS Isometric Lattice, Brick Bond, Swiss Modular, Parquet Weave, Tartan Sett; RESONANCE Harmonic Series, Standing Wave, Beat Frequency, Spectrum Bars, Concentric Chamber; FLYOVER Diamond SPUI, Three-Level Rotary, Spiral Helix Ramps, Causeway Split, Parclo A4, Cliffside Switchbacks. Existing families render byte-identically when forced. See README.md and inventory-parts/{airfield,grids,resonance,flyover}.md.
