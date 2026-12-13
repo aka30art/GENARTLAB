@@ -1,0 +1,531 @@
+// PERSPEKT — museum-gallery neo-Bauhaus optical perspective poster engine for GENARTLAB (13 Dec 2026).
+//
+// Standalone engine 6 of 8 spun out of KAPSULA's Perspektiva Grid family (KAPSULA, TOTEMA, RONDA, SERPENTA,
+// SPANDRA and MONOLITA are unchanged). Pure flat screenprint geometry on Canvas 2D: exact one-point projective,
+// oblique and isometric vector quads / trapezoids / facets painted back-to-front with a hairline same-colour edge
+// seal (no anti-aliasing cracks between adjacent quads), every face (top / left / right / floor / wall / sky) a
+// hard-edged flat palette ink. No gradients, blur, shadows, fog or text. A monumental poster panel (~85–88% of the
+// short edge) sits in a ground-colour margin; a printer's colour key (every ink) sits in the bottom margin and a
+// +/-2-level mono print grain is applied, so every palette colour stays present.
+//
+// Families (7; forcePattern ids in brackets):
+//   Vanishing Corridor [vanishing-corridor]   Iso Slabs [iso-slabs]             Stairwell Fold [stairwell-fold]
+//   Ribbon Tunnel [ribbon-tunnel]             Perspective Check [perspective-check]
+//   Portal Frames [portal-frames]             Horizon Runway [horizon-runway]
+// Traits (exactly 4): Family, Palette, Ground (Paper Plate / Obsidian / Chroma Plate),
+// Projection (real seeded parameters, e.g. "1-Point · 9 Bays · Off-Centre Aperture · Ribbed Frames").
+(function () {
+  'use strict';
+
+  var FAMILIES = [
+    { id: 'vanishing-corridor', name: 'Vanishing Corridor', w: 5 },
+    { id: 'iso-slabs', name: 'Iso Slabs', w: 5 },
+    { id: 'stairwell-fold', name: 'Stairwell Fold', w: 5 },
+    { id: 'ribbon-tunnel', name: 'Ribbon Tunnel', w: 5 },
+    { id: 'perspective-check', name: 'Perspective Check', w: 5 },
+    { id: 'portal-frames', name: 'Portal Frames', w: 5 },
+    { id: 'horizon-runway', name: 'Horizon Runway', w: 5 }
+  ];
+  var TAU = Math.PI * 2, HP = Math.PI / 2, PI = Math.PI;
+
+  function weighted(rng, list) {
+    var tot = 0, i;
+    for (i = 0; i < list.length; i++) tot += list[i].w;
+    var r = rng() * tot;
+    for (i = 0; i < list.length; i++) { r -= list[i].w; if (r <= 0) return list[i]; }
+    return list[list.length - 1];
+  }
+  function pickA(rng, a) { return a[Math.min(a.length - 1, Math.floor(rng() * a.length))]; }
+  function hexRgb(h) {
+    h = String(h).replace('#', '').trim();
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    return [parseInt(h.slice(0, 2), 16) || 0, parseInt(h.slice(2, 4), 16) || 0, parseInt(h.slice(4, 6), 16) || 0];
+  }
+  function lum(c) { return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+  function cdist(a, b) {
+    var dr = a[0] - b[0], dg = a[1] - b[1], db = a[2] - b[2];
+    return Math.sqrt(0.3 * dr * dr + 0.59 * dg * dg + 0.11 * db * db);
+  }
+  function uniqCols(palette) {
+    var seen = {}, cols = [];
+    palette.forEach(function (h) {
+      var c = hexRgb(h), key = c.join(',');
+      if (seen[key]) return; seen[key] = 1;
+      cols.push({ hex: '#' + c.map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join(''), rgb: c, l: lum(c) });
+    });
+    return cols;
+  }
+
+  /* ---------- colour roles ---------- */
+  function makeColours(palette, rng, ground, chromaHex) {
+    var cols = uniqCols(palette);
+    var byL = cols.slice().sort(function (a, b) { return a.l - b.l; });
+    var G = ground === 'obsidian' ? byL[0] : ground === 'chroma' ? (cols.filter(function (c) { return c.hex === chromaHex; })[0] || byL[byL.length - 1]) : byL[byL.length - 1];
+    var inks = cols.filter(function (c) { return c !== G; });
+    if (!inks.length) inks = [G];
+    var K = inks.slice().sort(function (a, b) { return cdist(b.rgb, G.rgb) - cdist(a.rgb, G.rgb); })[0];
+    var usage = new Map();
+    inks.forEach(function (c) { usage.set(c, 0); });
+    usage.set(G, 0);
+    function find(h) { for (var i = 0; i < cols.length; i++) if (cols[i].hex === h) return cols[i]; return null; }
+    function pick(excl, opts) {
+      opts = opts || {};
+      var ex = (excl || []).map(function (e) { return typeof e === 'string' ? find(e) : e; }).filter(Boolean);
+      var pool = (opts.allowGround ? inks.concat([G]) : inks).filter(function (c) { return ex.indexOf(c) < 0; });
+      if (!pool.length) pool = inks.concat([G]).filter(function (c) { return ex.indexOf(c) < 0; });
+      if (!pool.length) pool = inks.slice();
+      var best = null, bs = -1e9;
+      pool.forEach(function (c) {
+        var md = 255;
+        ex.forEach(function (e) { md = Math.min(md, cdist(c.rgb, e.rgb)); });
+        var s = Math.min(md, 70) / 70 * 2.2 - usage.get(c) * 0.55 + rng() * 0.9;
+        if (s > bs) { bs = s; best = c; }
+      });
+      usage.set(best, usage.get(best) + 1);
+      return best.hex;
+    }
+    // ink sequence ordered by hue then luminance (for rainbow fan bands)
+    function hue(c) {
+      var r = c.rgb[0] / 255, g = c.rgb[1] / 255, b = c.rgb[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+      if (d < 0.06) return 7 + c.l / 255;
+      var h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      return h;
+    }
+    var spectrum = cols.slice().sort(function (a, b) { return hue(a) - hue(b); }).map(function (c) { return c.hex; });
+    return { cols: cols, G: G.hex, inks: inks, K: K.hex, pick: pick, spectrum: spectrum, dark: byL[0].hex, light: byL[byL.length - 1].hex, dist: function (a, b) { return cdist(hexRgb(a), hexRgb(b)); } };
+  }
+  function chromaCandidate(palette) {
+    var cols = uniqCols(palette);
+    if (cols.length < 3) return null;
+    var byL = cols.slice().sort(function (a, b) { return a.l - b.l; }), best = null, bv = 0;
+    cols.forEach(function (c) {
+      if (c === byL[0] || c === byL[byL.length - 1] || c.l < 55 || c.l > 225) return;
+      var mx = Math.max.apply(null, c.rgb), mi = Math.min.apply(null, c.rgb), viv = mx ? (mx - mi) / mx * (mx / 255) : 0;
+      var far = cols.filter(function (o) { return o !== c && cdist(o.rgb, c.rgb) >= 60; }).length;
+      if (viv >= 0.45 && far >= 2 && viv > bv) { bv = viv; best = c; }
+    });
+    return best ? best.hex : null;
+  }
+
+
+  /* ---------- flat projective geometry ---------- */
+  function Prim(ctx) {
+    var g = { ctx: ctx, bg: '#000000' };
+    function snap(x, y, w, h) { var X = Math.round(x), Y = Math.round(y); return [X, Y, Math.round(x + w) - X, Math.round(y + h) - Y]; }
+    g.rect = function (x, y, w, h, c) { var s = snap(x, y, w, h); if (s[2] <= 0 || s[3] <= 0) return; ctx.fillStyle = c; ctx.fillRect(s[0], s[1], s[2], s[3]); };
+    g.trace = function (p) { ctx.moveTo(p[0][0], p[0][1]); for (var i = 1; i < p.length; i++) ctx.lineTo(p[i][0], p[i][1]); ctx.closePath(); };
+    // flat polygon + 1px same-colour edge seal: later (nearer) faces overlap earlier ones by half a pixel, so
+    // adjacent quads never show a background crack.
+    g.poly = function (p, c) {
+      if (!p || p.length < 3) return;
+      ctx.beginPath(); g.trace(p); ctx.fillStyle = c; ctx.fill();
+      ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.lineJoin = 'round'; ctx.stroke();
+    };
+    g.holed = function (outer, hole, c) {
+      ctx.beginPath(); g.trace(outer); g.trace(hole.slice().reverse()); ctx.fillStyle = c; ctx.fill('evenodd');
+      ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.lineJoin = 'round'; ctx.beginPath(); g.trace(outer); ctx.stroke(); ctx.beginPath(); g.trace(hole); ctx.stroke();
+    };
+    g.disc = function (x, y, r, c) { if (r <= 0.3) return; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); };
+    g.clipRect = function (x, y, w, h) { ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); };
+    g.clipPoly = function (p) { ctx.save(); ctx.beginPath(); g.trace(p); ctx.clip(); };
+    g.unclip = function () { ctx.restore(); };
+    return g;
+  }
+  function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
+  function hash2(i, j, s) { var h = Math.imul(i | 0, 374761393) ^ Math.imul(j | 0, 668265263) ^ s; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+  function arcPts(cx, cy, r, a0, a1, n) { var p = []; for (var i = 0; i <= n; i++) { var a = a0 + (a1 - a0) * i / n; p.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } return p; }
+  // free-standing projected block: front face + the side face that faces the vanishing point (+ top below eye level)
+  function block(g, Pj, Vx, X0, X1, Yt, z, d, front, side, top) {
+    var fl = Pj(X0, 0, z), fr = Pj(X1, 0, z), tl = Pj(X0, Yt, z), tr = Pj(X1, Yt, z);
+    if (Vx > fr[0]) g.poly([fr, tr, Pj(X1, Yt, z + d), Pj(X1, 0, z + d)], side);
+    if (Vx < fl[0]) g.poly([fl, tl, Pj(X0, Yt, z + d), Pj(X0, 0, z + d)], side);
+    if (Yt < 1 && top) g.poly([tl, tr, Pj(X1, Yt, z + d), Pj(X0, Yt, z + d)], top);
+    g.poly([fl, fr, tr, tl], front);
+  }
+  // fan a convex polygon to its centre V, each wedge coloured by its edge direction (top / right / bottom / left)
+  function facetFan(g, pts, V, cols) {
+    for (var i = 0; i < pts.length; i++) {
+      var a = pts[i], b = pts[(i + 1) % pts.length], mx = (a[0] + b[0]) / 2 - V[0], my = (a[1] + b[1]) / 2 - V[1];
+      var ang = Math.atan2(my, mx), k = Math.round(((ang + PI * 2.5) % TAU) / HP) % 4; // 0 top, 1 right, 2 bottom, 3 left
+      g.poly([a, b, V], cols[k]);
+    }
+  }
+
+  /* ================= families ================= */
+
+  // 1. Vanishing Corridor — one-point hallway of foreshortened floor / ceiling / wall bays onto a focal aperture
+  function famCorridor(g, C, rng, B, S) {
+    var off = rng() < 0.55, fx = off ? pickA(rng, [0.32, 0.38, 0.62, 0.68]) + rng.range(-0.03, 0.03) : 0.5;
+    var fy = off && rng() < 0.4 ? pickA(rng, [0.4, 0.6]) : rng.range(0.46, 0.54);
+    var V = [B.x + B.w * fx, B.y + B.h * fy], N = rng.int(6, 11), kB = rng.range(0.13, 0.24), i;
+    var X0 = B.x - 2, Y0 = B.y - 2, X1 = B.x + B.w + 2, Y1 = B.y + B.h + 2;
+    function fr(s) { return [V[0] + (X0 - V[0]) * s, V[1] + (Y0 - V[1]) * s, V[0] + (X1 - V[0]) * s, V[1] + (Y1 - V[1]) * s]; }
+    var sc = []; for (i = 0; i <= N; i++) sc.push(1 / (1 + i * (1 / kB - 1) / N));
+    var scheme = pickA(rng, ['Alternating Bays', 'Ribbed Frames', 'Stepped Ramp']);
+    var A = { c: C.pick([]), f: null, l: null, r: null };
+    A.f = C.pick([A.c]); A.l = C.pick([A.c, A.f]); A.r = C.pick([A.c, A.f, A.l]);
+    var Bs = { c: C.pick([A.c, A.l, A.r]), f: C.pick([A.f, A.l, A.r]), l: C.pick([A.l, A.c, A.f]), r: C.pick([A.r, A.c, A.f]) };
+    var rib = C.pick([A.c, A.f, A.l, A.r]), seq = C.spectrum, so = rng.int(0, seq.length - 1);
+    function bay(f, s) {
+      g.rect(f[0], f[1], f[2] - f[0], V[1] - f[1], s.c); g.rect(f[0], V[1], f[2] - f[0], f[3] - V[1], s.f);
+      g.poly([[f[0], f[1]], [f[0], f[3]], V], s.l); g.poly([[f[2], f[1]], [f[2], f[3]], V], s.r);
+    }
+    for (i = 0; i < N; i++) {
+      if (scheme === 'Ribbed Frames') {
+        g.rect.apply(null, (function (f) { return [f[0], f[1], f[2] - f[0], f[3] - f[1], rib]; })(fr(sc[i])));
+        bay(fr(sc[i] + (sc[i + 1] - sc[i]) * 0.22), i % 2 ? Bs : A);
+      } else if (scheme === 'Stepped Ramp') {
+        var q = function (o) { return seq[(so + i + o) % seq.length]; };
+        bay(fr(sc[i]), { c: q(0), r: q(1), f: q(2), l: q(3) });
+      } else bay(fr(sc[i]), i % 2 ? Bs : A);
+    }
+    var bk = fr(sc[N]), bw = bk[2] - bk[0], bh = bk[3] - bk[1], Bk = C.pick([A.c, A.f, A.l, A.r], { allowGround: true });
+    g.rect(bk[0], bk[1], bw, bh, Bk);
+    var focal = pickA(rng, ['Sun Aperture', 'Monolith Door', 'Nested Aperture']), F1 = C.pick([Bk]), F2 = C.pick([Bk, F1]);
+    g.clipRect(bk[0], bk[1], bw, bh);
+    if (focal === 'Sun Aperture') { var sr = Math.min(bw, bh) * 0.36, scy = bk[1] + bh * 0.62; g.disc(bk[0] + bw / 2, scy, sr, F1); g.rect(bk[0], scy + sr * 0.35, bw, bh, F2); g.rect(bk[0], scy + sr * 0.12, bw, sr * 0.09, F2); }
+    else if (focal === 'Monolith Door') { var dw = bw * 0.3, dh = bh * 0.74; g.rect(bk[0] + (bw - dw) / 2, bk[3] - dh, dw, dh, F1); g.rect(bk[0] + (bw - dw) / 2 + dw * 0.62, bk[3] - dh, dw * 0.38, dh, F2); }
+    else { for (var k = 1; k <= 4; k++) { var t = k * 0.15, c = k % 2 ? F1 : (k === 2 ? F2 : Bk); g.rect(bk[0] + bw * t / 2 * 1.6, bk[1] + bh * t / 2 * 1.6, bw * (1 - t * 1.6), bh * (1 - t * 1.6), c); } }
+    g.unclip();
+    return '1-Point · ' + N + ' Bays · ' + (off ? 'Off-Centre' : 'Centred') + ' Aperture · ' + scheme + ' · ' + focal;
+  }
+
+  // 2. Iso Slabs — axonometric field or plinth of extruded 3-face blocks with flat top / left / right inks
+  function famIso(g, C, rng, B, S) {
+    var iso = rng() < 0.5, r = iso ? 0.5774 : 0.5, hz = rng.range(0.75, 1.15), plinth = rng() < 0.5;
+    var hType = pickA(rng, ['Terraces', 'Ziggurats', 'Stair Blocks', 'Pyramid Field']), seed = rng.int(1, 1e9), i, j;
+    var sky = g.bg, T = C.pick([sky]), L = C.pick([sky, T]), R = C.pick([sky, T, L]), T2 = C.pick([T, L, R]);
+    var band = rng() < 0.5, Hm = rng.int(3, 6), per = rng.int(5, 8), a, ox, oy, n = 0;
+    function hf(i, j) {
+      var u = ((i % per) + per) % per, v = ((j % per) + per) % per, c = (per - 1) / 2;
+      if (hType === 'Terraces') return Math.floor((((i + 2 * j) % (per * 2)) + per * 2) % (per * 2) / 2) % (Hm + 1);
+      if (hType === 'Ziggurats') return Math.max(0, Hm - Math.round(Math.max(Math.abs(u - c), Math.abs(v - c)) * Hm / (c + 0.5)));
+      if (hType === 'Pyramid Field') return Math.max(0, Math.round(Hm - (Math.abs(u - c) + Math.abs(v - c)) * Hm / (c + 1)));
+      return Math.floor(hash2(Math.floor(i / 2), Math.floor(j / 2), seed) * (Hm + 1));
+    }
+    g.rect(B.x, B.y, B.w, B.h, sky);
+    var cells = [];
+    if (plinth) {
+      n = rng.int(5, 9); a = Math.max(B.w * rng.range(1.25, 1.55), B.h * 1.05) / (2 * n);
+      ox = B.x + B.w / 2 + (rng() - 0.5) * B.w * 0.1; oy = B.y + B.h * rng.range(0.2, 0.3) + Hm * a * hz * 0.5;
+      if (C.inks.length >= 3 && rng() < 0.8) g.disc(B.x + B.w * (rng() < 0.5 ? 0.24 : 0.76), Math.max(B.y + B.h * 0.16, oy - a), Math.min(B.w, B.h) * rng.range(0.1, 0.16), C.pick([sky, T]));
+      var cc = (n - 1) / 2;
+      for (i = 0; i < n; i++) for (j = 0; j < n; j++) {
+        var h = hType === 'Stair Blocks' ? hf(i, j) : Math.max(0, Math.round(Hm - Math.max(Math.abs(i - cc), Math.abs(j - cc)) * Hm / (cc + 0.5)));
+        if (hType === 'Terraces') h = Math.min(Hm, Math.max(0, Math.floor((i + j) / 2) - 1)) ; 
+        if (hType === 'Pyramid Field') h = Math.max(0, Math.round(Hm - (Math.abs(i - cc) + Math.abs(j - cc)) * Hm / (cc + 1)));
+        cells.push([i, j, h]);
+      }
+    } else {
+      a = S * rng.range(0.06, 0.09); ox = B.x + B.w * rng(); oy = B.y - a * 3;
+      var dMin = Math.floor((B.x - ox) / a) - 2, dMax = Math.ceil((B.x + B.w - ox) / a) + 2;
+      var sMin = Math.floor((B.y - oy) / (a * r)) - 2, sMax = Math.ceil((B.y + B.h - oy + (Hm + 1) * a * hz) / (a * r)) + 2;
+      for (var s = sMin; s <= sMax; s++) for (var d = dMin; d <= dMax; d++) { if ((s + d) & 1) continue; i = (s + d) / 2; j = (s - d) / 2; cells.push([i, j, hf(i, j)]); }
+    }
+    cells.sort(function (p, q) { return (p[0] + p[1]) - (q[0] + q[1]) || p[0] - q[0]; });
+    function P(i, j, z) { return [ox + (i - j) * a, oy + (i + j) * a * r - z * a * hz]; }
+    var zb = -Math.ceil(B.h * 2 / (a * hz)) - 4;
+    cells.forEach(function (q) {
+      var i = q[0], j = q[1], h = q[2];
+      g.poly([P(i, j + 1, zb), P(i + 1, j + 1, zb), P(i + 1, j + 1, h), P(i, j + 1, h)], L);
+      g.poly([P(i + 1, j, zb), P(i + 1, j + 1, zb), P(i + 1, j + 1, h), P(i + 1, j, h)], R);
+      g.poly([P(i, j, h), P(i + 1, j, h), P(i + 1, j + 1, h), P(i, j + 1, h)], band && h % 2 ? T2 : T);
+    });
+    return (iso ? 'Isometric 30°' : 'Dimetric 2:1') + ' · ' + (plinth ? n + '×' + n + ' Plinth' : 'Open Field') + ' · ' + hType + ' · ' + (Hm + 1) + ' Levels' + (band ? ' · Level Banding' : '');
+  }
+
+  // 3. Stairwell Fold — oblique flights of flat treads / risers folding across the poster, with orb or landing arch
+  function famStairs(g, C, rng, B, S) {
+    var Fl = B.h / B.w > 1.15 ? (rng() < 0.75 ? 2 : 3) : B.h / B.w > 0.8 ? (rng() < 0.5 ? 2 : 1) : 1, i, k;
+    var wall = g.bg, Sd = C.pick([wall]), Tr = C.pick([wall, Sd]), Rr = C.pick([wall, Sd, Tr]), T2 = C.pick([Tr, Rr, Sd]);
+    var banded = rng() < 0.45, n = rng.int(7, 12), ang = rng.range(28, 46) * PI / 180, eL = S * rng.range(0.14, 0.24);
+    var accent = pickA(rng, ['Floating Orb', 'Landing Arch', 'Twin Orbs']), Ac = C.pick([wall, Sd]), Ac2 = C.pick([wall, Ac]);
+    g.rect(B.x, B.y, B.w, B.h, wall);
+    var cx = B.x + B.w / 2, bh = B.h / Fl;
+    // accent on the wall (stairs overlap it)
+    if (accent === 'Landing Arch') { var aw = Math.min(B.w, bh) * 0.34, ah = aw * 1.5, ax = B.x + B.w * (Fl % 2 ? 0.2 : 0.7), ay = B.y + Math.min(bh * 0.08, B.h * 0.05); g.poly([[ax, ay + ah]].concat(arcPts(ax + aw / 2, ay + aw / 2, aw / 2, PI, TAU, 24)).concat([[ax + aw, ay + ah]]), Ac); var iw = aw * 0.56; g.poly([[ax + (aw - iw) / 2, ay + ah]].concat(arcPts(ax + aw / 2, ay + aw / 2 + (aw - iw) / 2, iw / 2, PI, TAU, 20)).concat([[ax + (aw + iw) / 2, ay + ah]]), Ac2); }
+    else { var orr = Math.min(B.w, bh) * rng.range(0.1, 0.15), oxx = B.x + B.w * (Fl % 2 ? 0.24 : 0.74), oyy = B.y + Math.min(bh, B.h) * 0.24; g.disc(oxx, oyy, orr, Ac); g.disc(oxx + orr * 0.28, oyy - orr * 0.28, orr * 0.42, Ac2); if (accent === 'Twin Orbs') g.disc(oxx + (Fl % 2 ? 1 : -1) * orr * 2.6, oyy + orr * 1.2, orr * 0.55, Ac2); }
+    for (var f = 0; f < Fl; f++) {
+      var mir = (Fl - 1 - f) % 2 === 1, yT = B.y + f * bh, yB = yT + bh, e = [-Math.cos(ang) * eL, -Math.sin(ang) * eL];
+      var xs = B.x - B.w * 0.04, xe = B.x + B.w + Math.abs(e[0]) * 0.5, ys = yB + bh * 0.04, ye = yT + Math.abs(e[1]) * (f ? 0.55 : 0.75);
+      var run = (xe - xs) / n, rise = (ys - ye) / n;
+      if (mir) { g.ctx.save(); g.ctx.translate(2 * cx, 0); g.ctx.scale(-1, 1); }
+      var prof = [[xs, B.y + B.h + 4], [xs, ys]];
+      for (k = 0; k < n; k++) {
+        var xk = xs + k * run, yk = ys - k * rise, top = yk - rise, A = [xk, yk], Bp = [xk, top], Cp = [xk + run, top];
+        g.poly([A, Bp, [Bp[0] + e[0], Bp[1] + e[1]], [A[0] + e[0], A[1] + e[1]]], Rr);
+        g.poly([Bp, Cp, [Cp[0] + e[0], Cp[1] + e[1]], [Bp[0] + e[0], Bp[1] + e[1]]], banded && k % 2 ? T2 : Tr);
+        prof.push(Bp, Cp);
+      }
+      prof.push([xe, B.y + B.h + 4]);
+      g.poly(prof, Sd);
+      if (mir) g.ctx.restore();
+    }
+    return 'Oblique ' + Math.round(ang * 180 / PI) + '° · ' + Fl + (Fl > 1 ? ' Folded Flights' : ' Flight') + ' · ' + n + ' Steps · ' + accent + (banded ? ' · Banded Treads' : '');
+  }
+
+  // 4. Ribbon Tunnel — concentric foreshortened rectangular / octagonal / arched frames telescoping to a focal eye
+  function famTunnel(g, C, rng, B, S) {
+    var shape = pickA(rng, ['Rectangular', 'Octagonal', 'Arched']), off = rng() < 0.5, i, k;
+    var V = [B.x + B.w * (off ? rng.range(0.32, 0.68) : 0.5), B.y + B.h * (off ? rng.range(0.34, 0.66) : 0.5)];
+    var hw = Math.max(V[0] - B.x, B.x + B.w - V[0]) + 3, hh = Math.max(V[1] - B.y, B.y + B.h - V[1]) + 3;
+    var base;
+    if (shape === 'Rectangular') base = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]];
+    else if (shape === 'Octagonal') { var ex = 1.22, W2 = hw * ex, H2 = hh * ex, c = Math.min(W2, H2) * 0.38; base = [[-W2 + c, -H2], [W2 - c, -H2], [W2, -H2 + c], [W2, H2 - c], [W2 - c, H2], [-W2 + c, H2], [-W2, H2 - c], [-W2, -H2 + c]]; }
+    else { var W3 = hw * 1.25, H3 = hh * 1.25, top = Math.max(-H3 - W3 * 0.6, -H3 * 1.3); base = [[-W3, H3]].concat(arcPts(0, top + W3, W3, PI, TAU, 22)).concat([[W3, H3]]); }
+    var N = rng.int(9, 15), q = rng.range(0.76, 0.84), tw = rng() < 0.35 ? (rng() < 0.5 ? -1 : 1) * rng.range(1.5, 4) * PI / 180 : 0;
+    var mode = pickA(rng, ['Faceted', 'Banded', 'Rim & Facet']), seq = [], fac = [];
+    var prev = null; for (k = 0; k < 4; k++) { var nc = C.pick(prev ? [prev] : []); seq.push(nc); prev = nc; }
+    var fA = [C.pick([]), null, null, null]; fA[1] = C.pick([fA[0]]); fA[2] = C.pick([fA[0], fA[1]]); fA[3] = C.pick([fA[0], fA[1], fA[2]]);
+    var fB = fA.map(function (c, ii) { return C.pick([c, fA[(ii + 1) % 4], fA[(ii + 3) % 4]]); });
+    function ringPts(s, rot) { var cs = Math.cos(rot), sn = Math.sin(rot); return base.map(function (p) { return [V[0] + (p[0] * cs - p[1] * sn) * s, V[1] + (p[0] * sn + p[1] * cs) * s]; }); }
+    var s = 1;
+    for (k = 0; k < N; k++) {
+      var pts = ringPts(s, k * tw);
+      if (mode === 'Banded') g.poly(pts, seq[k % seq.length]);
+      else if (mode === 'Faceted') facetFan(g, pts, V, k % 2 ? fB : fA);
+      else { if (k % 2) g.poly(pts, seq[(k >> 1) % 2]); else facetFan(g, pts, V, (k >> 1) % 2 ? fB : fA); }
+      s *= mode === 'Rim & Facet' && k % 2 ? 0.94 : q;
+    }
+    var inner = ringPts(s, N * tw), rIn = Math.min(hw, hh) * s * 0.9, E0 = C.pick([]), E1 = C.pick([E0]), E2 = C.pick([E0, E1]);
+    g.poly(inner, E0); g.disc(V[0], V[1], rIn * 0.78, E1); g.disc(V[0], V[1], rIn * 0.4, E2);
+    return shape + ' · ' + N + ' Frames · ' + (off ? 'Off-Centre' : 'Centred') + ' Eye · ' + mode + (tw ? ' · ' + (tw > 0 ? 'Clockwise' : 'Counter') + ' Twist' : '');
+  }
+
+  // floor / ceiling checker plane in one-point perspective (dir +1 floor below horizon, -1 ceiling above)
+  function checkPlane(g, B, S, yh, Vx, yEdge, dir, nc, A, Bc, Hc, phase) {
+    var f = Math.abs(yEdge - yh), c = (B.w / f) / nc, minH = Math.max(2, S * 0.006), z = 1 - c * phase, k = 0;
+    var top = dir > 0 ? yh : yEdge, ht = Math.abs(yEdge - yh);
+    g.rect(B.x, top, B.w, ht, A);
+    var zEnd = z; while (f * c / (zEnd * zEnd) > minH && k < 400) { zEnd += c; k++; }
+    var yEnd = yh + dir * f / zEnd;
+    if (dir > 0) g.rect(B.x, yh - 1, B.w, yEnd - yh + 1, Hc); else g.rect(B.x, yEnd, B.w, yh - yEnd + 1, Hc);
+    var nCells = 0;
+    for (var r = 0; z < zEnd; r++, z += c) {
+      var z1 = Math.min(z + c, zEnd), y0 = yh + dir * f / Math.max(z, 1e-3), y1 = yh + dir * f / z1;
+      var m0 = Math.floor((B.x - Vx) * z1 / f / c) - 1, m1 = Math.ceil((B.x + B.w - Vx) * z1 / f / c) + 1;
+      for (var m = m0; m < m1; m++) {
+        if (((m + r) & 1) === 0) continue;
+        var xa = m * c, xb = (m + 1) * c;
+        g.poly([[Vx + xa * f / z, y0], [Vx + xb * f / z, y0], [Vx + xb * f / z1, y1], [Vx + xa * f / z1, y1]], Bc); nCells++;
+      }
+    }
+    return nCells;
+  }
+
+  // 5. Perspective Check — foreshortened op-art checker planes anchored by a sun disc or monolith
+  function famCheck(g, C, rng, B, S) {
+    var mode = pickA(rng, ['Horizon', 'Chasm', 'Curved Warp']), sky = g.bg, A = C.pick([sky]), Bc = C.pick([A, sky]), Hc = C.pick([A, Bc]);
+    var anchor = pickA(rng, ['Sun Disc', 'Monolith', 'Halo Sun']), nc = rng.int(6, 11), Vx = B.x + B.w * rng.range(0.3, 0.7), yh;
+    var Sc = C.pick([sky, A]), Sc2 = C.pick([Sc, sky]), M1 = C.pick([A, Bc]), M2 = C.pick([M1, A]);
+    g.rect(B.x, B.y, B.w, B.h, sky);
+    if (mode === 'Curved Warp') {
+      var V = [B.x + B.w * rng.range(0.35, 0.65), B.y + B.h * rng.range(0.35, 0.65)], Rm = Math.hypot(Math.max(V[0] - B.x, B.x + B.w - V[0]), Math.max(V[1] - B.y, B.y + B.h - V[1])) + 4;
+      var ns = rng.int(8, 14) * 2, qq = rng.range(0.78, 0.86), sw = rng.range(0.15, 0.55) * (rng() < 0.5 ? -1 : 1), rMin = S * rng.range(0.07, 0.12), r0 = Rm, kk = 0;
+      g.disc(V[0], V[1], Rm, A);
+      while (r0 > rMin && kk < 60) {
+        var r1 = r0 * qq;
+        for (var sI = kk & 1; sI < ns; sI += 2) {
+          var a0 = sI * TAU / ns + kk * sw * TAU / ns, a1 = a0 + TAU / ns, a0b = a0 + sw * TAU / ns, a1b = a1 + sw * TAU / ns;
+          g.poly(arcPts(V[0], V[1], r0, a0, a1, 6).concat(arcPts(V[0], V[1], r1, a1b, a0b, 6)), Bc);
+        }
+        r0 = r1; kk++;
+      }
+      g.disc(V[0], V[1], r0 + 1, Sc); g.disc(V[0], V[1], r0 * 0.55, Sc2);
+      return 'Polar Warp · ' + ns + ' Sectors · ' + kk + ' Rings · ' + (Math.abs(sw) > 0.35 ? 'Strong' : 'Gentle') + ' Spiral · Eye Sun';
+    }
+    var cells = 0;
+    if (mode === 'Horizon') {
+      yh = B.y + B.h * rng.range(0.32, 0.5);
+      var sr = Math.min(B.w * 0.3, (yh - B.y) * 0.85, S * 0.32);
+      if (anchor !== 'Monolith') { g.disc(Vx, yh, sr, Sc); if (anchor === 'Halo Sun') { g.disc(Vx, yh, sr * 0.78, sky); g.disc(Vx, yh, sr * 0.62, Sc2); } }
+      cells = checkPlane(g, B, S, yh, Vx, B.y + B.h, 1, nc, A, Bc, Hc, rng());
+    } else {
+      yh = B.y + B.h * rng.range(0.45, 0.55);
+      var A2 = C.pick([A, Bc]), B2 = C.pick([A2, A]);
+      cells = checkPlane(g, B, S, yh, Vx, B.y + B.h, 1, nc, A, Bc, Hc, rng()) + checkPlane(g, B, S, yh, Vx, B.y, -1, nc, A2, B2, Hc, rng());
+      if (anchor !== 'Monolith') { var sr2 = Math.min(B.w, B.h) * rng.range(0.1, 0.16); g.disc(Vx, yh, sr2, Sc); g.disc(Vx, yh, sr2 * 0.5, Sc2); }
+    }
+    if (anchor === 'Monolith') {
+      var f = B.y + B.h - yh, Pj = function (X, Y, z) { return [Vx + X * f / z, yh + (1 - Y) * f / z]; }, cw = (B.w / f) / nc;
+      var zm = rng.range(2.2, 3.6), Xm = (rng() < 0.5 ? -1 : 1) * rng.range(0.4, 1.6) * cw * nc * 0.12, wm = cw * rng.range(1.2, 2.2);
+      block(g, Pj, Vx, Xm - wm / 2, Xm + wm / 2, rng.range(1.8, 2.8) * (mode === 'Chasm' ? 0.9 : 1), zm, wm * 0.6, M1, M2, M2);
+    }
+    return '1-Point ' + (mode === 'Chasm' ? 'Floor & Ceiling Chasm' : 'Floor & Sky') + ' · ' + nc + '-Square Rank · ' + cells + ' Cells · ' + anchor;
+  }
+
+  // convex polygon reveal faces (inner jambs / soffits) between front and back outlines, culled toward V
+  function reveal(g, fp, bp, V, inner, colFor) {
+    var n = fp.length, cx = 0, cy = 0, i;
+    for (i = 0; i < n; i++) { cx += fp[i][0] / n; cy += fp[i][1] / n; }
+    for (i = 0; i < n; i++) {
+      var a = fp[i], b = fp[(i + 1) % n], ex = b[0] - a[0], ey = b[1] - a[1], nx = ey, ny = -ex;
+      if ((cx - a[0]) * nx + (cy - a[1]) * ny > 0) { nx = -nx; ny = -ny; } // outward normal
+      var side = (V[0] - a[0]) * nx + (V[1] - a[1]) * ny; // > 0: V outside this edge
+      if (inner ? side > 0 : side <= 0) continue;
+      g.poly([a, b, bp[(i + 1) % n], bp[i]], colFor(nx, ny));
+    }
+  }
+
+  // 6. Portal Frames — 4–8 portal slabs marching back in one-point / oblique perspective, colonnade style
+  function famPortals(g, C, rng, B, S) {
+    var N = rng.int(4, 8), shape = pickA(rng, ['Rectangular', 'Arched', 'Round', 'Mixed']), obl = rng() < 0.5, i, k;
+    var yh = B.y + B.h * rng.range(0.4, 0.56), Vx = B.x + B.w * (obl ? (rng() < 0.5 ? rng.range(0.2, 0.32) : rng.range(0.68, 0.8)) : rng.range(0.47, 0.53));
+    var sky = g.bg, Fl = C.pick([sky]), Fl2 = C.pick([Fl, sky]), Rv = C.pick([]), So = C.pick([Rv]), Sd = C.pick([Rv, So]);
+    var Hp = rng.range(2.4, 3.2), z0 = rng.range(2.2, 3.2), f = (yh - B.y) / (Hp - 1) * z0 * rng.range(0.78, 0.9), Wp = B.w * (obl ? rng.range(0.5, 0.66) : rng.range(0.7, 0.86)) * z0 / f;
+    var wa = Wp * rng.range(0.58, 0.72), ha = Hp * rng.range(0.74, 0.86), gap = Wp * rng.range(0.42, 0.7), t = gap * rng.range(0.22, 0.4);
+    var Xo = obl ? (Vx < B.x + B.w / 2 ? 1 : -1) * ((Math.abs(Vx - B.x - B.w / 2) + B.w * 0.18) * z0 / f) : 0;
+    function Pj(X, Y, z) { return [Vx + X * f / z, yh + (1 - Y) * f / z]; }
+    var V = [Vx, yh];
+    g.rect(B.x, B.y, B.w, yh - B.y + 1, sky); g.rect(B.x, yh, B.w, B.y + B.h - yh, Fl);
+    var stripes = rng() < 0.6;
+    if (stripes) for (k = 0; k <= N; k++) { var za = z0 + k * gap + t, zb2 = z0 + (k + 0.5) * gap + t; var ya = yh + f / za, yb = yh + f / zb2; g.rect(B.x, yb, B.w, ya - yb, Fl2); }
+    var zFar = z0 + N * gap, Fc = C.pick([sky, Fl]);
+    var sunR = Math.min(B.w, B.h) * 0.09; g.disc(Vx, yh - sunR * 0.2, sunR, Fc);
+    var seq = C.spectrum, so = rng.int(0, seq.length - 1), shapes = ['Rectangular', 'Arched', 'Round'];
+    function holeWorld(sh) {
+      var hb = 0, X0 = Xo - wa / 2, X1 = Xo + wa / 2;
+      if (sh === 'Rectangular') return [[X0, ha], [X1, ha], [X1, hb], [X0, hb]];
+      if (sh === 'Arched') { var rr = wa / 2, pts = [[X0, hb]]; for (var q = 0; q <= 16; q++) { var a = PI - PI * q / 16; pts.push([Xo + Math.cos(a) * rr, ha - rr + Math.sin(a) * rr]); } pts.push([X1, hb]); return pts.reverse(); }
+      var R = Math.min(wa, ha) / 2, cy = ha * 0.55, p2 = []; for (q = 0; q < 32; q++) { var b = -q * TAU / 32; p2.push([Xo + Math.cos(b) * R, cy + Math.sin(b) * R]); } return p2;
+    }
+    function colFor(nx, ny) { return Math.abs(nx) > Math.abs(ny) ? Sd : So; }
+    for (i = N - 1; i >= 0; i--) {
+      var z = z0 + i * gap, sh = shape === 'Mixed' ? shapes[(i + so) % 3] : shape, Fc2 = seq[(so + i) % seq.length];
+      if (Fc2 === Sd || Fc2 === So) Fc2 = seq[(so + i + 1) % seq.length];
+      var ow = [[Xo - Wp / 2, Hp], [Xo + Wp / 2, Hp], [Xo + Wp / 2, 0], [Xo - Wp / 2, 0]];
+      var of = ow.map(function (p) { return Pj(p[0], p[1], z); }), ob = ow.map(function (p) { return Pj(p[0], p[1], z + t); });
+      reveal(g, of, ob, V, false, function () { return Rv; });
+      var hw = holeWorld(sh), hf2 = hw.map(function (p) { return Pj(p[0], p[1], z); }), hb2 = hw.map(function (p) { return Pj(p[0], p[1], z + t); });
+      g.clipPoly(hf2); reveal(g, hf2, hb2, V, true, colFor); g.unclip();
+      g.holed(of, hf2, Fc2);
+    }
+    return (obl ? 'Oblique' : '1-Point') + ' · ' + N + ' Portals · ' + shape + ' Apertures' + (stripes ? ' · Banded Floor' : '');
+  }
+
+  // 7. Horizon Runway — converging radial stripes + exponentially spaced cross-bands toward a sun or twin monoliths
+  function famRunway(g, C, rng, B, S) {
+    var high = rng() < 0.4, yh = B.y + B.h * (high ? rng.range(0.24, 0.36) : rng.range(0.5, 0.64)), Vx = B.x + B.w * rng.range(0.4, 0.6), k;
+    var sky = g.bg, A = C.pick([sky]), Bc = C.pick([A, sky]), Cb = C.pick([A, Bc]), Su = C.pick([sky, A]), Su2 = C.pick([Su, sky]);
+    var anchor = high ? pickA(rng, ['Twin Monoliths', 'Rising Sun']) : pickA(rng, ['Rising Sun', 'Rising Sun', 'Twin Monoliths']);
+    var skyMode = pickA(rng, ['Plain Sky', 'Halo Rings', 'Sky Bands']);
+    g.rect(B.x, B.y, B.w, yh - B.y + 1, sky);
+    var sr = Math.min(B.w * 0.36, (yh - B.y) * 0.92, S * 0.38);
+    if (skyMode === 'Halo Rings') { for (k = 4; k >= 1; k--) g.disc(Vx, yh, sr * (1 + k * 0.28), k % 2 ? Su2 : sky); }
+    else if (skyMode === 'Sky Bands') { for (k = 0; k < 7; k++) { var yy = yh - (yh - B.y) * (1 - Math.pow(0.7, k + 1)); g.rect(B.x, yy - (yh - B.y) * 0.03 * Math.pow(0.7, k), B.w, (yh - B.y) * 0.06 * Math.pow(0.7, k), Su2); } }
+    if (anchor === 'Rising Sun') {
+      g.disc(Vx, yh, sr, Su);
+      for (k = 0; k < 5; k++) { var by = yh - sr * (0.08 + k * 0.17), bt = sr * 0.045 * (5 - k) / 5 + 1; g.rect(Vx - sr, by - bt / 2, sr * 2, bt, sky); }
+    }
+    var f = B.y + B.h - yh, nr = rng.int(8, 14) * 2, Wb = (B.w + Math.abs(Vx - B.x - B.w / 2) * 2) * rng.range(1.2, 1.8), yb = B.y + B.h + 4;
+    g.rect(B.x, yh, B.w, B.y + B.h - yh + 1, A);
+    var sl = (yb - yh) / f, x0 = Vx - Wb / 2 * sl, dx = Wb * sl / nr, extra = Math.ceil(nr * 1.5);
+    for (k = -extra; k < nr + extra; k += 2) g.poly([[Vx, yh], [x0 + k * dx, yb], [x0 + (k + 1) * dx, yb]], Bc);
+    var rho = rng.range(0.68, 0.8), minH = Math.max(2, S * 0.005), y = B.y + B.h, nb = 0, woven = rng() < 0.5, ph = rng.range(0.3, 1);
+    var yk = yh + f * ph;
+    while (yk - yh > minH * 3 && nb < 40) {
+      var y2 = yh + (yk - yh) * rho, th = (yk - y2) * 0.36;
+      if (woven) {
+        g.clipRect(B.x, yk - th, B.w, th); g.rect(B.x, yk - th, B.w, th, Bc);
+        for (k = -extra + 1; k < nr + extra; k += 2) g.poly([[Vx, yh], [x0 + k * dx, yb], [x0 + (k + 1) * dx, yb]], A);
+        g.unclip();
+      } else g.rect(B.x, yk - th, B.w, th, Cb);
+      yk = y2; nb++;
+    }
+    g.rect(B.x, yh, B.w, yk - yh, Cb);
+    if (anchor === 'Twin Monoliths') {
+      var Pj = function (X, Y, z) { return [Vx + X * f / z, yh + (1 - Y) * f / z]; }, zm = rng.range(1.8, 3), half = (B.w / f) * rng.range(0.16, 0.26) * zm, wm = half * rng.range(0.35, 0.55);
+      var M1 = C.pick([A, sky]), M2 = C.pick([M1, A]), hm = Math.max(2.2, (yh - B.y) / f * zm * rng.range(1.05, 1.5) + 1);
+      block(g, Pj, Vx, -half - wm, -half, hm, zm, wm, M1, M2, M2); block(g, Pj, Vx, half, half + wm, hm, zm, wm, M1, M2, M2);
+      if (rng() < 0.6) g.disc(Vx, yh - (yh - B.y) * 0.45, Math.min(half * f / zm * 0.6, (yh - B.y) * 0.3), Su);
+    }
+    return (high ? 'High' : 'Low') + ' Horizon · ' + nr + ' Radial Stripes · ' + nb + (woven ? ' Woven' : '') + ' Cross-Bands · ' + anchor + (skyMode !== 'Plain Sky' ? ' · ' + skyMode : '');
+  }
+
+  var IMPL = {
+    'vanishing-corridor': famCorridor, 'iso-slabs': famIso, 'stairwell-fold': famStairs, 'ribbon-tunnel': famTunnel,
+    'perspective-check': famCheck, 'portal-frames': famPortals, 'horizon-runway': famRunway
+  };
+  var SKY_FAMS = { 'iso-slabs': 1, 'stairwell-fold': 1, 'perspective-check': 1, 'portal-frames': 1, 'horizon-runway': 1 };
+  /* ---------- print grain ---------- */
+  var NOISE = null;
+  function noiseTile() {
+    if (NOISE) return NOISE;
+    NOISE = new Int8Array(256 * 256);
+    var s = 0x9e3779b9 | 0;
+    for (var i = 0; i < NOISE.length; i++) {
+      s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
+      var v = ((s >>> 0) % 1000) / 1000 + ((Math.imul(s, 0x85ebca6b) >>> 0) % 1000) / 1000 - 1;
+      NOISE[i] = Math.round(v * 2.2);
+    }
+    return NOISE;
+  }
+  function grain(ctx, W, H, ox, oy) {
+    var T = noiseTile(), strip = Math.max(1, Math.floor(4194304 / W));
+    for (var y0 = 0; y0 < H; y0 += strip) {
+      var hh = Math.min(strip, H - y0), img = ctx.getImageData(0, y0, W, hh), d = img.data, i = 0;
+      for (var y = 0; y < hh; y++) {
+        var row = ((y + y0 + oy) & 255) << 8;
+        for (var x = 0; x < W; x++, i += 4) {
+          var n = T[row | ((x + ox) & 255)];
+          if (n) {
+            var r = d[i] + n, g = d[i + 1] + n, b = d[i + 2] + n;
+            d[i] = r < 0 ? 0 : r > 255 ? 255 : r; d[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g; d[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+          }
+          d[i + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, y0);
+    }
+  }
+
+  window.GenesisEngines = window.GenesisEngines || {};
+  window.GenesisEngines['perspekt'] = {
+    id: 'perspekt',
+    name: 'PERSPEKT',
+    patterns: FAMILIES.map(function (f) { return f.name; }),
+    families: FAMILIES.map(function (x) { return { id: x.id, name: x.name }; }),
+    supportsExternalPalette: true,
+    render: function (ctx, width, height, rng, options) {
+      options = options || {};
+      var palette = (options.palette && options.palette.length) ? options.palette.slice() : ['#f2ede3', '#1c1c1c', '#e63b2e', '#f2b705', '#1f5fa8'];
+      var paletteName = options.paletteName || 'Default';
+      var W = width, H = height, S = Math.min(W, H);
+      var fam = null;
+      if (options.forcePattern) for (var fi = 0; fi < FAMILIES.length; fi++) if (FAMILIES[fi].id === options.forcePattern) fam = FAMILIES[fi];
+      var famPick = weighted(rng, FAMILIES);
+      if (!fam) fam = famPick;
+      var chroma = chromaCandidate(palette), u = rng();
+      var ground = chroma ? (u < 0.34 ? 'paper' : u < 0.64 ? 'obsidian' : 'chroma') : (u < 0.58 ? 'paper' : 'obsidian');
+      var C = makeColours(palette, rng, ground, chroma);
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = C.G; ctx.fillRect(0, 0, W, H);
+      var g = Prim(ctx), m = Math.round(S * rng.range(0.06, 0.075));
+            var Bx = { x: m, y: m, w: W - 2 * m, h: H - 2 * m };
+      // channel / sky colour: the ground, or (for open compositions with enough inks) a mid ink plate
+      g.bg = SKY_FAMS[fam.id] && C.inks.length >= 3 && rng() < 0.45 ? C.pick([C.G]) : C.G;
+      ctx.save(); ctx.beginPath(); ctx.rect(Bx.x, Bx.y, Bx.w, Bx.h); ctx.clip();
+      var structure = IMPL[fam.id](g, C, rng, Bx, S);
+      ctx.restore();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      // printer's colour key: every ink as a tiny disc in the bottom margin, plus a hairline rule
+      var inks = C.inks.slice().sort(function (a, b) { return a.l - b.l; });
+      var kr = Math.max(1.6, S * 0.0075), step = kr * 2.9;
+      var ky = H - m * 0.5, kx = W - m - kr;
+      for (var i = inks.length - 1; i >= 0; i--) { g.disc(kx, ky, kr, inks[i].hex); kx -= step; }
+      g.rect(kx - step * 0.3 - S * 0.04, ky - Math.max(0.5, S * 0.0009), S * 0.04, Math.max(1, S * 0.0018), C.K);
+      ctx.restore();
+      grain(ctx, W, H, Math.floor(rng() * 256), Math.floor(rng() * 256));
+      return {
+        pattern: fam.name, paletteName: paletteName, coloursUsed: palette.slice(), form: structure,
+        traitList: [
+          { name: 'Family', value: fam.name },
+          { name: 'Palette', value: paletteName },
+          { name: 'Ground', value: ground === 'paper' ? 'Paper Plate' : ground === 'obsidian' ? 'Obsidian' : 'Chroma Plate' },
+          { name: 'Projection', value: structure }
+        ]
+      };
+    }
+  };
+})();
