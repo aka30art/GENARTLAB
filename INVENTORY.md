@@ -2981,3 +2981,19 @@ colours, minimum within-palette RGB distance 42.4 (rule >= 40), dark/light WCAG 
 7.06:1 (rule >= 7); 0 duplicate palette names across all sets; 656 renders (41 engines x 2 palettes x
 8 sets) with 0 exceptions and 0 unpainted pixels; tools/family-export-check.js ALL CHECKS PASS.
 Registry: 14 sets / 322 palettes. Engine files unchanged (41 engines / 541 families).
+
+## Sports league palette sets (rebuilt 13 Dec 2026)
+
+| Set id | Name | Palettes | Status | Sources |
+| --- | --- | --- | --- | --- |
+| nba-teams | NBA Teams | 30 | rebuilt | TeamColorCodes NBA HEX table, NBA.com brand pages (Utah Jazz 2025, LA Clippers 2024) |
+| nhl-teams | NHL Teams | 32 | rebuilt | TeamColorCodes / SportsTeamColorCodes, NHL.com (Utah Mammoth 2025) |
+| mlb-teams | MLB Teams | 30 | new | TeamColorCodes MLB HEX table |
+| nfl-teams | NFL Teams | 32 | new | TeamColorCodes NFL HEX table |
+| premier-league | Premier League | 20 | rebuilt (2026–27 clubs) | FootyLogos crest colour codes, TeamColorCodes club pages, Wikipedia 2026–27 Premier League |
+| efl-championship | EFL Championship | 24 | new (2026–27 clubs) | TeamColorCodes / FootyLogos club colour codes, club crest Pantones, Wikipedia 2026–27 EFL Championship |
+
+Total 168 team palettes. Each palette: primary, secondary, accent/trim, dark
+anchor, light neutral; 5 unique #RRGGBB; pairwise RGB distance >= 35;
+dark/light contrast >= 7; official colours verbatim, derived tints/shades
+flagged inline. Registry: 17 sets / 408 palettes (incl. F1 Teams 20 and the 8 quirky sets), 0 duplicate names.

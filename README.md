@@ -13,7 +13,7 @@ js/universal/rng.js         seeded RNG + 128-bit internal seed generation
 js/universal/zip.js         vanilla ZIP writer (stored entries)
 js/universal/app.js         universal system: generate / export / batch / dedupe / traits
 js/palettes/registry.js     palette-set registry
-js/palettes/<set>.js        one module per palette set (14 sets, 322 palettes)
+js/palettes/<set>.js        one module per palette set (17 sets, 408 palettes)
 js/engines/<engine>.js      one module per engine — pure art logic only
 INVENTORY.md                per-file extraction inventory + palette-set audit
 inventory-parts/            per-engine inventory fragments
@@ -290,17 +290,18 @@ documented grain/post effects):
 ## Universal system behaviour
 
 - **Fully random** outputs, no generation controls. Only choices: engine
-  (or Random), palette set (or Fully Random — All Palettes Combined, 322),
+  (or Random), palette set (or Fully Random — All Palettes Combined, 408),
   aspect ratio, Generate, single export, batch export.
 - **Aspect ratios**: 1:1, 16:9, 9:16, 4:3, 3:4, 7:5, 5:7. Applies to
   preview, single export and batch. Changing the ratio re-renders the
   current artwork (same seed/engine/palette) at the new aspect. Every
   engine adapts layout counts/spacing/extent to width/height (see
   INVENTORY.md per engine) — no stretched or cropped square compositions.
-- **Palette sets (14 sets, 322 palettes)**: A30 OG (30), A30 VIB (30),
+- **Palette sets (17 sets, 408 palettes)**: A30 OG (30), A30 VIB (30),
   Quiet Linen (20), Thermal Spa (20), Moss & Clay (20), Acid Arcade (20),
   VHS Fever (20), Risograph Zine (20), Oddball Diner (20), Abyssal
-  Biolume (20), NBA Teams (30), NHL Teams (32), Premier League (20),
+  Biolume (20), NBA Teams (30), NHL Teams (32), MLB Teams (30),
+  NFL Teams (32), Premier League (20), EFL Championship (24),
   F1 Teams (20, added 13 Dec 2026) — every palette has 5 colours.
   On 13 Dec 2026 the six generated A30 DNA sets (Muted Earth, Pastel
   Wash, Jewel Deep, Desert Light, Ocean Drift, Ink Bloom) were replaced
@@ -347,7 +348,8 @@ documented grain/post effects):
   instead of a random batch, generates exactly one artwork for every
   palette in the selected set, in set order — NHL Teams = 32 outputs, one
   per team, no more no less; a 25 set = 25; NBA Teams = 30; Premier
-  League = 20; Fully Random Combined = 292, each palette exactly once.
+  League = 20; MLB Teams = 30; NFL Teams = 32; EFL Championship = 24;
+  Fully Random Combined = 408, each palette exactly once.
   The count is locked to the set size (batch-size input disabled, count
   shown on the button). Engine/aspect follow the selectors (Random engine
   = random per output); everything else is random per output. Dedupe
@@ -391,6 +393,24 @@ documented grain/post effects):
    adapter interface above (seeded rng, external palette, exactly 4 real
    traits for that engine).
 2. Add one `<script>` tag in index.html. The selector updates automatically.
+
+- **Sports league palette sets rebuilt (13 Dec 2026, user request "As PRECISE
+  as possible")**: six league sets, 168 team palettes, all from official
+  team/club brand colours — NBA Teams (30 franchises), NHL Teams (32,
+  incl. Utah Mammoth: Mountain Blue #6CACE4 / Rock Black / Salt White),
+  MLB Teams (30, new; "Athletics" naming), NFL Teams (32, new), Premier
+  League (2026–27's 20 clubs incl. promoted Coventry City, Ipswich Town,
+  Hull City) and EFL Championship (2026–27's 24 clubs, new; incl.
+  relegated West Ham, Burnley, Wolves and promoted Lincoln City, Cardiff
+  City, Bolton). Slot order: primary, secondary, accent/trim, dark anchor,
+  light neutral. Official hexes are used verbatim; where a team has fewer
+  than five official colours the remaining slots are tints/shades of the
+  team's own colours (marked "derived" in each file's inline comments).
+  Every palette: 5 unique #RRGGBB, pairwise RGB distance >= 35, dark/light
+  contrast ratio >= 7, no duplicate palette names across the registry.
+  Notable updates: Utah Jazz → 2025 Mountain Purple #4E008E / Sky Blue
+  #79A3DC; Sabres/Leafs/Spurs etc. keep their primary in slot 1 with a
+  derived deeper anchor. Sources and per-team colour names in each file.
 
 ## Adding a palette set
 
