@@ -62,6 +62,7 @@ genuinely changes an engine's identity.
 | Spun out of TRAKTA's Woven Curves family (13 Dec 2026, user request) | weft | Canvas 2D turtle centrelines (lines + exact arcs: Truchet, mirror-curve knots, S-arc plaits, rounded loops) stroked as 5-11 exact offset lines, alternating over/under weave with knockout halos and collision pruning, twill/basket lattice rule, registration key + print grain, 7 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Weave |
 | Spun out of TRAKTA's United Chains family (13 Dec 2026, user request) | catena | Canvas 2D rigid stadium / ring links placed by chord along swaying, draping, coiling centrelines, face-on / edge-turned alternation with progressive twist, 5-11 offset lines per link, two-crossing interlock with strict over/under and knockout halos, geometry audit + calmer re-seed, registration key + print grain, 7 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Links |
 | Spun out of KAPSULA's Capsule Totem family (13 Dec 2026, user request) | totema | Canvas 2D crisp flat vector fills: exact circular-cap pills, tangent discs, half-pill arches, horseshoes with cradled discs, nested concentric capsules, integer-pixel module stacks with flush or hairline joins, registration key + print grain, 7 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Structure |
+| Spun out of KAPSULA's Circular Lock family (13 Dec 2026, user request) | ronda | Canvas 2D crisp flat vector fills: exact discs, pole-tangent nested eyes, solved mutually tangent disc clusters, external-tangent hulls / wedges / fillet bridges / long shadows / flat cylinders, terminator and eclipse moon slices, kissing disc grids, corner quarter arcs, registration key + print grain, 7 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Geometry |
 | LAMELLA × FINITE INFINITY fusion (12 Dec 2026) | apeiron | Canvas 2D ImageData strips, analytic signed-distance lamina rasteriser (half-planes + round + hole), float additive light + bloom + auto-exposure + filmic shoulder + grain, 11 recursion families | Original engine, no source file | Yes (added 12 Dec 2026) | Family, Palette, Dispersion, Depth |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
@@ -2755,6 +2756,7 @@ then overridden only when a family is forced).
 | weft | 7 | Orthogonal Weave, Celtic Knot, Braid Columns, Basket Lattice, Loop Garden, Split Tapestry, Ribbon Portal |
 | catena | 7 | Vertical Pendant, Chain Curtain, Closed Collar, Chain Mesh, Diagonal Tether, Trefoil Clasp, Branching Links |
 | totema | 7 | Stacked Spire, Twin Columns, Split Capsule, Arch & Pill, Nested Chamber, Cantilever Stack, Totem Choir |
+| ronda | 7 | Bauhaus Eye, Tangent Lock, Cast Hull, Solar Stack, Lunar Phases, Orbit Cluster, Disc Matrix |
 
 Forcing details for the 12 engines that did not have it: VIRELITH (mode),
 COOL SHIT GEN (layout), GRIDS (composition), RESONANCE (base-layer layout; the
@@ -2816,3 +2818,7 @@ CATENA was added as standalone engine 3 of 3 spun out of TRAKTA's United Chains 
 ## TOTEMA: museum-gallery neo-Bauhaus capsule-totem poster engine (13 Dec 2026)
 
 TOTEMA was added as standalone engine 1 of 8 spun out of KAPSULA's Capsule Totem family (KAPSULA is unchanged). The shell now has 33 engines and 265 families. It has 7 flat-colour totem families (stacked spire, twin columns, split capsule, arch & pill, nested chamber, cantilever stack, totem choir). Traits: Family, Palette, Ground, Structure. See inventory-parts/totema.md for the concept, the families and the verification.
+
+## RONDA: museum-gallery neo-Bauhaus disc poster engine (13 Dec 2026)
+
+RONDA was added as standalone engine 2 of 8 spun out of KAPSULA's Circular Lock family (KAPSULA and TOTEMA are unchanged). The shell now has 34 engines and 272 families. It has 7 flat-colour disc families (bauhaus eye, tangent lock, cast hull, solar stack, lunar phases, orbit cluster, disc matrix). Traits: Family, Palette, Ground, Geometry. See inventory-parts/ronda.md for the concept, the families and the verification.
