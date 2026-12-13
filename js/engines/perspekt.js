@@ -8,10 +8,13 @@
 // short edge) sits in a ground-colour margin; a printer's colour key (every ink) sits in the bottom margin and a
 // +/-2-level mono print grain is applied, so every palette colour stays present.
 //
-// Families (7; forcePattern ids in brackets):
+// Families (12; forcePattern ids in brackets; families 8-12 added in the 12-family minimum upgrade):
 //   Vanishing Corridor [vanishing-corridor]   Iso Slabs [iso-slabs]             Stairwell Fold [stairwell-fold]
 //   Ribbon Tunnel [ribbon-tunnel]             Perspective Check [perspective-check]
 //   Portal Frames [portal-frames]             Horizon Runway [horizon-runway]
+//   Penrose Tribar [penrose-tribar]   Stepwell Pit [stepwell-pit]
+//   Two-Point Facade [two-point-facade]   Cube Cluster [cube-cluster]
+//   Spiral Stairwell [spiral-stairwell]
 // Traits (exactly 4): Family, Palette, Ground (Paper Plate / Obsidian / Chroma Plate),
 // Projection (real seeded parameters, e.g. "1-Point · 9 Bays · Off-Centre Aperture · Ribbed Frames").
 (function () {
@@ -24,7 +27,12 @@
     { id: 'ribbon-tunnel', name: 'Ribbon Tunnel', w: 5 },
     { id: 'perspective-check', name: 'Perspective Check', w: 5 },
     { id: 'portal-frames', name: 'Portal Frames', w: 5 },
-    { id: 'horizon-runway', name: 'Horizon Runway', w: 5 }
+    { id: 'horizon-runway', name: 'Horizon Runway', w: 5 },
+    { id: 'penrose-tribar', name: 'Penrose Tribar', w: 5 },
+    { id: 'stepwell-pit', name: 'Stepwell Pit', w: 5 },
+    { id: 'two-point-facade', name: 'Two-Point Facade', w: 5 },
+    { id: 'cube-cluster', name: 'Cube Cluster', w: 5 },
+    { id: 'spiral-stairwell', name: 'Spiral Stairwell', w: 5 }
   ];
   var TAU = Math.PI * 2, HP = Math.PI / 2, PI = Math.PI;
 
@@ -442,11 +450,169 @@
     return (high ? 'High' : 'Low') + ' Horizon · ' + nr + ' Radial Stripes · ' + nb + (woven ? ' Woven' : '') + ' Cross-Bands · ' + anchor + (skyMode !== 'Plain Sky' ? ' · ' + skyMode : '');
   }
 
+  /* ================= 12-family expansion (min12 batch 3) ================= */
+  function isoP(ox, oy, a) { return function (x, y, z) { return [ox + (x - y) * 0.8660254 * a, oy + (x + y) * 0.5 * a - z * a]; }; }
+  function cubeFaces(g, P, x, y, z, s, T, L, R, vis) {
+    var o = (1 - s) / 2, x0 = x + o, y0 = y + o, z0 = z + o, x1 = x0 + s, y1 = y0 + s, z1 = z0 + s;
+    if (!vis || vis[0]) g.poly([P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x1, y0, z1)], R);
+    if (!vis || vis[1]) g.poly([P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1)], L);
+    if (!vis || vis[2]) g.poly([P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)], T);
+  }
+  function cubeHex(P, x, y, z, s) { var o = (1 - s) / 2, x0 = x + o, y0 = y + o, z0 = z + o, x1 = x0 + s, y1 = y0 + s, z1 = z0 + s; return [P(x1, y0, z0), P(x1, y1, z0), P(x0, y1, z0), P(x0, y1, z1), P(x0, y0, z1), P(x1, y0, z1)]; }
+
+  // 8. Penrose Tribar — Reutersvärd / Penrose impossible triangle built from isometric cubes with a cyclic overlap
+  function famTribar(g, C, rng, B, S) {
+    var sky = g.bg, ctx = g.ctx, n = rng.int(3, 6), mode = pickA(rng, ['Solid Tribar', 'Reutersvärd Cubes', 'Banded Arms']), i;
+    var T = C.pick([sky]), L = C.pick([sky, T]), R = C.pick([sky, T, L]), T2 = C.pick([T, L, R]), L2 = C.pick([L, T2, R]), R2 = C.pick([R, T2, L2]);
+    var arms = [[T, L, R], [L, R, T], [R, T, L]];
+    if (mode === 'Banded Arms') arms = [[T, L, R], [T2, L2, R2], [C.pick([T, T2]), C.pick([L, L2]), C.pick([R, R2])]];
+    var bgMode = pickA(rng, ['Sun Disc', 'Horizon Split', 'Halo Rings']), Su = C.pick([sky, T, L, R]);
+    g.rect(B.x, B.y, B.w, B.h, sky);
+    var k = B.w / B.h > 1.5 ? 2 : 1, cw = B.w / k;
+    var cubes = []; for (i = 0; i < n; i++) cubes.push([i, 0, 0, 0]); for (i = 0; i < n; i++) cubes.push([n, i, 0, 1]); for (i = 0; i < n; i++) cubes.push([n, n, i, 2]);
+    var P1 = isoP(0, 0, 1), xs = [], ys = [];
+    cubes.forEach(function (c) { cubeHex(P1, c[0], c[1], c[2], 1).forEach(function (p) { xs.push(p[0]); ys.push(p[1]); }); });
+    var bx0 = Math.min.apply(null, xs), bx1 = Math.max.apply(null, xs), by0 = Math.min.apply(null, ys), by1 = Math.max.apply(null, ys);
+    var a = Math.min(cw * 0.8 / (bx1 - bx0), B.h * 0.8 / (by1 - by0)), s = mode === 'Reutersvärd Cubes' ? rng.range(0.8, 0.88) : 1;
+    if (bgMode === 'Horizon Split') g.rect(B.x, B.y + B.h * rng.range(0.55, 0.7), B.w, B.h, C.pick([sky, Su]));
+    for (var t = 0; t < k; t++) {
+      var ccx = B.x + cw * (t + 0.5), ccy = B.y + B.h / 2, flip = t % 2 === 1;
+      if (bgMode === 'Sun Disc') g.disc(ccx, ccy + (flip ? -1 : 1) * a * n * 0.1, a * n * rng.range(0.75, 0.95), Su);
+      else if (bgMode === 'Halo Rings') for (var h = 3; h >= 1; h--) g.disc(ccx, ccy, a * n * (0.55 + h * 0.22), h % 2 ? Su : sky);
+      var P = isoP(ccx - (bx0 + bx1) / 2 * a, ccy - (by0 + by1) / 2 * a, a);
+      ctx.save(); if (flip) { ctx.translate(0, 2 * ccy); ctx.scale(1, -1); }
+      var cc = function (c, idx) { var f = arms[c[3]]; if (mode === 'Reutersvärd Cubes' && idx % 2) f = [T2, L2, R2]; return f; };
+      cubes.forEach(function (c, idx) { var f = cc(c, idx); cubeFaces(g, P, c[0], c[1], c[2], s, f[0], f[1], f[2]); });
+      var hx = cubeHex(P, cubes[1][0], cubes[1][1], cubes[1][2], s);
+      ctx.save(); ctx.beginPath(); ctx.rect(B.x - 10, B.y - 10, B.w + 20, B.h + 20); g.trace(hx); ctx.clip('evenodd');
+      var f0 = cc(cubes[0], 0); cubeFaces(g, P, 0, 0, 0, s, f0[0], f0[1], f0[2]); ctx.restore();
+      ctx.restore();
+    }
+    return 'Isometric 30° · ' + (k > 1 ? 'Twin Inverted Tribars · ' : '') + n + '-Cube Arms · ' + mode + ' · ' + bgMode;
+  }
+
+  // 9. Stepwell Pit — top-down one-point descent into a square stepwell: treads, lit risers, zigzag flights, pool
+  function famStepwell(g, C, rng, B, S) {
+    var off = rng() < 0.5, V = [B.x + B.w * (off ? rng.range(0.4, 0.6) : 0.5), B.y + B.h * (off ? rng.range(0.4, 0.6) : 0.5)], i, j;
+    var N = rng.int(5, 9), q = rng.range(0.74, 0.84), tf = rng.range(0.82, 0.9), zig = rng() < 0.7, m = rng.int(3, 6);
+    function fr(s) { return [[V[0] + (B.x - 2 - V[0]) * s, V[1] + (B.y - 2 - V[1]) * s], [V[0] + (B.x + B.w + 2 - V[0]) * s, V[1] + (B.y - 2 - V[1]) * s], [V[0] + (B.x + B.w + 2 - V[0]) * s, V[1] + (B.y + B.h + 2 - V[1]) * s], [V[0] + (B.x - 2 - V[0]) * s, V[1] + (B.y + B.h + 2 - V[1]) * s]]; }
+    var Ta = C.pick([]), Tb = C.pick([Ta]), W = [C.pick([Ta, Tb]), null, null, null]; W[1] = C.pick([W[0], Ta]); W[2] = C.pick([W[0], W[1], Tb]); W[3] = C.pick([W[1], W[2], Ta]);
+    var s = 1, flights = 0;
+    for (i = 0; i < N; i++) {
+      var o = fr(s), tread = i % 2 ? Tb : Ta; g.poly(o, tread);
+      var a = fr(s * tf), b = fr(s * tf * q);
+      for (j = 0; j < 4; j++) {
+        var A0 = a[j], A1 = a[(j + 1) % 4], B0 = b[j], B1 = b[(j + 1) % 4];
+        g.poly([A0, A1, B1, B0], W[j]);
+        if (zig && (j + i) % 2 === 0) { var Z = []; for (var t = 0; t < m; t++) { var u0 = (t + 0.15) / m, u1 = (t + 0.85) / m; Z = [lerp(lerp(B0, B1, u0), lerp(A0, A1, u0), 0.04), lerp(lerp(A0, A1, (u0 + u1) / 2), lerp(B0, B1, (u0 + u1) / 2), 0.1), lerp(lerp(B0, B1, u1), lerp(A0, A1, u1), 0.04)]; g.poly(Z, tread); flights++; } }
+      }
+      s *= tf * q;
+    }
+    var pool = fr(s), Pw = C.pick([Ta, Tb]), Rp = C.pick([Pw]), pk = pickA(rng, ['Ripple Pool', 'Moon Pool', 'Lotus Pool']); g.poly(pool, Pw);
+    if (pk === 'Ripple Pool') { for (j = 1; j <= 3; j++) { g.poly(fr(s * (1 - j * 0.2)), j % 2 ? Rp : Pw); } }
+    else { var pr = Math.min(pool[1][0] - pool[0][0], pool[2][1] - pool[1][1]) * 0.32; g.disc(V[0], V[1], pr, Rp); if (pk === 'Lotus Pool') for (j = 0; j < 6; j++) g.disc(V[0] + Math.cos(j * PI / 3) * pr * 0.62, V[1] + Math.sin(j * PI / 3) * pr * 0.62, pr * 0.34, Pw); g.disc(V[0], V[1], pr * 0.3, C.pick([Rp, Pw])); }
+    return 'Top-Down 1-Point · ' + N + ' Levels · ' + (zig ? flights + ' Zigzag Flights' : 'Plain Risers') + ' · ' + pk + (off ? ' · Off-Centre' : '');
+  }
+
+  // 10. Two-Point Facade — a building corner in two-point perspective, louvre bands converging on twin vanishing points
+  function famTwoPoint(g, C, rng, B, S) {
+    var sky = g.bg, low = rng() < 0.6, yh = B.y + B.h * (low ? rng.range(0.72, 0.9) : rng.range(0.1, 0.28)), i, k;
+    var xc = B.x + B.w * rng.range(0.38, 0.62), VL = [B.x - B.w * rng.range(0.4, 1.1), yh], VR = [B.x + B.w + B.w * rng.range(0.4, 1.1), yh];
+    var yTop = B.y + B.h * (low ? rng.range(0.06, 0.2) : rng.range(0.34, 0.5)), yBot = low ? B.y + B.h + 4 : B.y + B.h * rng.range(1.15, 1.4);
+    var WL = C.pick([sky]), WR = C.pick([sky, WL]), FL = C.pick([WL, sky]), FR = C.pick([WR, sky, FL]), So = C.pick([FL, FR, WL]), Mu = C.pick([WL, WR]);
+    g.rect(B.x, B.y, B.w, B.h, sky);
+    if (C.inks.length >= 3) g.disc(B.x + B.w * (rng() < 0.5 ? 0.2 : 0.8), B.y + B.h * (low ? 0.12 : 0.1), Math.min(B.w, B.h) * rng.range(0.07, 0.12), C.pick([sky, WL, WR]));
+    function at(V, y, x) { return y + (V[1] - y) * (x - xc) / (V[0] - xc); }
+    var xl = B.x - 4, xr = B.x + B.w + 4;
+    function face(V, x2, yt, yb) { return [[xc, yt], [x2, at(V, yt, x2)], [x2, at(V, yb, x2)], [xc, yb]]; }
+    g.poly(face(VL, xl, yTop, yBot), WL); g.poly(face(VR, xr, yTop, yBot), WR);
+    var nf = rng.int(7, 14), fh = (yBot - yTop) / nf, fin = rng.range(0.28, 0.42), soff = rng.range(0.1, 0.18), mode = pickA(rng, ['Horizontal Louvres', 'Brise-Soleil Grid', 'Stacked Bands']);
+    for (k = 0; k < nf; k++) {
+      var y0 = yTop + k * fh + fh * 0.2, y1 = y0 + fh * fin, ys = low ? y1 + fh * soff : y0 - fh * soff;
+      if (mode === 'Stacked Bands' && k % 2) continue;
+      if (low) { g.poly(face(VL, xl, y1, ys), So); g.poly(face(VR, xr, y1, ys), So); } else { g.poly(face(VL, xl, ys, y0), So); g.poly(face(VR, xr, ys, y0), So); }
+      g.poly(face(VL, xl, y0, y1), FL); g.poly(face(VR, xr, y0, y1), FR);
+    }
+    var nm = 0, D = B.w * rng.range(0.25, 0.5), md = D * rng.range(0.3, 0.55), mw = Math.max(1.5, Math.min(B.w, B.h) * (mode === 'Brise-Soleil Grid' ? 0.016 : 0.008));
+    [VL, VR].forEach(function (V) {
+      for (var d = md; d < D * 40; d += md) {
+        var f = d / (d + D), x = xc + (V[0] - xc) * f, sc = 1 - f; if ((V === VL && x < xl) || (V === VR && x > xr) || mw * sc < 0.6) break;
+        var w = mw * sc; g.poly([[x - w, at(V, yTop, x - w)], [x + w, at(V, yTop, x + w)], [x + w, at(V, yBot, x + w)], [x - w, at(V, yBot, x - w)]], Mu); nm++;
+      }
+    });
+    var pt = fh * 0.35, Pa = C.pick([WL, WR, sky]); g.poly(face(VL, xl, yTop - pt, yTop), Pa); g.poly(face(VR, xr, yTop - pt, yTop), Pa);
+    var cw = Math.max(2, Math.min(B.w, B.h) * 0.012); g.rect(xc - cw / 2, yTop - pt, cw, yBot - yTop + pt, C.pick([WL, WR, Pa]));
+    return 'Two-Point · ' + (low ? 'Low' : 'High') + ' Eye Level · ' + nf + ' ' + mode + ' · ' + nm + ' Mullions';
+  }
+
+  // 11. Cube Cluster — a floating isometric polycube sculpture with hidden-face culling and flat three-ink faces
+  function famCubes(g, C, rng, B, S) {
+    var sky = g.bg, k = B.w / B.h > 1.5 ? 2 : 1, cw = B.w / k, tot = 0, t, i;
+    var T = C.pick([sky]), L = C.pick([sky, T]), R = C.pick([sky, T, L]), T2 = C.pick([T, L, R]), L2 = C.pick([L, T2]), R2 = C.pick([R, T2, L2]);
+    var faceMode = pickA(rng, ['Flat Faces', 'Checker Cubes', 'Inset Tiles']), floor = rng() < 0.5, In = C.pick([T, L, R]);
+    g.rect(B.x, B.y, B.w, B.h, sky);
+    var N = rng.int(3, 5);
+    for (t = 0; t < k; t++) {
+      var Nn = t ? Math.max(3, N - 1) : N, occ = {}, list = [], c0 = Math.floor(Nn / 2), target = Math.round(Nn * Nn * Nn * rng.range(0.3, 0.48));
+      var key = function (x, y, z) { return x + ',' + y + ',' + z; };
+      occ[key(c0, c0, c0)] = 1; list.push([c0, c0, c0]);
+      var guard = 0;
+      while (list.length < target && guard++ < 5000) {
+        var b = list[Math.floor(rng() * list.length)], d = pickA(rng, [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]), nx = b[0] + d[0], ny = b[1] + d[1], nz = b[2] + d[2];
+        if (nx < 0 || ny < 0 || nz < 0 || nx >= Nn || ny >= Nn || nz >= Nn || occ[key(nx, ny, nz)]) continue;
+        occ[key(nx, ny, nz)] = 1; list.push([nx, ny, nz]);
+      }
+      list.sort(function (p, q) { return (p[0] + p[1] + p[2]) - (q[0] + q[1] + q[2]) || p[2] - q[2]; });
+      var a = Math.min(cw * 0.78 / (2 * 0.8660254 * Nn), B.h * 0.78 / (2 * Nn)) * (t ? 0.8 : 1), ccx = B.x + cw * (t + 0.5), ccy = B.y + B.h * 0.5;
+      var P = isoP(ccx, ccy - Nn * 0.5 * a + Nn * a * 0.5 - (Nn * a) * 0.0, a), P0 = P(Nn / 2, Nn / 2, Nn / 2), dx = ccx - P0[0], dy = ccy - P0[1];
+      P = isoP(ccx + dx, ccy - Nn * 0.5 * a + Nn * a * 0.5 + dy, a);
+      if (t === 0 && C.inks.length >= 3) g.disc(ccx, ccy - Nn * a * 0.35, Nn * a * rng.range(0.6, 0.85), C.pick([sky, T]));
+      if (floor) { var Fl = C.pick([sky, T, L, R]); g.poly([P(-0.5, -0.5, 0), P(Nn + 0.5, -0.5, 0), P(Nn + 0.5, Nn + 0.5, 0), P(-0.5, Nn + 0.5, 0)], Fl); }
+      list.forEach(function (c) {
+        var vis = [!occ[key(c[0] + 1, c[1], c[2])], !occ[key(c[0], c[1] + 1, c[2])], !occ[key(c[0], c[1], c[2] + 1)]], alt = faceMode === 'Checker Cubes' && (c[0] + c[1] + c[2]) % 2;
+        cubeFaces(g, P, c[0], c[1], c[2], 1, alt ? T2 : T, alt ? L2 : L, alt ? R2 : R, vis);
+        if (faceMode === 'Inset Tiles' && vis[2]) { var x0 = c[0] + 0.3, y0 = c[1] + 0.3, z1 = c[2] + 1; g.poly([P(x0, y0, z1), P(x0 + 0.4, y0, z1), P(x0 + 0.4, y0 + 0.4, z1), P(x0, y0 + 0.4, z1)], In); }
+      });
+      tot += list.length;
+    }
+    return 'Isometric 30° · ' + tot + ' Cubes · ' + N + '³ Lattice · ' + faceMode + (floor ? ' · Floor Plate' : ' · Floating') + (k > 1 ? ' · Twin Clusters' : '');
+  }
+
+  // 12. Spiral Stairwell — looking down a helical stair: log-spiral treads with nosings, a handrail and a deep eye
+  function famSpiral(g, C, rng, B, S) {
+    var V = [B.x + B.w * rng.range(0.42, 0.58), B.y + B.h * rng.range(0.42, 0.58)], i;
+    var R0 = Math.hypot(Math.max(V[0] - B.x, B.x + B.w - V[0]), Math.max(V[1] - B.y, B.y + B.h - V[1])) * 1.5, qt = rng.range(0.5, 0.66), m = rng.int(10, 16), cwise = rng() < 0.5 ? 1 : -1;
+    var rMin = S * rng.range(0.025, 0.04), seq = C.spectrum.slice(), so = rng.int(0, seq.length - 1), Nn = C.pick([]), Rl = C.pick([Nn]), bal = rng() < 0.55, Bl = C.pick([Rl]);
+    var A1 = C.pick([Nn, Rl]), A2 = C.pick([Nn, Rl, A1]), mode = pickA(rng, ['Two-Tone', 'Spectrum Turns']);
+    function Rf(ph) { return R0 * Math.pow(qt, ph / TAU); }
+    var th0 = rng() * TAU, steps = 0, ph = 0, dth = TAU / m;
+    g.rect(B.x, B.y, B.w, B.h, A1);
+    while (Rf(ph) * qt > rMin && steps < 400) {
+      var p0 = ph, p1 = ph + dth, pts = [], j, sub = 6;
+      for (j = 0; j <= sub; j++) { var pp = p0 + (p1 - p0) * j / sub, a = th0 + cwise * pp, r = Rf(pp); pts.push([V[0] + Math.cos(a) * r, V[1] + Math.sin(a) * r]); }
+      for (j = sub; j >= 0; j--) { pp = p0 + (p1 - p0) * j / sub; a = th0 + cwise * pp; r = Rf(pp) * qt; pts.push([V[0] + Math.cos(a) * r, V[1] + Math.sin(a) * r]); }
+      var turn = Math.floor(steps / m), col = mode === 'Two-Tone' ? (steps % 2 ? A2 : A1) : seq[(so + turn + (steps % 2) * 2) % seq.length];
+      if (col === Nn) col = steps % 2 ? A1 : A2;
+      g.poly(pts, col);
+      var nq = []; for (j = 0; j <= 3; j++) { pp = p0 + dth * 0.14 * j / 3; a = th0 + cwise * pp; nq.push([V[0] + Math.cos(a) * Rf(pp), V[1] + Math.sin(a) * Rf(pp)]); }
+      for (j = 3; j >= 0; j--) { pp = p0 + dth * 0.14 * j / 3; a = th0 + cwise * pp; r = Rf(pp) * qt; nq.push([V[0] + Math.cos(a) * r, V[1] + Math.sin(a) * r]); }
+      g.poly(nq, Nn);
+      var rl = []; for (j = 0; j <= sub; j++) { pp = p0 + (p1 - p0) * j / sub; a = th0 + cwise * pp; rl.push([V[0] + Math.cos(a) * Rf(pp) * qt, V[1] + Math.sin(a) * Rf(pp) * qt]); }
+      for (j = sub; j >= 0; j--) { pp = p0 + (p1 - p0) * j / sub; a = th0 + cwise * pp; rl.push([V[0] + Math.cos(a) * Rf(pp) * qt * 1.07, V[1] + Math.sin(a) * Rf(pp) * qt * 1.07]); }
+      g.poly(rl, Rl);
+      if (bal) { a = th0 + cwise * (p0 + dth / 2); r = Rf(p0 + dth / 2) * qt * 1.15; g.disc(V[0] + Math.cos(a) * r, V[1] + Math.sin(a) * r, Rf(p0) * 0.02, Bl); }
+      ph = p1; steps++;
+    }
+    var re = Rf(ph) * qt * 1.02, E1 = C.pick([Rl]); g.disc(V[0], V[1], re, E1); g.disc(V[0], V[1], re * 0.55, C.pick([E1])); g.disc(V[0], V[1], re * 0.22, C.pick([E1, Rl]));
+    return 'Top-Down Helix · ' + m + ' Steps/Turn · ' + Math.max(1, Math.round(steps / m)) + ' Turns · ' + (cwise > 0 ? 'Clockwise' : 'Counter-Clockwise') + ' · ' + mode + (bal ? ' · Balusters' : '');
+  }
+
   var IMPL = {
     'vanishing-corridor': famCorridor, 'iso-slabs': famIso, 'stairwell-fold': famStairs, 'ribbon-tunnel': famTunnel,
-    'perspective-check': famCheck, 'portal-frames': famPortals, 'horizon-runway': famRunway
+    'perspective-check': famCheck, 'portal-frames': famPortals, 'horizon-runway': famRunway,
+    'penrose-tribar': famTribar, 'stepwell-pit': famStepwell, 'two-point-facade': famTwoPoint, 'cube-cluster': famCubes, 'spiral-stairwell': famSpiral
   };
-  var SKY_FAMS = { 'iso-slabs': 1, 'stairwell-fold': 1, 'perspective-check': 1, 'portal-frames': 1, 'horizon-runway': 1 };
+  var SKY_FAMS = { 'iso-slabs': 1, 'stairwell-fold': 1, 'perspective-check': 1, 'portal-frames': 1, 'horizon-runway': 1, 'penrose-tribar': 1, 'two-point-facade': 1, 'cube-cluster': 1 };
   /* ---------- print grain ---------- */
   var NOISE = null;
   function noiseTile() {

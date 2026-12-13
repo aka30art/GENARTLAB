@@ -9,10 +9,13 @@
 // (~85–88% of the short edge) sits in a ground-colour margin; a printer's colour key (every ink) sits in the bottom
 // margin and a +/-2-level mono print grain is applied, so every palette colour stays present.
 //
-// Families (7; forcePattern ids in brackets):
+// Families (12; forcePattern ids in brackets; families 8-12 added in the 12-family minimum upgrade):
 //   L-Tromino Quilt [l-tromino-quilt]   Polyomino Stack [polyomino-stack]   Pixel Life [pixel-life]
 //   Stepped Chevron [stepped-chevron]   Corner Brackets [corner-brackets]   Domino Weave [domino-weave]
 //   Tetromino Vault [tetromino-vault]
+//   Pinwheel Mill [pinwheel-mill]   Basket Weave [basket-weave]
+//   Polyomino Mandala [polyomino-mandala]   Cross Quilt [cross-quilt]
+//   Tetris Towers [tetris-towers]
 // Traits (exactly 4): Family, Palette, Ground (Paper Plate / Obsidian / Chroma Plate),
 // Mosaic (real seeded parameters, e.g. "8×8 Golomb · 21 L-Trominoes · Hero Eye · Hairline").
 (function () {
@@ -25,7 +28,12 @@
     { id: 'stepped-chevron', name: 'Stepped Chevron', w: 5 },
     { id: 'corner-brackets', name: 'Corner Brackets', w: 5 },
     { id: 'domino-weave', name: 'Domino Weave', w: 5 },
-    { id: 'tetromino-vault', name: 'Tetromino Vault', w: 5 }
+    { id: 'tetromino-vault', name: 'Tetromino Vault', w: 5 },
+    { id: 'pinwheel-mill', name: 'Pinwheel Mill', w: 5 },
+    { id: 'basket-weave', name: 'Basket Weave', w: 5 },
+    { id: 'polyomino-mandala', name: 'Polyomino Mandala', w: 5 },
+    { id: 'cross-quilt', name: 'Cross Quilt', w: 5 },
+    { id: 'tetris-towers', name: 'Tetris Towers', w: 5 }
   ];
   var TAU = Math.PI * 2, HP = Math.PI / 2, PI = Math.PI, BIG = 1e6;
 
@@ -642,9 +650,176 @@
     };
   }
 
+  /* ================= 12-family expansion (min12 batch 3) ================= */
+  function blockGrid(B, b, nb) { var a = B.w >= B.h ? B.w / B.h : B.h / B.w, L = Math.max(1, Math.round(nb * a)); return B.w >= B.h ? fit(B, L * b, nb * b) : fit(B, nb * b, L * b); }
+  function addPiece(occ, pieces, cells, props) { var p = props || {}; p.cells = cells; cells.forEach(function (q) { occ[q[0]][q[1]] = pieces.length; }); pieces.push(p); return p; }
+
+  // 8. Pinwheel Mill — square blocks of nested pinwheel rings (bars of b-1 cells) spinning around disc hubs
+  function famPinwheel(g, C, rng, B, S) {
+    var b = pickW(rng, [[3, 2], [4, 4], [5, 2], [6, 3]]), nb = b === 3 ? rng.int(3, 5) : b === 4 ? rng.int(2, 4) : b === 5 ? rng.int(2, 3) : rng.int(1, 2);
+    var G = blockGrid(B, b, nb), occ = newOcc(G), pieces = [], sm = seam(rng, S, G.u, [['Hairline', 3], ['Channel', 2]]), iu = sm.iu;
+    var chir = pickW(rng, [['Checker Spin', 3], ['Uniform Spin', 2], ['Counter-Rotating Rings', 2]]), rcF = rng.range(0.3, 0.5), bars = 0, hubs = [];
+    for (var br = 0; br < G.rows / b; br++) for (var bc = 0; bc < G.cols / b; bc++) {
+      var c0 = chir === 'Checker Spin' ? (br + bc) % 2 : 0;
+      for (var lv = 0, s = b; s >= 1; lv++, s -= 2) {
+        var r0 = br * b + lv, q0 = bc * b + lv, ch = chir === 'Counter-Rotating Rings' ? (c0 + lv) % 2 : c0;
+        if (s === 1) { hubs.push(addPiece(occ, pieces, [[r0, q0]], { kind: 'M1', rc: BIG, rf: 0 })); break; }
+        if (s === 2) { hubs.push(addPiece(occ, pieces, [[r0, q0], [r0, q0 + 1], [r0 + 1, q0], [r0 + 1, q0 + 1]], { kind: 'O', rc: BIG, rf: 0 })); break; }
+        var L = s - 1, sides = [[], [], [], []], k;
+        for (k = 0; k < L; k++) {
+          if (!ch) { sides[0].push([r0, q0 + k]); sides[1].push([r0 + k, q0 + s - 1]); sides[2].push([r0 + s - 1, q0 + s - 1 - k]); sides[3].push([r0 + s - 1 - k, q0]); }
+          else { sides[0].push([r0, q0 + 1 + k]); sides[1].push([r0 + 1 + k, q0 + s - 1]); sides[2].push([r0 + s - 1, q0 + s - 2 - k]); sides[3].push([r0 + s - 2 - k, q0]); }
+        }
+        sides.forEach(function (cs, si) { addPiece(occ, pieces, cs, { kind: 'I' + L, rc: L === 1 ? BIG : rcF * iu, rf: 0, pref: lv * 2 + (si % 2) }); bars++; });
+      }
+    }
+    return {
+      G: G, occ: occ, pieces: pieces, seam: sm,
+      summary: (G.cols / b) * (G.rows / b) + ' Pinwheels (' + b + '×' + b + ') · ' + bars + ' Bars · ' + chir + ' · ' + sm.name,
+      decorate: function () { hubs.forEach(function (p) { var a = centre(G, p.cells[0]), z = centre(G, p.cells[p.cells.length - 1]), x = (a[0] + z[0]) / 2, y = (a[1] + z[1]) / 2, R = (p.cells.length > 1 ? G.u * 2 - sm.ch : iu) / 2, c1 = contrast(C, rng, [{ rgb: p.rgb }]); g.disc(x, y, R * 0.5, c1); g.disc(x, y, R * 0.2, contrast(C, rng, [{ rgb: hexRgb(c1) }], true)); }); }
+    };
+  }
+
+  // 9. Basket Weave — I-tromino parquet: 3×3 basketweave, basket lattice with spacer bars, or brick twill
+  function famBasket(g, C, rng, B, S) {
+    var mode = pickW(rng, [['Basketweave', 4], ['Basket Lattice', 3], ['Brick Twill', 2]]), nb = rng.int(3, 5), G, r, c, k;
+    if (mode === 'Basketweave') G = blockGrid(B, 3, nb);
+    else if (mode === 'Basket Lattice') { var a = B.w >= B.h ? B.w / B.h : B.h / B.w, L = Math.max(1, Math.round(nb * a)); G = B.w >= B.h ? fit(B, L * 4 + 1, nb * 4 + 1) : fit(B, nb * 4 + 1, L * 4 + 1); }
+    else G = aspectGrid(B, rng.int(9, 15));
+    var occ = newOcc(G), pieces = [], sm = seam(rng, S, G.u, [['Hairline', 3], ['Channel', 2], ['Flush', 0.8]]), iu = sm.iu, pill = rng() < 0.55, rc = pill ? BIG : rng.range(0.22, 0.34) * iu, bars = 0, dots = [];
+    function bar(cells, pref) { addPiece(occ, pieces, cells, { kind: 'I3', rc: rc, rf: 0, pref: pref }); bars++; }
+    if (mode === 'Basketweave') {
+      for (r = 0; r < G.rows; r += 3) for (c = 0; c < G.cols; c += 3) for (k = 0; k < 3; k++) { var h = ((r + c) / 3) % 2 === 0; bar(h ? [[r + k, c], [r + k, c + 1], [r + k, c + 2]] : [[r, c + k], [r + 1, c + k], [r + 2, c + k]], k === 1 ? 2 : 0); }
+    } else if (mode === 'Basket Lattice') {
+      for (r = 0; r < G.rows; r++) for (c = 0; c < G.cols; c++) {
+        if (occ[r][c] !== -1) continue;
+        var sr = r % 4 === 0, sc = c % 4 === 0;
+        if (sr && sc) { dots.push(addPiece(occ, pieces, [[r, c]], { kind: 'M1', rc: BIG, rf: 0, pref: 5 })); }
+        else if (sr) bar([[r, c], [r, c + 1], [r, c + 2]], 4);
+        else if (sc) bar([[r, c], [r + 1, c], [r + 2, c]], 4);
+        else { var hh = (Math.floor(r / 4) + Math.floor(c / 4)) % 2 === 0; for (k = 0; k < 3; k++) bar(hh ? [[r + k, c], [r + k, c + 1], [r + k, c + 2]] : [[r, c + k], [r + 1, c + k], [r + 2, c + k]], k === 1 ? 2 : 0); }
+      }
+    } else {
+      var stp = rng() < 0.5 ? 1 : 2, vert = rng() < 0.4, R = vert ? G.cols : G.rows, Cn = vert ? G.rows : G.cols;
+      for (r = 0; r < R; r++) { var o = (r * stp) % 3, cc = 0, cells; var mk = function (i, j) { return vert ? [j, i] : [i, j]; };
+        if (o) { cells = []; for (k = 0; k < o && cc < Cn; k++, cc++) cells.push(mk(r, cc)); addPiece(occ, pieces, cells, { kind: cells.length === 1 ? 'M1' : 'D2', rc: BIG, rf: 0 }); if (cells.length === 1) dots.push(pieces[pieces.length - 1]); }
+        while (cc < Cn) { cells = []; for (k = 0; k < 3 && cc < Cn; k++, cc++) cells.push(mk(r, cc)); if (cells.length === 3) bar(cells, r % 2); else { addPiece(occ, pieces, cells, { kind: 'D2', rc: BIG, rf: 0 }); if (cells.length === 1) dots.push(pieces[pieces.length - 1]); } }
+      }
+    }
+    return {
+      G: G, occ: occ, pieces: pieces, seam: sm,
+      summary: mode + ' · ' + G.cols + '×' + G.rows + ' Grid · ' + bars + ' I-Trominoes · ' + (pill ? 'Pill Bars' : 'Soft Bars') + ' · ' + sm.name,
+      decorate: function () { dots.forEach(function (p) { var q = centre(G, p.cells[0]); g.disc(q[0], q[1], iu * 0.18, contrast(C, rng, [{ rgb: p.rgb }], true)); }); }
+    };
+  }
+
+  // 10. Polyomino Mandala — a C4-symmetric polyomino rosette (one packed quadrant turned four times) with mirrored wings
+  function famMandala(g, C, rng, B, S) {
+    var land = B.w >= B.h, a = land ? B.w / B.h : B.h / B.w, n = 2 * rng.int(4, 7), s = Math.max(0, Math.round((n * a - n) / 2)), h = n / 2, k, i;
+    var G = land ? fit(B, n + 2 * s, n) : fit(B, n, n + 2 * s), occ = newOcc(G), pieces = [], sm = seam(rng, S, G.u, [['Hairline', 3], ['Channel', 2]]), iu = sm.iu;
+    function M(r, c) { return land ? [r, c + s] : [r + s, c]; }
+    var bag = [['L3', 4], ['L4', 3], ['T4', 2], ['Z4', 2], ['I3', 2], ['O', 1.2], ['T5', 1], ['U5', 1.5], ['D2', 1]];
+    var rcF = rng.range(0.26, 0.45), classes = 1;
+    addPiece(occ, pieces, [M(h - 1, h - 1), M(h - 1, h), M(h, h), M(h, h - 1)], { kind: 'hub', rc: BIG, rf: 0, cls: 0 });
+    var Gq = { rows: h, cols: h }, oq = newOcc(Gq), pq = []; oq[h - 1][h - 1] = -2;
+    pack(Gq, oq, pq, rng, bag, ['L3', 'D2', 'M1']);
+    function rot(q) { return [q[1], n - 1 - q[0]]; }
+    pq.forEach(function (p) {
+      var cs = p.cells, cl = classes++;
+      for (k = 0; k < 4; k++) { addPiece(occ, pieces, cs.map(function (q) { return M(q[0], q[1]); }), { kind: p.kind, rc: cs.length === 1 ? BIG : rcF * iu, rf: 0.14 * iu, cls: cl }); cs = cs.map(rot); }
+    });
+    if (s > 0) {
+      var hr = h, Gs = land ? { rows: hr, cols: s } : { rows: s, cols: hr }, os = newOcc(Gs), ps = [];
+      pack(Gs, os, ps, rng, bag, ['L3', 'D2', 'M1']);
+      ps.forEach(function (p) {
+        var cl = classes++;
+        [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (f) {
+          addPiece(occ, pieces, p.cells.map(function (q) { var r = q[0], c = q[1]; if (land) { if (f[0]) r = n - 1 - r; if (f[1]) c = n + 2 * s - 1 - c; return [r, c]; } if (f[0]) c = n - 1 - c; if (f[1]) r = n + 2 * s - 1 - r; return [r, c]; }), { kind: p.kind, rc: p.cells.length === 1 ? BIG : rcF * iu, rf: 0.14 * iu, cls: cl });
+        });
+      });
+    }
+    // symmetric colouring: one ink per class, greedy over class adjacency
+    var adj = []; for (i = 0; i < classes; i++) adj.push({});
+    for (var r = 0; r < G.rows; r++) for (var c = 0; c < G.cols; c++) { var pa = occ[r][c]; if (pa < 0) continue; [[0, 1], [1, 0]].forEach(function (d) { var rr = r + d[0], cc = c + d[1]; if (rr >= G.rows || cc >= G.cols) return; var pb = occ[rr][cc]; if (pb < 0 || pb === pa) return; var x = pieces[pa].cls, y = pieces[pb].cls; if (x !== y) { adj[x][y] = 1; adj[y][x] = 1; } }); }
+    var nv = C.vis.length, ccol = new Array(classes).fill(-1), use = new Array(nv).fill(0), order = []; for (i = 0; i < classes; i++) order.push(i);
+    order.sort(function (x, y) { return Object.keys(adj[y]).length - Object.keys(adj[x]).length || x - y; });
+    order.forEach(function (cl) {
+      var forb = {}; Object.keys(adj[cl]).forEach(function (o) { if (ccol[o] >= 0) forb[ccol[o]] = 1; });
+      var best = -1, bs = -1e9; for (var j = 0; j < nv; j++) { var sc = (forb[j] ? -100 : 0) - use[j] * 0.8 + rng() * 0.9; if (sc > bs) { bs = sc; best = j; } }
+      ccol[cl] = best; use[best]++;
+    });
+    pieces.forEach(function (p) { p.fixed = ccol[p.cls]; });
+    var deco = {}; for (i = 1; i < classes; i++) if (rng() < 0.22) deco[i] = 1;
+    return {
+      G: G, occ: occ, pieces: pieces, seam: sm,
+      summary: n + '×' + n + ' C4 Mandala' + (s ? ' + ' + s + '-Column Mirrored Wings' : '') + ' · ' + (classes - 1) + ' Motifs · ' + pieces.length + ' Pieces · ' + sm.name,
+      decorate: function () {
+        var hub = pieces[0], a0 = centre(G, hub.cells[0]), a2 = centre(G, hub.cells[2]), x = (a0[0] + a2[0]) / 2, y = (a0[1] + a2[1]) / 2, R = (G.u * 2 - sm.ch) / 2, c1 = contrast(C, rng, [{ rgb: hub.rgb }]);
+        g.disc(x, y, R * 0.56, c1); g.disc(x, y, R * 0.24, contrast(C, rng, [{ rgb: hexRgb(c1) }], true));
+        var cc = {}; pieces.forEach(function (p) { if (!deco[p.cls]) return; if (!cc[p.cls]) cc[p.cls] = contrast(C, rng, [{ rgb: p.rgb }]); var q = centre(G, elbow(p)); g.disc(q[0], q[1], iu * 0.17, cc[p.cls]); });
+      }
+    };
+  }
+
+  // 11. Cross Quilt — a Greek-cross (plus pentomino) lattice locked with L-tromino edge pieces, some crosses split
+  function famCross(g, C, rng, B, S) {
+    var G = aspectGrid(B, rng.int(9, 15)), occ = newOcc(G), pieces = [], sm = seam(rng, S, G.u, [['Hairline', 3], ['Channel', 2], ['Flush', 1]]), iu = sm.iu;
+    var mode = pickW(rng, [['Greek Cross', 3], ['Cross & Bar', 2], ['Cross & Elbow', 2]]), ph = rng.int(0, 4), fl = rng() < 0.5, nX = 0, nS = 0, eyes = [], dots = [];
+    var rcF = rng.range(0.24, 0.42) * (sm.ch ? 1 : 0.6), rf = sm.ch ? 0.2 * iu : 0;
+    for (var r = 0; r < G.rows; r++) for (var c = 0; c < G.cols; c++) {
+      if ((((fl ? 2 * r + c : r + 2 * c) - ph) % 5 + 5) % 5) continue;
+      var cs = [[r, c], [r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]];
+      if (!fits(G, occ, 0, 0, cs)) continue;
+      if (mode !== 'Greek Cross' && rng() < 0.35) {
+        nS++;
+        var main = mode === 'Cross & Bar' ? (rng() < 0.5 ? [cs[1], cs[0], cs[2]] : [cs[3], cs[0], cs[4]]) : [cs[1], cs[0], cs[4]], rest = cs.filter(function (q) { return main.indexOf(q) < 0; });
+        addPiece(occ, pieces, main, { kind: mode === 'Cross & Bar' ? 'I3' : 'L3', rc: mode === 'Cross & Bar' ? BIG : 0.5 * iu, rf: 0.24 * iu, pref: 3 });
+        rest.forEach(function (q) { dots.push(addPiece(occ, pieces, [q], { kind: 'M1', rc: BIG, rf: 0 })); });
+      } else { var p = addPiece(occ, pieces, cs, { kind: 'X5', rc: rcF * iu, rf: rf, pref: (r + c) % 2 }); nX++; if (rng() < 0.3) eyes.push(p); }
+    }
+    var before = pieces.length;
+    pack(G, occ, pieces, rng, [['L3', 4], ['D2', 1]], ['D2', 'M1']);
+    var nL = 0; for (var i = before; i < pieces.length; i++) { var q = pieces[i]; q.rc = q.cells.length === 1 ? BIG : q.cells.length === 2 ? BIG : 0.45 * iu; q.rf = 0.22 * iu; if (q.kind === 'L3') nL++; }
+    return {
+      G: G, occ: occ, pieces: pieces, seam: sm,
+      summary: mode + ' · ' + G.cols + '×' + G.rows + ' Grid · ' + nX + ' Crosses' + (nS ? ' · ' + nS + ' Split' : '') + ' · ' + nL + ' Edge L-Trominoes · ' + sm.name,
+      decorate: function () {
+        eyes.forEach(function (p) { var q = centre(G, p.cells[0]); g.disc(q[0], q[1], iu * 0.3, contrast(C, rng, [{ rgb: p.rgb }])); });
+        dots.forEach(function (p) { var q = centre(G, p.cells[0]); g.disc(q[0], q[1], iu * 0.14, contrast(C, rng, [{ rgb: p.rgb }], true)); });
+      }
+    };
+  }
+
+  // 12. Tetris Towers — a staggered skyline of tetromino-stacked towers with beacon caps under a disc sun
+  function famTowers(g, C, rng, B, S) {
+    var G = aspectGrid(B, rng.int(10, 15)), occ = newOcc(G), pieces = [], sm = seam(rng, S, G.u, [['Hairline', 3], ['Channel', 2]]), iu = sm.iu;
+    var prof = pickW(rng, [['Skyline', 3], ['Stepped', 2], ['Cascade', 2]]), towers = [], c = 0, R = G.rows, k;
+    while (c < G.cols) { var w = Math.min(G.cols - c, rng.int(2, 4)); if (G.cols - c - w === 1) w++; towers.push([c, c + w]); c += w; if (c < G.cols - 2 && rng() < 0.6) c++; }
+    var nT = towers.length, rcF = rng.range(0.22, 0.4), nTet = 0, caps = [];
+    towers.forEach(function (t, i) {
+      var u = nT > 1 ? i / (nT - 1) : 0.5, f = prof === 'Skyline' ? rng.range(0.35, 0.9) : prof === 'Stepped' ? 0.35 + 0.55 * (1 - Math.abs(u - 0.5) * 2) + rng.range(-0.05, 0.05) : 0.92 - 0.55 * u + rng.range(-0.05, 0.05);
+      var hgt = Math.max(3, Math.min(R - 3, Math.round(R * f))), r0 = R - hgt, before = pieces.length;
+      pack(G, occ, pieces, rng, [['L4', 4], ['T4', 3], ['Z4', 3], ['O', 2.5], ['I4', 2]], ['L3', 'I3', 'D2', 'M1'], [r0, R, t[0], t[1]]);
+      for (k = before; k < pieces.length; k++) { var p = pieces[k]; p.rc = p.cells.length === 1 ? BIG : rcF * iu; p.rf = 0.14 * iu; if (p.cells.length === 4) nTet++; }
+      var mid = Math.floor((t[0] + t[1] - 1) / 2), capH = t[1] - t[0] >= 3 && r0 >= 3 && rng() < 0.6 ? 2 : 1;
+      if (r0 >= capH + 1) { var cs = []; for (k = 1; k <= capH; k++) cs.push([r0 - k, mid]); caps.push(addPiece(occ, pieces, cs, { kind: capH === 1 ? 'M1' : 'D2', rc: BIG, rf: 0 })); }
+    });
+    var lowest = towers.reduce(function (bst, t) { var tp = R; for (var r = 0; r < R; r++) if (occ[r][t[0]] !== -1) { tp = r; break; } return !bst || tp > bst.tp ? { t: t, tp: tp } : bst; }, null);
+    return {
+      G: G, occ: occ, pieces: pieces, seam: sm,
+      summary: nT + ' Towers · ' + nTet + ' Tetrominoes · ' + prof + ' Profile · ' + caps.length + ' Beacon Caps · ' + sm.name,
+      decorate: function () {
+        var x = (G.xs[lowest.t[0]] + G.xs[lowest.t[1]]) / 2, top = G.ys[Math.max(0, lowest.tp)], rr = Math.min((top - B.y) * 0.32, G.u * 2.2);
+        if (rr > G.u * 0.6) g.disc(x, B.y + (top - B.y) * 0.45, rr, contrast(C, rng, [{ rgb: C.Grgb }]));
+        caps.forEach(function (p) { var q = centre(G, p.cells[0]); g.disc(q[0], q[1], iu * 0.16, contrast(C, rng, [{ rgb: p.rgb }], true)); });
+      }
+    };
+  }
+
   var IMPL = {
     'l-tromino-quilt': famQuilt, 'polyomino-stack': famStack, 'pixel-life': famPixel, 'stepped-chevron': famChevron,
-    'corner-brackets': famBrackets, 'domino-weave': famWeave, 'tetromino-vault': famVault
+    'corner-brackets': famBrackets, 'domino-weave': famWeave, 'tetromino-vault': famVault,
+    'pinwheel-mill': famPinwheel, 'basket-weave': famBasket, 'polyomino-mandala': famMandala, 'cross-quilt': famCross, 'tetris-towers': famTowers
   };
 
   /* ---------- print grain ---------- */

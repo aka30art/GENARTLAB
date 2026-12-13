@@ -55,3 +55,13 @@ Tromino Mosaic's flat-colour neo-Bauhaus / Posterlad screenprint DNA elevated in
 - 4K renders take about 75–240 ms (limit 1.0 s).
 - `node tools/family-export-check.js --ref <origin/main checkout>` (39 engines, 307 families) passes. The 38 existing
   engines are byte-identical to the reference. "One per family" for TROMINA exports 7 PNGs = 7 families in 7 palettes.
+
+## 12-family minimum (13 Dec 2026)
+
+Pinwheel Mill [pinwheel-mill], Basket Weave [basket-weave], Polyomino Mandala [polyomino-mandala], Cross Quilt [cross-quilt], Tetris Towers [tetris-towers] — flat vector fills only (no gradients, blur, shadows or text), poster panel ~85–88% of the short edge, Paper Plate / Obsidian / Chroma Plate grounds, printer's colour key and ±2-level grain unchanged. The engine now exposes 12 families (families: [{id, name}] and options.forcePattern); the original 7 families render byte-identically when forced.
+
+- Pinwheel Mill [pinwheel-mill]: 3×3 to 6×6 blocks of nested pinwheel rings (bars of b−1 cells) around disc hubs, with checker, uniform or counter-rotating spin.
+- Basket Weave [basket-weave]: I-tromino parquet: 3×3 basketweave, a basket lattice with spacer bars and dot crossings, or a stepped brick twill, in pill or soft bars.
+- Polyomino Mandala [polyomino-mandala]: a C4-symmetric rosette (one packed quadrant turned four times) around a disc hub, mirrored D2 wings on non-square frames, class-symmetric colouring and decoration.
+- Cross Quilt [cross-quilt]: a plus-pentomino (Greek cross) lattice with filleted elbows, some crosses split into bars or elbows plus dots, and L-tromino edge pieces.
+- Tetris Towers [tetris-towers]: a staggered skyline of tetromino-packed towers (skyline, stepped or cascade profile) with beacon caps and a disc sun in the open ground.

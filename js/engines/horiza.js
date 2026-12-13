@@ -9,10 +9,13 @@
 // short edge) sits in a ground-colour margin; a printer's colour key (every ink) sits in the
 // bottom margin and a +/-2-level mono print grain is applied.
 //
-// Families (7; forcePattern ids in brackets):
+// Families (12; forcePattern ids in brackets; families 8-12 added in the 12-family minimum upgrade):
 //   Solar Horizon [solar-horizon]   Woodland Pines [woodland-pines]   Twin Monoliths [twin-monoliths]
 //   Coastal Mirror [coastal-mirror] Dune Strata [dune-strata]         Eclipse Shrine [eclipse-shrine]
 //   Bridge & Moon [bridge-and-moon]
+//   Lighthouse Beacon [lighthouse-beacon]   Twin-Moon Range [twin-moon-range]
+//   Mesa Notch Sunrise [mesa-sunrise]   Rice Terraces [rice-terraces]
+//   Sailboat Mirror [sailboat-mirror]
 // Traits (exactly 4): Family, Palette, Ground (Paper Plate / Obsidian / Chroma Plate),
 // Horizon (real seeded parameters, e.g. "Low Horizon · Rising Sun · 3-Tier Strata").
 (function () {
@@ -25,7 +28,12 @@
     { id: 'coastal-mirror', name: 'Coastal Mirror', w: 5 },
     { id: 'dune-strata', name: 'Dune Strata', w: 5 },
     { id: 'eclipse-shrine', name: 'Eclipse Shrine', w: 5 },
-    { id: 'bridge-and-moon', name: 'Bridge & Moon', w: 5 }
+    { id: 'bridge-and-moon', name: 'Bridge & Moon', w: 5 },
+    { id: 'lighthouse-beacon', name: 'Lighthouse Beacon', w: 5 },
+    { id: 'twin-moon-range', name: 'Twin-Moon Range', w: 5 },
+    { id: 'mesa-sunrise', name: 'Mesa Notch Sunrise', w: 5 },
+    { id: 'rice-terraces', name: 'Rice Terraces', w: 5 },
+    { id: 'sailboat-mirror', name: 'Sailboat Mirror', w: 5 }
   ];
   var TAU = Math.PI * 2, HP = Math.PI / 2, PI = Math.PI;
 
@@ -448,9 +456,145 @@
     return hzLabel(B, hz) + ' · ' + cel.label + ' · ' + (single ? 'Single-Span Bridge' : nA + '-Arch Viaduct');
   }
 
+  /* ================= 12-family expansion (min12 batch 3) ================= */
+  function seaBands(g, C, B, hz, bottom, rng, water) {
+    var c2 = C.pick([water]), y = hz, k = 0, h0 = Math.max(2, (bottom - hz) * rng.range(0.025, 0.04)), n = 0;
+    while (y < bottom) { var h = h0 * Math.pow(1.28, k), gp = h * 1.1; g.rect(B.x, Math.round(y + gp), B.w, Math.max(1, Math.round(h)), c2); y += h + gp; k++; n++; }
+    return n;
+  }
+
+  // 8. Lighthouse Beacon — striped lighthouse on a domed headland, flat wedge beams sweeping the sky over banded sea
+  function famLighthouse(g, C, rng, B, S) {
+    var mn = Math.min(B.w, B.h), bottom = B.y + B.h, hz = Math.round(B.y + B.h * rng.range(0.56, 0.68)), i;
+    var sk = skyBands(g, C, B, hz, rng, rng() < 0.45), left = rng() < 0.5, lx = B.x + B.w * (left ? rng.range(0.22, 0.32) : rng.range(0.68, 0.78));
+    var hr = Math.min(B.w * rng.range(0.16, 0.24), mn * 0.3), tw = mn * rng.range(0.085, 0.12), baseY = hz - hr * 0.86, th = Math.min((baseY - sk.low) * 0.66, mn * rng.range(0.4, 0.55)), topY = baseY - th, wt = tw * 0.66;
+    var lw = wt * 0.86, lh = tw * 0.6, ly = topY - lh, lcx = lx, lcy = ly + lh / 2;
+    var cel = celestial(g, C, rng, B.x + B.w * (left ? rng.range(0.66, 0.84) : rng.range(0.16, 0.34)), sk.low + (hz - sk.low) * rng.range(0.22, 0.4), mn * rng.range(0.07, 0.11), sk.cols, ['crescent', 'halo', 'moon', 'sliced'], hz);
+    var Bm = C.pick(sk.cols.concat([cel.col])), twin = rng() < 0.5, spread = mn * rng.range(0.07, 0.13), far = B.w * 1.3;
+    var dir = left ? 1 : -1; g.poly([lcx, lcy, lcx + dir * far, lcy - spread * 1.6, lcx + dir * far, lcy + spread * 0.6], Bm);
+    if (twin) g.poly([lcx, lcy, lcx - dir * far, lcy - spread * 1.1, lcx - dir * far, lcy + spread * 0.3], Bm);
+    var water = C.pick(sk.cols.concat([C.G])); g.rect(B.x, hz, B.w, bottom - hz + 1, water);
+    var nb = seaBands(g, C, B, hz, bottom, rng, water);
+    var Rk = C.pick([water, sk.sky]), shapes = [{ cx: lx, col: Rk, hw: function (y) { return chord(hr, hz - y); } }];
+    g.dome(lx, hz, hr, Rk); if (rng() < 0.6) { var r2 = hr * rng.range(0.45, 0.65), x2 = lx + (left ? 1 : -1) * hr * 0.9; g.dome(x2, hz, r2, Rk); shapes.push({ cx: x2, col: Rk, hw: function (y) { return chord(r2, hz - y); } }); }
+    var T1 = C.pick([Rk, sk.sky]), T2 = C.pick([Rk, sk.sky, T1]), ns = rng.int(3, 5) * 2 - 1, Ln = C.pick([T1, T2, sk.sky]);
+    for (i = 0; i < ns; i++) { var y0 = baseY - th * i / ns, y1 = baseY - th * (i + 1) / ns, w0 = tw + (wt - tw) * i / ns, w1 = tw + (wt - tw) * (i + 1) / ns; g.poly([lx - w0 / 2, y0 + 1, lx + w0 / 2, y0 + 1, lx + w1 / 2, y1, lx - w1 / 2, y1], i % 2 ? T2 : T1); }
+    g.rect(lx - wt * 0.62, topY - Math.max(2, tw * 0.1), wt * 1.24, Math.max(2, tw * 0.12), T2);
+    g.rect(lx - lw / 2, ly, lw, lh, Ln); g.rect(lx - Math.max(1, lw * 0.06), ly, Math.max(2, lw * 0.12), lh, T1);
+    g.dome(lx, ly, lw * 0.62, T1); g.disc(lx, ly - lw * 0.66, Math.max(1.5, lw * 0.1), T2);
+    shapes.push({ cx: lx, col: T1, hw: function (y) { return y > topY && y < baseY ? (tw + (wt - tw) * (baseY - y) / th) / 2 : 0; } });
+    var rows = reflect(g, C, rng, bottom, mn, hz, shapes, water, rng.range(0.9, 1.1));
+    return hzLabel(B, hz) + ' · ' + cel.label + ' · ' + ns + '-Band Lighthouse · ' + (twin ? 'Twin Beams' : 'Single Beam') + ' · ' + nb + ' Sea Bands';
+  }
+
+  // 9. Twin-Moon Range — a faceted three-peak range with split snow caps under two moons, over a mirror lake or strata
+  function famRange(g, C, rng, B, S) {
+    var mn = Math.min(B.w, B.h), bottom = B.y + B.h, ctx = g.ctx, hz = Math.round(B.y + B.h * rng.range(0.58, 0.7)), i;
+    var sk = skyBands(g, C, B, hz, rng, rng() < 0.5);
+    var r1 = mn * rng.range(0.08, 0.12), r2 = r1 * rng.range(0.38, 0.56), mx1 = B.x + B.w * rng.range(0.15, 0.32), mx2 = B.x + B.w * rng.range(0.66, 0.86);
+    if (rng() < 0.5) { var tt = mx1; mx1 = mx2; mx2 = tt; }
+    var c1 = celestial(g, C, rng, mx1, sk.low + r1 * 1.4 + (hz - sk.low) * 0.05, r1, sk.cols, ['crescent', 'moon', 'halo', 'ringed'], hz);
+    var c2 = celestial(g, C, rng, mx2, sk.low + r2 * 2 + (hz - sk.low) * rng.range(0.08, 0.22), r2, sk.cols.concat([c1.col]), ['moon', 'crescent', 'moon'], hz);
+    var lake = rng() < 0.55, peaks = [], excl = sk.cols.slice(), Sn = C.pick(excl), Sn2 = rng() < 0.5 ? Sn : C.pick(excl.concat([Sn]));
+    var spec = [[0.24, rng.range(0.42, 0.58), 0.34], [0.78, rng.range(0.4, 0.55), 0.34], [rng.range(0.44, 0.56), rng.range(0.66, 0.84), 0.42]];
+    spec.forEach(function (sp, k) {
+      var px = B.x + B.w * sp[0], py = hz - (hz - sk.low) * sp[1], bw = Math.max(B.w * sp[2], (hz - py) * 0.9), A = C.pick(excl.concat([Sn])), Bc = C.pick(excl.concat([A, Sn])), rd = px + bw * rng.range(-0.15, 0.25);
+      g.poly([px, py, px - bw, hz + 1, rd, hz + 1], A); g.poly([px, py, rd, hz + 1, px + bw, hz + 1], Bc);
+      var cap = (hz - py) * rng.range(0.22, 0.34), yc = py + cap, z = rng.int(2, 3), ptsL = [px, py], ptsR = [px, py];
+      var xL = px - bw * cap / (hz - py), xR = px + bw * cap / (hz - py), xm = px + (rd - px) * cap / (hz - py);
+      ptsL.push(xL, yc); for (i = 1; i < z * 2; i++) { var xx = xL + (xm - xL) * i / (z * 2); ptsL.push(xx, yc + (i % 2 ? -cap * 0.22 : 0)); } ptsL.push(xm, yc);
+      ptsR.push(xm, yc); for (i = 1; i < z * 2; i++) { xx = xm + (xR - xm) * i / (z * 2); ptsR.push(xx, yc + (i % 2 ? -cap * 0.22 : 0)); } ptsR.push(xR, yc);
+      g.poly(ptsL, Sn); g.poly(ptsR, Sn2);
+      peaks.push({ px: px, py: py, bw: bw, col: A });
+    });
+    var fg;
+    if (lake) {
+      var water = C.pick(sk.cols.concat([C.G])); g.rect(B.x, hz, B.w, bottom - hz + 1, water);
+      var rows = reflect(g, C, rng, bottom, mn, hz, peaks.map(function (p) { return { cx: p.px, col: p.col, hw: function (y) { return y > p.py && y < hz ? p.bw * (y - p.py) / (hz - p.py) : 0; } }; }), water, rng.range(0.55, 0.8));
+      fg = 'Mirror Lake (' + rows + ' Bars)';
+    } else { var n = rng.int(2, 4); strata(g, C, B, hz, n, rng, [sk.sky]); fg = n + '-Tier Valley Strata'; }
+    return hzLabel(B, hz) + ' · Twin Moons (' + c1.label + ' + ' + c2.label + ') · Faceted Triad Range · ' + fg;
+  }
+
+  // 10. Mesa Notch Sunrise — two stratified mesas framing a canyon notch where the sun rises, river wedge below
+  function famMesa(g, C, rng, B, S) {
+    var mn = Math.min(B.w, B.h), bottom = B.y + B.h, ctx = g.ctx, hz = Math.round(B.y + B.h * rng.range(0.56, 0.68)), i;
+    var sk = skyBands(g, C, B, hz, rng, rng() < 0.5), nx = B.x + B.w * rng.range(0.4, 0.6), nw = B.w * rng.range(0.2, 0.3);
+    var hL = (hz - sk.low) * rng.range(0.45, 0.72), hR = (hz - sk.low) * rng.range(0.38, 0.66);
+    var sr = Math.min(nw * rng.range(1.1, 1.6), (hz - sk.low) * 0.45), cel = celestial(g, C, rng, nx, hz - Math.min(hL, hR) * rng.range(0.3, 0.8), sr, sk.cols, ['sun', 'sliced', 'ringed', 'halo', 'sun'], hz);
+    var nst = rng.int(3, 5), Ma = C.pick(sk.cols.concat([cel.col])), Mb = C.pick(sk.cols.concat([cel.col, Ma])), Mc = rng() < 0.5 ? Ma : C.pick(sk.cols.concat([Ma, Mb]));
+    function mesa(sgn, h) {
+      var edge = sgn < 0 ? B.x - 4 : B.x + B.w + 4, ex = nx + sgn * nw / 2, sx = ex + sgn * B.w * rng.range(0.06, 0.12), st = rng() < 0.6, top = hz - h, sh = h * rng.range(0.3, 0.5), shx = sx + sgn * B.w * rng.range(0.05, 0.1);
+      var pts = [edge, hz + 1, edge, top, shx, top];
+      if (st) pts.push(shx, top + sh * 0.5, sx, top + sh * 0.5); else pts.push(sx, top);
+      pts.push(ex, hz + 1);
+      ctx.save(); g.poly(pts, Ma); ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (var j = 2; j < pts.length; j += 2) ctx.lineTo(pts[j], pts[j + 1]); ctx.closePath(); ctx.clip();
+      for (var k = 0; k < nst; k++) { var y0 = top + h * (0.18 + k * 0.82 / nst), bh = h * 0.82 / nst * rng.range(0.14, 0.26); g.rect(B.x - 4, Math.round(y0), B.w + 8, Math.max(1, Math.round(bh)), k % 2 ? Mc : Mb); }
+      ctx.restore();
+    }
+    mesa(-1, hL); mesa(1, hR);
+    var st2 = strata(g, C, B, hz, rng.int(2, 3), rng, [sk.sky, Ma]), river = rng() < 0.6;
+    if (river) { var Wc = C.pick(sk.cols.concat([st2[0].col])), bx = nx + B.w * rng.range(-0.15, 0.15), w1 = B.w * rng.range(0.12, 0.22); g.poly([nx - nw * 0.12, hz, nx + nw * 0.12, hz, bx + w1, bottom + 2, bx - w1, bottom + 2], Wc); g.poly([nx - nw * 0.04, hz, nx + nw * 0.04, hz, bx + w1 * 0.3, bottom + 2, bx - w1 * 0.3, bottom + 2], cel.col === Wc ? C.pick([Wc]) : cel.col); }
+    return hzLabel(B, hz) + ' · ' + cel.label + ' in Canyon Notch · ' + nst + '-Band Mesas · ' + (river ? 'River Wedge' : 'Dry Floor');
+  }
+
+  // 11. Rice Terraces — overlapping hills contoured by concentric paddy arcs, bund rings and a high sun
+  function famTerraces(g, C, rng, B, S, hair) {
+    var mn = Math.min(B.w, B.h), bottom = B.y + B.h, hz = Math.round(B.y + B.h * rng.range(0.28, 0.42)), i, j;
+    var sk = skyBands(g, C, B, hz, rng, rng() < 0.45);
+    var cel = celestial(g, C, rng, B.x + B.w * rng.range(0.2, 0.8), sk.low + (hz - sk.low) * rng.range(0.35, 0.55), Math.min(mn * rng.range(0.07, 0.11), (hz - sk.low) * 0.4), sk.cols, ['sun', 'sliced', 'ringed', 'halo'], hz);
+    var base = C.pick(sk.cols); g.rect(B.x, hz, B.w, bottom - hz + 1, base);
+    var k = rng.int(2, 4), P1 = C.pick(sk.cols.concat([base])), P2 = C.pick(sk.cols.concat([P1])), Wt = C.pick(sk.cols.concat([P1, P2])), Bd = C.pick([P1, P2]), bands = 0, hut = rng() < 0.5;
+    for (i = 0; i < k; i++) {
+      var t = k > 1 ? i / (k - 1) : 1, last = i === k - 1, hx = B.x + B.w * (last ? rng.range(0.35, 0.65) : (i % 2 ? rng.range(0.6, 0.95) : rng.range(0.05, 0.4)));
+      var topY = hz + (bottom - hz) * (last ? rng.range(0.3, 0.45) : (-0.05 + t * 0.35)), R = last ? Math.hypot(Math.max(hx - B.x, B.x + B.w - hx), bottom - topY) * rng.range(1.02, 1.2) : B.w * rng.range(0.45, 0.8), hy = topY + R;
+      var bw0 = Math.max(3, mn * rng.range(0.03, 0.05) * (0.7 + t * 0.6)), r = R, q = 0, cols = [P1, P2, Wt];
+      while (r > bw0 && q < 160) {
+        var w = bw0 * Math.pow(1.08, q); g.disc(hx, hy, r, cols[q % 3]); if (hair && r - hair > 0) { g.disc(hx, hy, r - w * 0.12, Bd === cols[q % 3] ? base : Bd); g.disc(hx, hy, r - w * 0.12 - Math.max(1, hair), cols[q % 3]); } r -= w; q++; bands++;
+        if (hy - r > bottom) break;
+      }
+      if (hut && i === 0) { var hw = mn * 0.035, hb = topY + 1; if (hb > hz && hb < bottom) { var Hc = C.pick([P1, P2, Wt]); g.rect(hx - hw / 2, hb - hw * 0.7, hw, hw * 0.7, Hc); g.poly([hx - hw * 0.8, hb - hw * 0.7, hx + hw * 0.8, hb - hw * 0.7, hx, hb - hw * 1.5], C.pick([Hc, base])); } }
+    }
+    return hzLabel(B, hz) + ' · ' + cel.label + ' · ' + k + ' Terraced Hills · ' + bands + ' Paddy Arcs' + (hut ? ' · Field Hut' : '');
+  }
+
+  // 12. Sailboat Mirror — sloops with mainsail and jib on the horizon, low sun, striped mirror reflections
+  function famSail(g, C, rng, B, S) {
+    var mn = Math.min(B.w, B.h), bottom = B.y + B.h, ctx = g.ctx, hz = Math.round(B.y + B.h * rng.range(0.5, 0.62)), i;
+    var sk = skyBands(g, C, B, hz, rng, rng() < 0.45);
+    var sr = Math.min(B.w * 0.26, (hz - sk.low) * 0.6) * rng.range(0.7, 1), sx = B.x + B.w * rng.range(0.25, 0.75);
+    var cel = celestial(g, C, rng, sx, hz - sr * rng.range(0.1, 0.9), sr, sk.cols, ['sun', 'sliced', 'ringed', 'halo'], hz);
+    var water = C.pick(sk.cols.concat([C.G, cel.col])); g.rect(B.x, hz, B.w, bottom - hz + 1, water);
+    var rows = reflect(g, C, rng, bottom, mn, hz, cel.shapes, water, rng.range(0.9, 1.15));
+    var nb = B.w > B.h * 1.3 ? rng.int(2, 3) : rng.int(1, 2), striped = rng() < 0.5, boats = [];
+    for (i = 0; i < nb; i++) {
+      var s = mn * (i === 0 ? rng.range(0.36, 0.48) : rng.range(0.16, 0.26)), x = B.x + B.w * (nb === 1 ? rng.range(0.3, 0.7) : (i + 0.5) / nb + rng.range(-0.08, 0.08));
+      var ex = sk.cols.concat([water]), H = C.pick(ex), M = C.pick(ex.concat([H])), J = C.pick(ex.concat([M])), St = C.pick([M]);
+      boats.push({ x: x, s: s, H: H, M: M, J: J, St: St, dir: rng() < 0.5 ? 1 : -1 });
+    }
+    function draw(b, mirror) {
+      var s = b.s, L = s * 0.9, hh = s * 0.13, mH = s * 1.05, x = b.x, d = b.dir, mx = x - d * L * 0.06, top = hz - hh - mH, boom = hz - hh - s * 0.08;
+      var col = function (c) { return mirror && c === water ? C.pick([water]) : c; };
+      g.poly([x - L / 2, hz - hh, x + L / 2, hz - hh, x + L * 0.36, hz, x - L * 0.36, hz], col(b.H));
+      g.rect(mx - Math.max(1, s * 0.012), top, Math.max(2, s * 0.024), mH, col(b.H));
+      var g1 = s * 0.03, mw = L * 0.46;
+      g.poly([mx + d * g1, top + s * 0.02, mx + d * g1, boom, mx + d * (g1 + mw), boom], col(b.M));
+      if (striped && !mirror) { ctx.save(); ctx.beginPath(); ctx.moveTo(mx + d * g1, top + s * 0.02); ctx.lineTo(mx + d * g1, boom); ctx.lineTo(mx + d * (g1 + mw), boom); ctx.closePath(); ctx.clip(); for (var k = 1; k < 6; k += 2) g.rect(mx - mw * 1.2, top + (boom - top) * k / 6, mw * 2.4, (boom - top) / 6, b.St); ctx.restore(); }
+      g.poly([mx - d * g1, top + s * 0.14, mx - d * g1, boom, mx - d * (g1 + L * 0.34), boom], col(b.J));
+    }
+    var bh0 = Math.max(2, Math.round(mn * rng.range(0.01, 0.016))), y = hz + 1, j = 0;
+    ctx.save(); ctx.beginPath();
+    while (y < bottom) { var bh = Math.round(bh0 * (1 + 0.15 * j)); ctx.rect(B.x - 2, y, B.w + 4, bh); y += bh + Math.max(1, Math.round(bh * 0.6)); j++; }
+    ctx.clip(); ctx.setTransform(1, 0, 0, -1, 0, 2 * hz); boats.forEach(function (b) { draw(b, true); }); ctx.restore();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    boats.forEach(function (b) { draw(b, false); });
+    return hzLabel(B, hz) + ' · ' + cel.label + ' · ' + nb + ' Sailboat' + (nb > 1 ? 's' : '') + ' · ' + (striped ? 'Striped Sails' : 'Solid Sails') + ' · ' + rows + ' Mirror Bars';
+  }
+
   var IMPL = {
     'solar-horizon': famSolar, 'woodland-pines': famWoodland, 'twin-monoliths': famMonoliths, 'coastal-mirror': famCoastal,
-    'dune-strata': famDunes, 'eclipse-shrine': famShrine, 'bridge-and-moon': famBridge
+    'dune-strata': famDunes, 'eclipse-shrine': famShrine, 'bridge-and-moon': famBridge,
+    'lighthouse-beacon': famLighthouse, 'twin-moon-range': famRange, 'mesa-sunrise': famMesa, 'rice-terraces': famTerraces, 'sailboat-mirror': famSail
   };
 
   /* ---------- print grain ---------- */

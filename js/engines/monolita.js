@@ -9,10 +9,13 @@
 // (every ink) sits in the bottom margin and a +/-2-level mono print grain is applied, so every palette colour
 // stays present.
 //
-// Families (7; forcePattern ids in brackets):
+// Families (12; forcePattern ids in brackets; families 8-12 added in the 12-family minimum upgrade):
 //   Slab Grid [slab-grid]               Stepped Ziggurat [stepped-ziggurat]   Cantilever Towers [cantilever-towers]
 //   Notched Gates [notched-gates]       Cutout Stelae [cutout-stelae]         Bento Vault [bento-vault]
 //   Split Obelisk [split-obelisk]
+//   Skybridge Slab [skybridge-slab]   Obelisk Triad [obelisk-triad]
+//   Stair Citadel [stair-citadel]   Split-Seam Twins [split-seam-twins]
+//   Terraced Amphitheatre [terraced-amphitheatre]
 // Traits (exactly 4): Family, Palette, Ground (Paper Plate / Obsidian / Chroma Plate),
 // Massing (real seeded parameters, e.g. "11 Slabs · 5×7 Module Grid · Hairline Channels · Selective Radii").
 (function () {
@@ -25,7 +28,12 @@
     { id: 'notched-gates', name: 'Notched Gates', w: 5 },
     { id: 'cutout-stelae', name: 'Cutout Stelae', w: 5 },
     { id: 'bento-vault', name: 'Bento Vault', w: 5 },
-    { id: 'split-obelisk', name: 'Split Obelisk', w: 5 }
+    { id: 'split-obelisk', name: 'Split Obelisk', w: 5 },
+    { id: 'skybridge-slab', name: 'Skybridge Slab', w: 5 },
+    { id: 'obelisk-triad', name: 'Obelisk Triad', w: 5 },
+    { id: 'stair-citadel', name: 'Stair Citadel', w: 5 },
+    { id: 'split-seam-twins', name: 'Split-Seam Twins', w: 5 },
+    { id: 'terraced-amphitheatre', name: 'Terraced Amphitheatre', w: 5 }
   ];
   var TAU = Math.PI * 2, HP = Math.PI / 2, PI = Math.PI;
 
@@ -542,11 +550,173 @@
     return (twin ? 'Twin' : 'Single') + ' Obelisk' + (rot ? ' (Reclining)' : '') + ' · ' + nc + ' ' + mode + ' Faults · ' + (nc + 1) + (drift ? ' Drifting' : ' Shifted') + ' Strata · ' + topKind;
   }
 
+  /* ================= 12-family expansion (min12 batch 3) ================= */
+  function clipSlabs(g, list) { var ctx = g.ctx; ctx.save(); ctx.beginPath(); list.forEach(function (s) { var X = Math.round(s.x), Y = Math.round(s.y); g.path(X, Y, Math.round(s.x + s.w) - X, Math.round(s.y + s.h) - Y, s.rr || 0); }); ctx.clip(); }
+
+  // 8. Skybridge Slab — fenestrated towers locked together by a heavy cantilevered skybridge with a ribbon window
+  function famSkybridge(g, C, rng, B, S, K) {
+    var ch = K.ch, rv = K.rv, sky = g.bg, land = B.w > B.h * 1.15, i, j, mn = Math.min(B.w, B.h);
+    g.rect(B.x, B.y, B.w, B.h, sky);
+    var ph = Math.round(B.h * rng.range(0.06, 0.085)), base = B.y + B.h - ph, Pl = C.pick([sky]);
+    if (C.inks.length >= 3 && rng() < 0.6) g.disc(B.x + B.w * rng.range(0.2, 0.8), B.y + B.h * rng.range(0.14, 0.26), mn * rng.range(0.12, 0.2), C.pick([sky, Pl]));
+    g.rect(B.x, base, B.w, ph, Pl);
+    var N = land ? rng.int(2, 3) : 2, tw = [], sum = 0;
+    for (i = 0; i < N; i++) { tw.push(Math.round(B.w * (land ? rng.range(0.14, 0.2) : rng.range(0.22, 0.3)))); sum += tw[i]; }
+    var free = B.w - sum, mg = free * rng.range(0.05, 0.12), gap = (free - 2 * mg) / (N - 1), x = B.x + mg, T = [], fens = {};
+    for (i = 0; i < N; i++) {
+      var top = Math.round(B.y + B.h * rng.range(0.03, 0.3)), col = C.pick([sky, Pl].concat(i ? [T[i - 1].col] : [])), w = tw[i];
+      var rr = pickA(rng, [[w * 0.28, w * 0.28, 0, 0], [-w * 0.2, -w * 0.2, 0, 0], i % 2 ? [w * 0.9, 0, 0, 0] : [0, w * 0.9, 0, 0], 0]);
+      g.slab(x, top, w, base - ch - top, rr, col);
+      var fen = pickA(rng, ['Floor Bands', 'Window Grid', 'Vertical Fins']), F = C.pick([col]); fens[fen] = 1;
+      var fh = Math.max(rv * 4, Math.round(w * rng.range(0.2, 0.3))), y0 = top + w * 0.55;
+      if (fen === 'Floor Bands') { for (j = 0; y0 + j * fh + fh * 0.45 < base - ch * 2; j++) if (j % 2 === 0) g.rect(x + ch * 1.5, y0 + j * fh, w - ch * 3, fh * 0.45, F); }
+      else if (fen === 'Window Grid') { var nc = w > mn * 0.2 ? 3 : 2, cw = (w - ch * 2) / nc; for (j = 0; y0 + j * fh + fh * 0.6 < base - ch * 2; j++) for (var k = 0; k < nc; k++) g.slab(x + ch + k * cw + cw * 0.18, y0 + j * fh, cw * 0.64, fh * 0.6, cw * 0.18, j % 3 === 1 && k === 1 ? C.pick([col, F]) : F); }
+      else { var nf = Math.max(2, Math.round(w / (rv * 6))); for (j = 1; j < nf; j++) g.rect(x + w * j / nf - rv / 2, y0, rv, base - ch * 2 - y0, F); }
+      T.push({ x: x, y: top, w: w, col: col }); x += w + gap;
+    }
+    var nb = 0, cant = false, Bc = C.pick([sky].concat(T.map(function (t) { return t.col; })));
+    for (i = 0; i < N - 1; i++) {
+      var a = T[i], b = T[i + 1], bt = Math.round(mn * rng.range(0.09, 0.14)), ylo = Math.max(a.y, b.y) + a.w * 0.6, yhi = base - B.h * 0.3 - bt;
+      var yb = Math.round(ylo < yhi ? rng.range(ylo, yhi) : ylo), xl = a.x - (i === 0 && rng() < 0.6 ? (cant = true, B.w * rng.range(0.04, 0.1)) : 0), xr = b.x + b.w + (i === N - 2 && rng() < 0.4 ? (cant = true, B.w * rng.range(0.04, 0.1)) : 0);
+      xl = Math.max(B.x + ch, xl); xr = Math.min(B.x + B.w - ch, xr);
+      var rr2 = [bt * 0.5, 0, 0, bt * 0.5];
+      g.ko(xl, yb, xr - xl, bt, rr2, ch, sky); g.slab(xl, yb, xr - xl, bt, rr2, Bc);
+      var W2 = C.pick([Bc, sky]), st = bt * 0.36, sx0 = xl + bt * 0.55, sw = xr - xl - bt * 1.1;
+      g.slab(sx0, yb + (bt - st) / 2, sw, st, st / 2, W2);
+      var pane = Math.max(rv * 3, bt * 0.7); for (var px = sx0 + pane; px < sx0 + sw - pane * 0.5; px += pane) g.rect(px - rv / 2, yb + (bt - st) / 2, rv, st, Bc);
+      nb++;
+      if (rng() < 0.55) { var bt2 = Math.round(bt * 0.45), yb2 = Math.round(Math.min(base - ch * 3 - bt2, yb + bt + B.h * rng.range(0.08, 0.16))); if (yb2 > yb + bt + ch * 2) { g.ko(a.x + a.w, yb2, b.x - a.x - a.w, bt2, 0, ch, sky); g.slab(a.x + a.w, yb2, b.x - a.x - a.w, bt2, 0, C.pick([Bc, sky])); nb++; } }
+    }
+    return N + ' Towers · ' + nb + ' Skybridge' + (nb === 1 ? '' : 's') + ' · ' + Object.keys(fens).join(' / ') + ' · ' + (cant ? 'Cantilevered' : 'Spanning');
+  }
+
+  // 9. Obelisk Triad — three tapered obelisks on a stepped plinth, each pierced by an arched portal and oculi
+  function famTriad(g, C, rng, B, S, K) {
+    var ch = K.ch, sky = g.bg, ctx = g.ctx, mn = Math.min(B.w, B.h), i;
+    g.rect(B.x, B.y, B.w, B.h, sky);
+    var p1 = Math.round(B.h * rng.range(0.04, 0.06)), p2 = Math.round(B.h * rng.range(0.03, 0.05)), Pl = C.pick([sky]), Pl2 = C.pick([sky, Pl]);
+    var cx = B.x + B.w / 2, wc = Math.round(Math.min(B.w * 0.24, B.h * 0.2) * rng.range(0.85, 1)), ws = Math.round(wc * rng.range(0.72, 0.88));
+    var gapO = Math.min(B.w * rng.range(0.05, 0.12), (B.w * 0.46 - wc / 2 - ws)), d = wc / 2 + gapO + ws / 2;
+    var base = B.y + B.h - p1 - p2 - ch;
+    var Su = C.pick([sky, Pl]); g.disc(cx, B.y + B.h * rng.range(0.24, 0.34), Math.min(B.w * 0.42, B.h * 0.3) * rng.range(0.75, 1), Su);
+    g.rect(B.x, B.y + B.h - p1, B.w, p1, Pl); var pw2 = Math.min(B.w, (d + ws / 2) * 2 + B.w * 0.08); g.rect(cx - pw2 / 2, B.y + B.h - p1 - p2, pw2, p2, Pl2);
+    var tip = pickA(rng, ['Pyramidion', 'Round Crown', 'Stepped Crown']), taper = rng.range(0.7, 0.86), portal = pickA(rng, ['Arch Portal', 'Keyhole Portal', 'Twin Portals']), cols = [];
+    var specs = [[cx - d, ws, rng.range(0.22, 0.36)], [cx + d, ws, rng.range(0.22, 0.36)], [cx, wc, rng.range(0.03, 0.08)]];
+    specs.forEach(function (sp, k) {
+      var ox = sp[0], w = sp[1], top = B.y + B.h * sp[2], wt = w * taper, col = C.pick([sky, Su].concat(cols)); cols.push(col);
+      var tipH = tip === 'Pyramidion' ? wt * 0.75 : tip === 'Round Crown' ? wt / 2 : wt * 0.6, ys = top + tipH;
+      function shape() {
+        ctx.beginPath(); ctx.moveTo(ox - w / 2, base); ctx.lineTo(ox - wt / 2, ys);
+        if (tip === 'Pyramidion') ctx.lineTo(ox, top); else if (tip === 'Round Crown') ctx.arc(ox, ys, wt / 2, PI, TAU); else { ctx.lineTo(ox - wt / 2, ys - tipH * 0.5); ctx.lineTo(ox - wt * 0.25, ys - tipH * 0.5); ctx.lineTo(ox - wt * 0.25, top); ctx.lineTo(ox + wt * 0.25, top); ctx.lineTo(ox + wt * 0.25, ys - tipH * 0.5); ctx.lineTo(ox + wt / 2, ys - tipH * 0.5); }
+        ctx.lineTo(ox + wt / 2, ys); ctx.lineTo(ox + w / 2, base); ctx.closePath();
+      }
+      if (k === 2) { ctx.save(); ctx.translate(ox, 0); ctx.scale((w + 2 * ch) / w, 1); ctx.translate(-ox, -ch); ctx.fillStyle = sky; shape(); ctx.fill(); ctx.restore(); }
+      ctx.fillStyle = col; shape(); ctx.fill();
+      var Bk = C.pick([col], { allowGround: true }), O = C.pick([col, Bk]), sh = base - top, ow = w * 0.5, oh = Math.min(sh * 0.3, ow * 1.9);
+      if (portal === 'Twin Portals' && w > mn * 0.12) { var tw2 = w * 0.26; g.slab(ox - w * 0.33, base - oh, tw2, oh + 2, [tw2 / 2, tw2 / 2, 0, 0], Bk); g.slab(ox + w * 0.07, base - oh, tw2, oh + 2, [tw2 / 2, tw2 / 2, 0, 0], Bk); }
+      else if (portal === 'Keyhole Portal') { g.disc(ox, base - oh + ow * 0.35, ow * 0.4, Bk); g.slab(ox - ow * 0.22, base - oh + ow * 0.35, ow * 0.44, oh - ow * 0.35 + 2, 0, Bk); }
+      else { g.slab(ox - ow / 2, base - oh, ow, oh + 2, [ow / 2, ow / 2, 0, 0], Bk); g.disc(ox, base - oh + ow / 2, ow * 0.22, O); }
+      var no = Math.max(1, Math.min(4, Math.floor((sh - oh - tipH - w) / (w * 0.6)))), orr = wt * 0.16;
+      for (var j = 0; j < no; j++) g.disc(ox, ys + w * 0.45 + j * w * 0.6, orr * (j === 0 ? 1.3 : 1), j % 2 ? O : Bk);
+    });
+    return 'Obelisk Triad · ' + tip + ' Tips · ' + portal + ' · ' + Math.round((1 - taper) * 100) + '% Taper';
+  }
+
+  // 10. Stair Citadel — columns stepping up to a central keep, crossed by a climbing staircase cut into the massing
+  function famCitadel(g, C, rng, B, S, K) {
+    var ch = K.ch, lo = K.lo, hi = K.hi, sky = g.bg, mn = Math.min(B.w, B.h), i, k;
+    g.rect(B.x, B.y, B.w, B.h, sky);
+    var n = Math.max(5, Math.min(13, Math.round(B.w / (B.h * rng.range(0.11, 0.17))))); if (n % 2 === 0) n++;
+    var mid = (n - 1) / 2, peak = rng() < 0.65 ? mid : rng.int(1, n - 2), ph = Math.round(B.h * rng.range(0.05, 0.08)), base = B.y + B.h - ph;
+    var Pl = C.pick([sky]);
+    if (C.inks.length >= 3 && rng() < 0.55) g.disc(B.x + B.w * (peak > mid ? 0.2 : 0.8), B.y + B.h * 0.2, mn * rng.range(0.1, 0.16), C.pick([sky, Pl]));
+    g.rect(B.x, base, B.w, ph, Pl);
+    var A = C.pick([sky, Pl]), A2 = C.pick([sky, Pl, A]), top0 = rng.range(0.08, 0.16), drop = rng.range(0.4, 0.62), cols = [], outer = pickA(rng, ['Quarter-Round', 'Chamfered', 'Square']);
+    for (k = 0; k < n; k++) {
+      var lv = Math.abs(k - peak) / Math.max(peak, n - 1 - peak), xs = inset(lo, hi, Math.round(B.x + k * B.w / n), Math.round(B.x + (k + 1) * B.w / n));
+      var top = Math.round(B.y + B.h * (top0 + drop * lv) + (k === peak ? 0 : B.h * 0.06)), w = xs[1], left = k < peak;
+      var rr = k === peak ? [w / 2, w / 2, 0, 0] : outer === 'Quarter-Round' ? (left ? [w * 0.9, 0, 0, 0] : [0, w * 0.9, 0, 0]) : outer === 'Chamfered' ? (left ? [-w * 0.45, 0, 0, 0] : [0, -w * 0.45, 0, 0]) : 0;
+      var c = { x: xs[0], y: top, w: w, h: base - ch - top, rr: rr, col: k === peak ? C.pick([sky, A, A2]) : (k % 2 ? A2 : A) };
+      g.slab(c.x, c.y, c.w, c.h, c.rr, c.col); cols.push(c);
+      if (k !== peak) { var sl = Math.max(2, w * 0.14); g.slab(c.x + w / 2 - sl / 2, top + w * 0.7, sl, Math.min(w * 1.2, c.h * 0.3), sl / 2, C.pick([c.col, sky])); }
+    }
+    var kp = cols[peak], St = C.pick([A, A2, kp.col]), twin = rng() < 0.5, steps = 0;
+    clipSlabs(g, cols.filter(function (c, kk) { return kk !== peak; }));
+    var sw = Math.max(ch * 2, B.w / n / rng.int(2, 3)), rise = sw * rng.range(0.55, 0.9), th = rise * rng.range(1.6, 2.6);
+    for (var side = 0; side < (twin ? 2 : 1); side++) {
+      var dir = side === 0 ? 1 : -1, x0 = side === 0 ? B.x : B.x + B.w, xEnd = kp.x + (side === 0 ? 0 : kp.w);
+      for (i = 0; ; i++) { var xx = x0 + dir * i * sw; if ((dir > 0 && xx >= xEnd) || (dir < 0 && xx <= xEnd)) break; var yt = base - ch - (i + 1) * rise; g.rect(dir > 0 ? xx : xx - sw, yt, sw, th, St); steps++; }
+    }
+    g.unclip();
+    var gw = kp.w * 0.5, gh = Math.min(kp.h * 0.32, gw * 1.8); g.slab(kp.x + (kp.w - gw) / 2, base - ch - gh, gw, gh + 2, [gw / 2, gw / 2, 0, 0], C.pick([kp.col], { allowGround: true }));
+    g.disc(kp.x + kp.w / 2, kp.y + kp.w / 2, kp.w * 0.24, C.pick([kp.col]));
+    return n + ' Stepped Bastions · ' + (twin ? 'Twin' : 'Single') + ' Climbing Stair (' + steps + ' Steps) · ' + outer + ' Shoulders · Arched Keep';
+  }
+
+  // 11. Split-Seam Twins — two monoliths split by a razor seam carrying a luminous core bar and a shared keyhole
+  function famSeam(g, C, rng, B, S, K) {
+    var ch = K.ch, rv = K.rv, sky = g.bg, mn = Math.min(B.w, B.h), i;
+    g.rect(B.x, B.y, B.w, B.h, sky);
+    var ph = Math.round(B.h * rng.range(0.06, 0.09)), Pl = C.pick([sky]), base = B.y + B.h - ph - ch;
+    g.rect(B.x, B.y + B.h - ph, B.w, ph, Pl);
+    var seam = Math.round(Math.max(ch * 3, mn * rng.range(0.05, 0.08))), w = Math.round(Math.min(B.w * 0.42, B.h * rng.range(0.3, 0.4))), cx = B.x + B.w / 2;
+    var top = Math.round(B.y + B.h * rng.range(0.04, 0.16)), stepT = rng() < 0.4 ? Math.round(B.h * rng.range(0.04, 0.1)) : 0;
+    var crown = pickA(rng, ['Split Arch', 'Mirrored Quarters', 'Chamfered Shoulders', 'Flat Lintel']);
+    var M1 = C.pick([sky, Pl]), M2 = rng() < 0.5 ? M1 : C.pick([sky, Pl, M1]), Fc = C.pick([sky, M1, M2]);
+    var xl = cx - seam / 2 - w, xr = cx + seam / 2, tL = top, tR = top + stepT;
+    function rrOf(left) { return crown === 'Split Arch' ? (left ? [w, 0, 0, 0] : [0, w, 0, 0]) : crown === 'Mirrored Quarters' ? (left ? [0, w * 0.6, 0, 0] : [w * 0.6, 0, 0, 0]) : crown === 'Chamfered Shoulders' ? (left ? [-w * 0.35, 0, 0, 0] : [0, -w * 0.35, 0, 0]) : [w * 0.06, w * 0.06, 0, 0]; }
+    if (C.inks.length >= 3 && rng() < 0.5) g.disc(rng() < 0.5 ? B.x + B.w * 0.12 : B.x + B.w * 0.88, B.y + B.h * 0.2, Math.max(2, Math.min(B.w * 0.5 - w - seam, mn * 0.14) * 0.8), C.pick([sky, M1]));
+    g.slab(xl, tL, w, base - tL, rrOf(true), M1); g.slab(xr, tR, w, base - tR, rrOf(false), M2);
+    var fw = Math.round(w * rng.range(0.1, 0.16));
+    g.clipSlab(xl, tL, w, base - tL, rrOf(true)); g.rect(xl + w - fw, tL, fw, base - tL, Fc); g.unclip();
+    g.clipSlab(xr, tR, w, base - tR, rrOf(false)); g.rect(xr, tR, fw, base - tR, Fc); g.unclip();
+    var ng = rng.int(2, 5), y0 = Math.max(tL, tR) + w * 0.9, sp = (base - y0) / (ng + 1);
+    for (i = 1; i <= ng; i++) { var L = w * (i % 2 ? 0.55 : 0.32); g.rect(xl + w - fw - L, y0 + i * sp, L, rv, sky); g.rect(xr + fw, y0 + i * sp, L, rv, sky); }
+    var Core = C.pick([M1, M2, sky, Fc]), bw = Math.max(2, seam - 2 * ch), by0 = Math.max(tL, tR) + w * rng.range(0.15, 0.4);
+    g.slab(cx - bw / 2, by0, bw, base - by0 - ch, bw / 2, Core);
+    var ky = by0 + (base - by0) * rng.range(0.25, 0.45), kr = Math.min(w * rng.range(0.32, 0.46), (base - ky) * 0.4), key = pickA(rng, ['Keyhole', 'Orb Node', 'Ring Node']);
+    g.disc(cx, ky, kr + ch, sky); g.disc(cx, ky, kr, Core);
+    if (key === 'Keyhole') { g.disc(cx, ky, kr * 0.45, sky); g.slab(cx - kr * 0.2, ky, kr * 0.4, kr * 0.9, 0, sky); }
+    else if (key === 'Ring Node') { g.disc(cx, ky, kr * 0.72, sky); g.disc(cx, ky, kr * 0.5, C.pick([Core, sky])); }
+    else g.disc(cx, ky, kr * 0.4, C.pick([Core]));
+    return 'Twin Monoliths · ' + crown + ' · Core Bar + ' + key + ' · ' + ng + ' Mirrored Reveals' + (stepT ? ' · Stepped' : '');
+  }
+
+  // 12. Terraced Amphitheatre — plan-view cavea of concentric terraces, radial stair aisles and a scaena front
+  function famAmphi(g, C, rng, B, S, K) {
+    var ch = K.ch, rv = K.rv, bg = g.bg, ctx = g.ctx, mn = Math.min(B.w, B.h), i, k;
+    g.rect(B.x, B.y, B.w, B.h, bg);
+    var cx = B.x + B.w * (rng() < 0.7 ? 0.5 : rng.range(0.4, 0.6)), cy = B.y + B.h * rng.range(0.8, 0.9);
+    var Rmax = Math.hypot(Math.max(cx - B.x, B.x + B.w - cx), cy - B.y) + 4, r0 = mn * rng.range(0.12, 0.19);
+    var ng = rng.int(2, 3), tiers = rng.int(9, 16), q = rng.range(1.0, 1.06), wts = [], tot = 0;
+    for (i = 0; i < tiers; i++) { wts.push(Math.pow(q, i)); tot += wts[i]; }
+    var radii = [r0], acc = 0; for (i = 0; i < tiers; i++) { acc += wts[i]; radii.push(r0 + (Rmax - r0) * acc / tot); }
+    var grp = []; for (i = 0; i < tiers; i++) grp.push(Math.min(ng - 1, Math.floor(i * ng / tiers)));
+    var pairs = [], prev = bg; for (k = 0; k < ng; k++) { var a = C.pick([bg, prev]), b = C.pick([bg, a]); pairs.push([a, b]); prev = b; }
+    for (i = tiers - 1; i >= 0; i--) g.disc(cx, cy, radii[i + 1], pairs[grp[i]][i % 2]);
+    for (i = 1; i < tiers; i++) if (grp[i] !== grp[i - 1]) { g.disc(cx, cy, radii[i] + ch * 0.6, bg); g.disc(cx, cy, radii[i] - ch * 0.6, pairs[grp[i - 1]][(i - 1) % 2]); }
+    var A0 = rng.int(3, 5), Ai = C.pick([bg].concat(pairs[0])), nA = 0;
+    for (k = 0; k < ng; k++) {
+      var ri = k === 0 ? r0 : radii[grp.indexOf(k)], ro = k === ng - 1 ? Rmax : radii[grp.indexOf(k + 1)], na = A0 * Math.pow(2, k), off = k % 2 ? 0.5 : 0;
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, ro, 0, TAU); ctx.arc(cx, cy, ri + ch, TAU, 0, true); ctx.clip();
+      ctx.strokeStyle = Ai; ctx.lineWidth = Math.max(2, ch * 1.4); ctx.lineCap = 'butt';
+      for (i = 0; i <= na; i++) { var an = PI + PI * (i + off) / (na + (off ? 0 : 0)); if (an > TAU + 1e-6) continue; ctx.beginPath(); ctx.moveTo(cx + Math.cos(an) * ri, cy + Math.sin(an) * ri); ctx.lineTo(cx + Math.cos(an) * ro, cy + Math.sin(an) * ro); ctx.stroke(); nA++; }
+      ctx.restore();
+    }
+    var Or = C.pick([bg, Ai]); g.disc(cx, cy, r0, bg); g.disc(cx, cy, r0 - ch, Or); g.disc(cx, cy, (r0 - ch) * 0.42, C.pick([Or, bg]));
+    var Sc = C.pick([Or, bg]), sh = B.y + B.h - cy; g.rect(B.x, cy, B.w, sh, Sc);
+    var Ni = C.pick([Sc], { allowGround: true }), nn = Math.max(3, Math.round(B.w / (sh * rng.range(0.5, 0.8)))), nw = B.w / nn;
+    for (i = 0; i < nn; i++) { var aw = nw * 0.46, ah = sh * 0.62; g.slab(B.x + i * nw + (nw - aw) / 2, cy + sh - ah - ch, aw, ah, [aw / 2, aw / 2, 0, 0], Ni); }
+    g.rect(B.x, cy, B.w, Math.max(rv, ch * 0.6), bg);
+    return tiers + ' Terraces · ' + ng + '-Tier Cavea · ' + nA + ' Stair Aisles · ' + nn + '-Niche Scaena';
+  }
+
   var IMPL = {
     'slab-grid': famSlabGrid, 'stepped-ziggurat': famZiggurat, 'cantilever-towers': famCantilever, 'notched-gates': famGates,
-    'cutout-stelae': famStelae, 'bento-vault': famBento, 'split-obelisk': famObelisk
+    'cutout-stelae': famStelae, 'bento-vault': famBento, 'split-obelisk': famObelisk,
+    'skybridge-slab': famSkybridge, 'obelisk-triad': famTriad, 'stair-citadel': famCitadel, 'split-seam-twins': famSeam, 'terraced-amphitheatre': famAmphi
   };
-  var SKY_FAMS = { 'stepped-ziggurat': 1, 'cantilever-towers': 1, 'cutout-stelae': 1, 'split-obelisk': 1, 'notched-gates': 1 };
+  var SKY_FAMS = { 'stepped-ziggurat': 1, 'cantilever-towers': 1, 'cutout-stelae': 1, 'split-obelisk': 1, 'notched-gates': 1, 'skybridge-slab': 1, 'obelisk-triad': 1, 'stair-citadel': 1, 'split-seam-twins': 1 };
   /* ---------- print grain ---------- */
   var NOISE = null;
   function noiseTile() {

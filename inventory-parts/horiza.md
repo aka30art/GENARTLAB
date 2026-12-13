@@ -34,3 +34,13 @@ Family · Palette · Ground · **Horizon** (real seeded parameters), e.g. `Low H
 - 7 families × 7 aspect ratios × 3 palettes + 200 random renders (347) pass: 0 unpainted pixels, 4 traits with a valid Ground, exact determinism, every palette colour present (distance ≤ 10), forcePattern reflected in the Family trait.
 - 4K renders take about 75–225 ms (limit 1.0 s).
 - `node tools/family-export-check.js --ref <origin/main checkout>` (40 engines, 314 families) passes; the 39 existing engines are byte-identical to the reference; "One per family" for HORIZA exports 7 PNGs = 7 families in 7 palettes.
+
+## 12-family minimum (13 Dec 2026)
+
+Lighthouse Beacon [lighthouse-beacon], Twin-Moon Range [twin-moon-range], Mesa Notch Sunrise [mesa-sunrise], Rice Terraces [rice-terraces], Sailboat Mirror [sailboat-mirror] — flat vector fills only (no gradients, blur, shadows or text), poster panel ~85–88% of the short edge, Paper Plate / Obsidian / Chroma Plate grounds, printer's colour key and ±2-level grain unchanged. The engine now exposes 12 families (families: [{id, name}] and options.forcePattern); the original 7 families render byte-identically when forced.
+
+- Lighthouse Beacon [lighthouse-beacon]: a striped tapered lighthouse with gallery, lantern and dome on a domed headland, flat wedge beams across the sky, a moon and banded sea with stepped reflections.
+- Twin-Moon Range [twin-moon-range]: a faceted three-peak range with zigzag split snow caps under two moons, over a striped mirror lake or valley strata.
+- Mesa Notch Sunrise [mesa-sunrise]: two stratified, stepped mesas framing a canyon notch where the sun rises, with an optional river wedge across the canyon floor strata.
+- Rice Terraces [rice-terraces]: overlapping hills contoured by concentric paddy arcs with bund rings under a high sun, optional field hut.
+- Sailboat Mirror [sailboat-mirror]: 1–3 sloops (hull, mast, mainsail and jib, optional striped mainsail) on the horizon with a low sun and striped mirror reflections.

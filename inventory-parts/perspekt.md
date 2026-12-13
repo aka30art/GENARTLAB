@@ -50,3 +50,13 @@ Perspektiva Grid's flat-colour neo-Bauhaus / Posterlad screenprint DNA elevated 
 - 4K renders take about 80–220 ms (limit 1.0 s).
 - `node tools/family-export-check.js --ref <origin/main checkout>` (38 engines, 300 families) passes. The 37 existing
   engines are byte-identical to the reference. "One per family" for PERSPEKT exports 7 PNGs = 7 families in 7 palettes.
+
+## 12-family minimum (13 Dec 2026)
+
+Penrose Tribar [penrose-tribar], Stepwell Pit [stepwell-pit], Two-Point Facade [two-point-facade], Cube Cluster [cube-cluster], Spiral Stairwell [spiral-stairwell] — flat vector fills only (no gradients, blur, shadows or text), poster panel ~85–88% of the short edge, Paper Plate / Obsidian / Chroma Plate grounds, printer's colour key and ±2-level grain unchanged. The engine now exposes 12 families (families: [{id, name}] and options.forcePattern); the original 7 families render byte-identically when forced.
+
+- Penrose Tribar [penrose-tribar]: an isometric Penrose / Reutersvärd impossible triangle of 3–6-cube arms (solid, separated cubes or banded arms) with the cyclic overlap closed by a clipped repaint; twin inverted tribars on wide frames.
+- Stepwell Pit [stepwell-pit]: a top-down one-point descent into a square stepwell: alternating treads, four consistently lit riser walls, zigzag flight teeth and a ripple, moon or lotus pool.
+- Two-Point Facade [two-point-facade]: a building corner in true two-point perspective (low or high eye level) with louvre bands and soffits converging on twin vanishing points, foreshortened mullions, parapet and corner edge.
+- Cube Cluster [cube-cluster]: a floating isometric polycube sculpture grown in a 3³–5³ lattice with hidden-face culling, flat, checker or inset-tile faces, optional floor plate and twin clusters on wide frames.
+- Spiral Stairwell [spiral-stairwell]: looking down a helical stair: log-spiral treads (10–16 per turn) with nosings, a spiral handrail, optional balusters and a deep concentric eye.
