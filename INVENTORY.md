@@ -139,7 +139,7 @@ definitely include the user's two sets A30 OG and A30 VIB, which serve
 as the reference for diversity and DNA). The 8 Chroma Forge sets below
 were replaced by 8 new sets; NHL/NBA/Premier League are byte-identical
 to the 6 Dec 2026 versions. The selector/registry now contain ONLY the
-11 sets in the table below.
+11 sets in the table below (12 since F1 Teams was added on 13 Dec 2026).
 
 | Set | Source | Palettes | Colours/palette | Extraction |
 |---|---|---|---|---|
@@ -154,11 +154,12 @@ to the 6 Dec 2026 versions. The selector/registry now contain ONLY the
 | NBA Teams | NBA_TEAMS_CHROMA_FORGE_PALETTE_CATALOGUE.pdf | 30 | 5 | Complete (30 franchises / 150 swatches as stated) — UNTOUCHED |
 | NHL Teams | NHL_TEAMS_CHROMA_FORGE_PALETTE_CATALOGUE.pdf | 32 | 5 | Complete (32 franchises / 160 swatches as stated) — UNTOUCHED |
 | Premier League | PREMIER_LEAGUE_CHROMA_FORGE_PALETTE_CATALOGUE.pdf | 20 | 5 | Complete (20 clubs / 100 swatches as stated) — UNTOUCHED. Note: the club list in this set is stale (Coventry City, Hull City, Ipswich Town in; Burnley, West Ham, Wolves out) — a separate data issue, NOT fixed by the 10 Dec rebuild; LUNAR ABBR spells the correct 2025–26 clubs |
+| F1 Teams | Official F1 2026 timing TeamColours + team/sponsor brand guidelines + Pantone sRGB (researched 13 Dec 2026) | 20 | 5 | Added 13 Dec 2026: 11 constructors from the 2026 grid + 9 historic liveries; each palette has a comment with its livery reference and colour roles, plus colourNames |
 
-**Total: 292 palettes across 11 sets**, plus "Fully Random — All Palettes
-Combined (292)" in the selector. "One per palette — full set": A30 OG
-30, A30 VIB 30, each new set 25, NHL 32, NBA 30, Premier League 20,
-Combined 292.
+**Total: 312 palettes across 12 sets** (292 across 11 before F1 Teams was
+added on 13 Dec 2026), plus "Fully Random — All Palettes Combined (312)" in
+the selector. "One per palette — full set": A30 OG 30, A30 VIB 30, each new
+set 25, NHL 32, NBA 30, Premier League 20, F1 Teams 20, Combined 312.
 
 ### Distinctiveness audit (all 292 palettes, 10 Dec 2026 rebuild)
 
@@ -2942,3 +2943,14 @@ SELFSCRIPT 3 → 12, GRID SIGNAL 2 → 12 and VORTEX LINES 1 → 12 (+30; 40 eng
 ## APEX: museum-gallery motorsport-cartography engine (13 Dec 2026)
 
 APEX was added as engine #41 (all 40 existing engines unchanged). The shell now has 41 engines and 541 families. It has 12 F1-circuit families. Traits: Family, Palette, Edition, Telemetry. See inventory-parts/apex.md for the concept, the families and the verification.
+
+## F1 Teams palette set (13 Dec 2026)
+
+Added `js/palettes/f1-teams.js` (id `f1-teams`, 20 palettes x 5 colours), loaded after
+premier-league.js. Registry: 12 sets / 312 palettes. Engines unchanged (41 engines / 541 families).
+Where the hexes come from, in order of preference: (1) the official F1 2026 live-timing TeamColour for
+each 2026 constructor (the same for every 2026 race); (2) team or sponsor brand-guideline hexes;
+(3) Pantone Coated to sRGB values where a livery is specified by PMS. Checks: 5 unique valid
+#RRGGBB per palette, minimum within-palette RGB distance 59 or more, dark/light WCAG contrast at
+least 10.8:1, and no palette name repeated across sets.
+
