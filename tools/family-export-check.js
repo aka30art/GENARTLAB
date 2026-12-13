@@ -118,8 +118,8 @@ function inPageSuite() {
     console.log(`     ${r.id.padEnd(16)} ${String(r.n).padStart(2)} families · forced traits reflect family ${r.reflected}/${r.n} · distinct same-seed renders ${r.distinctHashes}/${r.n}`);
     if (r.n > 1 && r.distinctHashes < r.n) fail(`${r.id}: families are not visually distinct (${r.distinctHashes}/${r.n} distinct same-seed renders)`);
   });
-  if (famReport.length !== 40) fail('expected 40 engines, found ' + famReport.length);
-  if (total !== 529) fail('expected 529 families in total, found ' + total);
+  if (famReport.length !== 41) fail('expected 41 engines, found ' + famReport.length);
+  if (total !== 541) fail('expected 541 families in total, found ' + total);
   // 12-family minimum (13 Dec 2026): every loaded engine must expose at least 12 families
   famReport.forEach(r => { if (r.n < 12) fail(`${r.id}: only ${r.n} families (minimum 12)`); });
   ok('12-family minimum: ' + famReport.filter(r => r.n >= 12).length + '/' + famReport.length + ' engines have >= 12 families');
@@ -183,7 +183,7 @@ function inPageSuite() {
     { engine: 'columncity', set: '__all__' }, { engine: 'crossroads', set: '__all__' }, { engine: 'lunar-grid', set: '__all__' }, { engine: 'ribboncurrent', set: '__all__' }, { engine: 'solarfan', set: '__all__' }, { engine: 'stratafield', set: '__all__' }, { engine: 'subdivision', set: '__all__' },
     { engine: 'orbital', set: '__all__' }, { engine: 'monolith', set: '__all__' }, { engine: 'tensionwork', set: '__all__' },
     { engine: 'airfield', set: '__all__' }, { engine: 'grids', set: '__all__' }, { engine: 'resonance', set: '__all__' }, { engine: 'horiza', set: '__all__' }, { engine: 'tromina', set: '__all__' }, { engine: 'perspekt', set: '__all__' }, { engine: 'monolita', set: '__all__' }, { engine: 'spandra', set: '__all__' }, { engine: 'serpenta', set: '__all__' }, { engine: 'ronda', set: '__all__' }, { engine: 'totema', set: '__all__' }, { engine: 'catena', set: '__all__' }, { engine: 'weft', set: '__all__' }, { engine: 'circuita', set: '__all__' }, { engine: 'trakta', set: '__all__' }, { engine: 'velum', set: '__all__' }, { engine: 'kapsula', set: '__all__' }, { engine: 'apeiron', set: '__all__' }, { engine: 'alluvion', set: '__all__' }, { engine: 'lamella', set: '__all__' }, { engine: 'flyover', set: '__all__' }, { engine: 'spectra', set: '__all__' },
-    { engine: 'virelith', set: '__all__' }, { engine: 'selfscript', set: '__all__' }, { engine: 'grid-signal', set: '__all__' }, { engine: 'finite-infinity', set: '__all__' }, { engine: 'vortex-lines', set: '__all__' },
+    { engine: 'virelith', set: '__all__' }, { engine: 'selfscript', set: '__all__' }, { engine: 'grid-signal', set: '__all__' }, { engine: 'finite-infinity', set: '__all__' }, { engine: 'vortex-lines', set: '__all__' }, { engine: 'apex', set: '__all__' },
     { engine: 'lamella', set: 'nhl-teams' }, // 32 palettes >= 20
   ];
   const smallSet = await page.evaluate(() => window.GenesisPaletteSets.slice().sort((a, b) => a.palettes.length - b.palettes.length)[0]);
