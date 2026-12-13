@@ -67,6 +67,160 @@
     ctx.lineTo(x, y + r); ctx.arc(x + r, y + r, r, Math.PI, Math.PI * 1.5); ctx.closePath();
   }
 
+
+  // ---- 12-family minimum (13 Dec 2026): nine more deterministic programs,
+  // each printed in the header as its own rule legend. Grid values 0 (dead)
+  // or ink key 1..4. Original three programs keep their code path.
+  var NEW_FAMILIES = [
+    { id: 'life', name: 'Life Soup' }, { id: 'cyclic', name: 'Cyclic Spirals' }, { id: 'turmite', name: 'Turmite' },
+    { id: 'sandpile', name: 'Sandpile' }, { id: 'maze', name: 'Maze Rule' }, { id: 'ulam', name: 'Ulam Crystal' },
+    { id: 'pascal', name: 'Pascal Residues' }, { id: 'primes', name: 'Prime Spiral' }, { id: 'brain', name: "Brian's Brain" }
+  ];
+  var NEWPROG = {}; NEW_FAMILIES.forEach(function (f) { NEWPROG[f.id] = 1; });
+  function runNew(program, rng, W, H) {
+    var N = W * H, x, y, i, g, A = new Uint8Array(N), B = new Uint8Array(N), out = new Uint8Array(N);
+    var icons = [], label = '', bits = 0, nbits = 8;
+    function nb8(arr, xx, yy, v) { var s = 0; for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; var X = (xx + dx + W) % W, Y = (yy + dy + H) % H; if (arr[Y * W + X] === v) s++; } return s; }
+    function seeds() { var n = Math.max(1, Math.round(Math.max(W, H) / Math.min(W, H))), s = []; for (var k = 0; k < n; k++) { var f = (k + 0.5) / n; s.push(W >= H ? [Math.floor(W * f), H >> 1] : [W >> 1, Math.floor(H * f)]); } return s; }
+    if (program === 'life' || program === 'brain' || program === 'maze') {
+      var G = program === 'maze' ? rng.int(60, 110) : program === 'brain' ? rng.int(18, 40) : rng.int(36, 90);
+      var age = new Uint16Array(N), deadAt = new Int16Array(N).fill(-100), p0 = program === 'brain' ? rng.range(0.18, 0.3) : rng.range(0.3, 0.45);
+      if (program === 'maze') { var bx = Math.floor(W * rng.range(0.2, 0.35)), by = Math.floor(H * rng.range(0.2, 0.35)); for (y = by; y < H - by; y++) for (x = bx; x < W - bx; x++) A[y * W + x] = rng() < p0 ? 1 : 0; }
+      else for (i = 0; i < N; i++) A[i] = rng() < p0 ? 1 : 0;
+      for (g = 1; g <= G; g++) {
+        for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+          var o = y * W + x, s = nb8(A, x, y, 1), v = A[o], nv;
+          if (program === 'brain') nv = v === 1 ? 2 : v === 2 ? 0 : (s === 2 ? 1 : 0);
+          else if (program === 'maze') nv = v ? (s >= 1 && s <= 5 ? 1 : 0) : (s === 3 ? 1 : 0);
+          else nv = v ? (s === 2 || s === 3 ? 1 : 0) : (s === 3 ? 1 : 0);
+          B[o] = nv;
+          if (nv === 1) age[o] = v === 1 ? age[o] + 1 : 1; else { if (v === 1) deadAt[o] = g; age[o] = 0; }
+        }
+        var t0 = A; A = B; B = t0;
+      }
+      for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+        var q = y * W + x, since = G - deadAt[q];
+        if (program === 'maze') { if (A[q]) { var sm = nb8(A, x, y, 1); out[q] = sm <= 2 ? 1 : sm === 3 ? 2 : sm === 4 ? 3 : 4; } }
+        else if (program === 'brain') out[q] = A[q] === 1 ? (nb8(A, x, y, 1) >= 2 ? 2 : 1) : A[q] === 2 ? 3 : (since <= 3 ? 4 : 0);
+        else out[q] = A[q] ? (age[q] >= 8 ? 1 : 2) : since <= 2 ? 3 : since <= 6 ? 4 : 0;
+      }
+      var surv = program === 'maze' ? [1, 2, 3, 4, 5] : program === 'brain' ? [] : [2, 3], birth = program === 'brain' ? [2] : [3];
+      for (i = 0; i <= 8; i++) { icons.push([i * 2, 1, 'h', 3]); icons.push([i * 2, 2, birth.indexOf(i) >= 0 ? 's' : 'h', birth.indexOf(i) >= 0 ? 1 : 3]); icons.push([i * 2, 3, surv.indexOf(i) >= 0 ? 's' : 'h', surv.indexOf(i) >= 0 ? 0 : 3]); }
+      for (i = 0; i <= 8; i++) if (i) icons.push([i * 2, 1, 'k', 0]);
+      label = (program === 'maze' ? 'B3/S12345' : program === 'brain' ? 'B2/S · 3-state' : 'B3/S23') + ' · ' + G + ' gen';
+      bits = G; nbits = 8;
+    } else if (program === 'cyclic') {
+      var K = 5, Gc = rng.int(110, 180), th = 1, moore = rng() < 0.4;
+      for (i = 0; i < N; i++) A[i] = rng.int(0, K - 1);
+      for (g = 0; g < Gc; g++) {
+        for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+          var oc = y * W + x, nx = (A[oc] + 1) % K, c = 0;
+          if (A[((y + H - 1) % H) * W + x] === nx) c++; if (A[((y + 1) % H) * W + x] === nx) c++; if (A[y * W + (x + W - 1) % W] === nx) c++; if (A[y * W + (x + 1) % W] === nx) c++;
+          if (moore) { if (A[((y + H - 1) % H) * W + (x + W - 1) % W] === nx) c++; if (A[((y + 1) % H) * W + (x + 1) % W] === nx) c++; }
+          B[oc] = c >= th ? nx : A[oc];
+        }
+        var t1 = A; A = B; B = t1;
+      }
+      for (i = 0; i < N; i++) out[i] = A[i];
+      for (i = 0; i < K; i++) { icons.push([i * 3, 2, i ? 's' : 'h', i ? i - 1 : 3]); if (i < K) icons.push([i * 3 + 1, 2, 'k', 0]); }
+      label = 'k=5 cycle · ' + Gc + ' gen'; bits = Gc; nbits = 8;
+    } else if (program === 'turmite') {
+      var RULES2 = ['LLRR', 'RLLR', 'LRRL', 'LLRRR', 'RRLLL', 'LRRRR', 'RLLLL', 'LLRRRL'];
+      var rs = rng.pick(RULES2), Kt = rs.length, ax = W >> 1, ay = H >> 1, dir = rng.int(0, 3), DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0], steps = 0, cap = Math.min(400000, N * 40);
+      while (steps < cap) {
+        var ot = ay * W + ax, st = A[ot];
+        dir = (dir + (rs[st] === 'R' ? 1 : 3)) % 4; A[ot] = (st + 1) % Kt;
+        ax += DX[dir]; ay += DY[dir]; steps++;
+        if (ax < 0 || ay < 0 || ax >= W || ay >= H) break;
+      }
+      for (i = 0; i < N; i++) out[i] = A[i] ? ((A[i] - 1) % 4) + 1 : 0;
+      for (i = 0; i < Kt; i++) { icons.push([i * 3, 1, i ? 's' : 'h', i ? (i - 1) % 4 : 3]); icons.push([i * 3 + (rs[i] === 'R' ? 1 : -0) , 2, 'k', 0]); }
+      label = 'Ant ' + rs + ' · ' + steps + ' steps'; bits = steps >> 8; nbits = 10;
+    } else if (program === 'sandpile') {
+      var sp = seeds(), r0 = Math.min(W / sp.length, H) * 0.5, rad = Math.min(W, H) * rng.range(0.44, 0.5);
+      if (W >= H) rad = Math.min(rad, W / sp.length * 0.5); else rad = Math.min(rad, H / sp.length * 0.5);
+      void r0;
+      var grains = Math.round(2.125 * Math.PI * rad * rad), V = new Int32Array(N), touched = new Uint8Array(N);
+      sp.forEach(function (p) { V[p[1] * W + p[0]] += grains; touched[p[1] * W + p[0]] = 1; });
+      var stack = []; sp.forEach(function (p) { stack.push(p[1] * W + p[0]); });
+      var guard = 0;
+      while (stack.length && guard++ < 6e6) {
+        var ix = stack.pop(); if (V[ix] < 4) continue;
+        var tq = V[ix] >> 2; V[ix] -= tq * 4; var xx2 = ix % W, yy2 = (ix / W) | 0;
+        if (xx2 > 0) { V[ix - 1] += tq; touched[ix - 1] = 1; if (V[ix - 1] >= 4) stack.push(ix - 1); }
+        if (xx2 < W - 1) { V[ix + 1] += tq; touched[ix + 1] = 1; if (V[ix + 1] >= 4) stack.push(ix + 1); }
+        if (yy2 > 0) { V[ix - W] += tq; touched[ix - W] = 1; if (V[ix - W] >= 4) stack.push(ix - W); }
+        if (yy2 < H - 1) { V[ix + W] += tq; touched[ix + W] = 1; if (V[ix + W] >= 4) stack.push(ix + W); }
+      }
+      for (i = 0; i < N; i++) out[i] = touched[i] ? [4, 3, 2, 1][Math.min(3, V[i])] : 0;
+      // topple icon: 4 grains → one to each neighbour
+      icons.push([1, 1, 'h', 3], [0, 2, 'h', 3], [1, 2, 's', 0], [2, 2, 'h', 3], [1, 3, 'h', 3]);
+      icons.push([4, 2, 'k', 0]);
+      icons.push([7, 1, 's', 1], [6, 2, 's', 1], [7, 2, 'h', 3], [8, 2, 's', 1], [7, 3, 's', 1]);
+      for (i = 0; i < 4; i++) icons.push([11 + i * 2, 2, i === 3 ? 'h' : 's', i === 3 ? 3 : 3 - i]);
+      label = grains + ' grains'; bits = grains >> 6; nbits = 10;
+    } else if (program === 'ulam') {
+      var born = new Int16Array(N).fill(-1), sp2 = seeds(), gmax = 0;
+      sp2.forEach(function (p) { A[p[1] * W + p[0]] = 1; born[p[1] * W + p[0]] = 0; });
+      var diagN = rng() < 0.35;
+      for (g = 1; g < Math.max(W, H); g++) {
+        var changed = 0;
+        for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) {
+          var ou = y * W + x; if (A[ou]) { B[ou] = 1; continue; }
+          var su = diagN ? A[ou - W - 1] + A[ou - W + 1] + A[ou + W - 1] + A[ou + W + 1] : A[ou - W] + A[ou + W] + A[ou - 1] + A[ou + 1];
+          if (su === 1) { B[ou] = 1; born[ou] = g; changed++; } else B[ou] = 0;
+        }
+        var t2 = A; A = B; B = t2; gmax = g; if (!changed) break;
+      }
+      var rw = Math.max(1, Math.round(gmax / rng.int(10, 16)));
+      for (i = 0; i < N; i++) out[i] = A[i] ? (Math.floor(born[i] / rw) % 4) + 1 : 0;
+      var st3 = diagN ? [[0, 1], [2, 1], [0, 3], [2, 3]] : [[1, 1], [0, 2], [2, 2], [1, 3]];
+      for (y = 1; y <= 3; y++) for (x = 0; x < 3; x++) { var on = st3.some(function (p) { return p[0] === x && p[1] === y; }); icons.push([x, y, on ? 's' : 'h', on ? 0 : 3]); }
+      icons.push([4, 2, 'k', 0]); icons.push([6, 2, 's', 1]);
+      for (i = 0; i < 4; i++) icons.push([9 + i, 2, 's', i]);
+      label = (diagN ? 'Diagonal' : 'Von Neumann') + ' =1 · ' + gmax + ' gen'; bits = gmax; nbits = 8;
+    } else if (program === 'pascal') {
+      var M = rng.pick([5, 7]), cur = new Uint8Array(W), nxt = new Uint8Array(W), mirror = rng() < 0.5, nS = mirror ? 2 : 1, sp3 = [];
+      for (i = 0; i < nS; i++) sp3.push(Math.floor(W * (i + 0.5) / nS));
+      sp3.forEach(function (c) { cur[c] = 1; });
+      for (y = 0; y < H; y++) {
+        for (x = 0; x < W; x++) out[y * W + x] = cur[x] ? ((cur[x] - 1) % 4) + 1 : 0;
+        for (x = 0; x < W; x++) nxt[x] = ((x > 0 ? cur[x - 1] : 0) + (x < W - 1 ? cur[x + 1] : 0) + (M === 7 ? cur[x] : 0)) % M;
+        var t3 = cur; cur = nxt; nxt = t3;
+      }
+      icons.push([0, 1, 's', 0], [2, 1, 's', 0]); if (M === 7) icons.push([1, 1, 's', 0]);
+      icons.push([1, 2, 's', 1]); icons.push([4, 2, 'k', 0]);
+      for (i = 1; i < M; i++) icons.push([5 + i * 2, 2, 's', (i - 1) % 4]);
+      label = (M === 7 ? 'Trinomial' : 'Binomial') + ' mod ' + M; bits = M; nbits = 4;
+    } else if (program === 'primes') {
+      var s0 = rng.pick([1, 1, 41, rng.int(2, 400)]), side = Math.max(W, H) + 2, maxN = s0 + side * side + 4;
+      var comp = new Uint8Array(maxN + 1); comp[0] = comp[1] = 1;
+      for (i = 2; i * i <= maxN; i++) if (!comp[i]) for (var m = i * i; m <= maxN; m += i) comp[m] = 1;
+      var px = W >> 1, py = H >> 1, n = s0, leg = 1, d2 = 0, DX2 = [1, 0, -1, 0], DY2 = [0, -1, 0, 1], cnt = 0, kind = rng.pick(['last', 'gap']), lastP = 0;
+      while (cnt < side * side) {
+        for (var rep = 0; rep < 2; rep++) {
+          for (var l = 0; l < leg; l++) {
+            if (px >= 0 && py >= 0 && px < W && py < H && !comp[n]) {
+              var cls = kind === 'last' ? [1, 3, 7, 9].indexOf(n % 10) : Math.min(3, Math.max(0, ((n - lastP) >> 1) - 1));
+              out[py * W + px] = (cls < 0 ? 0 : cls) + 1; lastP = n;
+            } else if (!comp[n]) lastP = n;
+            px += DX2[d2]; py += DY2[d2]; n++; cnt++;
+          }
+          d2 = (d2 + 1) % 4;
+        }
+        leg++;
+      }
+      // spiral path icon + four residue classes
+      var path = [[1, 2], [2, 2], [2, 1], [1, 1], [0, 1], [0, 2], [0, 3], [1, 3], [2, 3]];
+      path.forEach(function (p, k) { icons.push([p[0], p[1], k % 2 ? 'h' : 's', k % 2 ? 3 : 0]); });
+      for (i = 0; i < 4; i++) icons.push([5 + i * 2, 2, 's', i]);
+      label = 'Ulam from ' + s0 + ' · ' + (kind === 'last' ? 'last digit' : 'prime gap'); bits = s0; nbits = 9;
+    }
+    var grid = [];
+    for (y = 0; y < H; y++) { var row = new Array(W); for (x = 0; x < W; x++) row[x] = out[y * W + x]; grid.push(row); }
+    return { grid: grid, label: label, icons: icons, bits: bits, nbits: nbits };
+  }
+
   function render(ctx, W, H, rng, options) {
     options = options || {};
     var pal = (options.palette && options.palette.length) ? options.palette.slice() : ['#F1ECE2', '#1D1D1F', '#D1462F', '#2F6F9F', '#E0A526'];
@@ -83,7 +237,7 @@
     var ground = pal[gI];
     var key = inks.map(function (i) { return pal[i]; }); // key[0] = strongest ink
 
-    var program = options.forcePattern || weighted(rng, [['elementary', 46], ['totalistic', 30], ['parity', 24]]);
+    var program = options.forcePattern || weighted(rng, [['elementary', 46], ['totalistic', 30], ['parity', 24]].concat(NEW_FAMILIES.map(function (f) { return [f.id, 33]; })));
     var syntax = options.forceSyntax || weighted(rng, [['blocks', 30], ['dots', 22], ['runs', 26], ['punch', 22]]);
 
     // ---- grid ----
@@ -110,7 +264,12 @@
     var grid = [], ruleLabel = '', legend = null, i, x, y;
     var layout = 'cascade', seedMode = '';
     function blankRow() { var a = new Array(fcols); for (var q = 0; q < fcols; q++) a[q] = 0; return a; }
-    if (program === 'elementary' || program === 'totalistic') {
+    if (NEWPROG[program]) {
+      // ---- 12-family minimum (13 Dec 2026): nine more printed programs ----
+      var res = runNew(program, rng, fcols, frows);
+      grid = res.grid; ruleLabel = res.label; layout = res.layout || 'field';
+      legend = { kind: 'gen', icons: res.icons, bits: res.bits, nbits: res.nbits };
+    } else if (program === 'elementary' || program === 'totalistic') {
       layout = rng() < 0.3 ? 'mirror' : 'cascade';
       seedMode = weighted(rng, [['single', 42], ['block', 34], ['sparse', 24]]);
       var steps = layout === 'mirror' ? Math.ceil(frows / 2) + 1 : frows;
@@ -341,6 +500,11 @@
       }
       // state-change key: persisted vs newly changed inks
       units = [st2, span2];
+    } else if (legend.kind === 'gen') {
+      // generic printed legend: icon rows 1–3, each entry [col offset, row, 's'|'h'|'k', ink 0..3]
+      var gw = 0; legend.icons.forEach(function (e) { gw = Math.max(gw, e[0] + 1); });
+      var gs = Math.max(0, Math.floor((hfcols - gw) / 2));
+      legend.icons.forEach(function (e) { var colr = e[2] === 'k' ? hdrInk : key[e[3]]; if (e[2] === 'h') hollow(gs + e[0], e[1], colr); else solid(gs + e[0], e[1], colr); });
     } else {
       // stencil icon (3×3) → XOR → output, centred
       var sx = Math.floor(hfcols / 2) - 4;
@@ -385,6 +549,7 @@
     void units;
 
     var PROGRAM_NAME = { elementary: 'Elementary', totalistic: 'Totalistic', parity: 'Parity Bloom' };
+    NEW_FAMILIES.forEach(function (f) { PROGRAM_NAME[f.id] = f.name; });
     var SYNTAX_NAME = { blocks: 'Blocks', dots: 'Dots', runs: 'Runs', punch: 'Punch' };
     var SEED_NAME = { single: 'Single Cell', block: 'Random Block', random: 'Random Row', sparse: 'Sparse Seeds' };
     var progVal = PROGRAM_NAME[program] + (layout === 'mirror' ? ' · Mirror' : '') + (seedMode ? ' · ' + SEED_NAME[seedMode] : '');
@@ -403,7 +568,7 @@
   window.GenesisEngines = window.GenesisEngines || {};
   window.GenesisEngines['selfscript'] = {
     id: 'selfscript', name: 'SELFSCRIPT', supportsExternalPalette: true,
-    families: [{ id: 'elementary', name: 'Elementary' }, { id: 'totalistic', name: 'Totalistic' }, { id: 'parity', name: 'Parity Bloom' }],
+    families: [{ id: 'elementary', name: 'Elementary' }, { id: 'totalistic', name: 'Totalistic' }, { id: 'parity', name: 'Parity Bloom' }].concat(NEW_FAMILIES),
     traits: { density: true, disc: false }, render: render
   };
 })();
