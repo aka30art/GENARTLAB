@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// FINITE INFINITY v2 verification + contact sheet (13 Dec 2026).
+// FINITE INFINITY v3 verification + contact sheet (13 Dec 2026; v3 flat Bauhaus restoration).
 // Usage (repo root): NODE_PATH=<dir with puppeteer-core> node tools/finite-infinity-check.js [--sheet out.png] [--size 320]
 // Checks: (1) all engines generate through the shell with no page/console errors; (2) FINITE INFINITY families x 7 ratios x
 // 3 palettes + 200 random renders: 0 unpainted pixels, 4 traits, determinism, every palette colour present in pixels;
@@ -65,7 +65,7 @@ const dims = (rw, rh, L) => rw >= rh ? [L, Math.round(L * rh / rw)] : [Math.roun
   res.fails.forEach(f => fails.push(f));
     console.log('families', res.nFamilies, '· renders', res.renders, '· grounds', JSON.stringify(res.modes), '· fusions', JSON.stringify(res.optics), '· mean ms@' + LONG, Math.round(res.ms.reduce((a, b) => a + b, 0) / res.ms.length));
   console.log('families seen', JSON.stringify(res.fam)); console.log('4K ms (1:1,16:9,9:16)', JSON.stringify(res.timing));
-  const worst = Math.max(...Object.values(res.timing).flat()); if (worst > 1500) fails.push('4K slow ' + worst);
+  const worst = Math.max(...Object.values(res.timing).flat()); if (worst > 1000) fails.push('4K slow ' + worst);
   if (SHEET) {
     const r2 = await page.evaluate(() => {
       const E = window.GenesisEngines['finite-infinity'], ALL = window.GenesisAllPalettes(), SIZE = 200, pad = 8, label = 16;
