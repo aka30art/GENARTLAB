@@ -13,7 +13,7 @@ js/universal/rng.js         seeded RNG + 128-bit internal seed generation
 js/universal/zip.js         vanilla ZIP writer (stored entries)
 js/universal/app.js         universal system: generate / export / batch / dedupe / traits
 js/palettes/registry.js     palette-set registry
-js/palettes/<set>.js        one module per palette set (12 sets, 312 palettes)
+js/palettes/<set>.js        one module per palette set (14 sets, 322 palettes)
 js/engines/<engine>.js      one module per engine — pure art logic only
 INVENTORY.md                per-file extraction inventory + palette-set audit
 inventory-parts/            per-engine inventory fragments
@@ -290,19 +290,23 @@ documented grain/post effects):
 ## Universal system behaviour
 
 - **Fully random** outputs, no generation controls. Only choices: engine
-  (or Random), palette set (or Fully Random — All Palettes Combined, 312),
+  (or Random), palette set (or Fully Random — All Palettes Combined, 322),
   aspect ratio, Generate, single export, batch export.
 - **Aspect ratios**: 1:1, 16:9, 9:16, 4:3, 3:4, 7:5, 5:7. Applies to
   preview, single export and batch. Changing the ratio re-renders the
   current artwork (same seed/engine/palette) at the new aspect. Every
   engine adapts layout counts/spacing/extent to width/height (see
   INVENTORY.md per engine) — no stretched or cropped square compositions.
-- **Palette sets (12 sets, 312 palettes)**: A30 OG (30), A30 VIB (30),
-  A30 Muted Earth (25), A30 Pastel Wash (25), A30 Jewel Deep (25),
-  A30 Desert Light (25), A30 Ocean Drift (25), A30 Ink Bloom (25),
-  NBA Teams (30), NHL Teams (32), Premier League (20), F1 Teams (20,
-  added 13 Dec 2026) — every
-  palette has 5 colours. The 8 non-sports sets replaced the Chroma Forge
+- **Palette sets (14 sets, 322 palettes)**: A30 OG (30), A30 VIB (30),
+  Quiet Linen (20), Thermal Spa (20), Moss & Clay (20), Acid Arcade (20),
+  VHS Fever (20), Risograph Zine (20), Oddball Diner (20), Abyssal
+  Biolume (20), NBA Teams (30), NHL Teams (32), Premier League (20),
+  F1 Teams (20, added 13 Dec 2026) — every palette has 5 colours.
+  On 13 Dec 2026 the six generated A30 DNA sets (Muted Earth, Pastel
+  Wash, Jewel Deep, Desert Light, Ocean Drift, Ink Bloom) were replaced
+  by the 8 hand-curated quirky original sets above (calm, misty, earthy,
+  neon, retro-glitch, riso, diner pop, deep-sea glow; see the
+  "Quirky original palette sets" section). History of the 10 Dec rebuild: The 8 non-sports sets replaced the Chroma Forge
   catalogues wholesale on 10 Dec 2026 (user decision: keep NHL/NBA/
   Premier League exactly as-is, completely redo the other sets, and
   definitely include the user's two sets A30 OG and A30 VIB as the
@@ -2168,3 +2172,26 @@ with its livery reference and colour roles, and a `colourNames` list. Every pale
 colours (minimum RGB distance 59 or more) and a dark/light pair with at least 10.8:1 contrast.
 Registry: 12 sets / 312 palettes. No engine files were changed.
 
+
+## Quirky original palette sets (13 Dec 2026)
+
+User decision: keep A30 OG and A30 VIB (byte-identical) and all sports sets; redo the rest as really
+unique, quirky sets ("some very calm and chill, some neon and crazy, some earthy calming").
+The six generated A30 DNA sets (a30-muted-earth, a30-pastel-wash, a30-jewel-deep, a30-desert-light,
+a30-ocean-drift, a30-ink-bloom; 150 palettes) were deleted from js/palettes/ and index.html and
+replaced by 8 hand-curated original sets of 20 palettes x 5 colours (160 palettes):
+
+- **Quiet Linen** (`js/palettes/quiet-linen.js`, id `quiet-linen`) — Very calm & chill: meditative morning light, matcha mist, warm oatmeal, foggy sage, river stone, unbleached paper.
+- **Thermal Spa** (`js/palettes/thermal-spa.js`, id `thermal-spa`) — Calm, misty & atmospheric: Japanese onsen & Nordic bathhouse — hinoki cedar, mineral turquoise, wet slate, warm steam cream, eucalyptus.
+- **Moss & Clay** (`js/palettes/moss-and-clay.js`, id `moss-and-clay`) — Earthy & calming: raw terracotta, kiln ochre, forest lichen, peat umber, chalk lime — grounded, tactile, organic stillness.
+- **Acid Arcade** (`js/palettes/acid-arcade.js`, id `acid-arcade`) — Crazy neon & electric: laser magenta, hyper-cyan, radioactive lime, UV violet, CRT pitch black — rave / 90s arcade voltage.
+- **VHS Fever** (`js/palettes/vhs-fever.js`, id `vhs-fever`) — Quirky neon-retro / analog glitch: hot coral, phosphor mint, chroma-bleed cobalt, static lilac, magnetic-tape charcoal.
+- **Risograph Zine** (`js/palettes/riso-zine.js`, id `riso-zine`) — Quirky printmaker: indie risograph overprints in real riso ink hues — fluorescent orange, cornflower, sunflower, hunter teal, bubblegum pink on warm newsprint.
+- **Oddball Diner** (`js/palettes/oddball-diner.js`, id `oddball-diner`) — Playful, eccentric & weird: pistachio gelato, cherry soda, mustard booth, turquoise Formica, milkshake cream, licorice — retro diner pop.
+- **Abyssal Biolume** (`js/palettes/abyssal-biolume.js`, id `abyssal-biolume`) — Deep-sea eccentric: midnight trench indigo, jellyfish electric coral, anglerfish chartreuse, bioluminescent aqua, bone white.
+
+Checks (headless Chrome, real page): 0 page/console errors; every palette has 5 unique valid #RRGGBB
+colours, minimum within-palette RGB distance 42.4 (rule >= 40), dark/light WCAG contrast at least
+7.06:1 (rule >= 7); 0 duplicate palette names across all sets; 656 renders (41 engines x 2 palettes x
+8 sets) with 0 exceptions and 0 unpainted pixels; tools/family-export-check.js ALL CHECKS PASS.
+Registry: 14 sets / 322 palettes. Engine files unchanged (41 engines / 541 families).

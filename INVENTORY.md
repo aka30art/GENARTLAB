@@ -139,27 +139,31 @@ definitely include the user's two sets A30 OG and A30 VIB, which serve
 as the reference for diversity and DNA). The 8 Chroma Forge sets below
 were replaced by 8 new sets; NHL/NBA/Premier League are byte-identical
 to the 6 Dec 2026 versions. The selector/registry now contain ONLY the
-11 sets in the table below (12 since F1 Teams was added on 13 Dec 2026).
+11 sets in the table below (12 since F1 Teams was added on 13 Dec 2026; 14 since the six generated A30 DNA sets were replaced by 8 quirky original sets on 13 Dec 2026).
 
 | Set | Source | Palettes | Colours/palette | Extraction |
 |---|---|---|---|---|
 | A30 OG | A30-palette.pdf | 30 | 5 | Verbatim extraction (30 named palettes; 13 had 6 colours, 17 had 5); 6→5 rule: protect Background, Accent and darkest colour, drop the most redundant remaining colour (13 dropped, listed in workspace/genesis-palettes-staging/PALETTE-REBUILD-REPORT.md) |
 | A30 VIB | Vibrant_Neon_30_Palettes.pdf | 30 | 5 | Verbatim extraction (30 × 6 colours, same 30 names in the same order as OG); 6→5 rule as above (30 dropped, listed in the staging report). Palette names carry a " VIB" suffix so names stay unique across the registry |
-| A30 Muted Earth | Generated from A30 DNA | 25 | 5 | Seeded deterministic generation (seed 20261210), audit-repaired |
-| A30 Pastel Wash | Generated from A30 DNA | 25 | 5 | Seeded deterministic generation, audit-repaired |
-| A30 Jewel Deep | Generated from A30 DNA | 25 | 5 | Seeded deterministic generation, audit-repaired |
-| A30 Desert Light | Generated from A30 DNA | 25 | 5 | Seeded deterministic generation, audit-repaired |
-| A30 Ocean Drift | Generated from A30 DNA | 25 | 5 | Seeded deterministic generation, audit-repaired |
-| A30 Ink Bloom | Generated from A30 DNA | 25 | 5 | Seeded deterministic generation, audit-repaired |
+| Quiet Linen (`quiet-linen`) | Original, hand-curated 13 Dec 2026 | 20 | 5 | Very calm & chill: meditative morning light, matcha mist, warm oatmeal, foggy sage, river stone, unbleached paper. Sample: Matcha Morning, Unbleached Hour, Fog on the Sage Field |
+| Thermal Spa (`thermal-spa`) | Original, hand-curated 13 Dec 2026 | 20 | 5 | Calm, misty & atmospheric: Japanese onsen & Nordic bathhouse — hinoki cedar, mineral turquoise, wet slate, warm steam cream, eucalyptus. Sample: Hinoki Steam, Mineral Spring Turquoise, Wet Slate Sauna |
+| Moss & Clay (`moss-and-clay`) | Original, hand-curated 13 Dec 2026 | 20 | 5 | Earthy & calming: raw terracotta, kiln ochre, forest lichen, peat umber, chalk lime — grounded, tactile, organic stillness. Sample: Raw Terracotta Pot, Kiln Ochre Hearth, Forest Lichen Wall |
+| Acid Arcade (`acid-arcade`) | Original, hand-curated 13 Dec 2026 | 20 | 5 | Crazy neon & electric: laser magenta, hyper-cyan, radioactive lime, UV violet, CRT pitch black — rave / 90s arcade voltage. Sample: Laser Magenta Overdrive, Hyper Cyan Rave, Radioactive Lime Pit |
+| VHS Fever (`vhs-fever`) | Original, hand-curated 13 Dec 2026 | 20 | 5 | Quirky neon-retro / analog glitch: hot coral, phosphor mint, chroma-bleed cobalt, static lilac, magnetic-tape charcoal. Sample: Tracking Error Coral, Phosphor Mint Rewind, Chroma Bleed Cobalt |
+| Risograph Zine (`riso-zine`) | Original, hand-curated 13 Dec 2026 | 20 | 5 | Quirky printmaker: indie risograph overprints in real riso ink hues — fluorescent orange, cornflower, sunflower, hunter teal, bubblegum pink on warm newsprint. Sample: Fluoro Orange Overprint, Cornflower Misregistration, Sunflower Staple Bind |
+| Oddball Diner (`oddball-diner`) | Original, hand-curated 13 Dec 2026 | 20 | 5 | Playful, eccentric & weird: pistachio gelato, cherry soda, mustard booth, turquoise Formica, milkshake cream, licorice — retro diner pop. Sample: Pistachio Gelato Booth, Cherry Soda Fizz, Mustard Booth Romance |
+| Abyssal Biolume (`abyssal-biolume`) | Original, hand-curated 13 Dec 2026 | 20 | 5 | Deep-sea eccentric: midnight trench indigo, jellyfish electric coral, anglerfish chartreuse, bioluminescent aqua, bone white. Sample: Trench Indigo Glow, Anglerfish Lantern, Jellyfish Bell Coral |
 | NBA Teams | NBA_TEAMS_CHROMA_FORGE_PALETTE_CATALOGUE.pdf | 30 | 5 | Complete (30 franchises / 150 swatches as stated) — UNTOUCHED |
 | NHL Teams | NHL_TEAMS_CHROMA_FORGE_PALETTE_CATALOGUE.pdf | 32 | 5 | Complete (32 franchises / 160 swatches as stated) — UNTOUCHED |
 | Premier League | PREMIER_LEAGUE_CHROMA_FORGE_PALETTE_CATALOGUE.pdf | 20 | 5 | Complete (20 clubs / 100 swatches as stated) — UNTOUCHED. Note: the club list in this set is stale (Coventry City, Hull City, Ipswich Town in; Burnley, West Ham, Wolves out) — a separate data issue, NOT fixed by the 10 Dec rebuild; LUNAR ABBR spells the correct 2025–26 clubs |
 | F1 Teams | Official F1 2026 timing TeamColours + team/sponsor brand guidelines + Pantone sRGB (researched 13 Dec 2026) | 20 | 5 | Added 13 Dec 2026: 11 constructors from the 2026 grid + 9 historic liveries; each palette has a comment with its livery reference and colour roles, plus colourNames |
 
-**Total: 312 palettes across 12 sets** (292 across 11 before F1 Teams was
-added on 13 Dec 2026), plus "Fully Random — All Palettes Combined (312)" in
-the selector. "One per palette — full set": A30 OG 30, A30 VIB 30, each new
-set 25, NHL 32, NBA 30, Premier League 20, F1 Teams 20, Combined 312.
+**Total: 322 palettes across 14 sets** (292 across 11 before F1 Teams was
+added on 13 Dec 2026, then 312 across 12; the six generated A30 DNA sets,
+150 palettes, were replaced by 8 quirky original sets, 160 palettes, on 13 Dec
+2026), plus "Fully Random — All Palettes Combined (322)" in the selector.
+"One per palette — full set": A30 OG 30, A30 VIB 30, each quirky set 20, NHL
+32, NBA 30, Premier League 20, F1 Teams 20, Combined 322.
 
 ### Distinctiveness audit (all 292 palettes, 10 Dec 2026 rebuild)
 
@@ -2954,3 +2958,26 @@ each 2026 constructor (the same for every 2026 race); (2) team or sponsor brand-
 #RRGGBB per palette, minimum within-palette RGB distance 59 or more, dark/light WCAG contrast at
 least 10.8:1, and no palette name repeated across sets.
 
+
+## Quirky original palette sets (13 Dec 2026)
+
+User decision: keep A30 OG and A30 VIB (byte-identical) and all sports sets; redo the rest as really
+unique, quirky sets ("some very calm and chill, some neon and crazy, some earthy calming").
+The six generated A30 DNA sets (a30-muted-earth, a30-pastel-wash, a30-jewel-deep, a30-desert-light,
+a30-ocean-drift, a30-ink-bloom; 150 palettes) were deleted from js/palettes/ and index.html and
+replaced by 8 hand-curated original sets of 20 palettes x 5 colours (160 palettes):
+
+- **Quiet Linen** (`js/palettes/quiet-linen.js`, id `quiet-linen`) — Very calm & chill: meditative morning light, matcha mist, warm oatmeal, foggy sage, river stone, unbleached paper.
+- **Thermal Spa** (`js/palettes/thermal-spa.js`, id `thermal-spa`) — Calm, misty & atmospheric: Japanese onsen & Nordic bathhouse — hinoki cedar, mineral turquoise, wet slate, warm steam cream, eucalyptus.
+- **Moss & Clay** (`js/palettes/moss-and-clay.js`, id `moss-and-clay`) — Earthy & calming: raw terracotta, kiln ochre, forest lichen, peat umber, chalk lime — grounded, tactile, organic stillness.
+- **Acid Arcade** (`js/palettes/acid-arcade.js`, id `acid-arcade`) — Crazy neon & electric: laser magenta, hyper-cyan, radioactive lime, UV violet, CRT pitch black — rave / 90s arcade voltage.
+- **VHS Fever** (`js/palettes/vhs-fever.js`, id `vhs-fever`) — Quirky neon-retro / analog glitch: hot coral, phosphor mint, chroma-bleed cobalt, static lilac, magnetic-tape charcoal.
+- **Risograph Zine** (`js/palettes/riso-zine.js`, id `riso-zine`) — Quirky printmaker: indie risograph overprints in real riso ink hues — fluorescent orange, cornflower, sunflower, hunter teal, bubblegum pink on warm newsprint.
+- **Oddball Diner** (`js/palettes/oddball-diner.js`, id `oddball-diner`) — Playful, eccentric & weird: pistachio gelato, cherry soda, mustard booth, turquoise Formica, milkshake cream, licorice — retro diner pop.
+- **Abyssal Biolume** (`js/palettes/abyssal-biolume.js`, id `abyssal-biolume`) — Deep-sea eccentric: midnight trench indigo, jellyfish electric coral, anglerfish chartreuse, bioluminescent aqua, bone white.
+
+Checks (headless Chrome, real page): 0 page/console errors; every palette has 5 unique valid #RRGGBB
+colours, minimum within-palette RGB distance 42.4 (rule >= 40), dark/light WCAG contrast at least
+7.06:1 (rule >= 7); 0 duplicate palette names across all sets; 656 renders (41 engines x 2 palettes x
+8 sets) with 0 exceptions and 0 unpainted pixels; tools/family-export-check.js ALL CHECKS PASS.
+Registry: 14 sets / 322 palettes. Engine files unchanged (41 engines / 541 families).
