@@ -119,3 +119,17 @@ the fan with too many crossing lines — shrunk to 13–19% radius;
 (3) the echo disc landed on a fan origin — now kept ≥0.30 × short
 edge from both origins; (4) Sweep curves bulged outside the frame
 — control points now clamped inside the frame.
+
+
+## Families added 13 Dec 2026 (12-family minimum, batch 8)
+
+Now 12 families. The original four keep their exact code paths and rng order.
+
+- Corona [corona]: one fan radiating from behind the hero disc to the whole frame perimeter, rays kinked on a ring band (a twisting sunburst); every third ray redrawn across the disc as a bent spoke.
+- Zenith [zenith]: a single fan rising from the bottom (or top) edge midpoint onto the other three edges, the hero disc on its axis like a sun over a horizon.
+- Stepped Frames [stepped]: opposite-corner fans whose lines jog out on one band and back on a second, reading as offset nested frames.
+- Chamfer Frames [chamfer]: opposite-corner fans that run diagonally to an elbow then turn exactly horizontal/vertical into the edge, a woven lattice of chamfered L-frames.
+- Lightning [lightning]: adjacent-corner fans zigzagging through three alternating kinks.
+- Pinwheel [pinwheel]: four corner fans, each opening onto the next edge round the frame, all bending the same way about a centred disc.
+- Envelope [envelope]: string art in two opposite corners; kinked straight threads trace two curved envelopes meeting in a lens.
+- Twin Suns [twin]: fans from the short-edge midpoints crossing two staggered discs (hero disc + a second disc in the brighter accent with a quiet ring), redrawn across both.

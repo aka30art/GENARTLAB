@@ -47,6 +47,15 @@
 //   Basin   — a rimmed depression
 //   Delta   — a fan of carved channels spreading toward the viewer
 //   Eclipse — radial crater: raised rim, sunken centre, crescent bite
+// Added 13 Dec 2026 (12-family minimum; same slices, beds and light):
+//   Mesa         — flat caprock plateau and buttes with steep scarps
+//   Dune Sea     — asymmetric transverse dunes, gentle windward, steep lee
+//   Terraces     — a hill cut into flat paddy steps with crisp risers
+//   Volcano      — summit cone with a caldera and radial gullies
+//   Canyon       — a meandering gorge incised in stepped walls
+//   Karst Towers — a field of steep rounded limestone towers
+//   Fold Belt    — plunging ridge-and-valley folds
+//   Rift Valley  — a graben floor between stepped, back-tilted fault blocks
 //
 // Palette roles (no hardcoded colours): colours are ordered by
 // luminance. Bed colours follow a seeded luminance walk (mostly one
@@ -76,8 +85,21 @@
     { id: 'ridge',   name: 'Ridge' },
     { id: 'basin',   name: 'Basin' },
     { id: 'delta',   name: 'Delta' },
-    { id: 'eclipse', name: 'Eclipse' }
+    { id: 'eclipse', name: 'Eclipse' },
+    { id: 'mesa',     name: 'Mesa' },
+    { id: 'dunes',    name: 'Dune Sea' },
+    { id: 'terraces', name: 'Terraces' },
+    { id: 'volcano',  name: 'Volcano' },
+    { id: 'canyon',   name: 'Canyon' },
+    { id: 'karst',    name: 'Karst Towers' },
+    { id: 'fold',     name: 'Fold Belt' },
+    { id: 'rift',     name: 'Rift Valley' }
   ];
+  /* unforced pool: Eclipse stays rare; the other 11 share the rest */
+  var POOL = [0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11];
+  var NEW_IDS = { mesa: 1, dunes: 1, terraces: 1, volcano: 1, canyon: 1, karst: 1, fold: 1, rift: 1 };
+  function sig(v) { return 1 / (1 + Math.exp(-v)); }
+  function frac(v) { return v - Math.floor(v); }
 
   /* ---------- colour helpers ---------- */
   function rgbOf(hex) {
@@ -117,7 +139,7 @@
       /* family roll: Eclipse rare (~6%), the rest share the remainder */
       var roll = rng();
       var fam = roll < 0.06 ? FAMILIES[3]
-              : FAMILIES[Math.min(2, Math.floor((roll - 0.06) / 0.94 * 3))];
+              : FAMILIES[POOL[Math.min(10, Math.floor((roll - 0.06) / 0.94 * 11))]];
       if (options.forcePattern) { /* test harness only; shell never sets it */
         for (var fi = 0; fi < FAMILIES.length; fi++)
           if (FAMILIES[fi].id === options.forcePattern) fam = FAMILIES[fi];
@@ -177,8 +199,71 @@
         chanPhase: rng() * Math.PI * 2,
         biteAng: rng() * Math.PI * 2
       };
+      var isNew = NEW_IDS[fam.id] === 1, NX = [];
+      var waveK = { mesa: 0.3, dunes: 0.25, terraces: 0.55, volcano: 0.35, canyon: 0.3,
+                    karst: 0.35, fold: 0.3, rift: 0.3 }[fam.id] || 1;
+      function newHeight(x, y) {
+        var ca = Math.cos(feat.ang), sa = Math.sin(feat.ang);
+        var along = x * ca + y * sa, perp = -x * sa + y * ca;
+        var h = 0, d, r, q, i;
+        if (fam.id === 'mesa') {
+          for (i = 0; i < NX.length; i++) {
+            var mx = (x - NX[i].x) / NX[i].r, my = (y - NX[i].y) / (NX[i].r * 0.8);
+            var m2 = mx * mx, n2 = my * my;
+            d = Math.sqrt(Math.sqrt(m2 * m2 + n2 * n2));       /* superellipse */
+            h += NX[i].h * sig((1 - d) * 18) + 0.18 * NX[i].h * Math.exp(-(d - 1.15) * (d - 1.15) * 9);
+          }
+          h += 0.05 * Math.sin(along * 9) - 0.15;
+        } else if (fam.id === 'dunes') {
+          var ph = perp * 3.4 + 0.35 * Math.sin(along * 2.2 + feat.bendPhase) + 0.12 * Math.sin(along * 5.3);
+          var f = frac(ph);
+          var s = f < 0.78 ? f / 0.78 : (1 - f) / 0.22;
+          s = s * s * (3 - 2 * s);
+          h = 0.8 * s * (0.72 + 0.28 * Math.sin(along * 1.4 + feat.chanPhase));
+        } else if (fam.id === 'terraces') {
+          var tx = (x - feat.cx) / feat.squash, ty = y - feat.cy;
+          r = Math.sqrt(tx * tx + ty * ty);
+          h = 1.3 * Math.exp(-(r / 0.62) * (r / 0.62)) + 0.18 * Math.sin(along * 3 + feat.bendPhase);
+        } else if (fam.id === 'volcano') {
+          var vx = x - feat.cx, vy = y - feat.cy;
+          r = Math.sqrt(vx * vx + vy * vy);
+          var cone = Math.max(0, 1 - r / 0.95); cone = cone * Math.sqrt(cone);
+          h = 1.35 * cone - 0.75 * Math.exp(-(r / 0.14) * (r / 0.14));
+          var ga = Math.atan2(vy, vx);
+          h *= 1 - 0.16 * (0.5 + 0.5 * Math.cos(ga * 11 + 2.5 * Math.sin(r * 6))) * clamp(r / 0.22, 0, 1);
+        } else if (fam.id === 'canyon') {
+          var pb = perp - feat.bendAmp * 1.6 * Math.sin(along * feat.bendFreq * 1.2 + feat.bendPhase);
+          var cw = clamp(1 - Math.abs(pb) / 0.26, 0, 1) * 3;      /* 3 wall steps */
+          q = Math.floor(cw); var fr = cw - q;
+          var stepped = (q + sig((fr - 0.5) * 14)) / 3;
+          h = 0.75 - 1.3 * stepped + 0.12 * Math.abs(pb);
+        } else if (fam.id === 'karst') {
+          for (i = 0; i < NX.length; i++) {
+            var kx = (x - NX[i].x) / NX[i].r, ky = (y - NX[i].y) / NX[i].r;
+            var k2 = kx * kx + ky * ky;
+            if (k2 > 9) continue;
+            h += NX[i].h * Math.exp(-(k2 + k2 * k2));
+          }
+          h -= 0.2;
+        } else if (fam.id === 'fold') {
+          var u = perp * 3.0 + 0.3 * Math.sin(along * 1.6 + feat.bendPhase);
+          var tri = 1 - Math.abs(2 * frac(u) - 1);
+          tri = tri * tri * (3 - 2 * tri);
+          var plunge = 0.55 + 0.45 * Math.cos(along * 1.25 + feat.chanPhase);
+          h = 1.35 * tri * plunge - 0.15;
+        } else { /* rift */
+          var pr = perp - 0.06 * Math.sin(along * 2.1 + feat.bendPhase);
+          var ap = Math.abs(pr), w0 = 0.16;
+          h = -0.55 + 0.42 * sig((ap - w0) * 40) + 0.34 * sig((ap - w0 - 0.2) * 40)
+            + 0.26 * sig((ap - w0 - 0.42) * 40);
+          h -= 0.35 * (ap > w0 ? frac((ap - w0) / 0.21) * 0.21 : 0);   /* back-tilt */
+          h -= 0.2 * Math.exp(-(pr / 0.03) * (pr / 0.03));             /* axial stream */
+        }
+        return h;
+      }
       function featureHeight(x, y) {
         var h = 0, d, r;
+        if (isNew) return newHeight(x, y);
         if (fam.id === 'ridge') {
           var ca = Math.cos(feat.ang), sa = Math.sin(feat.ang);
           var along = x * ca + y * sa;
@@ -236,6 +321,18 @@
         return h;
       }
       function heightAt(x, y) { /* world units; x across, y depth */
+        if (isNew) {
+          var hn = featureHeight(x, y);
+          for (var j = 0; j < waves.length; j++) {
+            var wj = waves[j];
+            hn += waveK * wj.amp * Math.sin((x * wj.dx + y * wj.dy) * wj.freq * Math.PI + wj.phase);
+          }
+          if (fam.id === 'terraces') {               /* flat paddies, crisp risers */
+            var qv = (hn + 0.4) * 6, qf = Math.floor(qv);
+            hn = (qf + sig((qv - qf - 0.82) * 30)) / 6 * 1.2 - 0.4;
+          }
+          return hn;
+        }
         var h = featureHeight(x, y);
         for (var i = 0; i < waves.length; i++) {
           var w = waves[i];
@@ -258,6 +355,20 @@
       var lightSide = rng() < 0.5 ? -1 : 1;
       var lightAng = lightSide * (0.55 + rng() * 0.5);  /* from upper left/right */
       var lx = Math.sin(lightAng), lz = -Math.cos(lightAng) * 0.3;
+      /* new families with placed landforms (rng only on these paths) */
+      if (fam.id === 'mesa' || fam.id === 'karst') {
+        var nX = fam.id === 'mesa' ? 3 + Math.floor(rng() * 2) : 8 + Math.floor(rng() * 5);
+        var spanX = W / S * zoomMul * 0.95;
+        for (var xi = 0; xi < nX; xi++) {
+          var big = fam.id === 'mesa' && xi === 0;
+          NX.push({
+            x: big ? feat.cx * 0.6 : (rng() - 0.5) * spanX,
+            y: big ? feat.cy * 0.5 : (rng() - 0.5) * depthSpan * 0.85,
+            r: fam.id === 'mesa' ? (big ? 0.42 + rng() * 0.12 : 0.1 + rng() * 0.1) : 0.07 + rng() * 0.07,
+            h: fam.id === 'mesa' ? (big ? 1.0 : 0.75 + rng() * 0.35) : 0.9 + rng() * 0.6
+          });
+        }
+      }
 
       /* ---------- beds: runs of slices, colour by luminance walk ------- */
       var beds = [];  /* {from, to, tone} slice ranges */

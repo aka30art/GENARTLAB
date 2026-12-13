@@ -45,3 +45,18 @@ Moderate. Geometry, flow behaviour and alpha layering are untouched, and water/l
 
 ## Aspect handling
 `render(ctx,width,height,rng,options)`. W/H are the frame dimensions; pixel parameters scale by S=shortEdge/900 and positions/extents use W and H separately. Field counts (strata, streams, trees, major ribbons, branches, contours, microcells, filaments, eddies) scale by long/short so density per short-edge square is constant; the river variable was renamed `riverWidth` to avoid colliding with the width parameter. At 1:1 S, counts and rng consumption are exactly as before (stub-canvas op hash identical to the pre-change square render). Tree Islands trait reports the actual (aspect-scaled) tree count.
+
+
+## Families added 13 Dec 2026 (12-family minimum, batch 8)
+
+Now 12 families. The original four keep their exact code paths and rng order.
+
+- Oxbow Meanders [oxbow]: looping meanders with abandoned crescent oxbow lakes.
+- Confluence [confluence]: two rivers enter at the top and merge mid-frame.
+- Alluvial Fan [fan]: a narrow head that spreads into a wide fan downstream.
+- Lake Basin [lake]: the river swells into a lake and narrows again.
+- Cataracts [cataract]: rock bars across the channel pinch it into rapids.
+- Sandbar Islands [islands]: a few large islands split a broad channel.
+- Fault Line [fault]: a fault-controlled river with sharp angular bends and dashed scarp traces.
+- Anabranch [anabranch]: twin channels round a spine of wooded islands.
+Each new mode adds a streamline mapping term (x = c(y) + s*off(y) + v*b(y)) to the flow field and places microcells, filaments and eddies in the reshaped corridor. Tree Islands trait reports the actual island count for new modes.

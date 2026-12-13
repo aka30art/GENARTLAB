@@ -29,7 +29,21 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function rgb(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
 function alpha(h,a){const c=rgb(h);return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')'}
 window.GenesisEngines = window.GenesisEngines || {};
-const FAMILY_IDS=['braided','meandering','delta','canyon'], FAMILY_NAMES=['Braided River','Meandering River','Delta','Canyon'];
+// Families (12). Added 13 Dec 2026 for the 12-family minimum — same flow
+// lines, tree islands, contours, microcells and filaments; each new mode
+// reshapes the corridor (centreline, width profile, arm offsets) or the
+// island layout, and adds its own mapping term to the flow field:
+//   Oxbow Meanders — looping meanders with abandoned crescent oxbow lakes
+//   Confluence     — two rivers enter at the top and merge mid-frame
+//   Alluvial Fan   — a narrow head that spreads into a wide fan downstream
+//   Lake Basin     — the river swells into a lake and narrows again
+//   Cataracts      — rock bars across the channel pinch it into rapids
+//   Sandbar Islands— a few large islands split a broad channel
+//   Fault Line     — a fault-controlled river with sharp angular bends
+//   Anabranch      — twin channels round a spine of wooded islands
+// The original four keep their exact code paths and rng order.
+const FAMILY_IDS=['braided','meandering','delta','canyon','oxbow','confluence','fan','lake','cataract','islands','fault','anabranch'], FAMILY_NAMES=['Braided River','Meandering River','Delta','Canyon','Oxbow Meanders','Confluence','Alluvial Fan','Lake Basin','Cataracts','Sandbar Islands','Fault Line','Anabranch'];
+const NEW_MODES={oxbow:1,confluence:1,fan:1,lake:1,cataract:1,islands:1,fault:1,anabranch:1};
 window.GenesisEngines['virelith'] = {
  id:'virelith', name:'Virelith — Living Currents', supportsExternalPalette:true,
  families:FAMILY_IDS.map((id,i)=>({id:id,name:FAMILY_NAMES[i]})), /* one-per-family export; options.forcePattern = id */
@@ -73,9 +87,36 @@ window.GenesisEngines['virelith'] = {
    if(mode==='meandering')x=W*.5+Math.sin(t*4.3+phase)*amp*1.6+Math.sin(t*8.5+phase)*amp*.22;
    if(mode==='delta')x=W*.5+Math.sin(t*4+phase)*amp*.8;
    if(mode==='canyon')x=W*.5+Math.sin(t*4+phase)*amp*.5;
+   if(NEW_MODES[mode]===1){
+    const a2=meander*1.12;
+    if(mode==='oxbow')x=W*.5+Math.sin(t*3.4+phase)*a2*1.85+Math.sin(t*10.2+phase*1.3)*a2*.22;
+    else if(mode==='confluence'||mode==='lake'||mode==='anabranch')x=W*.5+Math.sin(t*3.6+phase)*a2*.55;
+    else if(mode==='fan')x=W*.5+Math.sin(t*2.6+phase)*a2*.35;
+    else if(mode==='cataract')x=W*.5+Math.sin(t*4.4+phase)*a2*.7;
+    else if(mode==='islands')x=W*.5+Math.sin(t*3+phase)*a2*.5;
+    else{const u=t*2.6+phase/6.28;x=W*.5+a2*1.25*(1-4*Math.abs(u-Math.floor(u)-.5))+Math.sin(t*9+phase)*a2*.08;}
+   }
    return x;
   }
-  function corridorDistance(x,y,phase,meander){return Math.abs(x-centerAt(y,phase,meander,mode))}
+  // New modes: width profile b(y) and arm offset off(y) of the corridor.
+  function widthAt(y){
+   const t=y/H;
+   if(mode==='fan'){const tc=clamp(t,0,1.05);return .32+2.3*tc*Math.sqrt(tc);}
+   if(mode==='lake'){const d=(t-lakeY)/.15;return 1+2.3*Math.exp(-d*d);}
+   if(mode==='cataract'){let b=1;for(const c of cataY){const d=(t-c)/.045;b-=.42*Math.exp(-d*d);}return b;}
+   if(mode==='confluence')return .55+.45*clamp((t-.2)/.4,0,1);
+   if(mode==='islands')return 1.45;
+   return 1;
+  }
+  function armAt(y){
+   if(mode==='confluence'){const t=clamp((y/H-.18)/.42,0,1);return W*.25*(1-t*t*(3-2*t));}
+   if(mode==='anabranch')return riverWidth*1.5;
+   return 0;
+  }
+  function corridorX(y,u){const c=centerAt(y,phase,meander,mode),a=armAt(y);return c+(a?(u<0?-a:a):0)+u*riverWidth*2.7*widthAt(y)*(a?.55:1);}
+  function corridorDistance(x,y,phase,meander){
+   if(NEW_MODES[mode]===1){const c=centerAt(y,phase,meander,mode),a=armAt(y);let d=Math.abs(x-c);if(a)d=Math.abs(d-a)+riverWidth*.8;return d/widthAt(y);}
+   return Math.abs(x-centerAt(y,phase,meander,mode))}
  // --- Universal palette adapter ---
  // External palette (universal, GENARTLAB palette adjustment): preserve the
  // original ground hierarchy — darkest colour is background 82% of the time,
@@ -107,6 +148,7 @@ window.GenesisEngines['virelith'] = {
 const riverWidth=rr(24,76)*S, streamCount=scaled(Math.floor(rr(65,125))), meander=rr(24,105)*1.25*S;
  const detail=rr(.42,.98), treeCount=scaled(Math.floor(rr(24,67))), maxTree=Math.floor(rr(2,8)), branch=rr(.32,.82), clearance=rr(7,22)*S;
  const mode0=pick(FAMILY_IDS), mode=(options&&FAMILY_IDS.indexOf(options.forcePattern)>=0)?options.forcePattern:mode0, phase=rr(0,6.28), showContours=rng()<.72, showFilaments=rng()<.88;
+ const isNewMode=NEW_MODES[mode]===1, lakeY=.4+.2*(phase/6.28), cataY=[.28+.05*Math.sin(phase),.55,.8-.04*Math.cos(phase)];
  usedColours.add(bg);usedColours.add(light);ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
  // Subtle watershed strata behind the river.
  for(let i=0;i<scaled(235);i++){
@@ -116,7 +158,23 @@ const riverWidth=rr(24,76)*S, streamCount=scaled(Math.floor(rr(65,125))), meande
  }
  // No broad filled underlay: the river is defined by individual flow lines only.
  // This removes the oversized ribbon that ignored the tree-island and branching rules.
- const trees=makeTrees(treeCount,maxTree,land);
+ let trees=makeTrees(treeCount,maxTree,land);
+ // New modes: island layouts (rng drawn only on these paths).
+ if(isNewMode){
+  const fits=(x,y,r)=>trees.every(t=>Math.hypot(t.x-x,t.y-y)>t.r+r+6*S);
+  const clearOf=(x,y,r)=>{trees=trees.filter(t=>Math.hypot(t.x-x,t.y-y)>t.r+r+(clearance+2)*.5+4*S);};
+  if(mode==='islands'){
+   const n=scaled(4+Math.floor(rng()*4));
+   for(let i=0;i<n;i++){const y=H*(i+.5)/n+rr(-H*.04,H*.04),r=rr(22,44)*S,x=centerAt(y,phase,meander,mode)+rr(-riverWidth*1.6,riverWidth*1.6);clearOf(x,y,r);trees.push({x,y,r,seed:rng(),tone:pickCol(land)});}
+  }else if(mode==='cataract'){
+   for(const c of cataY){const y=H*c,cx=centerAt(y,phase,meander,mode),half=riverWidth*2.6*widthAt(y)+30*S;let x=cx-half;
+    while(x<cx+half){const r=rr(5,11)*S;x+=r;const yy=y+rr(-6,6)*S;clearOf(x,yy,r);trees.push({x,y:yy,r,seed:rng(),tone:pickCol(land)});x+=r+rr(9,20)*S+(clearance+2)*2;}}
+  }else if(mode==='anabranch'){
+   let y=rr(10,40)*S;while(y<H){const r=rr(9,20)*S,x=centerAt(y,phase,meander,mode)+rr(-6,6)*S;clearOf(x,y,r);trees.push({x,y,r,seed:rng(),tone:pickCol(land)});y+=2*r+rr(18,40)*S;}
+  }else if(mode==='lake'){
+   const n=scaled(2+Math.floor(rng()*3));for(let i=0;i<n;i++){const y=H*(lakeY+rr(-.06,.06)),r=rr(10,20)*S,x=centerAt(y,phase,meander,mode)+rr(-1,1)*riverWidth*3.5;if(fits(x,y,r)){clearOf(x,y,r);trees.push({x,y,r,seed:rng(),tone:pickCol(land)});}}
+  }
+ }
  const obstacleGap=clearance+2;
  for(const t of trees){
    ctx.beginPath();ctx.arc(t.x,t.y,t.r+obstacleGap+1*S,0,Math.PI*2);
@@ -143,6 +201,12 @@ const riverWidth=rr(24,76)*S, streamCount=scaled(Math.floor(rr(65,125))), meande
   const dy=1, baseX=centerAt(y+dy,phase,meander,mode)-centerAt(y,phase,meander,mode);
   let vx=baseX*.72+Math.sin(y*.018/S+localPhase)*.8+Math.sin(x*.012/S+localPhase*1.7)*.28;
   let vy=1.65;
+  if(isNewMode){
+   // streamline mapping: x = c(y) + s*off(y) + v*b(y)  =>  dx/dy term
+   const c0=centerAt(y,phase,meander,mode),a0=armAt(y),s=x<c0?-1:1,b0=widthAt(y),db=(widthAt(y+4*S)-b0)/(4*S),da=(armAt(y+4*S)-a0)/(4*S);
+   vx+=(s*da+(x-c0-s*a0)*db/b0)*vy;
+   if(mode==='fault')vx+=baseX*.6;
+  }
   // Repulsion is smooth at range and hard at the exclusion boundary.
   for(const t of nearbyTrees(x,y)){
    const dx=x-t.x, yy=y-t.y, d=Math.hypot(dx,yy)||.001, min=t.r+obstacleGap;
@@ -160,6 +224,8 @@ const riverWidth=rr(24,76)*S, streamCount=scaled(Math.floor(rr(65,125))), meande
   }
   return {vx,vy};
  }
+ // New modes: map a start offset onto the corridor head.
+ function startAt(x){if(!isNewMode)return x;const u=(x-W*.5)/(riverWidth*2.9);return corridorX(0,clamp(u,-1,1));}
  function trace(startX,lineWidth,seedPhase,offset=0){
   let x=startX,y=-4*S,pts=[{x,y}],steps=0;
   while(y<H+5*S&&steps<700*areaFactor){
@@ -186,7 +252,7 @@ const riverWidth=rr(24,76)*S, streamCount=scaled(Math.floor(rr(65,125))), meande
  for(let i=0;i<streamCount;i++){
   const x=W*.5+rr(-riverWidth*2.9,riverWidth*2.9);
   const lw=rr(.55,2.8)*(0.45+detail)*S;
-  const pts=trace(x,lw,rr(0,6.28));
+  const pts=trace(startAt(x),lw,rr(0,6.28));
   streams.push({pts,lw,col:pickCol(water),a:rr(.2,.72)});
  }
  // The main river's fine filaments are layered in groups for density and a sense of velocity.
@@ -198,7 +264,7 @@ const riverWidth=rr(24,76)*S, streamCount=scaled(Math.floor(rr(65,125))), meande
  const majors=scaled(Math.floor(18+detail*26));
  for(let i=0;i<majors;i++){
   const x=W*.5+rr(-riverWidth*2.3,riverWidth*2.3), lw=rr(3,10)*(riverWidth/(42*S))*S;
-  const pts=trace(x,lw,rr(0,6.28));
+  const pts=trace(startAt(x),lw,rr(0,6.28));
   ctx.beginPath();pts.forEach((p,j)=>{if(j===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)});
   ctx.strokeStyle=alpha(pickCol(water),rr(.09,.28));ctx.lineWidth=lw;ctx.lineCap='round';ctx.stroke();
   // Inner highlight follows a subset of the large ribbons.
@@ -208,7 +274,8 @@ const riverWidth=rr(24,76)*S, streamCount=scaled(Math.floor(rr(65,125))), meande
  const branchCount=scaled(Math.floor(15+branch*95));
  for(let i=0;i<branchCount;i++){
   const y0=rr(0,H*.94), cx=centerAt(y0,phase,meander,mode), side=rng()<.5?-1:1;
-  const x0=clamp(cx+side*rr(riverWidth*.35,riverWidth*2.4),8*S,W-8*S);
+  const bw0=rr(riverWidth*.35,riverWidth*2.4);
+  const x0=clamp(isNewMode?corridorX(y0,side*bw0/(riverWidth*2.7)):cx+side*bw0,8*S,W-8*S);
   const pts=trace(x0,rr(.5,1.6)*S,rr(0,6.28));
   // Keep branch strokes local: fade their effective prominence through alpha rather than stopping the downstream path.
   ctx.beginPath();pts.forEach((p,j)=>{if(j===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)});
@@ -243,6 +310,22 @@ const riverWidth=rr(24,76)*S, streamCount=scaled(Math.floor(rr(65,125))), meande
     ctx.strokeStyle=alpha(pickCol(land),rr(.035,.11));ctx.lineWidth=rr(.35,.7)*S;ctx.stroke();
    }
   }
+ }
+ // Oxbow Meanders: abandoned crescent lakes beside the meander apexes.
+ if(mode==='oxbow'){
+  const n=scaled(3+Math.floor(rng()*3));
+  for(let i=0;i<n;i++){
+   const y=H*(i+.5)/n+rr(-H*.05,H*.05), cx=centerAt(y,phase,meander,mode), side=cx<W*.5?1:-1;
+   const R=rr(38,78)*S, ox=clamp(cx+side*(riverWidth*3.2+R*.6),R*.4,W-R*.4), a0=side>0?Math.PI*.55:-Math.PI*.45, sw=rr(2.2,3.6);
+   const col=pickCol(water), rings=6+Math.floor(rng()*6);
+   for(let q=0;q<rings;q++){const r=R-q*rr(1.6,3.2)*S;if(r<6*S)break;ctx.beginPath();ctx.arc(ox,y,r,a0,a0+sw);ctx.strokeStyle=alpha(q%3?col:light,rr(.25,.6));ctx.lineWidth=rr(.6,2.2)*S;ctx.lineCap='round';ctx.stroke();}
+  }
+ }
+ // Fault Line: straight scarp traces through the angular bends.
+ if(mode==='fault'){
+  for(let i=0;i<scaled(9);i++){const y=rr(0,H),cx=centerAt(y,phase,meander,mode),ang=rr(-.5,.5)+(rng()<.5?0:Math.PI),len=rr(120,420)*S;
+   ctx.beginPath();ctx.moveTo(cx-Math.cos(ang)*len,y-Math.sin(ang)*len*.3);ctx.lineTo(cx+Math.cos(ang)*len,y+Math.sin(ang)*len*.3);
+   ctx.setLineDash([6*S,5*S]);ctx.strokeStyle=alpha(light,rr(.18,.38));ctx.lineWidth=rr(.6,1.2)*S;ctx.stroke();ctx.setLineDash([]);}
  }
  // Tree circles are land forms / canopy symbols. A generous clear halo keeps them visually separated from water.
  for(const t of trees){
@@ -287,6 +370,7 @@ const riverWidth=rr(24,76)*S, streamCount=scaled(Math.floor(rr(65,125))), meande
   const y=rr(0,H), cx=centerAt(y,phase,meander,mode), half=riverWidth*2.7;
   let x=cx+rr(-half,half);
   if(Math.abs(x-cx)>half)continue;
+  if(isNewMode)x=corridorX(y,(x-cx)/half);
   const tree=nearbyTrees(x,y).find(t=>Math.hypot(x-t.x,y-t.y)<t.r+obstacleGap+2*S);
   if(tree)continue;
   const r=rr(.45,2.4)*(0.3+detail)*S, col=pickCol(water);
@@ -298,7 +382,8 @@ const riverWidth=rr(24,76)*S, streamCount=scaled(Math.floor(rr(65,125))), meande
  // Optional continuous, hairline currents create an engraving-like surface.
  if(showFilaments){
   for(let i=0;i<scaled(Math.floor(42+detail*62));i++){
-   const x=W*.5+rr(-riverWidth*2.65,riverWidth*2.65), y=rr(0,H);
+   let x=W*.5+rr(-riverWidth*2.65,riverWidth*2.65); const y=rr(0,H);
+   if(isNewMode)x=corridorX(y,(x-W*.5)/(riverWidth*2.65));
    if(nearbyTrees(x,y).some(t=>Math.hypot(x-t.x,y-t.y)<t.r+obstacleGap+2*S))continue;
    const pts=trace(x,.5*S,rr(0,6.28));
    ctx.beginPath();pts.forEach((p,j)=>{if(j===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)});
@@ -307,7 +392,8 @@ const riverWidth=rr(24,76)*S, streamCount=scaled(Math.floor(rr(65,125))), meande
   // Short current curls add local turbulence. Each mark is clipped away from every tree-island.
   const eddies=scaled(Math.floor(45+detail*95));
   for(let i=0;i<eddies;i++){
-   const y=rr(18*S,H-18*S), cx=centerAt(y,phase,meander,mode), x=cx+rr(-riverWidth*2.5,riverWidth*2.5);
+   const y=rr(18*S,H-18*S), cx=centerAt(y,phase,meander,mode); let x=cx+rr(-riverWidth*2.5,riverWidth*2.5);
+   if(isNewMode)x=corridorX(y,(x-cx)/(riverWidth*2.7));
    if(nearbyTrees(x,y).some(t=>Math.hypot(x-t.x,y-t.y)<t.r+obstacleGap+5*S))continue;
    const rad=rr(2.5,12)*(0.45+detail)*S, start=rr(0,Math.PI*2), sweep=rr(.65,2.4);
    ctx.beginPath();ctx.arc(x,y,rad,start,start+sweep);
@@ -322,7 +408,7 @@ const riverWidth=rr(24,76)*S, streamCount=scaled(Math.floor(rr(65,125))), meande
  ctx.strokeStyle=alpha(light,.55);ctx.lineWidth=1*S;
  const m=22*S,l=14*S;
  [[m,m,1,1],[W-m,m,-1,1],[m,H-m,1,-1],[W-m,H-m,-1,-1]].forEach(([x,y,sx,sy])=>{ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+sx*l,y);ctx.moveTo(x,y);ctx.lineTo(x,y+sy*l);ctx.stroke()});
-  return {density:detail, discPercent:null, pattern:mode, paletteName:paletteName, coloursUsed:paletteColours.filter(c=>usedColours.has(c)), traitList:[{name:'Mode',value:mode},{name:'Palette',value:paletteName},{name:'Detail',value:Number(detail.toFixed(2))},{name:'Tree Islands',value:treeCount}]};
+  return {density:detail, discPercent:null, pattern:mode, paletteName:paletteName, coloursUsed:paletteColours.filter(c=>usedColours.has(c)), traitList:[{name:'Mode',value:mode},{name:'Palette',value:paletteName},{name:'Detail',value:Number(detail.toFixed(2))},{name:'Tree Islands',value:isNewMode?trees.length:treeCount}]};
  }
 };
 })();

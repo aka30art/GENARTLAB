@@ -27,6 +27,15 @@
 //   Balance — 5–9 sections, medium cells
 //   Chaos   — 12–20 small sections, small cells, motif changes often
 //   Tower   — stepped block mass, 5–7 height levels, motif on top faces
+// Added 13 Dec 2026 (12-family minimum; same cells, motifs, blocks):
+//   Golden Whirl — squares peeled off in a rotating spiral
+//   Modular      — an even grid of sections sharing one motif
+//   Bands        — full-width (or full-height) strata of varied depth
+//   Pinwheel     — a central section with four pieces turning round it
+//   Quadtree     — quadrants refined recursively toward a focus point
+//   Mirror       — a partition and its motifs mirrored across the axis
+//   Masonry      — rows of bricks in running bond
+//   Concentric   — nested rectangular rings of strips around a core
 //
 // Scenes: Flat (tiles) or Relief (raised blocks) for the partition
 // layouts; Tower is its own scene. Colouring strategy is seeded per
@@ -66,8 +75,19 @@
     { id: 'order',   name: 'Order' },
     { id: 'balance', name: 'Balance' },
     { id: 'chaos',   name: 'Chaos' },
-    { id: 'tower',   name: 'Tower' }
+    { id: 'tower',   name: 'Tower' },
+    { id: 'whirl',      name: 'Golden Whirl' },
+    { id: 'modular',    name: 'Modular' },
+    { id: 'bands',      name: 'Bands' },
+    { id: 'pinwheel',   name: 'Pinwheel' },
+    { id: 'quadtree',   name: 'Quadtree' },
+    { id: 'mirror',     name: 'Mirror' },
+    { id: 'masonry',    name: 'Masonry' },
+    { id: 'concentric', name: 'Concentric' }
   ];
+  var POOL = [0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11];
+  var NEW_CELL = { whirl: 0.11, modular: 0.12, bands: 0.105, pinwheel: 0.12,
+                   quadtree: 0.075, mirror: 0.10, masonry: 0.085, concentric: 0.06 };
 
   /* ---------- colour helpers ---------- */
   function rgbOf(hex) {
@@ -113,7 +133,7 @@
       /* layout roll: Tower rare (~7%), the rest share the remainder */
       var roll = rng();
       var layout = roll < 0.07 ? LAYOUTS[3]
-                 : LAYOUTS[Math.floor((roll - 0.07) / 0.93 * 3)];
+                 : LAYOUTS[POOL[Math.min(10, Math.floor((roll - 0.07) / 0.93 * 11))]];
       if (options.forcePattern) { /* test harness only; shell never sets it */
         for (var fi = 0; fi < LAYOUTS.length; fi++)
           if (LAYOUTS[fi].id === options.forcePattern) layout = LAYOUTS[fi];
@@ -349,12 +369,137 @@
         depthValue = levels + ' levels';
       } else {
         /* ----- partition the field into sections (guillotine splits) -- */
-        var targetSections = layout.id === 'order' ? 1 + Math.floor(rng() * 3)
+        var isNewL = NEW_CELL[layout.id] != null;
+        var sharedMotif = null, mirrorOps = null, mirrorAxis = 0;
+        /* guillotine split of one rect into n pieces (Mirror's half) */
+        function guillotine(r0, n) {
+          var out = [r0], g2 = 0;
+          while (out.length < n && g2++ < 100) {
+            var bi = -1, ba = -1;
+            for (var q = 0; q < out.length; q++) {
+              if (Math.min(out[q].w, out[q].h) < S * 0.09) continue;
+              if (out[q].w * out[q].h > ba) { ba = out[q].w * out[q].h; bi = q; }
+            }
+            if (bi < 0) break;
+            var sc = out.splice(bi, 1)[0], rt = 0.36 + rng() * 0.28;
+            if (sc.w >= sc.h ? rng() < 0.82 : rng() < 0.18) {
+              out.push({ x: sc.x, y: sc.y, w: sc.w * rt, h: sc.h });
+              out.push({ x: sc.x + sc.w * rt, y: sc.y, w: sc.w * (1 - rt), h: sc.h });
+            } else {
+              out.push({ x: sc.x, y: sc.y, w: sc.w, h: sc.h * rt });
+              out.push({ x: sc.x, y: sc.y + sc.h * rt, w: sc.w, h: sc.h * (1 - rt) });
+            }
+          }
+          return out;
+        }
+        function newPartition(id) {
+          var out = [], i, F = { x: fieldX, y: fieldY, w: fieldW, h: fieldH };
+          if (id === 'whirl') {
+            var r = F, seq = ['L', 'T', 'R', 'B'], k = Math.floor(rng() * 4);
+            var steps = 6 + Math.floor(rng() * 3);
+            for (i = 0; i < steps && Math.min(r.w, r.h) > S * 0.16; i++, k++) {
+              var side = seq[k % 4], wide = r.w >= r.h;
+              if (wide && (side === 'T' || side === 'B')) side = side === 'T' ? 'L' : 'R';
+              if (!wide && (side === 'L' || side === 'R')) side = side === 'L' ? 'T' : 'B';
+              var lng = Math.max(r.w, r.h), s0 = Math.min(Math.min(r.w, r.h), lng * 0.62);
+              if (side === 'L') { out.push({ x: r.x, y: r.y, w: s0, h: r.h }); r = { x: r.x + s0, y: r.y, w: r.w - s0, h: r.h }; }
+              else if (side === 'R') { out.push({ x: r.x + r.w - s0, y: r.y, w: s0, h: r.h }); r = { x: r.x, y: r.y, w: r.w - s0, h: r.h }; }
+              else if (side === 'T') { out.push({ x: r.x, y: r.y, w: r.w, h: s0 }); r = { x: r.x, y: r.y + s0, w: r.w, h: r.h - s0 }; }
+              else { out.push({ x: r.x, y: r.y + r.h - s0, w: r.w, h: s0 }); r = { x: r.x, y: r.y, w: r.w, h: r.h - s0 }; }
+            }
+            out.push(r);
+          } else if (id === 'modular') {
+            var mc = clamp(Math.round(2.4 * Math.sqrt(aspect) + rng() * 0.8), 2, 5);
+            var mr = clamp(Math.round(2.4 / Math.sqrt(aspect) + rng() * 0.8), 2, 5);
+            for (var yy = 0; yy < mr; yy++) for (var xx = 0; xx < mc; xx++)
+              out.push({ x: F.x + F.w * xx / mc, y: F.y + F.h * yy / mr, w: F.w / mc, h: F.h / mr });
+            sharedMotif = makeMotif(strategy === 'Cluster' ? 5 + Math.floor(rng() * 3) : 3 + Math.floor(rng() * 4));
+          } else if (id === 'bands') {
+            var horiz = W >= H * 0.8 ? rng() < 0.75 : rng() < 0.6;
+            var nb = 5 + Math.floor(rng() * 4), wts = [], tw = 0;
+            for (i = 0; i < nb; i++) { wts.push(0.45 + rng() * 1.1); tw += wts[i]; }
+            var acc = 0;
+            for (i = 0; i < nb; i++) {
+              var a0 = acc / tw, a1 = (acc + wts[i]) / tw; acc += wts[i];
+              out.push(horiz ? { x: F.x, y: F.y + F.h * a0, w: F.w, h: F.h * (a1 - a0) }
+                             : { x: F.x + F.w * a0, y: F.y, w: F.w * (a1 - a0), h: F.h });
+            }
+          } else if (id === 'pinwheel') {
+            var core = Math.min(F.w, F.h) * (0.34 + rng() * 0.12);
+            var ix = F.x + (F.w - core) * (0.4 + rng() * 0.2), iy = F.y + (F.h - core) * (0.4 + rng() * 0.2);
+            var cwP = core * Math.max(1, Math.sqrt(aspect)), chP = core / Math.min(1, Math.sqrt(aspect));
+            cwP = Math.min(cwP, F.w * 0.5); chP = Math.min(chP, F.h * 0.5);
+            ix = clamp(ix, F.x + F.w * 0.2, F.x + F.w * 0.8 - cwP); iy = clamp(iy, F.y + F.h * 0.2, F.y + F.h * 0.8 - chP);
+            var ex = ix + cwP, ey = iy + chP, X1 = F.x + F.w, Y1 = F.y + F.h, pcs;
+            if (rng() < 0.5) pcs = [
+              { x: F.x, y: F.y, w: ex - F.x, h: iy - F.y }, { x: ex, y: F.y, w: X1 - ex, h: ey - F.y },
+              { x: ix, y: ey, w: X1 - ix, h: Y1 - ey }, { x: F.x, y: iy, w: ix - F.x, h: Y1 - iy }];
+            else pcs = [
+              { x: F.x, y: F.y, w: ix - F.x, h: ey - F.y }, { x: ix, y: F.y, w: X1 - ix, h: iy - F.y },
+              { x: ex, y: iy, w: X1 - ex, h: Y1 - iy }, { x: F.x, y: ey, w: ex - F.x, h: Y1 - ey }];
+            out.push({ x: ix, y: iy, w: cwP, h: chP });
+            for (i = 0; i < 4; i++) {
+              var pc = pcs[i];
+              if (rng() < 0.5 && Math.max(pc.w, pc.h) > S * 0.4) {
+                var t2 = 0.4 + rng() * 0.2;
+                if (pc.w >= pc.h) { out.push({ x: pc.x, y: pc.y, w: pc.w * t2, h: pc.h }); out.push({ x: pc.x + pc.w * t2, y: pc.y, w: pc.w * (1 - t2), h: pc.h }); }
+                else { out.push({ x: pc.x, y: pc.y, w: pc.w, h: pc.h * t2 }); out.push({ x: pc.x, y: pc.y + pc.h * t2, w: pc.w, h: pc.h * (1 - t2) }); }
+              } else out.push(pc);
+            }
+          } else if (id === 'quadtree') {
+            var fxq = F.x + F.w * (0.2 + rng() * 0.6), fyq = F.y + F.h * (0.2 + rng() * 0.6);
+            var nc = clamp(Math.round(aspect), 1, 2), nr = clamp(Math.round(1 / aspect), 1, 2);
+            var stack = [];
+            for (var qy = 0; qy < nr; qy++) for (var qx = 0; qx < nc; qx++)
+              stack.push({ x: F.x + F.w * qx / nc, y: F.y + F.h * qy / nr, w: F.w / nc, h: F.h / nr, d: 0 });
+            while (stack.length) {
+              var qr = stack.pop();
+              var dq = Math.hypot(qr.x + qr.w / 2 - fxq, qr.y + qr.h / 2 - fyq);
+              if (qr.d < 4 && Math.min(qr.w, qr.h) > S * 0.2 && dq < Math.max(qr.w, qr.h) * (1.1 + rng() * 0.3)) {
+                var hw = qr.w / 2, hh = qr.h / 2;
+                stack.push({ x: qr.x, y: qr.y, w: hw, h: hh, d: qr.d + 1 }, { x: qr.x + hw, y: qr.y, w: hw, h: hh, d: qr.d + 1 },
+                           { x: qr.x, y: qr.y + hh, w: hw, h: hh, d: qr.d + 1 }, { x: qr.x + hw, y: qr.y + hh, w: hw, h: hh, d: qr.d + 1 });
+              } else out.push(qr);
+            }
+          } else if (id === 'mirror') {
+            mirrorAxis = W / 2;
+            out = guillotine({ x: F.x, y: F.y, w: F.w / 2, h: F.h }, 3 + Math.floor(rng() * 4));
+            mirrorOps = [];
+          } else if (id === 'masonry') {
+            var nRow = clamp(Math.round(F.h / (S * (0.17 + rng() * 0.06))), 3, 9);
+            var brick = S * (0.30 + rng() * 0.16), yr = F.y;
+            for (i = 0; i < nRow; i++) {
+              var rh = F.h / nRow, xr = F.x, first = i % 2 ? 0.5 : 1;
+              while (xr < F.x + F.w - 1) {
+                var bw = brick * (xr === F.x ? first : 0.8 + rng() * 0.4);
+                if (F.x + F.w - (xr + bw) < brick * 0.35) bw = F.x + F.w - xr;
+                out.push({ x: xr, y: yr, w: bw, h: rh });
+                xr += bw;
+              }
+              yr += rh;
+            }
+          } else { /* concentric */
+            var rings = Math.min(F.w, F.h) > S * 0.9 ? 2 + Math.floor(rng() * 2) : 2;
+            var rc = F, th = Math.min(F.w, F.h) * (0.12 + rng() * 0.03);
+            for (i = 0; i < rings; i++) {
+              out.push({ x: rc.x, y: rc.y, w: rc.w, h: th }, { x: rc.x, y: rc.y + rc.h - th, w: rc.w, h: th },
+                       { x: rc.x, y: rc.y + th, w: th, h: rc.h - 2 * th }, { x: rc.x + rc.w - th, y: rc.y + th, w: th, h: rc.h - 2 * th });
+              rc = { x: rc.x + th, y: rc.y + th, w: rc.w - 2 * th, h: rc.h - 2 * th };
+              th *= 0.92;
+            }
+            out.push(rc);
+          }
+          return out;
+        }
+        var sections, targetSections = 0, guard = 0;
+        if (isNewL) sections = newPartition(layout.id);
+        else {
+        targetSections = layout.id === 'order' ? 1 + Math.floor(rng() * 3)
                            : layout.id === 'balance' ? 5 + Math.floor(rng() * 5)
                            : 12 + Math.floor(rng() * 9);
-        var sections = [{ x: fieldX, y: fieldY, w: fieldW, h: fieldH }];
-        var guard = 0;
-        while (sections.length < targetSections && guard++ < 200) {
+        sections = [{ x: fieldX, y: fieldY, w: fieldW, h: fieldH }];
+        }
+        while (!isNewL && sections.length < targetSections && guard++ < 200) {
           /* split the largest section that is still big enough */
           var bestI = -1, bestArea = -1;
           for (var i = 0; i < sections.length; i++) {
@@ -379,11 +524,11 @@
           }
         }
 
-        var cellTarget = S * (layout.id === 'order' ? 0.165
+        var cellTarget = isNewL ? S * NEW_CELL[layout.id] : S * (layout.id === 'order' ? 0.165
                             : layout.id === 'balance' ? 0.115 : 0.078);
-        var voidP = layout.id === 'order' ? 0.08
+        var voidP = isNewL ? 0.04 : layout.id === 'order' ? 0.08
                   : layout.id === 'balance' ? 0.05 : 0.03;
-        var sectionGap = S * 0.010; /* polish: wider ground gutters between sections */
+        var sectionGap = isNewL ? S * 0.016 : S * 0.010; /* polish: wider ground gutters between sections */
 
         for (var sIdx = 0; sIdx < sections.length; sIdx++) {
           var s = sections[sIdx];
@@ -400,7 +545,7 @@
           var motifTarget = strategy === 'Cluster'
             ? 5 + Math.floor(rng() * 3)          /* 5–7: all colours/cell */
             : 3 + Math.floor(rng() * 4);         /* 3–6 */
-          var motif2 = makeMotif(motifTarget);
+          var motif2 = sharedMotif || makeMotif(motifTarget);
           /* Mono accent sits on the largest motif rectangle so the
              cycling accent colours stay substantial */
           var accentIdx = 0;
@@ -423,6 +568,7 @@
                 ctx.lineWidth = Math.max(1, S * 0.0016);
                 ctx.strokeRect(cellX, cellY, cellW2, cellH2);
                 ctx.globalAlpha = 1;
+                if (mirrorOps) mirrorOps.push([0, cellX, cellY, cellW2, cellH2]);
                 continue;
               }
               for (var k = 0; k < motif2.length; k++) {
@@ -435,6 +581,7 @@
                 var col2 = colourFor(sIdx, k, motif2.length,
                                      sectionMain, accentIdx);
                 block(bx2, by2, bw2, bh2, col2, m2.height, cShort);
+                if (mirrorOps) mirrorOps.push([1, bx2, by2, bw2, bh2, col2, m2.height, cShort]);
                 /* flat-scene detail: occasional inner tile */
                 if (scene === 'Flat' && rng() < 0.16
                     && bw2 > cShort * 0.22 && bh2 > cShort * 0.22) {
@@ -442,13 +589,26 @@
                                        % shuffled.length];
                   rect(bx2 + bw2 * 0.3, by2 + bh2 * 0.3,
                        bw2 * 0.4, bh2 * 0.4, inCol);
+                  if (mirrorOps) mirrorOps.push([2, bx2 + bw2 * 0.3, by2 + bh2 * 0.3, bw2 * 0.4, bh2 * 0.4, inCol]);
                 }
               }
             }
           }
         }
-        depthValue = sections.length
-                   + (sections.length === 1 ? ' section' : ' sections');
+        /* Mirror: replay the left half reflected across the axis */
+        if (mirrorOps) {
+          for (var oi = 0; oi < mirrorOps.length; oi++) {
+            var op = mirrorOps[oi], mx2 = 2 * mirrorAxis - op[1] - op[3];
+            if (op[0] === 0) {
+              ctx.strokeStyle = frameColour; ctx.globalAlpha = 0.35;
+              ctx.lineWidth = Math.max(1, S * 0.0016);
+              ctx.strokeRect(mx2, op[2], op[3], op[4]); ctx.globalAlpha = 1;
+            } else if (op[0] === 1) block(mx2, op[2], op[3], op[4], op[5], op[6], op[7]);
+            else rect(mx2, op[2], op[3], op[4], op[5]);
+          }
+        }
+        var nSec = mirrorOps ? sections.length * 2 : sections.length;
+        depthValue = nSec + (nSec === 1 ? ' section' : ' sections');
       }
 
       /* occasional drawn frame over the field edge */
