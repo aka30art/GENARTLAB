@@ -12,11 +12,14 @@
 // vivid mid colour, only when the palette has enough contrasting inks). A printer's key of every
 // ink in the bottom margin and +/-2 mono print grain keep every palette colour exact in the pixels.
 //
-// Families (7; forcePattern ids in brackets):
+// Families (12; forcePattern ids in brackets; families 8-12 added in the 12-family minimum upgrade):
 //   Grand Loop [grand-loop]                 Twin Interchange [twin-interchange]
 //   Nested Velodrome [nested-velodrome]     Metro Ring [metro-ring]
 //   Figure Eight [figure-eight]             Serpentine Circuit [serpentine-circuit]
 //   Hub Constellation [hub-constellation]
+//   Cloverleaf Interchange [cloverleaf-interchange]   Parking Helix [parking-helix]
+//   Dual-Gauge Eight [dual-gauge-eight]   Radial Turntable [radial-turntable]
+//   Terraced Viaduct [terraced-viaduct]
 // Traits (exactly 4): Family, Palette, Ground, Layout (e.g. "7-Lane · 3 Stations · Split Accent").
 (function () {
   'use strict';
@@ -28,7 +31,12 @@
     { id: 'metro-ring', name: 'Metro Ring', w: 5 },
     { id: 'figure-eight', name: 'Figure Eight', w: 5 },
     { id: 'serpentine-circuit', name: 'Serpentine Circuit', w: 5 },
-    { id: 'hub-constellation', name: 'Hub Constellation', w: 5 }
+    { id: 'hub-constellation', name: 'Hub Constellation', w: 5 },
+    { id: 'cloverleaf-interchange', name: 'Cloverleaf Interchange', w: 5 },
+    { id: 'parking-helix', name: 'Parking Helix', w: 5 },
+    { id: 'dual-gauge-eight', name: 'Dual-Gauge Eight', w: 5 },
+    { id: 'radial-turntable', name: 'Radial Turntable', w: 5 },
+    { id: 'terraced-viaduct', name: 'Terraced Viaduct', w: 5 }
   ];
   var TAU = Math.PI * 2, HP = Math.PI / 2, PI = Math.PI;
 
@@ -602,7 +610,100 @@
     return { layers: [{ paths: paths, specs: specs, X: X }], stations: st, layout: m + ' Satellites · ' + n + '-Lane · ' + (orbit ? 'Orbit Ring' : 'Radial') };
   }
 
-  var IMPL = { 'grand-loop': famGrand, 'twin-interchange': famTwin, 'nested-velodrome': famVelodrome, 'metro-ring': famMetro, 'figure-eight': famEight, 'serpentine-circuit': famSerp, 'hub-constellation': famHub };
+  /* ---------- 8. Cloverleaf Interchange ---------- */
+  function famClover(C, R, B, mn) {
+    var cx = B.x + B.w / 2, cy = B.y + B.h / 2, T = mn * R.range(0.06, 0.078), I = inkSet(C), n = R.int(5, 9), ratio = R.range(0.55, 1.0), sc = weighted(R, SCHEMES);
+    var d = mn * R.range(0.2, 0.25), rl = Math.min(d * R.range(1.02, 1.12), mn / 2 - d / Math.SQRT2 - T * 0.8), paths = [], specs = [], st = [];
+    paths.push(new Turtle(B.x - T, cy, 0).line(B.w + 2 * T).path(false), new Turtle(cx, B.y - T, HP).line(B.h + 2 * T).path(false));
+    specs.push(laneSpec(T, n, ratio, laneCols(sc.id, n, I.K, I.k2, I.acc), C.G), laneSpec(T, n, ratio, laneCols(sc.id, n, I.k2, I.K, I.acc), C.G));
+    var lc = [I.acc, I.K, I.acc2, I.k2];
+    for (var q = 0; q < 4; q++) {
+      var a = PI / 4 + q * HP, lx = cx + Math.cos(a) * d, ly = cy + Math.sin(a) * d, rr = rl * 0.62;
+      paths.push(new Turtle(lx, ly - rr, 0).arc(rr, TAU).path(true)); specs.push(laneSpec(T * 0.82, Math.max(5, n - 2), ratio, laneCols('mono', Math.max(5, n - 2), lc[q], I.K, I.acc), C.G));
+      st.push({ x: lx + Math.cos(a) * rr, y: ly + Math.sin(a) * rr, R: T * 0.6, cols: [q % 2 ? I.acc : I.acc2, I.K] });
+    }
+    var X = weave(paths, T);
+    if (R() < 0.5) [[B.x + T * 1.2, cy], [B.x + B.w - T * 1.2, cy]].forEach(function (p) { st.push({ x: p[0], y: p[1], R: T * 0.7, cols: [I.acc, I.k2] }); });
+    return { layers: [{ paths: paths, specs: specs, X: X }], stations: st, layout: n + '-Lane · 4 Leaves · ' + sc.name };
+  }
+
+  /* ---------- 9. Parking Helix: two-centre spiral ramp with a woven radial access ---------- */
+  function famHelix(C, R, B, mn) {
+    var cx = B.x + B.w / 2, cy = B.y + B.h / 2, T = mn * R.range(0.045, 0.06), D = T * R.range(1.5, 1.8), r0 = D * R.range(0.9, 1.3), dir = R() < 0.5 ? 1 : -1;
+    var h0 = R.pick([0, HP, PI, -HP]), Rmax = mn / 2 - T * 0.7, tu = new Turtle(cx, cy, h0), r = r0, segs = 0;
+    while (r + D / 2 < Rmax && segs < 60) { tu.arc(r, dir * PI); r += D / 2; segs++; }
+    tu.line(Math.max(B.w, B.h)); var spiral = tu.path(false);
+    var ah = h0 + PI + R.range(-0.3, 0.3), ax = cx + Math.cos(ah) * Math.hypot(B.w, B.h), ay = cy + Math.sin(ah) * Math.hypot(B.w, B.h);
+    var access = new Turtle(ax, ay, ah + PI).line(Math.hypot(B.w, B.h) - r0 * 0.4).path(false);
+    var I = inkSet(C), n = R.int(5, 8), ratio = R.range(0.55, 1.0), sc = weighted(R, SCHEMES);
+    var paths = [spiral, access], specs = [laneSpec(T, n, ratio, laneCols(sc.id, n, I.K, I.k2, I.acc), C.G), laneSpec(T, n, ratio, laneCols('mono', n, I.acc, I.K, I.acc2), C.G)];
+    var X = weave(paths, T), st = [{ x: cx, y: cy, R: Math.max(T * 0.5, r0 - T * 0.75), hub: true, rings: R.int(2, 3), cols: [I.acc2, I.K, I.acc] }];
+    return { layers: [{ paths: paths, specs: specs, X: X }], stations: st, layout: n + '-Lane · ' + Math.round(segs / 2) + '-Turn Helix · ' + sc.name };
+  }
+
+  /* ---------- 10. Dual-Gauge Eight: broad and narrow figure-eights crossing at right angles ---------- */
+  function eightP(cx, cy, Rr, c, phi) {
+    var beta = Math.asin(Math.min(0.99, Rr / c)), t = Math.sqrt(Math.max(0, c * c - Rr * Rr));
+    return new Turtle(cx, cy, phi - beta).line(t).arc(Rr, PI + 2 * beta).line(2 * t).arc(Rr, -(PI + 2 * beta)).line(t).path(true);
+  }
+  function famDual(C, R, B, mn) {
+    var land = B.w >= B.h, phi = land ? 0 : HP, Lmax = Math.max(B.w, B.h), Smin = Math.min(B.w, B.h), Tb = mn * R.range(0.07, 0.085);
+    var Rb = Math.min(Smin / 2 - Tb * 0.7, (Lmax / 2 - Tb * 0.7) / 2.25), cb = Math.min(Lmax / 2 - Tb * 0.7 - Rb, Rb * R.range(1.3, 1.6));
+    var Tn = Tb * R.range(0.5, 0.62), Rn = Rb * R.range(0.42, 0.5), cn = Math.max(Rn * 1.3, Math.min(Smin / 2 - Tn * 0.7 - Rn, Rn * R.range(1.5, 2.2)));
+    var cx = B.x + B.w / 2, cy = B.y + B.h / 2, I = inkSet(C), n = R.int(6, 10), ratio = R.range(0.55, 1.0), sc = weighted(R, SCHEMES), nn = Math.max(3, Math.round(n / 2));
+    var paths = [eightP(cx, cy, Rb, cb, phi), eightP(cx, cy, Rn, cn, phi + HP)];
+    var specs = [laneSpec(Tb, n, ratio, laneCols(sc.id, n, I.K, I.k2, I.acc), C.G), laneSpec(Tn, nn, ratio, laneCols('kerb', nn, I.k2, I.K, I.acc), C.G)];
+    var X = weave(paths, Tn), st = [];
+    [-1, 1].forEach(function (s, k) { st.push({ x: cx + Math.cos(phi) * s * (cb + Rb), y: cy + Math.sin(phi) * s * (cb + Rb), R: Tb * 0.62, cols: [k ? I.acc : I.acc2, I.K] }); });
+    return { layers: [{ paths: paths, specs: specs, X: X }], stations: st, layout: n + '/' + nn + '-Lane · Dual Gauge · ' + X.length + ' Crossings' };
+  }
+
+  /* ---------- 11. Radial Turntable: roundhouse spurs + woven ring line ---------- */
+  function famTurntable(C, R, B, mn) {
+    var half = R() < 0.5, cx = B.x + B.w / 2, cy = half ? B.y + B.h - mn * 0.02 : B.y + B.h / 2, T = mn * R.range(0.04, 0.052);
+    var Rh = mn * (half ? R.range(0.16, 0.2) : R.range(0.12, 0.15)), m = half ? R.int(7, 11) : R.int(10, 16), span = half ? PI * 0.92 : TAU, a0 = half ? PI * 1.04 : R.range(0, TAU);
+    var minGap = (T * 1.5) / Rh; if (span / (half ? m - 1 : m) < minGap) m = Math.max(3, Math.floor(span / minGap) + (half ? 1 : 0));
+    var stp = span / (half ? m - 1 : m), I = inkSet(C), n = R.int(5, 8), ratio = R.range(0.55, 1.0), sc = weighted(R, SCHEMES), paths = [], specs = [], st = [], ends = [];
+    for (var i = 0; i < m; i++) {
+      var a = a0 + i * stp, ux = Math.cos(a), uy = Math.sin(a), out = rayRect(cx, cy, ux, uy, B) - T * 0.9, len = (out - Rh) * (i % 2 ? R.range(0.7, 0.85) : 1);
+      if (len < T * 2) continue;
+      paths.push(new Turtle(cx + ux * (Rh + T * 0.4), cy + uy * (Rh + T * 0.4), a).line(len - T * 0.4).path(false));
+      var c0 = i % 3 === 0 ? I.k2 : I.K; specs.push(laneSpec(T, n, ratio, laneCols(sc.id, n, c0, c0 === I.K ? I.k2 : I.K, I.acc), C.G));
+      ends.push([cx + ux * (Rh + len), cy + uy * (Rh + len)]);
+    }
+    var lo = Rh + T * 2, hi = Math.min(B.w / 2, half ? B.h : B.h / 2) * 0.62, rings = 0;
+    if (hi > lo) { var Ro = R.range(lo, hi); paths.push(half ? new Turtle(cx - Ro, cy, -HP).arc(Ro, PI).path(false) : new Turtle(cx, cy - Ro, 0).arc(Ro, TAU).path(true)); specs.push(laneSpec(T * 0.9, n, ratio, laneCols('mono', n, I.acc, I.K, I.acc2), C.G)); rings = 1; }
+    var X = weave(paths, T);
+    ends.forEach(function (e, k) { if (k % 2 === 0 || R() < 0.35) st.push({ x: e[0], y: e[1], R: T * 0.62, cols: [k % 4 ? I.acc2 : I.acc, I.K] }); });
+    st.push({ x: cx, y: cy, R: Rh, hub: true, rings: R.int(3, 5), cols: [I.K, I.acc, I.k2, I.acc2] });
+    return { layers: [{ paths: paths, specs: specs, X: X }], stations: st, layout: (paths.length - rings) + ' Spurs · ' + (half ? 'Half Roundhouse' : 'Full Roundhouse') + ' · ' + n + '-Lane' };
+  }
+
+  /* ---------- 12. Terraced Viaduct: tiers of interlaced arcades on deck lines ---------- */
+  function famViaduct(C, R, B, mn) {
+    var tiers = B.h > B.w * 1.2 ? R.int(3, 4) : R.int(2, 3), I = inkSet(C), n = R.int(5, 8), ratio = R.range(0.55, 1.0), sc = weighted(R, SCHEMES), paths = [], specs = [], st = [];
+    var th = B.h / tiers, T = Math.min(th * R.range(0.075, 0.09), mn * 0.06), y = B.y + B.h - T * 0.6;
+    for (var t = 0; t < tiers; t++) {
+      var avail = th - T * 2.4, k = Math.max(2, Math.round(B.w / (avail * 0.9)) + t), w = (B.w - T * 1.4) / (k * 0.5 + 0.5), r = w / 2, leg = avail - r;
+      if (leg < T * 0.6) { w = Math.min(w, 2 * (avail - T * 0.6)); r = w / 2; leg = avail - r; k = Math.floor(((B.w - T * 1.4) / w - 0.5) * 2); }
+      paths.push(new Turtle(B.x - T, y, 0).line(B.w + 2 * T).path(false));
+      specs.push(laneSpec(T, n, ratio, laneCols(sc.id, n, I.K, I.k2, I.acc), C.G));
+      var x0 = B.x + B.w / 2 - (w * (k * 0.5 + 0.5)) / 2, base = y - T * 1.05;
+      for (var i = 0; i < k; i++) {
+        var lx = x0 + T * 0.4 + i * w * 0.5, cA = i % 2 ? I.k2 : (t % 2 ? I.acc2 : I.K);
+        paths.push(new Turtle(lx, base, -HP).line(leg).arc(r - T * 0.4, PI).line(leg).path(false));
+        specs.push(laneSpec(T * 0.8, Math.max(5, n - 1), ratio, laneCols(i % 3 === 1 ? 'mono' : sc.id, Math.max(5, n - 1), cA, cA === I.K ? I.k2 : I.K, I.acc), C.G));
+      }
+      st.push({ x: B.x + T * 0.9, y: y, R: T * 0.7, cols: [I.acc, I.K] });
+      y -= th;
+    }
+    var X = weave(paths, T * 0.8);
+    return { layers: [{ paths: paths, specs: specs, X: X }], stations: st, layout: tiers + ' Tiers · Interlaced Arcade · ' + n + '-Lane' };
+  }
+
+  var IMPL = { 'grand-loop': famGrand, 'twin-interchange': famTwin, 'nested-velodrome': famVelodrome, 'metro-ring': famMetro, 'figure-eight': famEight, 'serpentine-circuit': famSerp, 'hub-constellation': famHub,
+    'cloverleaf-interchange': famClover, 'parking-helix': famHelix, 'dual-gauge-eight': famDual, 'radial-turntable': famTurntable, 'terraced-viaduct': famViaduct
+  };
 
   /* ---------- printer's key + print grain ---------- */
   var NOISE = null;

@@ -58,3 +58,15 @@ gradient silk, TRAKTA is stark parallel line architecture:
 - `node tools/family-export-check.js --ref <origin/main checkout>` (now 29 engines, 237 families) passes;
   the 28 existing engines are byte-identical to the reference, and "One per family" for TRAKTA
   exports 7 PNGs = 7 families, each in a different palette.
+
+### 12-family minimum upgrade — batch 4 (13 Dec 2026)
+
+Now 12 families. Added (forcePattern ids in brackets):
+
+- Braided Interchange [braided-interchange] — three nested-stripe tracks plaited by exact S-arcs, 1–3 plaits, strictly alternating over/under
+- Orbital Racetrack [orbital-racetrack] — 3–5 concentric stadium circuits pierced by one diagonal flyover woven over/under, filled pill core
+- Escalator Steps [escalator-steps] — parallel stepped zig-zag flights (line + quarter-arc turtle) crossed by 1–2 counter-stairs, woven
+- Pretzel Knot [pretzel-knot] — one closed star-knot track (k × line + (k−1)/k-turn arc, k = 3/4/5) with Gauss-alternating crossings over an accent disc
+- Switchyard Fan [switchyard-fan] — 4–7 sidings fanning out of a yard throat (single or double) through exact arc–line–arc turnouts, crossed by woven shunt tracks
+
+The 7 original families are unchanged and byte-identical when forced.

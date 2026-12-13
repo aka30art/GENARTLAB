@@ -11,9 +11,12 @@
 // touches, crossing angles and spacing) and re-seeded with calmer motion when needed. Pure flat ink: no gradients,
 // blur, shadows or text. Grounds: Paper Chain, Obsidian Chain, Chroma Chain. Printer's key + +/-2 mono grain.
 //
-// Families (7; forcePattern ids in brackets):
+// Families (12; forcePattern ids in brackets; families 8-12 added in the 12-family minimum upgrade):
 //   Vertical Pendant [vertical-pendant]  Chain Curtain [chain-curtain]  Closed Collar [closed-collar]
 //   Chain Mesh [chain-mesh]  Diagonal Tether [diagonal-tether]  Trefoil Clasp [trefoil-clasp]  Branching Links [branching-links]
+//   Twin Helix [twin-helix]   Chandelier Festoon [chandelier-festoon]
+//   Whip Cascade [whip-cascade]   Anchor Drape [anchor-drape]
+//   Vortex Spiral [vortex-spiral]
 // Traits (exactly 4): Family, Palette, Ground, Links (e.g. "7-Line · 14 Links · Alternating Cadence").
 (function () {
   'use strict';
@@ -25,7 +28,12 @@
     { id: 'chain-mesh', name: 'Chain Mesh', w: 5 },
     { id: 'diagonal-tether', name: 'Diagonal Tether', w: 5 },
     { id: 'trefoil-clasp', name: 'Trefoil Clasp', w: 5 },
-    { id: 'branching-links', name: 'Branching Links', w: 5 }
+    { id: 'branching-links', name: 'Branching Links', w: 5 },
+    { id: 'twin-helix', name: 'Twin Helix', w: 5 },
+    { id: 'chandelier-festoon', name: 'Chandelier Festoon', w: 5 },
+    { id: 'whip-cascade', name: 'Whip Cascade', w: 5 },
+    { id: 'anchor-drape', name: 'Anchor Drape', w: 5 },
+    { id: 'vortex-spiral', name: 'Vortex Spiral', w: 5 }
   ];
   var TAU = Math.PI * 2, HP = Math.PI / 2, PI = Math.PI;
 
@@ -708,7 +716,87 @@
     return g;
   }
 
-  var IMPL = { 'vertical-pendant': famPendant, 'chain-curtain': famCurtain, 'closed-collar': famCollar, 'chain-mesh': famMesh, 'diagonal-tether': famTether, 'trefoil-clasp': famTrefoil, 'branching-links': famBranch };
+  /* ---------- 8. Twin Helix: two chains twisting down side by side in counter-phase ---------- */
+  function famHelixC(R, B, mn, t) {
+    var damp = Math.max(0.15, 1 - t * 0.13), land = B.w > B.h * 1.15, g, pairs = land ? R.int(2, 3) : R.int(1, 2), sp = (land ? B.w : B.w) / pairs;
+    var T = Math.min(mn * R.range(0.03, 0.038), sp * 0.075), P0 = LinkSet(R, T), top = B.y - P0.rA * 4;
+    g = newG(T);
+    for (var q = 0; q < pairs; q++) {
+      var cx = B.x + sp * (q + 0.5), gap = sp * R.range(0.15, 0.19), A = Math.min(gap * 0.9, sp * 0.1) * Math.max(0.4, damp), fr = R.range(1.2, 2.4), ph = R.range(0, TAU);
+      var yEnd = B.y + B.h * (q % 2 ? R.range(0.62, 0.78) : R.range(0.8, 0.9));
+      [-1, 1].forEach(function (sd, k) {
+        var P = Object.assign({}, P0, { ph: P0.ph + k * PI + q, La: P0.La * (k ? 0.8 : 1.05) });
+        var cv = fnCurve(function (u) { var y = top + (yEnd - top) * u, w = Math.sin(TAU * fr * u + ph); return [cx + sd * (gap + A * w * sd * -1) , y]; }, 220);
+        hang(g, cv, P, q * 2 + k, P.rA * R.range(1.25, 1.55));
+      });
+    }
+    g.form = pairs + ' Twin Helix';
+    return g;
+  }
+
+  /* ---------- 9. Chandelier Festoon: tiered catenary swags with jewel drops ---------- */
+  function famFestoon(R, B, mn, t) {
+    var damp = Math.max(0.2, 1 - t * 0.12), k = B.w > B.h * 1.2 ? R.int(2, 3) : R.int(1, 2), sw = B.w / k, tiers = B.h > B.w * 1.2 ? 3 : 2, T = mn * R.range(0.02, 0.025), P0 = LinkSet(R, T), g = newG(T);
+    var top = B.y - B.h * 0.32, ci = 0, base = B.h * 0.32 + B.h * 0.12, step = (B.h * 0.9 - B.h * 0.12) / tiers;
+    for (var i = 0; i < k; i++) for (var tr = 0; tr < tiers; tr++) (function (i, tr) {
+      var dep = base + step * (tr + 0.85) * (0.9 + 0.1 * damp), ch = 1.3 + tr * 0.25, spread = (tiers - 1 - tr) * sw * 0.13, xa = B.x + sw * i + spread, xb = B.x + sw * (i + 1) - spread;
+      var P = Object.assign({}, P0, { ph: P0.ph + i + tr * 2, La: P0.La * (tr % 2 ? 0.75 : 1.1) });
+      hang(g, fnCurve(function (u) { var v = u * 2 - 1; return [xa + (xb - xa) * u, top + dep * (1 - (Math.cosh(ch * v) - 1) / (Math.cosh(ch) - 1))]; }, 220), P, ci++, 0);
+    })(i, tr);
+    g.form = k + '×' + tiers + ' Festoon';
+    return g;
+  }
+
+  /* ---------- 10. Whip Cascade: one long chain cracking into an S-whip with a curled tail ---------- */
+  function famWhip(R, B, mn, t) {
+    var damp = Math.max(0.2, 1 - t * 0.1), T = mn * R.range(0.02, 0.025), P = LinkSet(R, T), g = newG(T), sd = R() < 0.5 ? 1 : -1;
+    var Rc = mn * R.range(0.22, 0.27), ccx = B.x + B.w / 2 + sd * (B.w / 2 - Rc - P.rA * 2) * R.range(0.4, 0.8), ccy = B.y + B.h - Rc - P.rA * 2.2;
+    var x0 = B.x + B.w / 2 - sd * B.w * R.range(0.15, 0.3), top = B.y - P.rA * 4, A = B.w * R.range(0.12, 0.2) * damp, pts = [], i, N = 160;
+    // S-whip from the top down to the entry point of the curl (top of the coil, heading sideways)
+    var ex = ccx, ey = ccy - Rc, bz = bez([x0, top], [x0 - sd * A * 2, top + (ey - top) * 0.45], [ex - sd * Rc * 1.6 + sd * A, ey - (ey - top) * 0.05], [ex, ey]);
+    for (i = 0; i <= N; i++) pts.push(bz(i / N));
+    var turns = R.range(1.05, 1.35) * (0.8 + 0.2 * damp), M = 200;
+    for (i = 1; i <= M; i++) { var f = i / M, a = -HP + sd * TAU * turns * f, rr = Rc * (1 - 0.5 * f); pts.push([ccx + rr * Math.cos(a), ccy + rr * Math.sin(a)]); }
+    var cv = new Curve(pts, false), Rp = P.rA * R.range(1.3, 1.6);
+    var ch = buildChain(g, cv, P, 0, 'w', cv.len - Rp * 1.2, 0, 0, 'n'); ringAtEnd(g, cv, P, ch.last, Rp, 0);
+    g.form = 'S-Whip Curl';
+    return g;
+  }
+
+  /* ---------- 11. Anchor Drape: nested catenaries of rising gauge from two offset anchors ---------- */
+  function famDrape(R, B, mn, t) {
+    var damp = Math.max(0.2, 1 - t * 0.12), k = B.h > B.w * 1.2 ? R.int(2, 3) : 2, g, T0 = mn * R.range(0.016, 0.02), hiL = R() < 0.5;
+    var ya = B.y + B.h * R.range(0.05, 0.18), yb = B.y + B.h * R.range(0.3, 0.5), xa = B.x - mn * 0.22, xb = B.x + B.w + mn * 0.22;
+    if (!hiL) { var tmp = ya; ya = yb; yb = tmp; }
+    g = newG(T0 * (1 + 0.3 * (k - 1)));
+    var room = B.y + B.h * 0.93 - (ya + yb) / 2;
+    for (var i = 0; i < k; i++) (function (i) {
+      var T = T0 * (1 + 0.3 * i), P = LinkSet(R, T), sag = room * (0.42 + 0.58 * i / (k - 1)) * (0.9 + 0.1 * damp), sh = R.range(-0.08, 0.08) * damp;
+      P.T = T;
+      hang(g, fnCurve(function (u) { var y = ya + (yb - ya) * u + sag * 4 * u * (1 - u) * (1 + sh * (u - 0.5)); return [xa + (xb - xa) * u, y]; }, 240), P, i, 0);
+    })(i);
+    g.T = T0 * (1 + 0.3 * (k - 1));
+    g.form = k + ' Nested Drapes';
+    return g;
+  }
+
+  /* ---------- 12. Vortex Spiral: chains swirling inward along logarithmic spiral arms ---------- */
+  function famVortex(R, B, mn, t) {
+    var damp = Math.max(0.3, 1 - t * 0.1), m = R.pick([2, 3, 3, 4]), T = mn * R.range(0.016, 0.02) * (m === 4 ? 0.85 : 1), P0 = LinkSet(R, T), g = newG(T);
+    var cx = B.x + B.w / 2, cy = B.y + B.h / 2, rout = Math.hypot(B.w, B.h) / 2 + P0.rA * 3, wl = 2 * P0.rA + 2.2 * T, rin = Math.max(mn * R.range(0.13, 0.17), wl * 2.4);
+    var b = Math.max(-Math.log(1 - Math.min(0.85, (wl * 1.35) / rin)) * m / TAU, 0.25) / damp, dir = R() < 0.5 ? 1 : -1, a0 = R.range(0, TAU), span = Math.log(rout / rin) / b;
+    for (var k = 0; k < m; k++) (function (k) {
+      var th0 = a0 + TAU * k / m, P = Object.assign({}, P0, { ph: P0.ph + k * 1.7 });
+      var cv = fnCurve(function (u) { var th = u * span, r = rout * Math.exp(-b * th), a = th0 + dir * th; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }, 400);
+      hang(g, cv, P, k, P.rA * R.range(1.25, 1.5));
+    })(k);
+    g.form = m + '-Arm Vortex';
+    return g;
+  }
+
+  var IMPL = { 'vertical-pendant': famPendant, 'chain-curtain': famCurtain, 'closed-collar': famCollar, 'chain-mesh': famMesh, 'diagonal-tether': famTether, 'trefoil-clasp': famTrefoil, 'branching-links': famBranch,
+    'twin-helix': famHelixC, 'chandelier-festoon': famFestoon, 'whip-cascade': famWhip, 'anchor-drape': famDrape, 'vortex-spiral': famVortex
+  };
 
   /* ---------- colour choreography ---------- */
   function colourer(R, C, I, n) {

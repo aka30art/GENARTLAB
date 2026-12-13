@@ -59,3 +59,15 @@ Every weave fills the poster panel (6–7% margins) at all 7 aspect ratios.
 - `node tools/family-export-check.js --ref <origin/main checkout>` (31 engines, 251 families) passes.
   The 30 existing engines are byte-identical to the reference. "One per family" for WEFT exports
   7 PNGs = 7 families in 7 palettes.
+
+### 12-family minimum upgrade — batch 4 (13 Dec 2026)
+
+Now 12 families. Added (forcePattern ids in brackets):
+
+- Herringbone Twill [herringbone-twill] — chevron weft ribbons across straight warps, 2/2 twill reversing per chevron arm (custom over/under rule)
+- Basket Medallion [basket-medallion] — radial stakes woven through concentric rounds (plain weave by parity), optional second-generation stakes, accent core
+- Double-Helix Warp [double-helix-warp] — two-strand S-arc helix columns with 1–3 straight wefts woven through
+- Jacquard Diamond [jacquard-diamond] — waved ±45° arc strands forming an ogee lattice, jewel / diamond motifs in each cell
+- Satin Drape [satin-drape] — undulating warp folds with 5-harness satin weft floats (over 4 / under 1)
+
+The 7 original families are unchanged and byte-identical when forced.
