@@ -52,7 +52,16 @@
     { id: 'wave',   name: 'Wave' },
     { id: 'radial', name: 'Radial' },
     { id: 'tide',   name: 'Tide' },
-    { id: 'halo',   name: 'Halo' }
+    { id: 'halo',   name: 'Halo' },
+    /* 12-family minimum upgrade (13 Dec 2026): eight new phase fields */
+    { id: 'spiral',       name: 'Spiral Arms' },
+    { id: 'ripple',       name: 'Ripple Rings' },
+    { id: 'interference', name: 'Interference' },
+    { id: 'terminator',   name: 'Terminator' },
+    { id: 'lunation',     name: 'Lunation' },
+    { id: 'lattice',      name: 'Honeycomb Lattice' },
+    { id: 'diamond',      name: 'Diamond Pulse' },
+    { id: 'maria',        name: 'Maria' }
   ];
 
   function rgbOf(hex) {
@@ -88,6 +97,7 @@
     return { ground: ground, body: body, accent: accent, secs: secs };
   }
 
+  var NEW_FAM = { spiral: 1, ripple: 1, interference: 1, terminator: 1, lunation: 1, lattice: 1, diamond: 1, maria: 1 };
   function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 
   window.GenesisEngines = window.GenesisEngines || {};
@@ -125,11 +135,55 @@
       } else if (fam.id === 'tide') {
         fp.freq = rng.range(1.4, 2.4);
         fp.ph = rng.range(0, Math.PI * 2);
-      } else { /* halo: annular peak */
+      } else if (fam.id === 'halo') { /* halo: annular peak */
         fp.cx = rng.range(0.3, 0.7) * (W / S);
         fp.cy = rng.range(0.3, 0.7) * (H / S);
         fp.r0 = rng.range(0.20, 0.32);
         fp.sig = rng.range(0.07, 0.11);
+      } else if (fam.id === 'spiral') { /* logarithmic-ish spiral arms */
+        fp.cx = rng.range(0.35, 0.65) * (W / S);
+        fp.cy = rng.range(0.35, 0.65) * (H / S);
+        fp.arms = 1 + Math.floor(rng() * 3);
+        fp.twist = rng.range(5.5, 9.5) * (rng() < 0.5 ? -1 : 1);
+        fp.ph = rng.range(0, Math.PI * 2);
+      } else if (fam.id === 'ripple') { /* concentric rings from one drop */
+        fp.cx = rng.range(0.15, 0.85) * (W / S);
+        fp.cy = rng.range(0.15, 0.85) * (H / S);
+        fp.freq = rng.range(1.5, 2.3);
+        fp.ph = rng.range(0, Math.PI * 2);
+      } else if (fam.id === 'interference') { /* two wave sources */
+        fp.cx = rng.range(0.15, 0.45) * (W / S);
+        fp.cy = rng.range(0.2, 0.8) * (H / S);
+        fp.cx2 = rng.range(0.55, 0.85) * (W / S);
+        fp.cy2 = rng.range(0.2, 0.8) * (H / S);
+        if (H > W) { var tsw = fp.cx; fp.cx = fp.cy * (W / H); fp.cy = tsw * (H / W); tsw = fp.cx2; fp.cx2 = fp.cy2 * (W / H); fp.cy2 = tsw * (H / W); }
+        fp.freq = rng.range(2.0, 3.0);
+      } else if (fam.id === 'terminator') { /* day/night line, softly bent */
+        fp.cx = rng.range(0.4, 0.6) * (W / S);
+        fp.cy = rng.range(0.4, 0.6) * (H / S);
+        fp.ang = rng.range(0, Math.PI * 2);
+        fp.w = rng.range(0.10, 0.16);
+        fp.bend = rng.range(-0.9, 0.9);
+      } else if (fam.id === 'lunation') { /* moon calendar in reading order */
+        fp.period = rng.range(9, 15);
+        fp.ph = rng.range(0, 1);
+      } else if (fam.id === 'lattice') { /* product lattice on a hex grid */
+        fp.ang = rng.range(0, Math.PI);
+        fp.fx = rng.range(1.0, 1.7);
+        fp.fy = rng.range(1.0, 1.7);
+        fp.ph = rng.range(0, Math.PI * 2);
+        fp.ph2 = rng.range(0, Math.PI * 2);
+      } else if (fam.id === 'diamond') { /* L1 (diamond) ripples */
+        fp.cx = rng.range(0.3, 0.7) * (W / S);
+        fp.cy = rng.range(0.3, 0.7) * (H / S);
+        fp.freq = rng.range(1.4, 2.2);
+        fp.ph = rng.range(0, Math.PI * 2);
+      } else { /* maria: union of several seeded lunar seas */
+        fp.seas = [];
+        var nSea = 4 + Math.floor(rng() * 3);
+        for (var ms = 0; ms < nSea; ms++)
+          fp.seas.push({ x: rng.range(0.05, 0.95) * (W / S), y: rng.range(0.05, 0.95) * (H / S),
+            sig: rng.range(0.10, 0.20) * (ms === 0 ? 1.4 : 1) });
       }
       function phaseAt(X, Y) {
         var d, g;
@@ -141,10 +195,52 @@
           return Math.pow(Math.exp(-0.5 * g * g), 1.15);
         } else if (fam.id === 'tide') {
           return 0.5 + 0.5 * Math.sin(2 * Math.PI * Y * fp.freq + fp.ph);
+        } else if (fam.id !== 'halo') {
+          return newPhase(X, Y);
         }
         d = Math.sqrt((X - fp.cx) * (X - fp.cx) + (Y - fp.cy) * (Y - fp.cy));
         g = (d - fp.r0) / fp.sig;
         return Math.exp(-0.5 * g * g);
+      }
+
+      function newPhase(X, Y) {
+        var dx = X - fp.cx, dy = Y - fp.cy, d, g, k;
+        if (fam.id === 'spiral') {
+          d = Math.sqrt(dx * dx + dy * dy);
+          return 0.5 + 0.5 * Math.sin(fp.arms * Math.atan2(dy, dx) + fp.twist * d + fp.ph);
+        } else if (fam.id === 'ripple') {
+          d = Math.sqrt(dx * dx + dy * dy);
+          return 0.5 + 0.5 * Math.cos(2 * Math.PI * d * fp.freq + fp.ph);
+        } else if (fam.id === 'interference') {
+          var d1 = Math.sqrt(dx * dx + dy * dy);
+          var d2 = Math.sqrt((X - fp.cx2) * (X - fp.cx2) + (Y - fp.cy2) * (Y - fp.cy2));
+          return clamp01(0.5 + 0.62 * (Math.sin(2 * Math.PI * d1 * fp.freq) + Math.sin(2 * Math.PI * d2 * fp.freq)) / 2);
+        } else if (fam.id === 'terminator') {
+          var ca = Math.cos(fp.ang), sa = Math.sin(fp.ang);
+          var sN = dx * ca + dy * sa, sT = -dx * sa + dy * ca;
+          sN += fp.bend * sT * sT;
+          return 1 / (1 + Math.exp(-sN / fp.w * 4));
+        } else if (fam.id === 'lunation') {
+          /* phase advances disc by disc in reading order, a lunar
+             calendar: each row continues the previous one */
+          var row = Math.floor((Y * S - oy) / cell);
+          var t = (X * S - ox) / cell - 0.5 + row * cols;
+          return 0.5 - 0.5 * Math.cos(2 * Math.PI * (t / fp.period + fp.ph));
+        } else if (fam.id === 'lattice') {
+          var cl = Math.cos(fp.ang), sl = Math.sin(fp.ang);
+          var u = X * cl + Y * sl, v = -X * sl + Y * cl;
+          return clamp01(0.5 + 0.62 * Math.sin(2 * Math.PI * u * fp.fx + fp.ph) * Math.sin(2 * Math.PI * v * fp.fy + fp.ph2));
+        } else if (fam.id === 'diamond') {
+          d = Math.abs(dx) + Math.abs(dy);
+          return 0.5 + 0.5 * Math.cos(2 * Math.PI * d * fp.freq + fp.ph);
+        }
+        var dark = 1;
+        for (k = 0; k < fp.seas.length; k++) {
+          var sx = X - fp.seas[k].x, sy = Y - fp.seas[k].y;
+          g = (sx * sx + sy * sy) / (fp.seas[k].sig * fp.seas[k].sig);
+          dark *= 1 - Math.exp(-0.5 * g);
+        }
+        return clamp01((1 - dark) * 1.08);
       }
 
       /* ---- grid: cell from the short edge, counts per axis; the grid
@@ -153,21 +249,32 @@
       var cell = S / 12;
       var cols = Math.max(6, Math.ceil(W / cell) + 1);
       var rows = Math.max(6, Math.ceil(H / cell) + 1);
-      var ox = (W - cols * cell) / 2, oy = (H - rows * cell) / 2;
+      /* Honeycomb Lattice: odd rows offset half a cell, rows packed at
+         sqrt(3)/2 so every disc keeps its six neighbours at one cell */
+      var hex = fam.id === 'lattice', rowH = hex ? cell * 0.8660254 : cell;
+      if (hex) rows = Math.max(6, Math.ceil(H / rowH) + 2);
+      var ox = (W - cols * cell) / 2, oy = (H - rows * rowH) / 2;
       var r = cell * 0.43;
 
       /* ---- two seeded secondary-accent patches (cell space), kept
          well apart so neither can shadow the other out of existence
          (patchAt returns the first match) ---- */
       var patches = [];
+      /* new families: secondary-accent patches sit where the phase is
+         partial, so their crescents (not just the thin ring) show */
+      function midPhase(pc, pr) {
+        var p0 = clamp01(phaseAt((ox + pc * cell) / S, (oy + pr * rowH) / S));
+        return p0 > 0.15 && p0 < 0.85;
+      }
       for (var pi = 0; pi < 2; pi++) {
         var pcc, prr, tries = 0;
         do {
           pcc = rng.range(1, cols - 1); prr = rng.range(1, rows - 1);
           tries++;
-        } while (pi === 1 && tries < 40 &&
+        } while ((pi === 1 && tries < 40 &&
           Math.sqrt((pcc - patches[0].cc) * (pcc - patches[0].cc) +
-            (prr - patches[0].rr) * (prr - patches[0].rr)) < 3.4);
+            (prr - patches[0].rr) * (prr - patches[0].rr)) < 3.4) ||
+          (NEW_FAM[fam.id] && tries < 60 && !midPhase(pcc, prr)));
         patches.push({
           cc: pcc, rr: prr,
           rad: rng.range(1.1, 1.6), colour: P.secs[pi % P.secs.length]
@@ -190,7 +297,8 @@
       var eps = 0.012; /* gradient step, short-edge units */
       for (var c = 0; c < cols; c++) {
         for (var rr2 = 0; rr2 < rows; rr2++) {
-          var cx = ox + (c + 0.5) * cell, cy = oy + (rr2 + 0.5) * cell;
+          var cx = ox + (c + 0.5) * cell, cy = oy + (rr2 + 0.5) * rowH;
+          if (hex && (rr2 & 1)) cx += cell * 0.5;
           var X = cx / S, Y = cy / S;
           var p = clamp01(phaseAt(X, Y));
           var patch = patchAt(c, rr2);

@@ -59,14 +59,33 @@
     { id: 'skyline',  name: 'Skyline' },
     { id: 'lowrise',  name: 'Low Rise' },
     { id: 'spires',   name: 'Spires' },
-    { id: 'terraces', name: 'Terraces' }
+    { id: 'terraces', name: 'Terraces' },
+    /* 12-family minimum upgrade (13 Dec 2026) */
+    { id: 'summit',    name: 'Summit' },
+    { id: 'canyon',    name: 'Canyon' },
+    { id: 'ziggurat',  name: 'Ziggurat' },
+    { id: 'wave',      name: 'Rolling Wave' },
+    { id: 'setback',   name: 'Setback Towers' },
+    { id: 'colonnade', name: 'Colonnade' },
+    { id: 'caldera',   name: 'Caldera' },
+    { id: 'skybridge', name: 'Skybridges' }
   ];
 
   var FAM_PARAMS = {
     skyline:  { cols: 13, rows: 9,  hBase: 0.10, hRange: 0.80, hPow: 1.4, pins: 26, tower: 0.08, terraces: 0 },
     lowrise:  { cols: 17, rows: 12, hBase: 0.08, hRange: 0.45, hPow: 1.0, pins: 30, tower: 0.03, terraces: 0 },
     spires:   { cols: 9,  rows: 7,  hBase: 0.30, hRange: 0.62, hPow: 2.0, pins: 55, tower: 0.12, terraces: 0 },
-    terraces: { cols: 13, rows: 9,  hBase: 0.16, hRange: 0.68, hPow: 1.0, pins: 22, tower: 0.06, terraces: 4 }
+    terraces: { cols: 13, rows: 9,  hBase: 0.16, hRange: 0.68, hPow: 1.0, pins: 22, tower: 0.06, terraces: 4 },
+    /* new families: 'shape' replaces the smooth field with a seeded
+       analytic skyline; jit scales the column jitter */
+    summit:    { cols: 15, rows: 10, hBase: 0.05, hRange: 0.88, hPow: 1, pins: 16, tower: 0.04, terraces: 0, shape: 'summit',  jit: 0.5 },
+    canyon:    { cols: 15, rows: 10, hBase: 0.05, hRange: 0.85, hPow: 1, pins: 14, tower: 0.04, terraces: 0, shape: 'canyon',  jit: 0.4 },
+    ziggurat:  { cols: 15, rows: 10, hBase: 0.08, hRange: 0.80, hPow: 1, pins: 10, tower: 0.00, terraces: 0, shape: 'ziggurat', jit: 0.12 },
+    wave:      { cols: 17, rows: 9,  hBase: 0.10, hRange: 0.62, hPow: 1, pins: 12, tower: 0.00, terraces: 0, shape: 'wave',    jit: 0.1 },
+    setback:   { cols: 8,  rows: 6,  hBase: 0.32, hRange: 0.56, hPow: 1.2, pins: 18, tower: 0.00, terraces: 0, shape: 'setback', jit: 0.35 },
+    colonnade: { cols: 12, rows: 5,  hBase: 0.14, hRange: 0.66, hPow: 1, pins: 6,  tower: 0.00, terraces: 0, shape: 'colonnade', jit: 0 },
+    caldera:   { cols: 15, rows: 10, hBase: 0.06, hRange: 0.84, hPow: 1, pins: 14, tower: 0.04, terraces: 0, shape: 'caldera', jit: 0.45 },
+    skybridge: { cols: 10, rows: 7,  hBase: 0.28, hRange: 0.62, hPow: 1.3, pins: 16, tower: 0.10, terraces: 0, shape: 'skybridge', jit: 0.3 }
   };
 
   function rgbOf(hex) {
@@ -177,6 +196,48 @@
       var cols = fp.cols, rows = fp.rows;
       var cellW = W / cols, cellH = H / rows;
 
+      /* ---- new-family skyline shapes (aspect-true, short-edge units) ---- */
+      var sh = null;
+      if (fp.shape) {
+        sh = { cx: rng.range(0.35, 0.65) * W / S, cy: rng.range(0.35, 0.62) * H / S,
+               ang: rng.range(-0.5, 0.5), freq: rng.range(1.3, 2.3), ph: rng.range(0, Math.PI * 2),
+               sig: rng.range(0.24, 0.34), ring: rng.range(0.30, 0.40), lv: 5 + Math.floor(rng() * 2),
+               rowLift: rng() < 0.5 ? 1 : -1 };
+      }
+      function shapeH(u, v, f, r) {
+        var X = u * W / S, Y = v * H / S, dx = X - sh.cx, dy = Y - sh.cy, d, t;
+        if (fp.shape === 'summit') {
+          d = Math.sqrt(dx * dx + dy * dy);
+          return 0.04 + 0.86 * Math.exp(-0.5 * d * d / (sh.sig * sh.sig)) + f * 0.06;
+        }
+        if (fp.shape === 'canyon') {
+          /* a sinuous gorge: low floor, sheer walls rising either side */
+          var axis = (W >= H ? (u - 0.5 - 0.16 * Math.sin(v * Math.PI * 2 * sh.freq * 0.5 + sh.ph)) * W / S
+                             : (v - 0.5 - 0.16 * Math.sin(u * Math.PI * 2 * sh.freq * 0.5 + sh.ph)) * H / S);
+          d = Math.abs(axis);
+          t = Math.min(1, Math.max(0, (d - 0.07) / 0.22));
+          return 0.05 + 0.82 * t * t * (3 - 2 * t) * (0.75 + 0.25 * f);
+        }
+        if (fp.shape === 'ziggurat') {
+          d = Math.max(Math.abs(dx) * 0.85, Math.abs(dy) * 1.25) + (Math.abs(dx) + Math.abs(dy)) * 0.15;
+          var lvl = Math.max(0, sh.lv - 1 - Math.floor(d / 0.11));
+          return 0.06 + 0.82 * lvl / (sh.lv - 1);
+        }
+        if (fp.shape === 'wave') {
+          return 0.08 + 0.62 * (0.5 + 0.5 * Math.sin(2 * Math.PI * u * sh.freq * (W / S) * 0.7 + r * 0.55 + sh.ph)) + f * 0.05;
+        }
+        if (fp.shape === 'colonnade') {
+          var k = sh.rowLift > 0 ? 1 - r / Math.max(1, rows - 1) : r / Math.max(1, rows - 1);
+          return 0.10 + 0.74 * k;
+        }
+        if (fp.shape === 'caldera') {
+          d = Math.sqrt(dx * dx + dy * dy);
+          t = (d - sh.ring) / 0.075;
+          return 0.06 + 0.82 * Math.exp(-0.5 * t * t) + (d < sh.ring ? 0.08 : 0) + f * 0.05;
+        }
+        return fp.hBase + fp.hRange * Math.pow(f, fp.hPow);
+      }
+
       /* ---- draw ---- */
       ctx.save();
       ctx.fillStyle = P.ground;
@@ -184,9 +245,62 @@
 
       var colCount = 0;
       var heightSum = 0;
+      var accentCol = [];
+      for (var ar = 0; ar < rows; ar++) accentCol.push(sh && fp.shape === 'colonnade' ? Math.floor(rng() * cols) : -1);
+
+      /* Setback Towers: an art-deco wedding cake — 2-4 stacked tiers,
+         each a narrower box standing on the flat diamond roof of the
+         one below; lower roofs are open outlines, the crown is solid */
+      function drawSetback(cx, topY, baseY, rx, colColour) {
+        var tiers = 2 + Math.floor(rng() * 3), span = baseY - topY;
+        var ys = [], rxs = [];
+        for (var t = 0; t < tiers; t++) {
+          ys.push(topY + span * (t / tiers) * (0.62 + rng() * 0.1));
+          rxs.push(rx * (1 - 0.68 * (tiers - 1 - t) / tiers) * (t === tiers - 1 ? 1 : 1));
+        }
+        /* bottom (widest) tier first */
+        for (var k = tiers - 1; k >= 0; k--) {
+          var y0 = ys[k], y1 = k === tiers - 1 ? baseY : ys[k + 1], rxk = rx * (0.36 + 0.64 * k / Math.max(1, tiers - 1));
+          ctx.lineWidth = lw; ctx.strokeStyle = colColour;
+          vline(ctx, cx - rxk, y0, y1);
+          vline(ctx, cx + rxk, y0, y1);
+          vline(ctx, cx, y0 + rxk * 0.5, y1);
+          diamondPath(ctx, cx, y0, rxk, rxk * 0.5);
+          if (k === 0) { ctx.fillStyle = rng() < 0.16 ? bag.next() : P.line; ctx.fill(); }
+          else {
+            ctx.fillStyle = P.ground; ctx.fill(); ctx.stroke();
+            /* inner roof ring: the platform the tier above stands on */
+            diamondPath(ctx, cx, y0, rxk * 0.62, rxk * 0.31);
+            ctx.lineWidth = thin; ctx.stroke();
+            if (rng() < 0.18) { diamondPath(ctx, cx - rxk * 0.8, y0, rxk * 0.14, rxk * 0.07); ctx.fillStyle = bag.next(); ctx.fill(); }
+          }
+        }
+        /* mast on the crown */
+        if (rng() < 0.4) { ctx.lineWidth = thin; ctx.strokeStyle = P.line; vline(ctx, cx, ys[0] - S * (0.03 + rng() * 0.06), ys[0]); }
+      }
+      /* Skybridges: an enclosed walkway between neighbouring towers —
+         twin rails with an isometric rise, open ground-filled tube */
+      function drawBridge(a, b, baseY) {
+        var hi = Math.max(a.topY, b.topY);
+        var y = hi + (baseY - hi) * (0.12 + rng() * 0.45), g = S * (0.008 + rng() * 0.008);
+        var x0 = a.cx + a.rx, x1 = b.cx - b.rx;
+        if (x1 - x0 < S * 0.01) return;
+        var rise = (rng() - 0.5) * (x1 - x0) * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(x0, y); ctx.lineTo(x1, y + rise); ctx.lineTo(x1, y + rise + g); ctx.lineTo(x0, y + g); ctx.closePath();
+        var acc = rng() < 0.28;
+        ctx.fillStyle = acc ? bag.next() : P.ground; ctx.fill();
+        ctx.lineWidth = thin; ctx.strokeStyle = P.line; ctx.stroke();
+        if (!acc) { /* window mullions */
+          var n = Math.max(2, Math.floor((x1 - x0) / (S * 0.012)));
+          for (var i = 1; i < n; i++) { var xx = x0 + (x1 - x0) * i / n; vline(ctx, xx, y + rise * i / n, y + rise * i / n + g); }
+        }
+      }
 
       /* back rows first so front columns overlap them */
       for (var r = 0; r < rows; r++) {
+        var prevCol = null;
+        var rowRx = sh ? S * (0.020 + rng() * 0.016) : 0;
         var rowScale = 0.72 + (r / Math.max(1, rows - 1)) * 0.45;
         var baseY = H - (rows - 1 - r) * cellH * 0.18;
         for (var c = 0; c < cols; c++) {
@@ -197,15 +311,24 @@
             var step = Math.floor(f * fp.terraces) / (fp.terraces - 1);
             hFrac = fp.hBase + fp.hRange * step;
           }
+          if (sh) hFrac = Math.max(0.03, shapeH(u, v, f, r));
           var isTower = rng() < fp.tower;
           if (isTower) hFrac = Math.min(0.95, hFrac * 1.15);
 
           var cx = (c + 0.5) * cellW + (rng() - 0.5) * cellW * 0.5;
           var topY = baseY - hFrac * H * 0.88 + (rng() - 0.5) * H * 0.05;
+          if (sh) {
+            /* new families: jitter scaled per family so the analytic
+               skyline reads (Colonnade and Ziggurat stay near-exact) */
+            cx = (c + 0.5) * cellW + (cx - (c + 0.5) * cellW) * fp.jit * 2;
+            topY = baseY - hFrac * H * 0.88 + (topY - (baseY - hFrac * H * 0.88)) * (fp.jit * 2);
+          }
           if (topY < S * 0.02) topY = S * 0.02;
           var rx = S * (0.014 + rng() * 0.030) * rowScale;
           if (rng() < 0.15) rx *= 0.45; /* small top on a thin column */
           if (isTower) rx *= 1.45;
+          if (fp.shape === 'colonnade' || fp.shape === 'ziggurat' || fp.shape === 'wave') rx = rowRx * rowScale;
+          if (fp.shape === 'setback') rx = S * (0.05 + rng() * 0.035) * rowScale;
           /* top size comes from the short edge so landscape and
              portrait share proportions; never wider than the cell */
           rx = Math.min(rx, cellW * 0.46);
@@ -218,14 +341,35 @@
           /* verticals run from the top diamond's corners down to the
              ground line; some extend above the top, as in the ref */
           var ext = rng() < 0.20 ? H * (0.02 + rng() * 0.08) : 0;
+          if (fp.shape === 'setback') {
+            drawSetback(cx, topY, baseY, rx, colColour);
+          } else {
+          if (fp.shape === 'colonnade') ext = 0;
           vline(ctx, cx - rx, topY - ext, baseY);
           vline(ctx, cx + rx, topY - ext, baseY);
-          if (rng() < 0.5) vline(ctx, cx, topY + ry, baseY);
+          if (rng() < 0.5 || fp.shape === 'colonnade') vline(ctx, cx, topY + ry, baseY);
 
           /* filled diamond top: mostly line colour, sometimes accent */
           diamondPath(ctx, cx, topY, rx, ry);
           ctx.fillStyle = rng() < 0.07 ? bag.next() : P.line;
+          if (fp.shape === 'colonnade' && c === accentCol[r]) ctx.fillStyle = bag.next();
           ctx.fill();
+          }
+          if (fp.shape === 'colonnade') {
+            /* architrave: a continuous lintel over each row, with a
+               thin frieze line just below it */
+            if (prevCol) {
+              ctx.lineWidth = lw * 1.4; ctx.strokeStyle = P.line;
+              ctx.beginPath(); ctx.moveTo(prevCol.cx + prevCol.rx, prevCol.topY); ctx.lineTo(cx - rx, topY); ctx.stroke();
+              ctx.lineWidth = thin;
+              ctx.beginPath(); ctx.moveTo(prevCol.cx, prevCol.topY + ry * 2.2); ctx.lineTo(cx, topY + ry * 2.2); ctx.stroke();
+            }
+            prevCol = { cx: cx, rx: rx, topY: topY };
+          }
+          if (fp.shape === 'skybridge') {
+            if (prevCol && rng() < 0.62) drawBridge(prevCol, { cx: cx, rx: rx, topY: topY }, baseY);
+            prevCol = { cx: cx, rx: rx, topY: topY };
+          }
 
           /* mid-column accent diamond */
           if (rng() < 0.12) {

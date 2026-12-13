@@ -169,3 +169,18 @@ different ribbons +0.42 px at 360 px. Same seed reproduces
 pixel-identically. 4K render 0.09–0.17 s. Contact sheet (both modes,
 all 7 ratios): `/workspace/ribboncurrent-contact-sheet.png` on the
 build box.
+
+### 12-family minimum upgrade — batch 7 (13 Dec 2026)
+
+Now 12 families. Added (forcePattern ids in brackets):
+
+- Vortex Pair [vortexpair] — two counter-rotating soft-core point vortices with a jet between them
+- Dipole [dipole] — field lines of a +/- pole pair arcing from one pole to the other
+- Radiant Burst [burst] — rays from a seeded sun with a tangential ripple
+- Saddle [saddle] — hyperbolic stagnation flow: in along one axis, out along the other
+- Meander [meander] — parallel sine currents whose crests drift across the stream
+- Convection Cells [cells] — Rayleigh-Bénard rolls: a tiling of counter-rotating cells
+- Chevron Shear [chevron] — alternating bands lean ±θ into herringbone shear
+- Confluence [confluence] — two currents converge on a sinuous centre seam
+
+The 4 original currents are unchanged and byte-identical when forced.

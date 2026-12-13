@@ -119,7 +119,7 @@ function inPageSuite() {
     if (r.n > 1 && r.distinctHashes < r.n) fail(`${r.id}: families are not visually distinct (${r.distinctHashes}/${r.n} distinct same-seed renders)`);
   });
   if (famReport.length !== 40) fail('expected 40 engines, found ' + famReport.length);
-  if (total !== 435) fail('expected 435 families in total, found ' + total);
+  if (total !== 467) fail('expected 467 families in total, found ' + total);
   ok(`${famReport.length} engines, ${total} families checked (forced, 3 aspect ratios each, painted + deterministic)`);
 
   // ---- 3: unforced regression vs reference ----
@@ -141,7 +141,7 @@ function inPageSuite() {
     // engines whose family list grew since the reference (12-family minimum, 13 Dec 2026): their
     // unforced pick draws from more families so random output legitimately moves, but every
     // reference family must still render byte-identically when forced
-    const EXPANDED = ['apeiron', 'alluvion', 'velum', 'kapsula', 'totema', 'ronda', 'serpenta', 'spandra', 'monolita', 'perspekt', 'tromina', 'horiza', 'trakta', 'circuita', 'weft', 'catena', 'airfield', 'grids', 'resonance', 'flyover', 'orbital', 'monolith', 'spectra', 'tensionwork'];
+    const EXPANDED = ['apeiron', 'alluvion', 'velum', 'kapsula', 'totema', 'ronda', 'serpenta', 'spandra', 'monolita', 'perspekt', 'tromina', 'horiza', 'trakta', 'circuita', 'weft', 'catena', 'airfield', 'grids', 'resonance', 'flyover', 'orbital', 'monolith', 'spectra', 'tensionwork', 'columncity', 'crossroads', 'lunar-grid', 'ribboncurrent'];
     const diff = Object.keys(b).filter(k => a[k] !== b[k] && !(k.indexOf('#') > 0 && EXPANDED.includes(k.split('#')[0])));
     const forcedN = Object.keys(b).filter(k => k.indexOf('@') > 0).length;
     if (!diff.length) ok('forced renders of all ' + forcedN + ' reference families byte-identical (incl. existing families of expanded engines: ' + EXPANDED.join(', ') + ')');
@@ -177,6 +177,7 @@ function inPageSuite() {
     return { label, btn, msg, file, pngs, traits, csv, dir };
   }
   const famTests = [
+    { engine: 'columncity', set: '__all__' }, { engine: 'crossroads', set: '__all__' }, { engine: 'lunar-grid', set: '__all__' }, { engine: 'ribboncurrent', set: '__all__' },
     { engine: 'orbital', set: '__all__' }, { engine: 'monolith', set: '__all__' }, { engine: 'tensionwork', set: '__all__' },
     { engine: 'airfield', set: '__all__' }, { engine: 'grids', set: '__all__' }, { engine: 'resonance', set: '__all__' }, { engine: 'horiza', set: '__all__' }, { engine: 'tromina', set: '__all__' }, { engine: 'perspekt', set: '__all__' }, { engine: 'monolita', set: '__all__' }, { engine: 'spandra', set: '__all__' }, { engine: 'serpenta', set: '__all__' }, { engine: 'ronda', set: '__all__' }, { engine: 'totema', set: '__all__' }, { engine: 'catena', set: '__all__' }, { engine: 'weft', set: '__all__' }, { engine: 'circuita', set: '__all__' }, { engine: 'trakta', set: '__all__' }, { engine: 'velum', set: '__all__' }, { engine: 'kapsula', set: '__all__' }, { engine: 'apeiron', set: '__all__' }, { engine: 'alluvion', set: '__all__' }, { engine: 'lamella', set: '__all__' }, { engine: 'flyover', set: '__all__' }, { engine: 'spectra', set: '__all__' },
     { engine: 'virelith', set: '__all__' }, { engine: 'finite-infinity', set: '__all__' }, { engine: 'vortex-lines', set: '__all__' },
