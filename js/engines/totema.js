@@ -8,10 +8,13 @@
 // ground-colour margin; a printer's colour key (every ink) sits in the bottom margin and a
 // +/-2-level mono print grain is applied, so every palette colour stays present in the pixels.
 //
-// Families (7; forcePattern ids in brackets):
+// Families (12; forcePattern ids in brackets; families 8-12 added in the 12-family minimum upgrade):
 //   Stacked Spire [stacked-spire]    Twin Columns [twin-columns]     Split Capsule [split-capsule]
 //   Arch & Pill [arch-and-pill]      Nested Chamber [nested-chamber] Cantilever Stack [cantilever-stack]
 //   Totem Choir [totem-choir]
+//   Totem Bridge [totem-bridge]   Mirror Gates [mirror-gates]
+//   Pagoda Totem [pagoda-totem]   Articulated Totem [articulated-totem]
+//   Totem Shrine [totem-shrine]
 // Traits (exactly 4): Family, Palette, Ground (Paper Plate / Obsidian / Chroma Plate),
 // Structure (real seeded parameters, e.g. "5-Tier · Flush Tangency · Split Cap").
 (function () {
@@ -24,7 +27,12 @@
     { id: 'arch-and-pill', name: 'Arch & Pill', w: 5 },
     { id: 'nested-chamber', name: 'Nested Chamber', w: 5 },
     { id: 'cantilever-stack', name: 'Cantilever Stack', w: 5 },
-    { id: 'totem-choir', name: 'Totem Choir', w: 5 }
+    { id: 'totem-choir', name: 'Totem Choir', w: 5 },
+    { id: 'totem-bridge', name: 'Totem Bridge', w: 5 },
+    { id: 'mirror-gates', name: 'Mirror Gates', w: 5 },
+    { id: 'pagoda-totem', name: 'Pagoda Totem', w: 5 },
+    { id: 'articulated-totem', name: 'Articulated Totem', w: 5 },
+    { id: 'totem-shrine', name: 'Totem Shrine', w: 5 }
   ];
   var TAU = Math.PI * 2, HP = Math.PI / 2, PI = Math.PI;
 
@@ -598,9 +606,227 @@
     return N + ' Pipes · ' + profile + ' Profile · ' + slots + (slots === 1 ? ' Slot' : ' Slots');
   }
 
+  /* ================= 12-family expansion (min12 batch 2) ================= */
+  function clipPanel(g, B) { g.ctx.save(); g.ctx.beginPath(); g.ctx.rect(B.x, B.y, B.w, B.h); g.ctx.clip(); }
+
+  // 8. Totem Bridge — capsule-stack piers carrying a cantilevered capsule deck over arched bays and a stepped reflection
+  function famBridge(g, C, rng, B, S, hair) {
+    var P0 = C.pick([C.G]), asp = B.w / B.h, i, k, j;
+    clipPanel(g, B); g.rect(B.x, B.y, B.w, B.h, P0);
+    var gap = rng() < 0.5 ? 0 : Math.max(2, Math.round(S * 0.007)), ring = Math.max(gap, hair);
+    var np = clamp(Math.round(asp * 1.5 + rng.range(-0.45, 0.45)), 2, 4), nd = asp < 0.8 ? 2 : 1;
+    var wb = Math.round(B.h * rng.range(0.11, 0.15)), Wc = C.pick([P0]), wy = B.y + B.h - wb;
+    g.rect(B.x, wy, B.w, wb, Wc);
+    var pw = Math.round(Math.min(B.w / (np * 2.3 + 0.6), B.h * 0.16));
+    var span = (B.w - np * pw) / (np - 1 + 0.9), ov = (B.w - np * pw - (np - 1) * span) / 2;
+    var dt = Math.max(4, Math.round(pw * rng.range(0.45, 0.6))), DK = C.pick([P0, Wc]), SP = C.pick([P0, DK]);
+    var top = B.y + Math.round(B.h * rng.range(0.24, 0.32)), yd = [];
+    for (k = 0; k < nd; k++) yd.push(Math.round(top + k * (wy - top) * 0.48));
+    var px = []; for (i = 0; i < np; i++) px.push(Math.round(B.x + ov + i * (pw + span)));
+    var lan = rng() < 0.6, nl = 0;
+    for (k = 0; k < nd; k++) {
+      var by = yd[k] + dt, bb = k + 1 < nd ? yd[k + 1] : wy, bh = bb - by;
+      for (i = 0; i < np - 1; i++) {
+        var bx = px[i] + pw, bw = px[i + 1] - bx;
+        g.rect(bx, by, bw, bh, SP);
+        var ow = Math.min(bw - 2 * Math.max(ring, Math.round(bw * 0.07)), 2 * (bh - ring * 2) * 0.9), oh = Math.max(ow / 2 + 1, bh - Math.max(ring * 2, Math.round(bw * 0.1)));
+        var ox = bx + (bw - ow) / 2, ocx = ox + ow / 2;
+        g.rrect(ox, bb - oh, ow, oh, [ow / 2, ow / 2, 0, 0], P0);
+        if (lan && oh > ow * 0.75) {
+          var lr = ow * 0.2, lcy = bb - oh + ow / 2 + lr * 0.4, lc = C.pick([P0, SP]);
+          g.rect(ocx - hair / 2, bb - oh, hair, lcy - (bb - oh), lc); g.disc(ocx, lcy, lr, lc); g.disc(ocx, lcy, lr * 0.42, C.pick([lc, P0], { allowGround: true })); nl++;
+        }
+        if (k === nd - 1) for (j = 0; j < 3; j++) {
+          var rw = ow * (1 - j * 0.27), rh = Math.max(2, wb * 0.13);
+          g.capsule(ocx - rw / 2, wy + wb * 0.16 + j * wb * 0.27, rw, rh, j % 2 ? SP : P0);
+        }
+      }
+    }
+    var hs = [];
+    for (i = 0; i < np; i++) hs.push(i < np / 2 ? rng.range(0.55, 1) : hs[np - 1 - i]);
+    for (i = 0; i < np; i++) {
+      var ys = yd[0] - gap - B.y;
+      if (ys > pw * 0.6) { var fh = Math.round(ys * hs[i]); drawStack(g, C, rng, planColumn(rng, pw, fh, VOC.spire, gap), px[i], yd[0] - gap - fh, pw, gap, [P0], P0, hair); }
+      for (k = 0; k < nd; k++) {
+        var y0 = yd[k] + dt + gap, y1 = (k + 1 < nd ? yd[k + 1] - gap : wy);
+        drawStack(g, C, rng, planColumn(rng, pw, y1 - y0, VOC.spire, gap), px[i], y0, pw, gap, [P0, SP], P0, hair);
+      }
+      g.rect(px[i] - pw * 0.12, wy, pw * 1.24, Math.round(wb * 0.22), DK);
+    }
+    for (k = 0; k < nd; k++) {
+      var dx0 = B.x + ov * 0.25, dw = B.w - ov * 0.5;
+      g.capsule(dx0, yd[k], dw, dt, DK);
+      var rc = C.pick([DK, P0], { allowGround: true });
+      for (i = 0; i < np; i++) g.disc(px[i] + pw / 2, yd[k] + dt / 2, dt * 0.22, rc);
+      var cr = Math.min(dt * 0.95, ov * 0.3);
+      if (cr > 2) { g.half(dx0 + dt / 2, yd[k] + dt, cr, 0, SP); g.half(dx0 + dw - dt / 2, yd[k] + dt, cr, 0, SP); }
+    }
+    g.unclip();
+    return np + '-Pier Bridge · ' + nd + (nd > 1 ? ' Decks' : ' Deck') + ' · ' + joinName(gap) + (nl ? ' · ' + nl + ' Lanterns' : ' · Open Bays');
+  }
+
+  // 9. Mirror Gates — exactly mirrored totem columns flanking a nested arch portal under a capsule lintel
+  function famGates(g, C, rng, B, S, hair) {
+    var P0 = C.pick([C.G]), asp = B.w / B.h, i, k, ctx = g.ctx;
+    clipPanel(g, B); g.rect(B.x, B.y, B.w, B.h, P0);
+    var ng = asp > 1.45 ? 2 : 1, gap = rng() < 0.5 ? 0 : Math.max(2, Math.round(S * 0.007)), ring = Math.max(gap, hair);
+    var gw = B.w / ng, motif = pickA(rng, ['Sun', 'Eye', 'Moon']), nIn = rng.int(1, 3);
+    var pb = Math.round(B.h * rng.range(0.045, 0.07)), PL = C.pick([P0]);
+    g.rect(B.x, B.y + B.h - pb, B.w, pb, PL);
+    var yb = B.y + B.h - pb;
+    for (k = 0; k < ng; k++) {
+      var gx = B.x + k * gw, cw = Math.round(Math.min(gw * rng.range(0.16, 0.21), B.h / 3.3)), side = Math.round(gw * 0.07);
+      var lx = Math.round(gx + side), rx = Math.round(gx + gw - side - cw);
+      var lt = Math.round(cw * rng.range(0.55, 0.72)), ly = B.y + Math.round(B.h * rng.range(0.13, 0.2));
+      var ax = lx + cw + ring, aw = rx - ring - ax, ay = ly + lt + ring, ah = yb - ay;
+      var PA = C.pick([P0, PL]), prev = PA, t = Math.round(aw * 0.09), lastW = aw, lastI = 0;
+      g.rrect(ax, ay, aw, ah, [aw / 2, aw / 2, 0, 0], PA);
+      for (i = 1; i <= nIn; i++) { var ww = aw - 2 * i * t; if (ww < aw * 0.4) break; prev = C.pick([prev, P0], { allowGround: true }); g.rrect(ax + i * t, ay + i * t, ww, ah - i * t, [ww / 2, ww / 2, 0, 0], prev); lastW = ww; lastI = i; }
+      var mcx = ax + aw / 2, mcy = ay + lastI * t + lastW / 2, mr = lastW / 2 * 0.62, M1 = C.pick([prev, P0]), M2 = C.pick([M1, prev], { allowGround: true });
+      if (motif === 'Sun') { g.disc(mcx, mcy, mr, M1); g.disc(mcx, mcy, mr * 0.55, M2); g.disc(mcx, mcy, mr * 0.22, M1); }
+      else if (motif === 'Eye') { g.disc(mcx, mcy, mr, M1); g.disc(mcx, mcy + mr * 0.35, mr * 0.62, M2); g.disc(mcx, mcy + mr * 0.62, mr * 0.3, M1); }
+      else { g.half(mcx, mcy, mr, -HP, M1); g.half(mcx, mcy, mr, HP, M2); g.disc(mcx, mcy, mr * 0.24, C.pick([M1, M2], { allowGround: true })); }
+      var steps = Math.floor((ah - lastI * t - lastW) / (lastW * 0.42));
+      for (i = 0; i < Math.min(steps, 4); i++) { var sw = lastW * (0.5 + i * 0.12), sh = lastW * 0.13; g.capsule(mcx - sw / 2, yb - (i + 1) * sh * 1.5, sw, sh, i % 2 ? M2 : M1); }
+      var y0 = ly + lt + gap, ch = yb - y0;
+      drawStack(g, C, rng, planColumn(rng, cw, ch, VOC.spire, gap), lx, y0, cw, gap, [P0, PA], P0, hair);
+      ctx.save(); ctx.setTransform(-1, 0, 0, 1, rx + cw + lx, 0);
+      ctx.drawImage(ctx.canvas, lx, y0, cw, ch, lx, y0, cw, ch);
+      ctx.restore();
+      var LC = C.pick([P0, PA]);
+      g.capsule(lx - side * 0.6, ly, rx + cw - lx + side * 1.2, lt, LC);
+      g.disc(mcx, ly + lt / 2, lt * 0.26, C.pick([LC, P0], { allowGround: true }));
+      var room = ly - B.y - ring;
+      if (room > 3) {
+        var dr = Math.min(room, aw * 0.28), DC = C.pick([P0, LC]);
+        g.half(mcx, ly - ring, dr, PI, DC); g.half(mcx, ly - ring, dr * 0.5, PI, C.pick([DC, P0], { allowGround: true }));
+        var tr = Math.min(cw / 2, room / 2) * 0.9, TC = C.pick([P0, LC]);
+        g.disc(lx + cw / 2, ly - ring - tr, tr, TC); g.disc(rx + cw / 2, ly - ring - tr, tr, TC);
+      }
+    }
+    g.unclip();
+    return ng + (ng > 1 ? ' Mirror Gates' : ' Mirror Gate') + ' · ' + (nIn + 1) + '-Arch ' + motif + ' Portal · ' + joinName(gap);
+  }
+
+  // 10. Pagoda Totem — stepped tiers of upturned capsule eaves over arched bodies, crowned by a tangent-disc finial
+  function pagoda(g, C, rng, cx, yb, H, Wm, P0, hair, gap) {
+    var T = clamp(Math.round(H / (Wm * 0.4)), 3, 7), fin = H * 0.16, u = (H - fin - H * 0.05) / T, e = Math.max(3, u * 0.26), y = yb, i;
+    var stc = C.pick([P0]);
+    for (i = 0; i < 3; i++) { var sw = Wm * (0.98 - i * 0.08), sh = H * 0.05 / 3; g.rect(cx - sw / 2, y - sh, sw, sh, i % 2 ? C.pick([stc, P0]) : stc); y -= sh; }
+    var eaveC = C.pick([P0]), prevB = null;
+    for (i = 0; i < T; i++) {
+      var f = 1 - i / T * 0.62, ew = Wm * 0.98 * f, bw = Math.max(e * 1.6, ew * 0.56), bh = u - e;
+      var bodyK = pickA(rng, ['block', 'arch', 'horseshoe', 'block', 'pillV']);
+      prevB = drawModule(g, C, rng, bodyK, cx - bw / 2, y - bh, bw, bh - gap, [P0, eaveC], P0, hair);
+      y -= bh;
+      var ec = i % 2 ? eaveC : C.pick([P0, prevB]);
+      g.capsule(cx - ew / 2, y - e, ew, e, ec);
+      var R = e * 1.25;
+      g.quarter(cx - ew / 2 + R, y - e + e * 0.5, R, PI, ec); g.quarter(cx + ew / 2 - R, y - e + e * 0.5, R, -HP, ec);
+      var bc = C.pick([ec, P0]); g.disc(cx - ew / 2 + e * 0.5, y + e * 0.35, e * 0.32, bc); g.disc(cx + ew / 2 - e * 0.5, y + e * 0.35, e * 0.32, bc);
+      y -= e;
+    }
+    var nd = rng.int(2, 4), r = Math.min(fin / (2 * nd) , Wm * 0.1), pc = null;
+    for (i = 0; i < nd; i++) { var ri = r * (1 - i * 0.18); pc = C.pick([P0, pc]); g.disc(cx, y - ri, ri, pc); y -= 2 * ri; }
+    if (y - B0top > 2) g.rect(cx - hair, Math.max(B0top, y - fin * 0.35), hair * 2, Math.min(fin * 0.35, y - B0top), pc);
+    return { T: T, nd: nd };
+  }
+  var B0top = 0;
+  function famPagoda(g, C, rng, B, S, hair) {
+    var P0 = C.pick([C.G]), asp = B.w / B.h;
+    clipPanel(g, B); g.rect(B.x, B.y, B.w, B.h, P0); B0top = B.y;
+    var gap = rng() < 0.5 ? 0 : Math.max(1, Math.round(S * 0.004));
+    var sun = rng() < 0.6, P1 = C.pick([P0]);
+    if (sun) g.disc(B.x + B.w / 2, B.y + B.h * 0.36, Math.min(B.w, B.h) * rng.range(0.3, 0.42), P1);
+    var Wm = Math.min(B.w * 0.9, B.h * 0.72), main = pagoda(g, C, rng, B.x + B.w / 2, B.y + B.h, B.h, Wm, P0, hair, gap), fl = 0;
+    var side = (B.w - Wm) / 2;
+    if (side > B.w * 0.14) {
+      var w2 = Math.min(side * 0.86, B.h * 0.5), h2 = B.h * rng.range(0.52, 0.66);
+      pagoda(g, C, rng, B.x + side / 2, B.y + B.h, h2, w2, P0, hair, gap); pagoda(g, C, rng, B.x + B.w - side / 2, B.y + B.h, h2, w2, P0, hair, gap); fl = 2;
+    }
+    g.unclip();
+    return main.T + '-Tier Pagoda · Upturned Eaves · ' + main.nd + '-Disc Finial' + (fl ? ' · 2 Flanking Pagodas' : '') + (sun ? ' · Sun Disc' : '');
+  }
+
+  // 11. Articulated Totem — capsule limbs rising through circular ring joints in a strictly upward zigzag
+  function famJointed(g, C, rng, B, S, hair) {
+    var P0 = C.pick([C.G]), asp = B.w / B.h, ctx = g.ctx, i, k;
+    clipPanel(g, B); g.rect(B.x, B.y, B.w, B.h, P0);
+    var na = asp > 1.25 ? (asp > 1.7 ? 3 : 2) : 1, pb = Math.round(B.h * rng.range(0.06, 0.09)), PL = C.pick([P0]);
+    g.rect(B.x, B.y + B.h - pb, B.w, pb, PL);
+    var aw = B.w / na, joints = 0, nseg = rng.int(3, 6), wr = rng.range(0.5, 0.64), deco = pickA(rng, ['Split Limbs', 'Slotted Limbs', 'Studded Limbs']);
+    for (k = 0; k < na; k++) {
+      var h = -HP, P = [[0, 0]], ang = [], sg = (k % 2 ? -1 : 1) * (rng() < 0.5 ? 1 : -1);
+      for (i = 0; i < nseg; i++) {
+        var d = rng.range(PI / 4.5, PI / 2.6) * sg; sg = -sg;
+        h = clamp(h + (i === 0 ? d / 2 : d), -PI * 0.9, -PI * 0.1);
+        var l = rng.range(1, 1.7); ang.push(h);
+        P.push([P[i][0] + Math.cos(h) * l, P[i][1] + Math.sin(h) * l]);
+      }
+      var jr = wr * 0.8, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      P.forEach(function (p) { x0 = Math.min(x0, p[0] - jr); x1 = Math.max(x1, p[0] + jr); y0 = Math.min(y0, p[1] - jr * 1.6); y1 = Math.max(y1, p[1] + jr); });
+      var Rx = B.x + k * aw + aw * 0.06, Rw = aw * 0.88, Rh = B.h - pb - B.h * 0.03;
+      var s = Math.min(Rw / (x1 - x0), Rh / (y1 - y0)), ox = Rx + (Rw - (x1 - x0) * s) / 2 - x0 * s, oy = B.y + B.h - pb - y1 * s + jr * s * 0.0;
+      var Q = P.map(function (p) { return [p[0] * s + ox, p[1] * s + oy]; }), w = wr * s, J = jr * s, prev = PL;
+      g.capsule(Q[0][0] - J * 1.6, B.y + B.h - pb - J * 0.7, J * 3.2, J * 0.7 + 1, C.pick([P0, PL]));
+      for (i = 0; i < nseg; i++) {
+        var a = Q[i], b = Q[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), col = C.pick([P0, prev]), c2 = C.pick([P0, col], { allowGround: true });
+        ctx.save(); ctx.translate(a[0], a[1]); ctx.rotate(ang[i]);
+        g.capsule(-w / 2, -w / 2, L + w, w, col);
+        if (deco === 'Split Limbs') { g.clipCapsule(-w / 2, -w / 2, L + w, w); g.rect(L / 2, -w / 2, L, w, c2); g.rect(L / 2 - hair / 2, -w / 2, hair, w, P0); g.unclip(); }
+        else if (deco === 'Slotted Limbs') g.capsule(J * 0.9, -w * 0.16, Math.max(0, L - J * 1.8), w * 0.32, c2);
+        else { var nn = clamp(Math.floor(L / (w * 0.9)), 1, 6); for (var q = 1; q <= nn; q++) g.disc(L * q / (nn + 1), 0, w * 0.17, c2); }
+        ctx.restore();
+        prev = col;
+      }
+      var JC = C.pick([P0]), JR = C.pick([JC]), JK = C.pick([JC, JR], { allowGround: true });
+      for (i = 0; i <= nseg; i++) {
+        var p = Q[i], last = i === nseg;
+        if (last) { var hr = J * 1.25; g.disc(p[0], p[1] - hr * 0.3, hr, JC); g.half(p[0], p[1] - hr * 0.3, hr, PI, JR); g.disc(p[0], p[1] - hr * 0.3, hr * 0.3, JK); }
+        else { g.disc(p[0], p[1], J, JC); g.disc(p[0], p[1], J * 0.6, i % 2 ? JR : P0); g.disc(p[0], p[1], J * 0.26, JK); }
+        joints++;
+      }
+    }
+    g.unclip();
+    return (na > 1 ? na + '× ' : '') + nseg + '-Limb Articulated Totem · ' + deco + ' · ' + joints + ' Ring Joints';
+  }
+
+  // 12. Totem Shrine — nested round-headed arch frames around a stacked capsule idol on a stepped base, haloed by a disc
+  function famShrine(g, C, rng, B, S, hair) {
+    var P0 = C.pick([C.G]), asp = B.w / B.h, i;
+    clipPanel(g, B); g.rect(B.x, B.y, B.w, B.h, P0);
+    var gap = rng() < 0.5 ? 0 : Math.max(2, Math.round(S * 0.007)), ring = Math.max(gap, hair);
+    var ns = rng.int(2, 4), sh = Math.round(B.h * 0.035), base = B.y + B.h - ns * sh;
+    var aw = Math.round(Math.min(B.w * 0.78, (base - B.y) * 0.66)), ax = Math.round(B.x + (B.w - aw) / 2), ay = B.y + Math.round(B.h * 0.05), ah = base - ay;
+    var halo = C.pick([P0]);
+    g.disc(ax + aw / 2, ay + aw / 2, Math.min(aw * 0.74, (B.w) / 2), halo);
+    if (asp > 1.3) {
+      var wn = Math.max(1, Math.floor((ax - B.x) / (aw * 0.3))), dw = (ax - B.x) / wn, dc = C.pick([P0, halo]);
+      for (i = 0; i < wn; i++) { var r = dw * 0.42; g.half(B.x + dw * (i + 0.5), base, r, PI, dc); g.half(B.x + B.w - dw * (i + 0.5), base, r, PI, dc); g.disc(B.x + dw * (i + 0.5), base - r * 1.5, r * 0.3, dc); g.disc(B.x + B.w - dw * (i + 0.5), base - r * 1.5, r * 0.3, dc); }
+    }
+    var L = rng.int(3, 5), t = Math.round(aw * rng.range(0.055, 0.075)), prev = halo, x = ax, y = ay, w = aw, hh = ah;
+    for (i = 0; i < L; i++) {
+      if (gap && i) { g.rrect(x - gap, y - gap, w + 2 * gap, hh + gap, [w / 2 + gap, w / 2 + gap, 0, 0], P0); }
+      prev = C.pick([prev, P0]);
+      g.rrect(x, y, w, hh, [w / 2, w / 2, 0, 0], prev);
+      x += t; y += t; w -= 2 * t; hh -= t;
+    }
+    var niche = C.pick([prev], { allowGround: true }); g.rrect(x, y, w, hh, [w / 2, w / 2, 0, 0], niche);
+    var iw = Math.round(w * 0.36), ih = Math.round(hh - w * 0.32);
+    var items = planColumn(rng, iw, ih, VOC.spire, gap);
+    drawStack(g, C, rng, items, Math.round(x + (w - iw) / 2), base - ih, iw, gap, [niche], niche, hair);
+    var cw = Math.max(3, w * 0.09), chh = hh * 0.34, cc = C.pick([niche]);
+    [x + w * 0.13, x + w * 0.87 - cw].forEach(function (xx) { g.capsule(xx, base - chh, cw, chh, cc); g.disc(xx + cw / 2, base - chh - cw * 0.9, cw * 0.55, C.pick([niche, cc])); });
+    var stc = C.pick([P0]);
+    for (i = 0; i < ns; i++) { var sw = aw + (i + 1) * (B.w - aw) / (ns + 1) * 0.9; g.rect(B.x + (B.w - sw) / 2, base + i * sh, sw, sh + 1, i % 2 ? C.pick([stc, P0]) : stc); }
+    g.unclip();
+    return L + '-Frame Nested Shrine · ' + items.length + '-Tier Idol · ' + ns + ' Steps · ' + joinName(gap);
+  }
+
   var IMPL = {
     'stacked-spire': famSpire, 'twin-columns': famTwin, 'split-capsule': famSplit, 'arch-and-pill': famArch,
-    'nested-chamber': famNested, 'cantilever-stack': famCantilever, 'totem-choir': famChoir
+    'nested-chamber': famNested, 'cantilever-stack': famCantilever, 'totem-choir': famChoir,
+    'totem-bridge': famBridge, 'mirror-gates': famGates, 'pagoda-totem': famPagoda, 'articulated-totem': famJointed, 'totem-shrine': famShrine
   };
 
   /* ---------- print grain ---------- */

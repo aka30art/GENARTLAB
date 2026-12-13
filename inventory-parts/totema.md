@@ -55,3 +55,7 @@ Capsule Totem's flat-colour neo-Bauhaus / Posterlad screenprint DNA elevated int
 - `node tools/family-export-check.js --ref <origin/main checkout>` (33 engines, 265 families) passes.
   The 32 existing engines are byte-identical to the reference. "One per family" for TOTEMA exports
   7 PNGs = 7 families in 7 palettes.
+
+## 12-family minimum (13 Dec 2026)
+
+Totem Bridge [totem-bridge], Mirror Gates [mirror-gates], Pagoda Totem [pagoda-totem], Articulated Totem [articulated-totem], Totem Shrine [totem-shrine] — flat vector fills only (no gradients, blur, shadows or text), poster panel ~85–88% of the short edge, colour roles via C.pick, Paper Plate / Obsidian / Chroma Plate grounds, printer's colour key and ±2-level grain unchanged. The engine now exposes 12 families (families: [{id, name}] and options.forcePattern); the original 7 families render byte-identically when forced.

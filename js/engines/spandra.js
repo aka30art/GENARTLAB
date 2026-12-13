@@ -11,10 +11,13 @@
 // a ground-colour margin; a printer's colour key (every ink) sits in the bottom margin and a +/-2-level mono
 // print grain is applied, so every palette colour stays present.
 //
-// Families (7; forcePattern ids in brackets):
+// Families (12; forcePattern ids in brackets; families 8-12 added in the 12-family minimum upgrade):
 //   Quadrant Waltz [quadrant-waltz]   Arch Cathedral [arch-cathedral]   Pinch Star [pinch-star]
 //   Wave Tiling [wave-tiling]         Eye Courtyard [eye-courtyard]     Fan Cascade [fan-cascade]
 //   Split Medallion [split-medallion]
+//   Petal Vault [petal-vault]   Scallop Zipper [scallop-zipper]
+//   Pointed Arcade [pointed-arcade]   Windmill Rosette [windmill-rosette]
+//   Checker Weave [checker-weave]
 // Traits (exactly 4): Family, Palette, Ground (Paper Plate / Obsidian / Chroma Plate),
 // Tiling (real seeded parameters, e.g. "6×4 Grid · 2 Super-Tiles · 5 Motifs · Flush Seams").
 (function () {
@@ -27,7 +30,12 @@
     { id: 'wave-tiling', name: 'Wave Tiling', w: 5 },
     { id: 'eye-courtyard', name: 'Eye Courtyard', w: 5 },
     { id: 'fan-cascade', name: 'Fan Cascade', w: 5 },
-    { id: 'split-medallion', name: 'Split Medallion', w: 5 }
+    { id: 'split-medallion', name: 'Split Medallion', w: 5 },
+    { id: 'petal-vault', name: 'Petal Vault', w: 5 },
+    { id: 'scallop-zipper', name: 'Scallop Zipper', w: 5 },
+    { id: 'pointed-arcade', name: 'Pointed Arcade', w: 5 },
+    { id: 'windmill-rosette', name: 'Windmill Rosette', w: 5 },
+    { id: 'checker-weave', name: 'Checker Weave', w: 5 }
   ];
   var TAU = Math.PI * 2, HP = Math.PI / 2, PI = Math.PI;
 
@@ -461,9 +469,143 @@
     return (twin ? 'Twin Medallions' : oval ? 'Oval Medallion' : 'Medallion') + ' · ' + split + ' Quadrant Split · ' + nr + ' Concentric Arcs · ' + core + (wings ? ' · Frieze Wings' : '');
   }
 
+  /* ================= 12-family expansion (min12 batch 2) ================= */
+  function shrink(cl, f) { return { x: cl.x + cl.w * (1 - f) / 2, y: cl.y + cl.h * (1 - f) / 2, w: cl.w * f, h: cl.h * f }; }
+
+  // 8. Petal Vault — alternating-diagonal vesica leaves meeting as a lattice of four-petal quatrefoils around pinch-star voids
+  function famPetal(g, C, rng, B, S) {
+    var n = pickA(rng, [2, 3, 4, 4, 5]), G = gridIn(B, n), r, c, dbl = rng() < 0.6, scheme = pickA(rng, ['Block Checker', 'Diagonal Bands', 'Mono Ground']);
+    var BG1 = C.pick([]), BG2 = scheme === 'Mono Ground' ? BG1 : C.pick([BG1]), L1 = C.pick([BG1, BG2]), L2 = rng() < 0.6 ? C.pick([BG1, BG2, L1]) : L1, In = C.pick([L1, L2], { allowGround: true });
+    for (r = 0; r < G.rows; r++) for (c = 0; c < G.cols; c++) {
+      var cl = cellAt(G, r, c), q = scheme === 'Block Checker' ? (Math.floor(r / 2) + Math.floor(c / 2)) % 2 : scheme === 'Diagonal Bands' ? Math.floor((r + c) / 2) % 2 : 0;
+      var bg = q ? BG2 : BG1, k = (r + c) % 2 === 0 ? 1 : 0, lc = (r - c + 64) % 4 < 2 ? L1 : L2;
+      if (lc === bg) lc = C.pick([bg]);
+      g.cell(cl, bg); g.leaf(cl, k, lc);
+      if (dbl) g.leaf(shrink(cl, 0.56), k, In === lc ? bg : In);
+    }
+    var H = C.pick([L1, L2]), St = C.pick([BG1, BG2]), nf = 0, ns = 0;
+    for (r = 0; r <= G.rows; r++) for (c = 0; c <= G.cols; c++) {
+      var x = G.xs[c], y = G.ys[r];
+      if ((r + c) % 2 === 0) { g.disc(x, y, G.u * 0.15, H); g.disc(x, y, G.u * 0.06, St); nf++; }
+      else if (r > 0 && c > 0 && r < G.rows && c < G.cols) { g.star(x, y, G.u * 0.2, G.u * 0.2, C.pick([St, BG1, BG2].slice(0, 1).concat([L1]))); ns++; }
+    }
+    return G.cols + '×' + G.rows + ' Petal Lattice · ' + nf + ' Quatrefoil Hearts · ' + (dbl ? 'Double' : 'Single') + ' Petals · ' + scheme;
+  }
+
+  // 9. Scallop Zipper — bands locked together by alternating inward half-disc scallops with concentric half-ring cores
+  function famZipper(g, C, rng, B, S) {
+    var n = rng.int(3, 6), G = gridIn(B, n), vert = rng() < 0.5, nr = rng.int(1, 3), phase = pickA(rng, ['Aligned', 'Staggered']), r, c, i;
+    var NB = vert ? G.cols : G.rows, band = [], prev = null;
+    for (i = 0; i <= NB + 1; i++) { prev = C.pick(band.length ? [band[band.length - 1]].concat(band.length > 1 ? [band[band.length - 2]] : []) : [], { allowGround: rng() < 0.3 }); band.push(prev); }
+    var Acc = C.pick([band[0], band[1]]);
+    function bAt(r, c) { return band[(vert ? c : r) + 1]; }
+    for (r = 0; r < G.rows; r++) for (c = 0; c < G.cols; c++) g.cell(cellAt(G, r, c), bAt(r, c));
+    var cnt = 0;
+    for (r = 0; r < G.rows; r++) for (c = 0; c < G.cols; c++) {
+      var cl = cellAt(G, r, c), bi = vert ? c : r, ai = vert ? r : c, ph = phase === 'Staggered' ? bi % 2 : 0;
+      // even cells take a scallop from the next band, odd cells from the previous band
+      var fromNext = (ai + ph) % 2 === 0, e = vert ? (fromNext ? 1 : 3) : (fromNext ? 2 : 0), col = band[bi + 1 + (fromNext ? 1 : -1)], own = band[bi + 1];
+      g.halfEdge(cl, e, 1, col); cnt++;
+      for (i = 1; i <= nr; i++) { var f = 1 - i / (nr + 0.8), cc = i % 2 ? (C.dist(Acc, col) > 30 ? Acc : own) : col; g.halfEdge(cl, e, f, cc); }
+    }
+    return G.cols + '×' + G.rows + ' ' + (vert ? 'Vertical' : 'Horizontal') + ' Scallop Zipper · ' + cnt + ' Scallops · ' + nr + '-Ring Cores · ' + phase;
+  }
+
+  // 10. Pointed Arcade — tiers of gothic-Bauhaus pointed arches (exact sixth-arc lancets) with tracery and spandrel oculi
+  function pointedPath(ctx, x, yb, w, H, ph) {
+    var ys = yb - (H - ph), ry = ph / 0.8660254;
+    ctx.beginPath(); ctx.moveTo(x, yb); ctx.lineTo(x, ys);
+    ctx.ellipse(x + w, ys, w, ry, 0, PI, PI * 4 / 3);
+    ctx.ellipse(x, ys, w, ry, 0, -PI / 3, 0);
+    ctx.lineTo(x + w, yb); ctx.closePath();
+  }
+  function pointed(g, x, yb, w, H, ph, c) { if (w <= 0.6 || H <= 0.6) return; g.ctx.fillStyle = c; pointedPath(g.ctx, x, yb, w, H, Math.min(ph, H)); g.ctx.fill(); }
+  function famArcade(g, C, rng, B, S) {
+    var land = B.w >= B.h, T = land ? rng.int(1, 2) : rng.int(2, 4), i, t, a, wts = [], tot = 0;
+    for (t = 0; t < T; t++) { var q = rng.range(0.8, 1.25); wts.push(q); tot += q; }
+    var SP = C.pick([]), Gl = C.pick([SP]), In = C.pick([SP, Gl]), Tr = C.pick([In, Gl], { allowGround: true }), Oc = C.pick([SP, Gl]), K = C.pick([SP]);
+    var tracery = pickA(rng, ['Twin Lancet', 'Rose', 'Nested']), y = B.y, bays = 0, oc = 0, sb = Math.round(Math.min(B.w, B.h) * 0.03);
+    g.rect(B.x, B.y, B.w, B.h, SP);
+    for (t = 0; t < T; t++) {
+      var th = t === T - 1 ? B.y + B.h - y : Math.round((B.h - sb * (T - 1)) * wts[t] / tot), n = Math.max(1, Math.round(B.w / (th * rng.range(0.5, 0.72))));
+      var bw = B.w / n, col = bw * rng.range(0.12, 0.18), aw = bw - col, ph = aw * 0.87, yb = y + th, H = th - Math.max(2, th * 0.06);
+      for (a = 0; a < n; a++) {
+        var x = B.x + a * bw + col / 2;
+        pointed(g, x, yb, aw, H, ph, Gl);
+        var ins = aw * 0.12; pointed(g, x + ins, yb, aw - 2 * ins, H - ins, (aw - 2 * ins) * 0.87, In);
+        var iw = aw - 2 * ins, ix = x + ins, ytop = yb - (H - ins);
+        if (tracery === 'Twin Lancet' && H > aw * 1.2) {
+          var lw = iw * 0.4, lg = iw * 0.07; pointed(g, ix + lg, yb, lw, (H - ins) * 0.62, lw * 0.87, Gl); pointed(g, ix + iw - lg - lw, yb, lw, (H - ins) * 0.62, lw * 0.87, Gl);
+          g.disc(ix + iw / 2, ytop + iw * 0.62, iw * 0.2, Tr);
+        } else if (tracery === 'Rose' || H <= aw * 1.2) {
+          var rr = iw * 0.34, rcx = ix + iw / 2, rcy = ytop + iw * 0.7;
+          g.disc(rcx, rcy, rr, Tr); for (i = 0; i < 6; i++) g.disc(rcx + Math.cos(i * PI / 3) * rr * 0.55, rcy + Math.sin(i * PI / 3) * rr * 0.55, rr * 0.3, In); g.disc(rcx, rcy, rr * 0.22, Gl);
+        } else { pointed(g, ix + iw * 0.2, yb, iw * 0.6, (H - ins) * 0.75, iw * 0.6 * 0.87, Tr); pointed(g, ix + iw * 0.34, yb, iw * 0.32, (H - ins) * 0.5, iw * 0.32 * 0.87, Gl); }
+        bays++;
+      }
+      for (a = 0; a <= n; a++) {
+        var ox = B.x + a * bw, orr = Math.min(bw * 0.2, (H - ph) > 0 ? ph * 0.24 : th * 0.12), oy = yb - H + orr * 1.15;
+        if (orr > 1.5) { g.disc(ox, oy, orr, Oc); g.disc(ox, oy, orr * 0.45, SP); oc++; }
+      }
+      y = yb;
+      if (t < T - 1) {
+        g.rect(B.x, y, B.w, sb, K);
+        var nd = Math.max(2, Math.round(B.w / (sb * 2.2))); for (i = 0; i < nd; i++) g.disc(B.x + (i + 0.5) * B.w / nd, y + sb / 2, sb * 0.26, C.pick([K, SP].slice(0, 1).concat([SP]), { allowGround: true }) );
+        y += sb;
+      }
+    }
+    return T + '-Tier Pointed Arcade · ' + bays + ' Lancet Bays · ' + tracery + ' Tracery · ' + oc + ' Oculi';
+  }
+
+  // 11. Windmill Rosette — pinwheels of semicircle blades in concentric bands, framed by four concave corner spandrels
+  function famWindmill(g, C, rng, B, S) {
+    var land = B.w >= B.h, n = rng() < 0.65 ? 1 : 2, G = gridIn(B, n), r, c, ctx = g.ctx, tb = 0, tries = 0;
+    while (tries++ < 3 && Math.max(B.w / G.cols, B.h / G.rows) / Math.min(B.w / G.cols, B.h / G.rows) > 1.22) G = gridIn(B, ++n);
+    var CS = C.pick([]), CS2 = rng() < 0.5 ? CS : C.pick([CS]), nb = rng.int(1, 3), N = pickA(rng, [4, 5, 6, 8]), Ac = C.pick([CS, CS2]);
+    for (r = 0; r < G.rows; r++) for (c = 0; c < G.cols; c++) {
+      var cl = cellAt(G, r, c), cx = cl.x + cl.w / 2, cy = cl.y + cl.h / 2, rx = cl.w / 2, ry = cl.h / 2, chir = (r + c) % 2 ? -1 : 1, k;
+      var subs = [{ x: cl.x, y: cl.y, w: rx, h: ry }, { x: cx, y: cl.y, w: cl.x + cl.w - cx, h: ry }, { x: cx, y: cy, w: cl.x + cl.w - cx, h: cl.y + cl.h - cy }, { x: cl.x, y: cy, w: rx, h: cl.y + cl.h - cy }];
+      g.cell(cl, CS);
+      for (k = 0; k < 4; k++) { g.cell(subs[k], k % 2 ? CS2 : CS); g.quarter(subs[k], k, 0.34, Ac); }
+      ctx.save(); ctx.translate(cx, cy); rx = Math.min(rx, ry);
+      var prevBg = null;
+      for (var b = 0; b < nb; b++) {
+        var ro = rx * (1 - b / (nb + 0.35)), ri = b === nb - 1 ? 0 : rx * (1 - (b + 1) / (nb + 0.35)), bg = C.pick([CS, CS2, prevBg]); prevBg = bg;
+        g.disc(0, 0, ro, bg);
+        var A1 = C.pick([bg]), A2 = C.pick([bg, A1]), Nb = N * (b === 0 && nb > 1 ? 2 : 1), off = b * PI / Nb;
+        for (var i = 0; i < Nb; i++) {
+          var th = off + i * TAU / Nb, rm = (ro + ri) / 2, bl = (ro - ri) / 2;
+          var a0 = chir > 0 ? th : th + PI; ctx.fillStyle = i % 2 ? A2 : A1; ctx.beginPath(); ctx.moveTo(Math.cos(th) * rm, Math.sin(th) * rm); ctx.arc(Math.cos(th) * rm, Math.sin(th) * rm, bl, a0, a0 + PI); ctx.closePath(); ctx.fill();
+        }
+        if (ri > 0) g.disc(0, 0, ri, bg === CS ? CS2 : CS);
+        tb += Nb;
+      }
+      var hub = C.pick([prevBg]); g.disc(0, 0, rx * 0.12, hub); g.disc(0, 0, rx * 0.05, C.pick([hub], { allowGround: true }));
+      ctx.restore();
+    }
+    return G.cols + '×' + G.rows + ' Rosette' + (G.cols * G.rows > 1 ? 's' : '') + ' · ' + N + '-Blade Windmill · ' + nb + ' Bands · ' + tb + ' Blades · Corner Spandrels';
+  }
+
+  // 12. Checker Weave — inverting checkerboard where quarters gather into tangent quartered rings on a diagonal lattice
+  function famChecker(g, C, rng, B, S) {
+    var n = rng.int(4, 7), G = gridIn(B, n), r, c, mode = pickA(rng, ['Even Lattice', 'Diagonal Shift', 'Diamond Shift']), per = rng.int(2, 3);
+    var A = C.pick([]), Bc = C.pick([A]), Ac = C.pick([A, Bc]), rings = rng.int(1, 3);
+    for (r = 0; r < G.rows; r++) for (c = 0; c < G.cols; c++) {
+      var cl = cellAt(G, r, c), bg = (r + c) % 2 ? Bc : A, fg = bg === A ? Bc : A;
+      var cls = mode === 'Even Lattice' ? 0 : mode === 'Diagonal Shift' ? Math.floor((r - c + 64) / per) % 2 : Math.floor((Math.abs(r - (G.rows - 1) / 2) + Math.abs(c - (G.cols - 1) / 2)) / per) % 2;
+      // the one corner of this cell whose lattice vertex has both indices of parity cls
+      var k = -1;
+      for (var q = 0; q < 4; q++) { var vr = r + (q >= 2 ? 1 : 0), vc = c + (q === 1 || q === 2 ? 1 : 0); if (vr % 2 === cls && vc % 2 === cls) k = q; }
+      g.cell(cl, bg); g.quarter(cl, k, 1, fg);
+      for (var i = 1; i <= rings; i++) g.quarter(cl, k, 1 - i / (rings + 1), i % 2 ? (i === rings ? Ac : bg) : fg);
+    }
+    return G.cols + '×' + G.rows + ' Checker Weave · ' + mode + ' · ' + (rings + 1) + '-Band Quartered Rings';
+  }
+
   var IMPL = {
     'quadrant-waltz': famWaltz, 'arch-cathedral': famCathedral, 'pinch-star': famStar, 'wave-tiling': famWave,
-    'eye-courtyard': famCourtyard, 'fan-cascade': famFans, 'split-medallion': famMedallion
+    'eye-courtyard': famCourtyard, 'fan-cascade': famFans, 'split-medallion': famMedallion,
+    'petal-vault': famPetal, 'scallop-zipper': famZipper, 'pointed-arcade': famArcade, 'windmill-rosette': famWindmill, 'checker-weave': famChecker
   };
   /* ---------- print grain ---------- */
   var NOISE = null;

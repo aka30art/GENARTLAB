@@ -9,10 +9,13 @@
 // the short edge) sits in a ground-colour margin; a printer's colour key (every ink) sits in the
 // bottom margin and a +/-2-level mono print grain is applied, so every palette colour stays present.
 //
-// Families (7; forcePattern ids in brackets):
+// Families (12; forcePattern ids in brackets; families 8-12 added in the 12-family minimum upgrade):
 //   Bauhaus Eye [bauhaus-eye]     Tangent Lock [tangent-lock]   Cast Hull [cast-hull]
 //   Solar Stack [solar-stack]     Lunar Phases [lunar-phases]   Orbit Cluster [orbit-cluster]
 //   Disc Matrix [disc-matrix]
+//   Eclipse Dial [eclipse-dial]   Ring Braid [ring-braid]
+//   Sunburst Wheel [sunburst-wheel]   Bullseye Vault [bullseye-vault]
+//   Planetary Gears [planetary-gears]
 // Traits (exactly 4): Family, Palette, Ground (Paper Plate / Obsidian / Chroma Plate),
 // Geometry (real seeded parameters, e.g. "5 Tangent Discs · Eccentric Eye · Flush").
 (function () {
@@ -25,7 +28,12 @@
     { id: 'solar-stack', name: 'Solar Stack', w: 5 },
     { id: 'lunar-phases', name: 'Lunar Phases', w: 5 },
     { id: 'orbit-cluster', name: 'Orbit Cluster', w: 5 },
-    { id: 'disc-matrix', name: 'Disc Matrix', w: 5 }
+    { id: 'disc-matrix', name: 'Disc Matrix', w: 5 },
+    { id: 'eclipse-dial', name: 'Eclipse Dial', w: 5 },
+    { id: 'ring-braid', name: 'Ring Braid', w: 5 },
+    { id: 'sunburst-wheel', name: 'Sunburst Wheel', w: 5 },
+    { id: 'bullseye-vault', name: 'Bullseye Vault', w: 5 },
+    { id: 'planetary-gears', name: 'Planetary Gears', w: 5 }
   ];
   var TAU = Math.PI * 2, HP = Math.PI / 2, PI = Math.PI;
 
@@ -561,9 +569,184 @@
     return cols + '×' + rows + ' Kissing Grid · ' + rhythm + ' · ' + M.length + ' Motifs' + (big ? ' · Hero Eye' : '');
   }
 
+  /* ================= 12-family expansion (min12 batch 2) ================= */
+  function annulus(ctx, x, y, R, r, c) { if (R <= 0.3) return; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); if (r > 0.3) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, TAU, true); } ctx.fill('evenodd'); }
+  function wedgeArc(ctx, x, y, r, a0, a1, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, a0, a1); ctx.closePath(); ctx.fill(); }
+  function arcPill(ctx, x, y, rm, wdt, a0, a1, c) { ctx.strokeStyle = c; ctx.lineWidth = wdt; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(x, y, rm, a0, a1); ctx.stroke(); ctx.lineCap = 'butt'; }
+  function radialPill(g, x, y, a, r0, r1, wdt, c) { var ctx = g.ctx; ctx.save(); ctx.translate(x, y); ctx.rotate(a); g.capsule(r0, -wdt / 2, r1 - r0, wdt, c); ctx.restore(); }
+  function sideSlots(B, land, Sh, L) {
+    // main disc centred on the leading square; companions in the remaining strip
+    var main = land ? { x: B.x + Sh / 2, y: B.y + Sh / 2 } : { x: B.x + Sh / 2, y: B.y + Sh / 2 }, rest = L - Sh, rs = Math.min(rest * 0.42, Sh * 0.23), c = [];
+    [0.27, 0.73].forEach(function (f) { c.push(land ? { x: B.x + Sh + rest / 2, y: B.y + Sh * f, r: rs } : { x: B.x + Sh * f, y: B.y + Sh + rest / 2, r: rs }); });
+    return { main: main, comp: c };
+  }
+
+  // 8. Eclipse Dial — bezel dial with a radial capsule tick ring, an eclipse face and a tangent-hull pointer
+  function dial(g, C, rng, x, y, R, ex, N, phase) {
+    var A = C.pick(ex), F = C.pick(ex.concat([A]), { allowGround: true }), T = C.pick([F, A]), i;
+    g.disc(x, y, R, A);
+    for (i = 0; i < 4; i++) g.disc(x + Math.cos(i * HP) * R * 0.97, y + Math.sin(i * HP) * R * 0.97, R * 0.05, ex[0]);
+    g.disc(x, y, R * 0.9, F);
+    for (i = 0; i < N; i++) { var maj = i % (N / 4 | 0 || 1) === 0 || (N <= 12) || i % 3 === 0; radialPill(g, x, y, i * TAU / N - HP, R * (maj ? 0.66 : 0.73), R * 0.85, R * (maj ? 0.055 : 0.03), T); }
+    var M = C.pick([F, T]), D = C.pick([F, M], { allowGround: true });
+    g.disc(x, y, R * 0.6, C.pick([F, T, M], { allowGround: true }));
+    g.moon(x, y, R * 0.52, phase, M, D, 'eclipse');
+    var a = rng.int(0, 15) * TAU / 16 - HP, H = C.pick([M, D]);
+    g.hull(x, y, R * 0.08, x + Math.cos(a) * R * 0.8, y + Math.sin(a) * R * 0.8, R * 0.025, H);
+    g.disc(x, y, R * 0.11, H); g.disc(x, y, R * 0.045, C.pick([H], { allowGround: true }));
+  }
+  function famDial(g, C, rng, B, S, hair) {
+    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var land = B.w >= B.h, L = land ? B.w : B.h, Sh = land ? B.h : B.w, ratio = L / Sh;
+    var split = rng() < 0.5, P1 = split ? backdropSplit(g, C, rng, B, P0, land) : P0, ex = [P0, P1];
+    var N = pickA(rng, [12, 24, 36, 48]), phase = rng.range(0.12, 0.4), pname = phase < 0.22 ? 'Crescent' : phase < 0.32 ? 'Half' : 'Gibbous', nd = 1, arcs = 0;
+    if (ratio > 1.32) {
+      var sl = sideSlots(B, land, Sh, L);
+      dial(g, C, rng, sl.main.x, sl.main.y, Sh * 0.47, ex, N, phase);
+      sl.comp.forEach(function (c, k) { dial(g, C, rng, c.x, c.y, c.r, ex, N / 2 | 0, (phase + 0.3 * (k + 1)) % 1); nd++; });
+    } else {
+      var R = Sh * 0.47 * rng.range(0.92, 0.99), cx = B.x + B.w / 2, cy = B.y + B.h / 2;
+      arcs = cornerArcs(g, C, rng, B, [{ x: cx, y: cy, r: R }], ex, Math.max(hair * 2, S * 0.008), Sh * 0.05, rng() < 0.6);
+      dial(g, C, rng, cx, cy, R, ex, N, phase);
+    }
+    return (nd > 1 ? '1+' + (nd - 1) + ' Sub-Dials' : 'Monumental Dial') + ' · ' + N + ' Ticks · ' + pname + ' Eclipse' + (arcs ? ' · ' + arcs + ' Corner Arcs' : ' · Hull Pointer');
+  }
+
+  // 9. Ring Braid — interlocking annuli in Olympic rows with strict alternating over/under knockouts
+  function famBraid(g, C, rng, B, S, hair) {
+    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var ctx = g.ctx, land = B.w >= B.h, F = frame(ctx, B, !land), L = F.w, Sh = F.h, i, j;
+    var rows = L / Sh < 2.1 ? 2 : (rng() < 0.5 ? 2 : 1), n1 = clamp(Math.round(L / Sh * (rows === 2 ? 2.2 : 2.6) + rng.range(-0.4, 0.4)), 2, 6);
+    if (rows === 2 && n1 < 2) n1 = 2;
+    var q = rng.range(1.62, 1.8), vq = 0.95;
+    var Ro = Math.min(L * 0.95 / ((n1 - 1) * q + 2), Sh * 0.93 / (rows === 2 ? vq + 2 : 2)), t = Ro * rng.range(0.17, 0.25), d = Ro * q;
+    var tw = (n1 - 1) * d + 2 * Ro, th = rows === 2 ? vq * Ro + 2 * Ro : 2 * Ro, x0 = (L - tw) / 2 + Ro, y0 = (Sh - th) / 2 + Ro;
+    var R = [];
+    for (i = 0; i < n1; i++) R.push({ x: x0 + i * d, y: y0 });
+    if (rows === 2) for (i = 0; i < n1 - 1; i++) R.push({ x: x0 + d / 2 + i * d, y: y0 + vq * Ro });
+    var style = pickA(rng, ['Solid Rings', 'Striped Rings', 'Cored Rings']), prev = null, gap = Math.max(hair * 1.5, t * 0.16);
+    R.forEach(function (r) { prev = C.pick([P0, prev]); r.c = prev; r.c2 = C.pick([P0, prev], { allowGround: true }); });
+    function drawRing(r) {
+      annulus(ctx, r.x, r.y, Ro, Ro - t, r.c);
+      if (style === 'Striped Rings') annulus(ctx, r.x, r.y, Ro - t * 0.38, Ro - t * 0.62, r.c2);
+    }
+    R.forEach(function (r) { if (style === 'Cored Rings') { g.disc(r.x, r.y, (Ro - t) * 0.34, r.c2); } drawRing(r); });
+    var nx = 0, Rm = Ro - t / 2;
+    for (i = 0; i < R.length; i++) for (j = i + 1; j < R.length; j++) {
+      var a = R[i], b = R[j], dx = b.x - a.x, dy = b.y - a.y, dd = Math.hypot(dx, dy);
+      if (dd >= 2 * Rm || dd < 1e-6) continue;
+      var h = Math.sqrt(Rm * Rm - dd * dd / 4), mx = a.x + dx / 2, my = a.y + dy / 2;
+      [[mx - dy / dd * h, my + dx / dd * h, a], [mx + dy / dd * h, my - dx / dd * h, b]].forEach(function (pt, k) {
+        var over = (i + j + k) % 2 ? a : b, rc = t * 0.95 + gap;
+        g.clipDisc(pt[0], pt[1], rc);
+        annulus(ctx, over.x, over.y, Ro + gap, Ro - t - gap, P0); drawRing(over);
+        g.unclip(); nx++;
+      });
+    }
+    ctx.restore();
+    return R.length + ' Interlocked Rings · ' + rows + '-Row Braid · ' + nx + ' Over/Under Crossings · ' + style;
+  }
+
+  // 10. Sunburst Wheel — quarter-sliced exploded wheels of alternating ray sectors in phase-shifted concentric bands
+  function wheel(g, C, rng, x, y, R, ex, e, chir) {
+    var ctx = g.ctx, nb = rng.int(2, 4), hub = C.pick(ex), rays = 0;
+    for (var q = 0; q < 4; q++) {
+      var m = pickA(rng, [3, 4, 6]), a0 = q * HP + chir, ox = Math.cos(a0 + HP / 2) * e, oy = Math.sin(a0 + HP / 2) * e;
+      var A = C.pick(ex), Bc = C.pick(ex.concat([A]), { allowGround: true });
+      for (var b = 0; b < nb; b++) {
+        var rb = (R - e) * (1 - b / (nb + 0.7)), sh = b % 2 ? 0.5 : 0, st = HP / m;
+        ctx.save(); ctx.beginPath(); ctx.moveTo(x + ox, y + oy); ctx.arc(x + ox, y + oy, rb, a0, a0 + HP); ctx.closePath(); ctx.clip();
+        for (var s = -1; s <= m; s++) wedgeArc(ctx, x + ox, y + oy, rb, a0 + (s + sh) * st, a0 + (s + sh + 1) * st, (s + 2) % 2 ? Bc : A);
+        ctx.restore(); if (b === 0) rays += m;
+      }
+    }
+    g.disc(x, y, R * 0.16, ex[0]); g.disc(x, y, R * 0.12, hub); g.disc(x, y, R * 0.05, C.pick([hub], { allowGround: true }));
+    return { nb: nb, rays: rays };
+  }
+  function famSunburst(g, C, rng, B, S, hair) {
+    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var land = B.w >= B.h, L = land ? B.w : B.h, Sh = land ? B.h : B.w, n = clamp(Math.round(L / Sh + rng.range(-0.2, 0.2)), 1, 3), i;
+    var split = n === 1 && rng() < 0.5, P1 = split ? backdropSplit(g, C, rng, B, P0, land) : P0, ex = [P0, P1];
+    var cell = L / n, R = Math.min(cell, Sh) / 2 * rng.range(0.9, 0.97), e = Math.max(hair * 1.5, R * rng.range(0.025, 0.045)), info, rays = 0, arcs = 0;
+    var D = [];
+    for (i = 0; i < n; i++) { var p = cell * (i + 0.5); D.push(land ? { x: B.x + p, y: B.y + B.h / 2, r: R } : { x: B.x + B.w / 2, y: B.y + p, r: R }); }
+    arcs = cornerArcs(g, C, rng, B, D, ex, Math.max(hair * 2, S * 0.008), Sh * 0.05, rng() < 0.5);
+    D.forEach(function (d, k) { info = wheel(g, C, rng, d.x, d.y, d.r, ex, e, (k % 2 ? HP / 2 : 0) + (rng() < 0.3 ? HP / 4 : 0)); rays += info.rays; });
+    return n + (n > 1 ? ' Wheels' : ' Wheel') + ' · Quarter-Sliced · ' + info.nb + ' Bands · ' + rays + ' Rays' + (arcs ? ' · ' + arcs + ' Corner Arcs' : '');
+  }
+
+  // 11. Bullseye Vault — concentric combination rings of round-capped arc pills around a bullseye core
+  function vault(g, C, rng, x, y, R, ex, hair) {
+    var ctx = g.ctx, nr = rng.int(3, 5), core = 0.26, band = R * (1 - core) / nr, segs = 0, i, k;
+    var A = C.pick(ex); g.disc(x, y, R, A);
+    g.disc(x, y, R - Math.max(hair * 2, band * 0.16), ex[0]);
+    for (i = 0; i < nr; i++) {
+      var rm = R - band * (i + 0.5) - band * 0.08, wdt = band * rng.range(0.5, 0.66), m = pickA(rng, [2, 3, 4, 5, 6, 8]), off = rng() * TAU, gp = Math.min(0.5, (wdt * 1.2 + band * 0.3) / rm), c1 = C.pick(ex), c2 = C.pick(ex.concat([c1]));
+      for (k = 0; k < m; k++) { var a0 = off + k * TAU / m + gp / 2, a1 = off + (k + 1) * TAU / m - gp / 2; if (a1 - a0 > 0.08) { arcPill(ctx, x, y, rm, wdt, a0, a1, k % 2 ? c2 : c1); segs++; } }
+      if (rng() < 0.5) { var ka = off; g.disc(x + Math.cos(ka) * rm, y + Math.sin(ka) * rm, wdt * 0.32, C.pick(ex.concat([c1, c2]), { allowGround: true })); }
+    }
+    var rc = R * core, prev = null, nt = rng.int(3, 5);
+    for (i = 0; i < nt; i++) { prev = C.pick(ex.slice(0, 1).concat(prev ? [prev] : []), { allowGround: i > 0 }); g.disc(x, y, rc * (1 - i / nt), prev); }
+    return { nr: nr, segs: segs };
+  }
+  function famVault(g, C, rng, B, S, hair) {
+    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var land = B.w >= B.h, L = land ? B.w : B.h, Sh = land ? B.h : B.w, ratio = L / Sh, info, segs = 0, nv = 1, arcs;
+    var split = rng() < 0.45, P1 = split ? backdropSplit(g, C, rng, B, P0, land) : P0, ex = [P0, P1], D = [];
+    if (ratio > 1.55) {
+      var gap = Sh * 0.04, R2 = Math.min(Sh * 0.47, (L - gap) / 4 * 0.97); nv = 2;
+      for (var i = 0; i < 2; i++) { var p = L / 2 + (i ? 1 : -1) * (R2 + gap / 2); D.push(land ? { x: B.x + p, y: B.y + B.h / 2, r: R2 } : { x: B.x + B.w / 2, y: B.y + p, r: R2 }); }
+    } else D.push({ x: B.x + B.w / 2, y: B.y + B.h / 2, r: Sh * 0.47 * rng.range(0.93, 0.99) });
+    arcs = cornerArcs(g, C, rng, B, D, ex, Math.max(hair * 2, S * 0.008), Sh * 0.05, rng() < 0.6);
+    D.forEach(function (d) { info = vault(g, C, rng, d.x, d.y, d.r, ex, hair); segs += info.segs; });
+    return (nv > 1 ? 'Twin Vaults' : 'Vault') + ' · ' + info.nr + ' Combination Rings · ' + segs + ' Arc Pills · Bullseye Core' + (arcs ? ' · ' + arcs + ' Corner Arcs' : '');
+  }
+
+  // 12. Planetary Gears — lobed sun gear, meshing planets and an inward-toothed ring gear, with an idler train
+  function gear(g, C, x, y, r, n, col, hub, core, P0, rot) {
+    var tr = Math.PI * r / n * 0.48;
+    g.disc(x, y, r - tr * 0.55, col);
+    for (var i = 0; i < n; i++) { var a = rot + i * TAU / n; g.disc(x + Math.cos(a) * (r - tr * 0.6), y + Math.sin(a) * (r - tr * 0.6), tr, col); }
+    g.disc(x, y, r * 0.5, hub); g.disc(x, y, r * 0.32, col); g.disc(x, y, r * 0.13, core);
+    return tr;
+  }
+  function famGears(g, C, rng, B, S, hair) {
+    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var land = B.w >= B.h, L = land ? B.w : B.h, Sh = land ? B.h : B.w, ratio = L / Sh, i;
+    var Ro = Sh * 0.47, lead = ratio > 1.3 ? Sh / 2 : L / 2, cx = land ? B.x + lead : B.x + B.w / 2, cy = land ? B.y + B.h / 2 : B.y + lead;
+    var RC = C.pick([P0]), Ri = Ro * rng.range(0.8, 0.86), pitch = Ro * rng.range(0.1, 0.14);
+    g.disc(cx, cy, Ro, RC); g.disc(cx, cy, Ri, P0);
+    var nRi = Math.round(TAU * Ri / pitch), tr = Math.PI * Ri / nRi * 0.45;
+    for (i = 0; i < nRi; i++) { var a = i * TAU / nRi; g.disc(cx + Math.cos(a) * Ri, cy + Math.sin(a) * Ri, tr, RC); }
+    for (i = 0; i < 8; i++) { var b = i * TAU / 8 + PI / 8; g.disc(cx + Math.cos(b) * (Ri + Ro) / 2, cy + Math.sin(b) * (Ri + Ro) / 2, (Ro - Ri) * 0.2, C.pick([RC, P0], { allowGround: true })); }
+    var ins = Ri - tr * 1.3, rs = ins * rng.range(0.3, 0.42), rp = (ins - rs) / 2, maxP = Math.floor(PI / Math.asin(rp / (rs + rp)) * 0.999), np = clamp(rng.int(3, 5), 3, maxP);
+    var SC = C.pick([P0, RC]), PC = C.pick([P0, SC]), HB = C.pick([SC, PC], { allowGround: true }), rot0 = rng() * TAU;
+    var ns = Math.max(6, Math.round(TAU * rs / pitch)), npt = Math.max(5, Math.round(TAU * rp / pitch));
+    for (i = 0; i < np; i++) { var a2 = rot0 + i * TAU / np, d = rs + rp; gear(g, C, cx + Math.cos(a2) * d, cy + Math.sin(a2) * d, rp * 0.98, npt, i % 2 && np % 2 === 0 ? C.pick([P0, PC]) : PC, P0, HB, P0, a2 + PI / npt); }
+    gear(g, C, cx, cy, rs, ns, SC, P0, HB, P0, rot0);
+    var idl = 0;
+    if (ratio > 1.3) {
+      var px = land ? cx + Ro : cx, py = land ? cy : cy + Ro, rr = Ro, room = L - Sh, prevC = RC;
+      while (room > Sh * 0.12 && idl < 4) {
+        var r2 = Math.min(rr * rng.range(0.5, 0.72), room / 2 * 0.98, Sh * 0.42); if (r2 < Sh * 0.06) break;
+        var gx = land ? px + r2 : (B.x + B.w / 2) + (idl % 2 ? 1 : -1) * Sh * 0.12, gy = land ? (B.y + B.h / 2) + (idl % 2 ? 1 : -1) * Sh * 0.12 : py + r2;
+        if (land) { gx = px + Math.sqrt(Math.max(0, Math.pow(r2 + (idl ? rr : Ro), 2) - Math.pow(gy - (idl ? lastY : cy), 2))); }
+        else { gy = py + Math.sqrt(Math.max(0, Math.pow(r2 + (idl ? rr : Ro), 2) - Math.pow(gx - (idl ? lastX : cx), 2))); }
+        if (land) gx = (idl ? lastX : cx) + Math.sqrt(Math.max(0, Math.pow(r2 + (idl ? rr : Ro), 2) - Math.pow(gy - (idl ? lastY : cy), 2)));
+        else gy = (idl ? lastY : cy) + Math.sqrt(Math.max(0, Math.pow(r2 + (idl ? rr : Ro), 2) - Math.pow(gx - (idl ? lastX : cx), 2)));
+        if ((land ? gx + r2 : gy + r2) > (land ? B.x + B.w : B.y + B.h) + r2 * 0.3) break;
+        prevC = C.pick([P0, prevC]);
+        gear(g, C, gx, gy, r2, Math.max(6, Math.round(TAU * r2 / pitch)), prevC, P0, C.pick([prevC, P0]), P0, rng() * TAU);
+        var lastX = gx, lastY = gy; rr = r2; px = land ? gx + r2 : gx; py = land ? gy : gy + r2; room = land ? B.x + B.w - px : B.y + B.h - py; idl++;
+      }
+    } else cornerArcs(g, C, rng, B, [{ x: cx, y: cy, r: Ro }], [P0], Math.max(hair * 2, S * 0.008), Sh * 0.05, rng() < 0.5);
+    return 'Sun + ' + np + ' Planets · ' + nRi + '-Tooth Ring Gear' + (idl ? ' · ' + idl + '-Gear Idler Train' : ' · Corner Arcs');
+  }
+
   var IMPL = {
     'bauhaus-eye': famEye, 'tangent-lock': famLock, 'cast-hull': famHull, 'solar-stack': famStack,
-    'lunar-phases': famLunar, 'orbit-cluster': famOrbit, 'disc-matrix': famMatrix
+    'lunar-phases': famLunar, 'orbit-cluster': famOrbit, 'disc-matrix': famMatrix,
+    'eclipse-dial': famDial, 'ring-braid': famBraid, 'sunburst-wheel': famSunburst, 'bullseye-vault': famVault, 'planetary-gears': famGears
   };
 
   /* ---------- print grain ---------- */
