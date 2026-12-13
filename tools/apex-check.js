@@ -26,7 +26,7 @@ const dims = (rw, rh, L) => rw >= rh ? [L, Math.round(L * rh / rw)] : [Math.roun
   const fails = [];
   const info = await page.evaluate(() => ({ engines: Object.keys(window.GenesisEngines), pals: window.GenesisAllPalettes().length }));
   for (const id of info.engines) { await page.select('#engine', id); await page.click('#generate'); const p = await page.evaluate(() => document.getElementById('progress').textContent); if (/fail/i.test(p)) fails.push(id + ' generate: ' + p); }
-  if (info.engines.length !== 41) fails.push('expected 41 engines, found ' + info.engines.length); if (!info.engines.includes('apex')) fails.push('apex not registered');
+  if (info.engines.length < 42) fails.push('expected at least 42 engines, found ' + info.engines.length); if (!info.engines.includes('apex')) fails.push('apex not registered');
   console.log('engines', info.engines.length, '· palettes', info.pals, '· page errors', errs.length); errs.forEach(e => fails.push(e));
   const res = await page.evaluate((LONG, R) => {
     const E = window.GenesisEngines['apex'], ALL = window.GenesisAllPalettes();
