@@ -58,6 +58,7 @@ genuinely changes an engine's identity.
 | User's 10 Posterlad / Czech neo-Bauhaus reference boards (13 Dec 2026) | kapsula | Canvas 2D crisp vector fills: exact tangency, tangent hulls, concave fillet bridges, spandrels, integer module grids, registration key + print grain, 8 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Structure |
 | User's 10 Posterlad / Czech neo-Bauhaus reference boards (13 Dec 2026) | velum | Canvas 2D crisp-edged translucent veils with multi-stop linear / radial / conic gradients, alpha layering (screen on obsidian), registration key + print grain, 8 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Optics |
 | User's 10 Posterlad / Czech neo-Bauhaus reference boards (13 Dec 2026) | trakta | Canvas 2D turtle centrelines (lines + tangent arcs) stroked as nested parallel stripes, alternating over/under weave with knockout halos, registration key + print grain, 7 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Cadence |
+| Spun out of TRAKTA's Track Circuit family (13 Dec 2026, user request) | circuita | Canvas 2D turtle centrelines (lines + exact arcs) stroked as 5-11 exact offset lanes with per-lane accents, alternating over/under bridges with knockout halos, ringed stations + interchange hubs, registration key + print grain, 7 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Layout |
 | LAMELLA × FINITE INFINITY fusion (12 Dec 2026) | apeiron | Canvas 2D ImageData strips, analytic signed-distance lamina rasteriser (half-planes + round + hole), float additive light + bloom + auto-exposure + filmic shoulder + grain, 11 recursion families | Original engine, no source file | Yes (added 12 Dec 2026) | Family, Palette, Dispersion, Depth |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
@@ -2747,6 +2748,7 @@ then overridden only when a family is forced).
 | kapsula | 8 | Capsule Totem, Circular Lock, Serpent Chain, Spandrel Dance, Monolith Blocks, Perspektiva Grid, Tromino Mosaic, Horizon Totem |
 | velum | 8 | Rotation Veil, Chromatic Spirala, Stadium Prism, Slinky Rings, Stepped Strokes, Horizon Mirrors, Conical Coins, Offset Echoes |
 | trakta | 7 | Woven Curves, United Chains, Vinyl Grooves, Corridor Maze, Interference Spheres, Hyperbolic Spire, Track Circuit |
+| circuita | 7 | Grand Loop, Twin Interchange, Nested Velodrome, Metro Ring, Figure Eight, Serpentine Circuit, Hub Constellation |
 
 Forcing details for the 12 engines that did not have it: VIRELITH (mode),
 COOL SHIT GEN (layout), GRIDS (composition), RESONANCE (base-layer layout; the
@@ -2792,3 +2794,7 @@ VELUM was added as engine 2 of 3 from the user's Posterlad / Czech neo-Bauhaus r
 ## TRAKTA: parallel-track op-art poster engine (13 Dec 2026)
 
 TRAKTA was added as engine 3 of 3 from the user's Posterlad / Czech neo-Bauhaus reference boards. The shell now has 29 engines and 237 families. It has 7 parallel-track families (woven ribbons, chains, vinyl grooves, corridors, ring discs, spires, circuits). Traits: Family, Palette, Ground, Cadence. See inventory-parts/trakta.md for the concept, the families and the verification.
+
+## CIRCUITA: monumental multi-lane circuit poster engine (13 Dec 2026)
+
+CIRCUITA was added as standalone engine 1 of 3 spun out of TRAKTA's Track Circuit family (TRAKTA is unchanged). The shell now has 30 engines and 244 families. It has 7 circuit families (grand loop, twin interchange, nested velodrome, metro ring, figure eight, serpentine, hub constellation). Traits: Family, Palette, Ground, Layout. See inventory-parts/circuita.md for the concept, the families and the verification.
