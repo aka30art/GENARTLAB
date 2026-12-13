@@ -2145,18 +2145,29 @@ SELFSCRIPT 3 → 12, GRID SIGNAL 2 → 12 and VORTEX LINES 1 → 12 (+30; 40 eng
 File: `js/engines/apex.js` · Registered id `apex`, name `APEX` · Engine #41 · Original engine, no source file.
 
 ## Concept
-Swiss graphic motorsport poster × FIA circuit blueprint × Paul Ricard striped runoff × racing telemetry. Twelve circuit
+Swiss graphic motorsport poster × FIA circuit blueprint × racing telemetry. Twelve circuit
 families distilled from a geometric / cartographic study of the Formula 1 calendar. Every circuit is a closed filleted
 polygon (exact tangent arcs) or dense parametric spline in template space, fitted to the panel for every aspect ratio
 (rotated for portrait, bounded anisotropic stretch, uniform shrink to fit), uniformly resampled, lightly smoothed and
 validated for clearance (no self-overlap; Figure-Eight allows exactly one crossing at > 40°, drawn as an over/under bridge).
 Up to 8 seeded attempts with shrinking jitter, ending at the base template.
 
+**Circuits only** (13 Dec 2026, user request): APEX draws just the circuit and its own furniture on the plain edition ground
+with the FIA coordinate grid. There is no scenery or geography: no terrain, contours, city blocks, harbour, water, coast,
+desert, island, parkland, forest, stadium or airfield layers, and no runoff fans.
+
+**Varied track thickness** (13 Dec 2026, user request): each seed picks a target asphalt width from about 0.6% to 6% of the
+canvas short side, weighted towards bold widths (about 14% fine 0.6–1.3%, 22% medium 1.3–2.4%, 36% bold 2.4–4%, 28% very
+bold 4–6%). The width is clamped to the shape's clearance: the closest distance between non-adjacent, roughly parallel
+parts of the lap (the Figure-Eight crossing neighbourhood is excluded), leaving a gap between the shoulders, so tight
+families such as Technical Ribbon, Harbour Street and the Snail spiral never fuse. The ribbon also narrows by up to 20%
+through tight corners and stays full width on straights. The ribbon is drawn as filled variable-width strips (shoulder 42% of
+the half-width, edge line, asphalt). Kerbs (half the half-width, longer blocks), the racing line, pit lane, DRS dashes,
+sector ticks and corner pips scale with the track width.
+
 ## Layers (all colours from the active palette)
-Family terrain (topo contours, city blocks + harbour basin with piers and boats, desert sand ripples, stadium horseshoe tiers,
-WWII airfield runway triangle, coastline + dune contours, island double shoreline + parkland, forest topo), FIA coordinate grid,
-gravel / striped runoff on the outside of high-curvature corners (bigger for faster corners; fully striped in Desert Technical),
-asphalt ribbon (accent shoulder, edge line, asphalt), two-tone apex and exit kerbs, banking striations on banked corners, pit
+Plain edition ground with the FIA coordinate grid (no scenery),
+variable-thickness asphalt ribbon (accent shoulder, edge line, asphalt), two-tone apex and exit kerbs, banking striations on banked corners, pit
 lane with pit wall, garage block and garage ticks (side chosen by clearance), checkered start/finish line and staggered grid
 slots, DRS dashes with detection ticks, a lap-simulated racing line (lateral-grip speed limit with forward acceleration and
 backward braking passes; throttle / lift / brake inks; difference-of-curvature offset gives out-in-out lines), sector ticks
@@ -2215,3 +2226,5 @@ colours, minimum within-palette RGB distance 42.4 (rule >= 40), dark/light WCAG 
 7.06:1 (rule >= 7); 0 duplicate palette names across all sets; 656 renders (41 engines x 2 palettes x
 8 sets) with 0 exceptions and 0 unpainted pixels; tools/family-export-check.js ALL CHECKS PASS.
 Registry: 14 sets / 322 palettes. Engine files unchanged (41 engines / 541 families).
+
+Updated 13 Dec 2026: APEX now draws circuits only (no scenery) with a seeded, varied track thickness (about 0.6% to 6% of the short side, bold widths favoured, clamped to each shape's clearance). See the APEX section.
