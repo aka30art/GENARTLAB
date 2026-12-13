@@ -51,7 +51,7 @@ genuinely changes an engine's identity.
 | User reference images (8 Dec 2026) | diamondnest | Canvas 2D, 4 cell-geometry families | Original engine, no source file | **Removed 8 Dec 2026** | Pattern, Palette, Cells, Rings |
 | User reference images (8 Dec 2026) | lunar-grid | Canvas 2D, 4 phase-field families | Original engine, no source file | Yes (added 8 Dec 2026; restored 10 Dec 2026 alongside LUNAR ABBR) | Pattern, Palette, Grid, Full % |
 | User reference images (8 Dec 2026) | lunar-abbr | Canvas 2D, 4 phase-field families | Original engine, no source file | Yes (added 8 Dec 2026 as LUNAR GRID, reworked 10 Dec 2026 as LUNAR ABBR) → **Removed 11 Dec 2026** | Pattern, Palette, League, Full % |
-| User reference images (8 Dec 2026); v2 rebuilt 12 Dec 2026 | orbital | Canvas 2D, 6 families (Orrery, Binary Waltz, Eclipse Alignment, Resonance Web, Comet & Belt, Tilted Observatory), true 3D Keplerian orbits + shaded spheres | Original engine, no source file | Yes | Family, Palette, Optics, Bodies |
+| User reference images (8 Dec 2026); v2 rebuilt 12 Dec 2026 | orbital | Canvas 2D, 12 families (Orrery, Binary Waltz, Eclipse Alignment, Resonance Web, Comet & Belt, Tilted Observatory; 6 added in the 12-family minimum batch 6), true 3D Keplerian orbits + shaded spheres | Original engine, no source file | Yes | Family, Palette, Optics, Bodies |
 | Op-art research + user reference sheet (11 Dec 2026) | retinal | Canvas 2D ImageData strips, per-pixel domain-warped fields, 19 field families (8 added 11 Dec 2026) | Original engine, no source file | Yes (added 11 Dec 2026) | Field, Palette, Warp, Chroma |
 | Light research + user's 10 light-sculpture references (11 Dec 2026) | lamella | Canvas 2D ImageData strips, analytic row-span rasteriser, float additive light + filmic shoulder + grain, 20 form families (8 added 11 Dec 2026) | Original engine, no source file | Yes (added 11 Dec 2026) | Form, Palette, Dispersion, Laminae |
 | Hybrid of VIRELITH × RIBBONCURRENT (12 Dec 2026, user request) | alluvion | Canvas 2D, potential-flow river field + strictly collision-free disc-chain ribbon packing (no Layered mode; islands at visual radius in the collision test), 12 families | Original engine, no source file | Yes (added 12 Dec 2026) | Family, Palette, Packing, Relief |
@@ -2732,16 +2732,16 @@ then overridden only when a family is forced).
 | virelith | 4 | Braided River, Meandering River, Delta, Canyon |
 | cool-shit-gen | 14 | Orthogonal, Recursive, Staggered, Golden Ratio, Pi Division, Log Spiral, Tertiary Grid, Meta Diagonal, Meta Checker, Meta Quarter, Grid, Grid Deformation, Circular, Agent Field |
 | vortex-lines | 1 | Vortex Lines |
-| spectra | 5 | Fluted Glass, Fresnel Lens, Glass Block, Prism Ribs, Physichromie |
+| spectra | 12 | Fluted Glass, Fresnel Lens, Glass Block, Prism Ribs, Physichromie, Water Ripple, Lenticular Flip, Fly's Eye, Kaleidoscope, Sunburst Flutes, Wave Reeds, Pyramid Prisms |
 | grids | 12 | Orthogonal, Recursive, Staggered, Golden Ratio, Pi Division, Log Spiral, Tertiary Grid, Isometric Lattice, Brick Bond, Swiss Modular, Parquet Weave, Tartan Sett |
 | resonance | 12 | Orthogonal, Recursive, Staggered, Golden Ratio, Pi Division, Log Spiral / Fibonacci, Tertiary Grid, Harmonic Series, Standing Wave, Beat Frequency, Spectrum Bars, Concentric Chamber |
 | finite-infinity | 32 | Concentric Arch Portal, Twin Opposing Corner Arches, Vertical Hairpin Ribbon, Horizontal Interference Waves, Pinched Dumbbell Constellation, Quarter-Circle Pinwheel Lattice, Vesica Flower Network, Overlapping Striped Discs, Horizon-Split Pinstripe Disc, Vertical Bisection Disc, Layered Radial Curtain, Rising Sunburst, Serpentine Contour Capsules, Variable Horizontal Wave Field, Horizontal Bar Gradation, Concentric Target System, Alternating Half-Disc Moiré Tiles, Expanded Circle-Flower Lattice, Dumbbell and Dot Constellation, Parallel-Line Elbow, Semicircle Block Mosaic, Vertical S-Wave Zebra, Perspective Checkerboard Tunnel, Diamond Compression Field, Nested Square Spiral, Modular Grid Interruption, Orthogonal Crosshatch, Curved Modular Tessellation, Warped Checkerboard, Outlined Vesica Matrix, Concentric Orbital Grid, Interlocking Circle Rosette |
 | grid-signal | 2 | Signal Bands, Signal Columns |
 | airfield | 12 | The Wall, The Passage, The Drift, The Basin, The Break, The Convergence, The Expanse, The Lee, The Wake, The Gyre, The Archipelago, The Outflow |
-| monolith | 5 | Concentric Orbit, Eccentric Orbit, Orbital Lattice, Binary Orbit, Fractured Orbit |
+| monolith | 12 | Concentric Orbit, Eccentric Orbit, Orbital Lattice, Binary Orbit, Fractured Orbit, Planetary Gear, Gimbal Orbit, Spiral Orbit, Trinary Orbit, Epicyclic Orbit, Polar Lattice, Escapement Orbit |
 | genesis | 24 | Scales, Vortex, Pill Bars, Zigzag Rings, Lens Columns, Triangles, Warped Grid, Café Wall, Hermann Grid, Fraser Spiral, Peripheral Drift, Moiré, Hering Lines, Zöllner Lines, Ebbinghaus, Ponzo, Orbison Checker, Kanizsa Contour, Pinna Rings, Eclipse Discs, Nested Diamonds, Isometric Columns, Sun Disc Lines, Chevron Lines |
 | ribboncurrent | 4 | Drift, Snap, Spiral, Still |
-| tensionwork | 5 | Taut Hull, Tension Dent, Figure-Eight, Nested Bands, Pulley Train |
+| tensionwork | 12 | Taut Hull, Tension Dent, Figure-Eight, Nested Bands, Pulley Train, Star Lacing, Hub Drive, Linked Bands, Capstan Slalom, Crossed Web, Geoboard, Idler Tensioner |
 | stratafield | 4 | Ridge, Basin, Delta, Eclipse |
 | subdivision | 4 | Order, Balance, Chaos, Tower |
 | selfscript | 3 | Elementary, Totalistic, Parity Bloom |
@@ -2750,7 +2750,7 @@ then overridden only when a family is forced).
 | solarfan | 4 | Diagonal, Edge, Corner Pair, Sweep |
 | columncity | 4 | Skyline, Low Rise, Spires, Terraces |
 | lunar-grid | 4 | Wave, Radial, Tide, Halo |
-| orbital | 4 | Corner, Edge, Deep, Close |
+| orbital | 12 | Orrery, Binary Waltz, Eclipse Alignment, Resonance Web, Comet & Belt, Tilted Observatory, Jovian Moons, Trojan Swarms, Exoplanet Transit, Protoplanetary Disc, Perihelion Rosette, Gravity Assist |
 | retinal | 19 | Lens Lattice, Twin Vortex, Square Tunnel, Swirl Check, Arc Columns, Chevron Weave, Hourglass Bands, Tube Field, Ray Bloom, Current, Interference, Vega Dome, Saddle Sheet, Torus Portal, Orthogonal Drift, Bipolar Field, Folded Louvers, Tumbling Blocks, Wave Curtain |
 | lamella | 20 | Chevron Stack, Light Corridor, Quarter Arch, Horizon Spire, Rising Fan, Capsule Choir, Pyramid Cascade, Radiant Cone, Disc Column, Rhombus Totem, Twin Prism, Stepped Aperture, Eclipse Rings, Light Vessel, Rift Slabs, Stepped Ziggurat, S-Lamellae, Cathedral Nave, Brise-Soleil, Faceted Lens |
 | alluvion | 12 | Braided Channel, Meander Belt, Delta Fan, Canyon Switchback, Archipelago, Maelstrom, Confluence, Still Lagoon, Tidal Gyres, Point Bar Bend, Vortex Street, Artesian Spring |
@@ -2909,3 +2909,7 @@ TRAKTA, CIRCUITA, WEFT and CATENA went from 7 to 12 families each (+20; 40 engin
 ### 12-family minimum — batch 5 (13 Dec 2026)
 
 AIRFIELD, GRIDS and RESONANCE went from 7 to 12 families each and FLYOVER from 6 to 12 (+21; 40 engines / 408 families in total). New families: AIRFIELD The Lee, The Wake, The Gyre, The Archipelago, The Outflow; GRIDS Isometric Lattice, Brick Bond, Swiss Modular, Parquet Weave, Tartan Sett; RESONANCE Harmonic Series, Standing Wave, Beat Frequency, Spectrum Bars, Concentric Chamber; FLYOVER Diamond SPUI, Three-Level Rotary, Spiral Helix Ramps, Causeway Split, Parclo A4, Cliffside Switchbacks. Existing families render byte-identically when forced. See README.md and inventory-parts/{airfield,grids,resonance,flyover}.md.
+
+### 12-family minimum — batch 6 (13 Dec 2026)
+
+ORBITAL went from 6 to 12 families, MONOLITH, SPECTRA and TENSIONWORK from 5 to 12 (+27; 40 engines / 435 families in total). New families: ORBITAL Jovian Moons, Trojan Swarms, Exoplanet Transit, Protoplanetary Disc, Perihelion Rosette, Gravity Assist; MONOLITH Planetary Gear, Gimbal Orbit, Spiral Orbit, Trinary Orbit, Epicyclic Orbit, Polar Lattice, Escapement Orbit; SPECTRA Water Ripple, Lenticular Flip, Fly's Eye, Kaleidoscope, Sunburst Flutes, Wave Reeds, Pyramid Prisms; TENSIONWORK Star Lacing, Hub Drive, Linked Bands, Capstan Slalom, Crossed Web, Geoboard, Idler Tensioner. Existing families render byte-identically when forced. See README.md and inventory-parts/{orbital,monolith,spectra,tensionwork}.md.

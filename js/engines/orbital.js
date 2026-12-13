@@ -13,7 +13,10 @@
 // Cassini-style gaps and a cast shadow. Stars have Corona rays, Diffraction
 // spikes, or engraved Halo Rings; the Eclipse family has a full corona.
 //
-// Families (6, uniform pool; forcePattern ids in brackets):
+// Families (12, uniform pool; forcePattern ids in brackets; the last six were
+// added in the 12-family minimum batch 6: Jovian Moons [jovian], Trojan Swarms
+// [trojans], Exoplanet Transit [transit], Protoplanetary Disc [disk],
+// Perihelion Rosette [rosette], Gravity Assist [slingshot]):
 //   Orrery            [orrery]      classic tilted solar system: 6-7 ellipses, ringed giants,
 //                                   moons, asteroid belt, Hohmann transfer arc, degree dial
 //   Binary Waltz      [binary]      twin stars, figure-eight lemniscate, circumbinary orbits,
@@ -47,7 +50,14 @@
     { id: 'eclipse', name: 'Eclipse Alignment' },
     { id: 'resonance', name: 'Resonance Web' },
     { id: 'comet', name: 'Comet & Belt' },
-    { id: 'observatory', name: 'Tilted Observatory' }
+    { id: 'observatory', name: 'Tilted Observatory' },
+    // 12-family minimum (batch 6)
+    { id: 'jovian', name: 'Jovian Moons' },
+    { id: 'trojans', name: 'Trojan Swarms' },
+    { id: 'transit', name: 'Exoplanet Transit' },
+    { id: 'disk', name: 'Protoplanetary Disc' },
+    { id: 'rosette', name: 'Perihelion Rosette' },
+    { id: 'slingshot', name: 'Gravity Assist' }
   ];
   var OPTICS = ['Corona', 'Diffraction', 'Halo Rings'];
 
@@ -114,6 +124,7 @@
       var vA = rng.range(0, TAU);
       var vE = obs ? (portrait ? rng.range(0.62, 0.8) : rng.range(0.36, 0.5)) : rng.range(0.8, 1.05);
       var roll = obs ? rng.range(-0.05, 0.05) : (portrait ? Math.PI / 2 + rng.range(-0.15, 0.15) : rng.range(-0.18, 0.18));
+      if (fam.id === 'transit') vE = 0.07 + 0.04 * Math.abs(Math.sin(vA));
       var U = obs ? 0.39 * W : 0.39 * L;
       var cx0 = W / 2, cy0 = H / 2;
       var cA = Math.cos(vA), sA = Math.sin(vA), sE = Math.sin(vE), cE = Math.cos(vE), cR = Math.cos(roll), sR = Math.sin(roll);
@@ -148,7 +159,7 @@
       function tri(x, y, r) { ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r * 0.87, y + r * 0.5); ctx.lineTo(x - r * 0.87, y + r * 0.5); ctx.closePath(); }
 
       /* ---- scene state ---- */
-      var placed = [], stars = [], bodies = [], belts = [], orbits = [], under = [], over = [];
+      var placed = [], stars = [], bodies = [], belts = [], orbits = [], under = [], over = [], post = [];
       function free(x, y, r) {
         if (x < r * 0.85 || x > W - r * 0.85 || y < r * 0.85 || y > H - r * 0.85) return false;
         for (var k = 0; k < placed.length; k++)
@@ -341,6 +352,125 @@
         var dx7 = cs[0] - cx0, dy7 = cs[1] - cy0, dl = Math.hypot(dx7, dy7) || 1;
         under.push({ type: 'tails', x: cs[0], y: cs[1], dx: dx7 / dl, dy: dy7 / dl, len: L * rng.range(0.5, 0.7), bend: rng.range(0.1, 0.22) * (rng() < 0.5 ? -1 : 1), r: cr });
         dial = null;
+      } else if (fam.id === 'jovian') {
+        /* a giant planet as the system centre, its moon system on Keplerian orbits; the sun is a distant star in a corner */
+        var sc9 = rng.int(0, 3), sxj = sc9 % 2 ? W * 0.86 : W * 0.14, syj = sc9 > 1 ? H * 0.84 : H * 0.16;
+        addStar(sxj, syj, starR * 0.75, ink === paper ? paper : accent, accent);
+        var Rj = S * rng.range(0.12, 0.15), jv = mkBody(cx0, cy0, Rj, 'gas', 1, { noScale: true, ring: rng() < 0.4 });
+        var jw = rng.range(0, TAU), A9 = [0.42, 0.62, 0.9, 1.25, 1.55], nm9 = rng.int(4, 5);
+        for (var k10 = 0; k10 < nm9; k10++) {
+          var o10 = mkOrbit(A9[k10] * U * 0.95, rng.range(0.0, 0.05), jw + JIT(0.3), rng.range(0, TAU), rng.range(0, 0.06));
+          addOrbit(o10, orbitCol(k10));
+          var r10 = S * rng.range(0.016, 0.03) * (k10 === 2 || k10 === 3 ? 1.3 : 1);
+          var mb10 = onOrbit(o10, r10, r10 * 1.5, k10 === 1 ? 'ice' : 'rocky', k10 + 2, {});
+          if (mb10 && k10 < 3) post.push({ type: 'mshadow', on: jv, r: r10 * 1.3, u: rng.range(-0.5, 0.5), v: rng.range(-0.4, 0.4) });
+        }
+        var lap = [];
+        for (var k11 = 0; k11 < 3; k11++) lap.push(orbits[k11].o);
+        var segL = [], ph9 = rng.range(0, TAU);
+        for (var j9 = 0; j9 <= 96; j9++) { var tL = j9 / 96 * 4; segL.push([oScrM(lap[0], ph9 + TAU * tL), oScrM(lap[2], ph9 * 0.5 + TAU * tL / 4)]); }
+        under.push({ type: 'chords', seg: segL, col: secs[1] });
+        dial = { R: Rj * 1.6, fx: 0, fy: 0, fz: 0 };
+      } else if (fam.id === 'trojans') {
+        /* a giant on a circular orbit with Trojan swarms at L4 / L5 and a Hilda triangle at the 3:2 resonance */
+        cx0 += JIT(W * 0.03); cy0 += JIT(H * 0.03);
+        addStar(cx0, cy0, starR * 0.9, ink === paper ? paper : accent, accent);
+        var aT = 1.05 * U, oT = mkOrbit(aT, 0.02, rng.range(0, TAU), 0, 0.01), MT = rng.range(-Math.PI, Math.PI);
+        addOrbit(oT, accent);
+        var sT = oScrM(oT, MT), rT = S * rng.range(0.05, 0.065);
+        if (free(sT[0], sT[1], rT * 2.6)) { var bT = mkBody(sT[0], sT[1], rT, 'gas', 1, { ring: rng() < 0.5, moons: 1 }); bT.M = MT; }
+        over.push({ type: 'lagrange', o: oT, M: MT, r: rT });
+        [Math.PI / 3, -Math.PI / 3].forEach(function (dM) {
+          var pts = [];
+          for (var q9 = 0; q9 < 1500; q9++) {
+            var lib = (rng() + rng() + rng() - 1.5) * 0.9, rr9 = (rng() + rng() - 1) * 0.06 * (1 - Math.abs(lib) * 0.6);
+            var s9 = oScrM(mkOrbit(aT * (1 + rr9), 0.02, oT.w, 0, 0.01), MT + dM + lib * (dM > 0 ? 1 : -1) * 0.5);
+            pts.push({ x: s9[0], y: s9[1], r: S * rng.range(0.0006, 0.0022), c: rng.int(0, 3), a: rng.range(0.5, 0.95) });
+          }
+          belts.push(pts);
+        });
+        var aH = aT * Math.pow(2 / 3, 2 / 3), oH = mkOrbit(aH, 0, oT.w, 0, 0), hp = [];
+        for (var q8 = 0; q8 < 1200; q8++) {
+          var cl8 = q8 % 3, ang8 = MT + Math.PI + cl8 * TAU / 3 + (rng() + rng() - 1) * 0.5, rr8 = 1 + (rng() + rng() - 1) * 0.07 - 0.04 * Math.cos(3 * (ang8 - MT));
+          var s8 = oScr(mkOrbit(aH * rr8, 0, 0, 0, 0), ang8);
+          hp.push({ x: s8[0], y: s8[1], r: S * rng.range(0.0006, 0.002), c: rng.int(0, 3), a: rng.range(0.45, 0.9) });
+        }
+        belts.push(hp);
+        under.push({ type: 'tri3', o: oH, M: MT + Math.PI });
+        for (var k12 = 0; k12 < 2; k12++) { var o12 = mkOrbit([0.32, 0.5][k12] * U, rng.range(0.02, 0.1), rng.range(0, TAU), rng.range(0, TAU), 0.03); addOrbit(o12, orbitCol(k12 + 1)); var pr12 = S * rng.range(0.016, 0.026); onOrbit(o12, pr12, pr12 * 1.5, 'rocky', k12 + 2, {}); }
+        var o13 = mkOrbit(1.5 * U, 0.05, rng.range(0, TAU), 0, 0.02); addOrbit(o13, orbitCol(4)); var pr13 = S * rng.range(0.03, 0.04); onOrbit(o13, pr13, pr13 * 1.6, 'ice', 3, { moons: 1 });
+        dial = { R: aH, fx: 0, fy: 0, fz: 0 };
+      } else if (fam.id === 'transit') {
+        /* exoplanet transit: an edge-on system, a large star, planets crossing its disc, and the light curve they cut */
+        starR = S * rng.range(0.13, 0.17);
+        var sgT = rng() < 0.5 ? -1 : 1;
+        cx0 = W / 2 + sgT * (portrait ? 0 : W * 0.12); cy0 = H * (portrait ? 0.4 : 0.42);
+        addStar(cx0, cy0, starR, ink === paper ? paper : accent, accent);
+        var nT9 = rng.int(3, 4), AT = [0.55, 0.85, 1.15, 1.45], tw9 = rng.range(-0.2, 0.2), dips = [];
+        for (var k14 = 0; k14 < nT9; k14++) {
+          var o14 = mkOrbit(AT[k14] * U * (portrait ? 0.7 : 1), rng.range(0, 0.06), tw9, 0, rng.range(-0.01, 0.01));
+          addOrbit(o14, orbitCol(k14));
+          var pr14 = S * (k14 % 2 ? rng.range(0.022, 0.034) : rng.range(0.014, 0.022));
+          if (k14 < 2) {
+            var xo = (k14 ? 0.45 : -0.35) * starR * rng.range(0.6, 1.2);
+            var tb = mkBody(cx0 + xo, cy0 + (k14 ? -1 : 1) * starR * rng.range(0.05, 0.3), pr14, k14 ? 'gas' : 'rocky', k14 + 1, { rimAll: true, k: -1, noScale: true });
+            tb.base = mix(voidC, tb.base, 0.25);
+            dips.push(pr14 / starR);
+          } else onOrbit(o14, pr14, pr14 * 1.5, 'gas', k14 + 1, { moons: 1 });
+        }
+        post.push({ type: 'lightcurve', dips: dips });
+        dial = null;
+      } else if (fam.id === 'disk') {
+        /* protoplanetary disc: ringed dust with dark gaps cleared by embedded protoplanets, bipolar jets on the axis */
+        cx0 += JIT(W * 0.03); cy0 += JIT(H * 0.03);
+        addStar(cx0, cy0, starR * 0.8, ink === paper ? paper : accent, accent);
+        var dw9 = rng.range(0, TAU), gaps = [0.48, 0.78, 1.12].map(function (v) { return v * rng.range(0.92, 1.08); });
+        var edges = [0.22, gaps[0] - 0.05, gaps[0] + 0.05, gaps[1] - 0.06, gaps[1] + 0.06, gaps[2] - 0.07, gaps[2] + 0.07, 1.62];
+        for (var k15 = 0; k15 < edges.length; k15 += 2) {
+          var a15 = (edges[k15] + edges[k15 + 1]) / 2, sp15 = (edges[k15 + 1] - edges[k15]) / a15 * 0.75;
+          addBelt(a15 * U, 0.01, dw9, 0, 0.0, sp15, Math.round(1400 * (edges[k15 + 1] - edges[k15]) / 0.3 + 500));
+        }
+        gaps.forEach(function (gv, gi) {
+          var og = mkOrbit(gv * U, 0.01, dw9, 0, 0); addOrbit(og, orbitCol(gi + 1));
+          var prg = S * rng.range(0.013, 0.022) * (gi + 1) * 0.7;
+          var bg9 = onOrbit(og, prg, prg * 1.3, gi === 2 ? 'gas' : 'rocky', gi + 1, {});
+          if (bg9) post.push({ type: 'hill', x: bg9.x, y: bg9.y, r: prg * 2.8 });
+        });
+        axis = { len: 1.3 * U }; post.push({ type: 'jets', len: 1.6 * U });
+        dial = null;
+      } else if (fam.id === 'rosette') {
+        /* apsidal precession: one eccentric orbit redrawn as it precesses, tracing a rosette; perihelion locus with arrow */
+        cx0 += JIT(W * 0.03); cy0 += JIT(H * 0.03);
+        addStar(cx0, cy0, starR * 0.85, ink === paper ? paper : accent, accent);
+        var nR9 = rng.int(9, 16), eR = rng.range(0.45, 0.65), aR = 1.0 * U, wR = rng.range(0, TAU), dw = TAU / nR9 * rng.range(0.92, 1.0);
+        for (var k16 = 0; k16 < nR9; k16++) under.push({ type: 'ghost', o: mkOrbit(aR, eR, wR + k16 * dw, 0, 0), col: k16 % 4 === 0 ? secs[0] : ink, a: 0.25 + 0.5 * k16 / nR9 });
+        var oR = mkOrbit(aR, eR, wR + nR9 * dw, 0, 0); addOrbit(oR, accent);
+        var MR = rng.range(-1.2, 1.2), sRo = oScrM(oR, MR), pR = S * rng.range(0.025, 0.035);
+        if (free(sRo[0], sRo[1], pR * 1.6)) { var bR = mkBody(sRo[0], sRo[1], pR, 'rocky', 1, { moons: 1 }); bR.M = MR; }
+        under.push({ type: 'perilocus', R: aR * (1 - eR), w0: wR, w1: wR + nR9 * dw });
+        var o17 = mkOrbit(1.55 * U, 0.04, rng.range(0, TAU), 0, 0.02); addOrbit(o17, orbitCol(2)); var pr17 = S * rng.range(0.035, 0.05); onOrbit(o17, pr17, pr17 * 2.3, 'gas', 2, { ring: true, moons: 1 });
+        var o18 = mkOrbit(0.28 * U, 0.05, rng.range(0, TAU), 0, 0.02); addOrbit(o18, orbitCol(1)); var pr18 = S * 0.015; onOrbit(o18, pr18, pr18 * 1.5, 'rocky', 3, {});
+        dial = { R: aR * (1 - eR) * 0.55, fx: 0, fy: 0, fz: 0 };
+      } else if (fam.id === 'slingshot') {
+        /* gravity assist: patched-conic transfer legs from an inner world, a flyby of a giant, on to an outer world */
+        cx0 += JIT(W * 0.03); cy0 += JIT(H * 0.03);
+        addStar(cx0, cy0, starR * 0.85, ink === paper ? paper : accent, accent);
+        var Ra = [0.36, 0.82, 1.5].map(function (v) { return v * U; }), th0 = rng.range(0, TAU), sw9 = rng() < 0.5 ? 1 : -1;
+        var Rx9 = [0.58 * U, 1.18 * U];
+        Rx9.forEach(function (rv, ix) { var ox9 = mkOrbit(rv, 0.03, rng.range(0, TAU), 0, 0.01); addOrbit(ox9, orbitCol(ix + 3)); var pp9 = S * 0.016; onOrbit(ox9, pp9, pp9 * 1.5, 'rocky', ix + 2, {}); });
+        var legs = [];
+        for (var k19 = 0; k19 < 3; k19++) addOrbit(mkOrbit(Ra[k19], 0, 0, 0, 0), orbitCol(k19));
+        for (var k20 = 0; k20 < 2; k20++) {
+          var r1 = Ra[k20], r2 = Ra[k20 + 1], wl = th0 + k20 * Math.PI;
+          legs.push(mkOrbit((r1 + r2) / 2, (r2 - r1) / (r2 + r1), wl, 0, 0));
+        }
+        var cols9 = [[accent, 1], [secs[0], 1], [secs[1], 1]];
+        for (var k21 = 0; k21 < 3; k21++) {
+          var thp = th0 + k21 * Math.PI, p9 = oScr(mkOrbit(Ra[k21], 0, 0, 0, 0), thp), pr9 = k21 === 1 ? S * rng.range(0.045, 0.06) : S * rng.range(0.02, 0.03);
+          if (free(p9[0], p9[1], pr9 * 1.3)) { mkBody(p9[0], p9[1], pr9, k21 === 1 ? 'gas' : (k21 === 2 ? 'ice' : 'rocky'), k21 + 1, { moons: k21 === 1 ? 1 : 0 }); post.push({ type: 'soi', x: p9[0], y: p9[1], r: pr9 * (k21 === 1 ? 3.4 : 2.6) }); }
+        }
+        over.push({ type: 'legs', legs: legs });
+        dial = { R: Ra[0] * 0.55, fx: 0, fy: 0, fz: 0 };
       } else { /* observatory */
         cx0 += JIT(W * 0.03); cy0 += JIT(H * 0.04);
         var st8 = addStar(cx0, cy0, starR, ink === paper ? paper : accent, accent);
@@ -456,6 +586,21 @@
           var cg = ctx.createRadialGradient(u.x, u.y, 0, u.x, u.y, S * 0.075);
           cg.addColorStop(0, alpha(paper, 0.95)); cg.addColorStop(0.25, alpha(secs[0], 0.5)); cg.addColorStop(1, alpha(secs[0], 0));
           ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(u.x, u.y, S * 0.075, 0, TAU); ctx.fill();
+        } else if (u.type === 'ghost') {
+          ctx.strokeStyle = alpha(u.col, u.a); ctx.lineWidth = lw * 0.9; pathTh(u.o, 0, TAU, 140); ctx.stroke();
+          var gpe = oScr(u.o, 0); diamond(gpe[0], gpe[1], S * 0.004); ctx.fillStyle = alpha(u.col, Math.min(1, u.a + 0.3)); ctx.fill();
+        } else if (u.type === 'perilocus') {
+          ctx.strokeStyle = alpha(accent, 0.9); ctx.lineWidth = lw * 1.6; ctx.setLineDash([lw * 6, lw * 4]); ctx.beginPath();
+          for (var pk = 0; pk <= 80; pk++) { var pa2 = u.w0 + (u.w1 - u.w0) * pk / 80, ps = P3(u.R * 0.86 * Math.cos(pa2), u.R * 0.86 * Math.sin(pa2), 0); if (pk) ctx.lineTo(ps[0], ps[1]); else ctx.moveTo(ps[0], ps[1]); }
+          ctx.stroke(); ctx.setLineDash([]);
+          var pe1 = P3(u.R * 0.86 * Math.cos(u.w1), u.R * 0.86 * Math.sin(u.w1), 0), pe0 = P3(u.R * 0.86 * Math.cos(u.w1 - 0.06), u.R * 0.86 * Math.sin(u.w1 - 0.06), 0);
+          var ad = Math.atan2(pe1[1] - pe0[1], pe1[0] - pe0[0]), ah = S * 0.016;
+          ctx.fillStyle = accent; ctx.beginPath(); ctx.moveTo(pe1[0] + Math.cos(ad) * ah, pe1[1] + Math.sin(ad) * ah); ctx.lineTo(pe1[0] + Math.cos(ad + 2.5) * ah, pe1[1] + Math.sin(ad + 2.5) * ah); ctx.lineTo(pe1[0] + Math.cos(ad - 2.5) * ah, pe1[1] + Math.sin(ad - 2.5) * ah); ctx.closePath(); ctx.fill();
+        } else if (u.type === 'tri3') {
+          var tp3 = [0, 1, 2].map(function (q) { return oScrM(u.o, u.M + q * TAU / 3); });
+          ctx.strokeStyle = alpha(secs[1], 0.8); ctx.lineWidth = lw * 1.2; ctx.setLineDash([lw * 8, lw * 4]);
+          ctx.beginPath(); tp3.forEach(function (q, qi) { if (qi) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+          tp3.forEach(function (q) { tri(q[0], q[1], S * 0.007); ctx.fillStyle = ground; ctx.fill(); ctx.strokeStyle = secs[1]; ctx.stroke(); });
         }
       });
 
@@ -505,6 +650,17 @@
           ctx.strokeStyle = alpha(ink, 0.7); ctx.lineWidth = lw * 0.9; ctx.setLineDash([lw * 3, lw * 3]);
           ctx.beginPath(); ctx.moveTo(v.x, v.y); ctx.lineTo(v.g[0], v.g[1]); ctx.stroke(); ctx.setLineDash([]);
           ctx.beginPath(); ctx.ellipse(v.g[0], v.g[1], v.r * 0.55, v.r * 0.55 * sE, roll, 0, TAU); ctx.fillStyle = alpha(ink, 0.25); ctx.fill(); ctx.stroke();
+        } else if (v.type === 'legs') {
+          v.legs.forEach(function (lo, li) {
+            ctx.strokeStyle = alpha(accent, 1); ctx.lineWidth = lw * 3; pathTh(lo, 0, Math.PI, 100); ctx.stroke();
+            ctx.strokeStyle = alpha(ground, 1); ctx.lineWidth = lw * 0.9; ctx.setLineDash([lw * 2, lw * 6]); pathTh(lo, 0, Math.PI, 100); ctx.stroke(); ctx.setLineDash([]);
+            for (var cv = 1; cv < 6; cv++) {
+              var c0 = oScr(lo, cv / 6 * Math.PI), c1 = oScr(lo, cv / 6 * Math.PI + 0.02), ca = Math.atan2(c1[1] - c0[1], c1[0] - c0[0]), cr2 = S * 0.011;
+              ctx.strokeStyle = li ? secs[0] : accent; ctx.lineWidth = lw * 1.6; ctx.beginPath();
+              ctx.moveTo(c0[0] + Math.cos(ca + 2.4) * cr2, c0[1] + Math.sin(ca + 2.4) * cr2); ctx.lineTo(c0[0], c0[1]); ctx.lineTo(c0[0] + Math.cos(ca - 2.4) * cr2, c0[1] + Math.sin(ca - 2.4) * cr2); ctx.stroke();
+            }
+            var bp0 = oScr(lo, 0); tri(bp0[0], bp0[1], S * 0.009); ctx.fillStyle = accent; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = lw; ctx.stroke();
+          });
         }
       });
 
@@ -636,6 +792,40 @@
         }
       }
       bodies.slice().sort(function (a, b) { return a.r - b.r; }).forEach(sphere);
+
+      /* batch 6 post-layer: moon shadows, Hill spheres, jets, SOI rings, light curve */
+      post.forEach(function (q) {
+        if (q.type === 'mshadow') {
+          var on = q.on; ctx.save(); ctx.beginPath(); ctx.arc(on.x, on.y, on.r * 0.98, 0, TAU); ctx.clip();
+          ctx.fillStyle = alpha(voidC, 0.85); ctx.beginPath(); ctx.ellipse(on.x + q.u * on.r, on.y + q.v * on.r, q.r * 0.55, q.r * 0.45, 0, 0, TAU); ctx.fill(); ctx.restore();
+        } else if (q.type === 'hill' || q.type === 'soi') {
+          ctx.strokeStyle = alpha(q.type === 'soi' ? accent : ink, 0.8); ctx.lineWidth = lw * (q.type === 'soi' ? 1.3 : 0.9); ctx.setLineDash([lw * 4, lw * 3]);
+          ctx.beginPath(); ctx.ellipse(q.x, q.y, q.r, q.r * (q.type === 'soi' ? 1 : Math.max(0.35, sE)), roll, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+        } else if (q.type === 'jets') {
+          [-1, 1].forEach(function (sd) {
+            var j0 = P3(0, 0, 0), j1 = P3(0, 0, sd * q.len), jx = j1[0] - j0[0], jy = j1[1] - j0[1], jl = Math.hypot(jx, jy) || 1, nx3 = -jy / jl, ny3 = jx / jl;
+            var jg = ctx.createLinearGradient(j0[0], j0[1], j1[0], j1[1]); jg.addColorStop(0, alpha(secs[0], 0.85)); jg.addColorStop(1, alpha(secs[0], 0));
+            ctx.fillStyle = jg; ctx.beginPath(); ctx.moveTo(j0[0] + nx3 * S * 0.006, j0[1] + ny3 * S * 0.006); ctx.lineTo(j1[0] + nx3 * S * 0.05, j1[1] + ny3 * S * 0.05); ctx.lineTo(j1[0] - nx3 * S * 0.05, j1[1] - ny3 * S * 0.05); ctx.lineTo(j0[0] - nx3 * S * 0.006, j0[1] - ny3 * S * 0.006); ctx.closePath(); ctx.fill();
+            for (var kn = 1; kn <= 4; kn++) { var kp = 0.2 + kn * 0.17; ctx.fillStyle = alpha(paper, 0.9 - kn * 0.15); ctx.beginPath(); ctx.ellipse(j0[0] + jx * kp, j0[1] + jy * kp, S * 0.007 * (1 + kn * 0.4), S * 0.004 * (1 + kn * 0.4), Math.atan2(jy, jx), 0, TAU); ctx.fill(); }
+          });
+        } else if (q.type === 'lightcurve') {
+          var m1 = S * 0.026, x0 = m0lc(), x1 = W - x0, yb = H - S * 0.17, hd = S * 0.07;
+          ctx.fillStyle = alpha(ground, 0.8); ctx.fillRect(x0 - S * 0.01, yb - hd * 0.5, x1 - x0 + S * 0.02, hd * 2.1);
+          ctx.strokeStyle = alpha(ink, 0.55); ctx.lineWidth = lw * 0.8; ctx.strokeRect(x0 - S * 0.01, yb - hd * 0.5, x1 - x0 + S * 0.02, hd * 2.1);
+          for (var gx = 0; gx <= 20; gx++) { var xx = x0 + (x1 - x0) * gx / 20; ctx.beginPath(); ctx.moveTo(xx, yb + hd * 1.45); ctx.lineTo(xx, yb + hd * (gx % 5 ? 1.52 : 1.6)); ctx.stroke(); }
+          var evs = []; q.dips.forEach(function (d, di) { for (var rp = 0; rp < 3; rp++) evs.push({ c: (0.12 + di * 0.13 + rp * (0.3 + di * 0.08)) % 1, d: d * d * 6 + 0.12, w: 0.025 + d * 0.06 }); });
+          ctx.strokeStyle = accent; ctx.lineWidth = lw * 2; ctx.beginPath();
+          for (var lx = 0; lx <= 400; lx++) {
+            var f = lx / 400, dep = 0; evs.forEach(function (e) { var z = Math.abs(f - e.c) / e.w; if (z < 1) dep = Math.max(dep, e.d * Math.min(1, (1 - z) * 4)); });
+            var yy = yb + dep * hd * 1.2 + Math.sin(lx * 1.7) * hd * 0.015;
+            if (lx) ctx.lineTo(x0 + (x1 - x0) * f, yy); else ctx.moveTo(x0, yy);
+          }
+          ctx.stroke();
+          ctx.setLineDash([lw * 3, lw * 3]); ctx.strokeStyle = alpha(ink, 0.6); ctx.lineWidth = lw * 0.8;
+          ctx.beginPath(); ctx.moveTo(x0, yb); ctx.lineTo(x1, yb); ctx.stroke(); ctx.setLineDash([]);
+        }
+      });
+      function m0lc() { return S * 0.08; }
 
       /* vignette */
       var vg = ctx.createRadialGradient(W / 2, H / 2, L * 0.3, W / 2, H / 2, L * 0.85);

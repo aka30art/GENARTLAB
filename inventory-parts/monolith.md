@@ -10,3 +10,17 @@
 - **Traits (exactly 4, all real):** System (drawn orbital system name, also returned as `pattern`), Palette (`options.paletteName`, or the fallback palette's name), Frame (drawn frame family name), Rings (actual ring count drawn, from the complexity trait). No density/disc or other faked values.
 - **Aspect handling (1:1, 16:9, 9:16, 4:3, 3:4, 7:5, 5:7):** Drawing is in original units with the **short edge = 1200 units**, uniformly scaled by `min(width,height)/1200` — circles, capsules, bolts and line weights are never distorted or anisotropically stretched. The rectangular instrument frame adapts instead: outer frame rects and corner panels/assemblies sit at the real corners, Modular Rails counts grow with each edge length (segment size unchanged), the background grid and the Orbital Lattice line/node counts extend across the full width/height at unchanged spacing, print texture spreads over the full frame, and non-square formats gain a centreline axis with scale ticks along the long axis behind the assembly. The circular assembly stays centred at short-edge scale and is clipped to the inner frame rect, as the original clipped it to 80..1120; nothing is silently cropped beyond that original clip behaviour. Identity flag: in wide/tall formats the orbital instrument occupies the short-edge extent with frame/grid/axis filling the long axis, rather than the assembly being stretched to fill.
 - **Verification:** `node --check` passes; no `Math.random`/DOM references. Stub-canvas harness (recording ctx, `Path2D` stub provided) at long edge 512 for all 7 ratios × 2 palettes (2-colour and 6-colour) × 2 seeds (28 runs): non-blank (full-frame ground fill + >100 draw ops), same seed byte-identical op log, different seeds differ, every palette colour present in recorded fill/stroke styles, no non-palette styles, exactly 4 traits with `Palette` = supplied name, `coloursUsed` = supplied palette. Extra 300-seed sweep (16:9/9:16, 6-colour) confirmed all colours used every render and all 5 systems, 5 frames and ring counts 2/3/5/7/9 occur. No visual/browser render check was performed.
+
+### 12-family minimum upgrade — batch 6 (13 Dec 2026)
+
+Now 12 families. Added (forcePattern ids in brackets):
+
+- Planetary Gear [planetary-gear] — sun gear, 3-5 meshing planet gears on a carrier plate inside a bolted internal ring gear
+- Gimbal Orbit [gimbal-orbit] — 3-4 nested gimbal rings, each turned on the pivot axis of the ring outside it, capsule pivot bearings, central rotor
+- Spiral Orbit [spiral-orbit] — an Archimedean spiral track from core to rim with pitch ticks and capsules riding it at equal stations
+- Trinary Orbit [trinary-orbit] — three equal sub-assemblies on a triangle, a common orbit ring, link arms to a central hub, Lagrange-style markers
+- Epicyclic Orbit [epicyclic-orbit] — a Ptolemaic deferent carrying 5-9 epicycles and the traced epitrochoid rosette
+- Polar Lattice [polar-lattice] — a polar graticule of rings and meridians spanning the whole frame, alternate nodes, filled sector cells
+- Escapement Orbit [escapement-orbit] — clockwork: hooked escape wheel, pallet anchor on its pivot, balance wheel with hairspring
+
+The 5 original systems are unchanged and byte-identical when forced.

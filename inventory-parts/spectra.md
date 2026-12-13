@@ -103,3 +103,17 @@ Fluted 30, Physichromie 20, Glass Block 18, Fresnel 16, Prism Ribs 16.
 
 See README "SPECTRA, TENSIONWORK, SELFSCRIPT rebuild". `tools/trio-check.js`
 sweeps 292 palettes × 7 ratios at the shell's 512-px preview size.
+
+### 12-family minimum upgrade — batch 6 (13 Dec 2026)
+
+Now 12 families. Added (forcePattern ids in brackets):
+
+- Water Ripple [ripple] — 2-3 interfering circular wave trains refract the scene like a water surface, with crest highlights and trough shading
+- Lenticular Flip [lenticular] — a fine lenticular sheet whose lenslets show scene A or scene B depending on viewing phase, so the picture flips in stepped bands
+- Fly's Eye [compound] — a hexagonal micro-lens array; every lenslet inverts and compresses its patch of the scene, with a glint and rim shadow
+- Kaleidoscope [kaleido] — 6-12-fold mirror wedges about a centre, chromatic seams where the mirrors meet (full pane or disc window)
+- Sunburst Flutes [radial] — fluted glass with ribs radiating from a centre, a clear oculus at the hub
+- Wave Reeds [wavereed] — reeded glass whose ribs undulate sinusoidally, so every colour edge ripples through the flutes
+- Pyramid Prisms [pyramid] — a grid of four-faced pyramid prisms; each facet deflects the scene by a constant vector with strong dispersion and facet shading
+
+The 5 original optics are unchanged and byte-identical when forced.

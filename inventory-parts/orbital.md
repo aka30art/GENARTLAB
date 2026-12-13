@@ -48,3 +48,16 @@ swatches in the register bar, so every palette colour is always present.
 `NODE_PATH=<dir with puppeteer-core> node tools/orbital-check.js --sheet sheet.png`: all 26 engines generate with no
 page errors; 6 families x 7 ratios x 3 palettes + 200 random renders: 0 unpainted pixels, 4 traits, exact determinism,
 all 5 palette colours present; 4K renders 0.2-0.5 s.
+
+### 12-family minimum upgrade — batch 6 (13 Dec 2026)
+
+Now 12 families. Added (forcePattern ids in brackets):
+
+- Jovian Moons [jovian] — a giant planet is the system centre with 4-5 moons on Keplerian orbits, moon shadows on its disc, Laplace-resonance chords; the sun is a distant star in a corner
+- Trojan Swarms [trojans] — a giant on a near-circular orbit with dense Trojan clouds librating about L4 / L5, Lagrange markers and a Hilda triangle at the 3:2 resonance
+- Exoplanet Transit [transit] — an edge-on system around a large star, planets silhouetted on its disc, and the stepped light curve they cut drawn as a chart strip
+- Protoplanetary Disc [disk] — ringed dust disc with gaps cleared by embedded protoplanets (dashed Hill spheres) and bipolar jets on the polar axis
+- Perihelion Rosette [rosette] — apsidal precession: one eccentric orbit redrawn 9-16 times as it precesses into a rosette, with the perihelion locus and arrow
+- Gravity Assist [slingshot] — patched-conic transfer legs from an inner world, a flyby of a giant (SOI ring), on to an outer world, with burn markers and chevrons
+
+The 6 original families are unchanged and byte-identical when forced.

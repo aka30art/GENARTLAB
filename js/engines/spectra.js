@@ -35,6 +35,12 @@
 // aspect ratio. Composition is in units of the short side (centred), so the
 // same seed is the same picture at every size.
 //
+// 12-family minimum (batch 6) added seven optics: Water Ripple [ripple],
+// Lenticular Flip [lenticular], Fly's Eye [compound], Kaleidoscope [kaleido],
+// Sunburst Flutes [radial], Wave Reeds [wavereed], Pyramid Prisms [pyramid].
+// They are pure ray maps; the final pass rasterises the scenes once with
+// Canvas 2D and samples them bilinearly (fast at 4K).
+//
 // Traits (exactly 4, real): Optic, Palette, Glass, Scene.
 (function () {
   'use strict';
@@ -58,8 +64,11 @@
     return a;
   }
 
-  var OPTICS = [['fluted', 30], ['fresnel', 16], ['block', 18], ['prism', 16], ['physichromie', 20]];
-  var OPTIC_NAME = { fluted: 'Fluted Glass', fresnel: 'Fresnel Lens', block: 'Glass Block', prism: 'Prism Ribs', physichromie: 'Physichromie' };
+  var OPTICS = [['fluted', 30], ['fresnel', 16], ['block', 18], ['prism', 16], ['physichromie', 20],
+    // 12-family minimum (batch 6)
+    ['ripple', 14], ['lenticular', 14], ['compound', 14], ['kaleido', 14], ['radial', 14], ['wavereed', 14], ['pyramid', 14]];
+  var OPTIC_NAME = { fluted: 'Fluted Glass', fresnel: 'Fresnel Lens', block: 'Glass Block', prism: 'Prism Ribs', physichromie: 'Physichromie',
+    ripple: 'Water Ripple', lenticular: 'Lenticular Flip', compound: 'Fly\'s Eye', kaleido: 'Kaleidoscope', radial: 'Sunburst Flutes', wavereed: 'Wave Reeds', pyramid: 'Pyramid Prisms' };
   var SCENES = ['solstice', 'target', 'diagonal', 'arches', 'fields'];
   var SCENE_NAME = { solstice: 'Solstice', target: 'Target', diagonal: 'Diagonal Bands', arches: 'Arches', fields: 'Colour Fields' };
   var GLASS = [['Crown', 0.07, 35], ['Flint', 0.16, 40], ['Dense Flint', 0.28, 25]];
@@ -182,6 +191,138 @@
     return (F(x1) - F(x0)) / (x1 - x0);
   }
 
+  // ---------- 12-family minimum (batch 6): seven further optics ----------
+  // Same scene / glass / pane / dispersion model. Each new optic is a pure
+  // ray map: (x,y) -> source point, dispersion vector, specular, shade,
+  // scene A or B. The composition probe evaluates it analytically; the
+  // final pass rasterises the hard-edge scenes once with Canvas 2D (same
+  // SDF layers) and samples them bilinearly through the map, which keeps
+  // 4K renders fast.
+  var NEWOPT = { ripple: 1, lenticular: 1, compound: 1, kaleido: 1, radial: 1, wavereed: 1, pyramid: 1 };
+  function setupNewOptic(o, rng, ax, ay) {
+    var k = o.kind;
+    if (k === 'ripple') {
+      o.src = []; var ns = rng.int(2, 3);
+      for (var i = 0; i < ns; i++) o.src.push({ x: rng.range(-1.1, 1.1) * ax, y: rng.range(-1.1, 1.1) * ay, k: rng.range(28, 46), ph: rng.range(0, 6.28), dec: rng.range(0.6, 1.4) });
+      o.str = rng.range(0.0011, 0.0016); o.lx = -0.6; o.ly = -0.8;
+    } else if (k === 'lenticular') {
+      o.w = 1 / rng.int(40, 64); o.freq = rng.range(0.9, 2.2); o.fy = rng.range(1.5, 4); o.ph = rng.range(0, 6.28); o.amp = rng.range(0.1, 0.25);
+    } else if (k === 'compound') {
+      o.R = 1 / rng.int(7, 12); o.M = rng.range(1.2, 1.9);
+    } else if (k === 'kaleido') {
+      o.N = rng.pick([6, 8, 10, 12]); o.cx = rng.range(-0.15, 0.15) * ax; o.cy = rng.range(-0.15, 0.15) * ay;
+      o.zoom = rng.range(0.9, 1.5); o.rot = rng.range(0, 6.28); o.offx = rng.range(-0.25, 0.25); o.offy = rng.range(-0.25, 0.25);
+    } else if (k === 'radial') {
+      o.n = rng.int(48, 96); o.M = rng.range(1.5, 2.6); o.cx = rng.range(-0.35, 0.35) * ax; o.cy = rng.range(-0.3, 0.3) * ay; o.oc = rng.range(0.07, 0.12);
+    } else if (k === 'wavereed') {
+      o.w = 1 / rng.int(14, 26); o.M = rng.range(1.6, 2.8); o.A = rng.range(0.025, 0.06); o.f = rng.range(4, 9); o.ph = rng.range(0, 6.28);
+    } else {
+      o.b = 1 / rng.int(4, 7); o.D = o.b * rng.range(0.22, 0.4); o.ox = rng.range(0, o.b); o.oy = rng.range(0, o.b);
+    }
+  }
+  // m: {sx, sy, dx, dy, spec, shade, B, f}
+  function newMap(o, x, y, px, disp, m) {
+    m.sx = x; m.sy = y; m.dx = 0; m.dy = 0; m.spec = 0; m.shade = 1; m.B = 0; m.f = 1;
+    var k = o.kind, a, c0, kk;
+    if (k === 'ripple') {
+      var gx = 0, gy = 0;
+      if (o.grid) { var G = o.grid, fxg = (x - G.x0) / G.st, fyg = (y - G.y0) / G.st, ixg = fxg | 0, iyg = fyg | 0; if (ixg < 0) ixg = 0; if (iyg < 0) iyg = 0; if (ixg > G.nx - 2) ixg = G.nx - 2; if (iyg > G.ny - 2) iyg = G.ny - 2; var txg = fxg - ixg, tyg = fyg - iyg, q0 = (iyg * G.nx + ixg) * 2, q1 = q0 + G.nx * 2;
+        gx = (G.d[q0] * (1 - txg) + G.d[q0 + 2] * txg) * (1 - tyg) + (G.d[q1] * (1 - txg) + G.d[q1 + 2] * txg) * tyg;
+        gy = (G.d[q0 + 1] * (1 - txg) + G.d[q0 + 3] * txg) * (1 - tyg) + (G.d[q1 + 1] * (1 - txg) + G.d[q1 + 3] * txg) * tyg;
+      } else
+      for (var i = 0; i < o.src.length; i++) { var s = o.src[i], dx = x - s.x, dy = y - s.y, r = Math.hypot(dx, dy) + 1e-6, amp = Math.exp(-r * s.dec) * Math.cos(s.k * r + s.ph) * s.k; gx += amp * dx / r; gy += amp * dy / r; }
+      m.sx = x - gx * o.str; m.sy = y - gy * o.str; m.dx = disp * gx * o.str * 0.6; m.dy = disp * gy * o.str * 0.6; m.f = 1.6;
+      var gl = Math.hypot(gx, gy) / 46, sl = (gx * o.lx + gy * o.ly) / 46;
+      if (sl > 0.25) { var e = (sl - 0.55) / 0.12; m.spec = 0.42 * Math.exp(-e * e); }
+      if (sl < -0.35) m.shade = 1 - 0.2 * Math.min(1, (-sl - 0.35) * 2.5);
+      return;
+    }
+    if (k === 'lenticular') {
+      kk = Math.floor(x / o.w); c0 = (kk + 0.5) * o.w; a = (x - c0) / (o.w * 0.5);
+      if (y !== o._ly) { o._ly = y; o._ls = o.amp * Math.sin(y * o.fy + o.ph); } var ph = c0 * o.freq + o._ls;
+      m.B = (ph - Math.floor(ph)) < 0.5 ? 0 : 1;
+      m.sx = c0 + a * o.w * 0.3; m.dx = disp * a * o.w * 0.5;
+      var s1 = (a + 0.5) / 0.13; m.spec = s1 > -3 && s1 < 3 ? 0.45 * Math.exp(-s1 * s1) : 0; var a2 = a * a; m.shade = 1 - 0.3 * a2 * a2 * a2;
+      var gp = (1 - Math.abs(a)) * o.w * 0.5 / px; if (gp < 1.2) m.shade *= 0.6 + 0.4 * gp / 1.2;
+      return;
+    }
+    if (k === 'compound') {
+      var R = o.R, hx = R * Math.sqrt(3), hy = R * 1.5;
+      var row = Math.round(y / hy), best = 1e9, bx = 0, by = 0;
+      for (var rr = row - 1; rr <= row + 1; rr++) { var off = (rr & 1) ? hx / 2 : 0, col = Math.round((x - off) / hx); for (var cc = col - 1; cc <= col + 1; cc++) { var cx = cc * hx + off, cy = rr * hy, d = (x - cx) * (x - cx) + (y - cy) * (y - cy); if (d < best) { best = d; bx = cx; by = cy; } } }
+      var vx = (x - bx) / R, vy = (y - by) / R, rv = Math.sqrt(best) / R;
+      m.sx = bx - o.M * (x - bx); m.sy = by - o.M * (y - by); m.dx = disp * o.M * (x - bx) * 0.5; m.dy = disp * o.M * (y - by) * 0.5; m.f = o.M;
+      var gxs = (vx + 0.42) / 0.14, gys = (vy + 0.42) / 0.14, g2 = gxs * gxs + gys * gys; m.spec = g2 < 9 ? 0.55 * Math.exp(-g2) : 0;
+      var rq = Math.min(1, rv / 0.95), rq2 = rq * rq, rq4 = rq2 * rq2; m.shade = 1 - 0.4 * rq4 * rq4;
+      return;
+    }
+    if (k === 'kaleido') {
+      var dxk = x - o.cx, dyk = y - o.cy, rad = Math.hypot(dxk, dyk), ang = Math.atan2(dyk, dxk) + Math.PI, wd = Math.PI / o.N;
+      var am = ang % (2 * wd); if (am > wd) am = 2 * wd - am;
+      m.sx = o.offx + o.zoom * rad * Math.cos(am + o.rot); m.sy = o.offy + o.zoom * rad * Math.sin(am + o.rot); m.f = o.zoom;
+      var t = Math.min(am, wd - am) * rad, ex = t < 0.07 ? Math.exp(-t / 0.012) : 0;
+      m.dx = disp * 0.03 * ex * Math.cos(o.rot); m.dy = disp * 0.03 * ex * Math.sin(o.rot);
+      var sq = t / (px * 1.4); m.spec = sq < 3 ? 0.3 * Math.exp(-sq * sq) : 0;
+      return;
+    }
+    if (k === 'radial') {
+      var dxr = x - o.cx, dyr = y - o.cy, rr2 = Math.hypot(dxr, dyr);
+      if (rr2 < o.oc) { var ring = Math.abs(rr2 - o.oc) / px; if (ring < 1.5) m.shade = 0.55 + 0.3 * ring; return; }
+      var D = Math.PI * 2 / o.n, phi = Math.atan2(dyr, dxr);
+      kk = Math.floor(phi / D); c0 = (kk + 0.5) * D; a = (phi - c0) / (D * 0.5);
+      var p2 = c0 - o.M * a * D * 0.5;
+      m.sx = o.cx + Math.cos(p2) * rr2; m.sy = o.cy + Math.sin(p2) * rr2; m.f = o.M;
+      var dd = disp * o.M * a * D * 0.5 * rr2; m.dx = -Math.sin(p2) * dd; m.dy = Math.cos(p2) * dd;
+      var s2 = (a + 0.45) / 0.13; m.spec = s2 > -3 && s2 < 3 ? 0.5 * Math.exp(-s2 * s2) : 0; var a3 = a * a; m.shade = 1 - 0.32 * a3 * a3 * a3;
+      var gq = (1 - Math.abs(a)) * D * 0.5 * rr2 / px; if (gq < 1.2) m.shade *= 0.55 + 0.45 * gq / 1.2;
+      return;
+    }
+    if (k === 'wavereed') {
+      if (y !== o._wy) { o._wy = y; o._ws = o.A * Math.sin(y * o.f + o.ph); } var wv = o._ws, sw = x + wv;
+      kk = Math.floor(sw / o.w); c0 = (kk + 0.5) * o.w; a = (sw - c0) / (o.w * 0.5);
+      m.sx = c0 - wv - o.M * a * o.w * 0.5; m.dx = disp * o.M * a * o.w * 0.5; m.f = o.M;
+      var s3 = (a + 0.5) / 0.13; m.spec = s3 > -3 && s3 < 3 ? 0.55 * Math.exp(-s3 * s3) : 0; var a4 = a * a; m.shade = 1 - 0.32 * a4 * a4 * a4 - 0.05 * a;
+      var gw = (1 - Math.abs(a)) * o.w * 0.5 / px; if (gw < 1.2) m.shade *= 0.55 + 0.45 * gw / 1.2;
+      return;
+    }
+    // pyramid prisms: each facet deflects the scene by a constant vector
+    var bx2 = x - o.ox, by2 = y - o.oy, kx = Math.floor(bx2 / o.b), ky = Math.floor(by2 / o.b);
+    var ax2 = (bx2 - (kx + 0.5) * o.b) / (o.b * 0.5), ay2 = (by2 - (ky + 0.5) * o.b) / (o.b * 0.5);
+    var fx = 0, fy = 0;
+    if (Math.abs(ax2) > Math.abs(ay2)) { fx = ax2 < 0 ? -1 : 1; m.shade = ax2 < 0 ? 1 : 0.8; } else { fy = ay2 < 0 ? -1 : 1; m.shade = ay2 < 0 ? 1 : 0.68; if (ay2 < 0) m.spec = 0.12; }
+    m.sx = x + fx * o.D; m.sy = y + fy * o.D; m.dx = disp * fx * o.D * 0.35; m.dy = disp * fy * o.D * 0.35;
+    var ridge = Math.abs(Math.abs(ax2) - Math.abs(ay2)) * o.b * 0.5 / px; if (ridge < 1) m.shade *= 0.7 + 0.3 * ridge;
+    var edge = (1 - Math.max(Math.abs(ax2), Math.abs(ay2))) * o.b * 0.5 / px; if (edge < 1.2) m.shade *= 0.5 + 0.5 * edge / 1.2;
+  }
+  // rasterise a scene (same SDF layer order) onto a canvas covering [x0,x1]x[y0,y1] units
+  function rasterScene(S, x0, y0, bw, bh, scale) {
+    var c = document.createElement('canvas'); c.width = bw; c.height = bh;
+    var g = c.getContext('2d');
+    function rgb(v) { return 'rgb(' + Math.round(v[0]) + ',' + Math.round(v[1]) + ',' + Math.round(v[2]) + ')'; }
+    g.setTransform(scale, 0, 0, scale, -x0 * scale, -y0 * scale);
+    var X0 = x0 - 1, Y0 = y0 - 1, X1 = x0 + bw / scale + 1, Y1 = y0 + bh / scale + 1;
+    g.fillStyle = rgb(S.bg); g.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+    var BIG = 50;
+    S.layers.forEach(function (l) {
+      if (l.k === 0) { g.fillStyle = rgb(l.rgb); g.beginPath(); g.arc(l.cx, l.cy, Math.max(0, l.r), 0, Math.PI * 2); g.fill(); }
+      else if (l.k === 2) { g.strokeStyle = rgb(l.rgb); g.lineWidth = l.w * 2; g.beginPath(); g.arc(l.cx, l.cy, l.r, 0, Math.PI * 2); g.stroke(); }
+      else if (l.k === 4) { g.fillStyle = rgb(l.rgb); g.fillRect(X0, l.o0, X1 - X0, l.o1 - l.o0); }
+      else if (l.k === 1) { // inside where dot(p,n) > o
+        var px0 = l.nx * l.o, py0 = l.ny * l.o, tx = -l.ny, ty = l.nx;
+        g.fillStyle = rgb(l.rgb); g.beginPath(); g.moveTo(px0 + tx * BIG, py0 + ty * BIG); g.lineTo(px0 - tx * BIG, py0 - ty * BIG); g.lineTo(px0 - tx * BIG + l.nx * BIG, py0 - ty * BIG + l.ny * BIG); g.lineTo(px0 + tx * BIG + l.nx * BIG, py0 + ty * BIG + l.ny * BIG); g.closePath(); g.fill();
+      } else if (l.k === 3) {
+        var tx3 = -l.ny, ty3 = l.nx, bb = [-BIG].concat(l.b, [BIG]);
+        for (var j = 0; j < l.colRgb.length; j++) {
+          var a0 = bb[j], a1 = bb[j + 1];
+          g.fillStyle = rgb(l.colRgb[j]); g.beginPath();
+          g.moveTo(l.nx * a0 + tx3 * BIG, l.ny * a0 + ty3 * BIG); g.lineTo(l.nx * a1 + tx3 * BIG, l.ny * a1 + ty3 * BIG); g.lineTo(l.nx * a1 - tx3 * BIG, l.ny * a1 - ty3 * BIG); g.lineTo(l.nx * a0 - tx3 * BIG, l.ny * a0 - ty3 * BIG); g.closePath(); g.fill();
+        }
+      }
+    });
+    var d = g.getImageData(0, 0, bw, bh).data; c.width = 0;
+    return d;
+  }
+
   function render(ctx, W, H, rng, options) {
     options = options || {};
     var pal = (options.palette && options.palette.length) ? options.palette.slice() : ['#101820', '#F2AA4C', '#E94B3C', '#2D6A8E', '#F5F1E6'];
@@ -201,6 +342,7 @@
 
     var tmp = [0, 0, 0, 0], tmpR = [0, 0, 0, 0], tmpB = [0, 0, 0, 0], tmp2 = [0, 0, 0, 0];
     var spec = 0, shade = 1;
+    var nm = { sx: 0, sy: 0, dx: 0, dy: 0, spec: 0, shade: 1, B: 0, f: 1 };
     var res = [0, 0, 0], raw = [0, 0, 0, 0], pxOut = [0, 0, 0];
     var optic, glassPick, disp, sceneKind, sceneKindB, sceneA, sceneB, o, theta, ct, st, pane, pn, frameW, frameCol;
     // Composition search: every candidate (optic + scenes + pane) is probed
@@ -249,6 +391,8 @@
         theta = rng() < 0.75 ? 0 : Math.PI / 2;
         o.w = 1 / rng.int(14, 30);
         o.M = rng.range(1.2, 2.2);
+      } else if (NEWOPT[optic]) {
+        setupNewOptic(o, rng, ax, ay);
       } else {
         o.N = rng.int(36, 68);
         o.P = 1 / o.N;
@@ -260,6 +404,8 @@
       // ---- pane ----
       pane = optic === 'physichromie' ? 'full' : (options.forcePane || weighted(rng, [['full', 44], ['arch', 22], ['column', 18], ['disc', 16]]));
       if (optic === 'fresnel' && pane !== 'full') pane = 'disc';
+      if (optic === 'lenticular' || optic === 'radial' || optic === 'ripple') pane = 'full';
+      if (optic === 'kaleido' && pane !== 'full') pane = 'disc';
       pn = {};
       if (pane === 'arch') { pn.hw = Math.min(ax * 0.62, rng.range(0.24, 0.34)); pn.bot = ay * 0.82; pn.top = -ay * 0.82 + pn.hw; if (pn.top > pn.bot - 0.1) pn.top = pn.bot - 0.1; pn.cx = sceneA.focal + rng.range(-0.22, 0.22); pn.cx = Math.max(-(ax - pn.hw - 0.06), Math.min(ax - pn.hw - 0.06, pn.cx)); }
       else if (pane === 'column') { pn.hw = Math.min(ax * rng.range(0.15, 0.26), 0.3); pn.cx = Math.max(-(ax - pn.hw), Math.min(ax - pn.hw, sceneA.focal + pn.hw * rng.range(0.4, 0.9) * (rng() < 0.5 ? -1 : 1))); }
@@ -298,6 +444,12 @@
     }
     function opticColour(x, y, res) {
       spec = 0; shade = 1;
+      if (NEWOPT[o.kind]) {
+        newMap(o, x, y, px, disp, nm);
+        dispersed(nm.B ? sceneB : sceneA, nm.sx, nm.sy, nm.dx, nm.dy, px * nm.f, res);
+        spec = nm.spec; shade = nm.shade;
+        return;
+      }
       var k, a, s, t, c0, sx, sy;
       if (o.kind === 'fluted' || o.kind === 'prism') {
         s = x * ct + y * st + (o.kind === 'fluted' ? 0 : 0); t = -x * st + y * ct;
@@ -420,7 +572,66 @@
     var img = ctx.createImageData(W, Math.min(STRIP, H));
     var data = img.data;
     var seedHash = Math.floor(rng() * 4294967295) >>> 0;
-    for (var y0 = 0; y0 < H; y0 += STRIP) {
+    if (NEWOPT[optic]) { renderNewFast(); y0 = H; }
+    function renderNewFast() {
+      // very large outputs (> 4.5 MP, i.e. 4K) are traced at a capped
+      // resolution and resampled once with high-quality smoothing
+      var cap = (optic === 'kaleido' || optic === 'radial') ? 3.2e6 : 4.5e6, Wt = W, Ht = H, ctxT = ctx, off = null, pxSave = px;
+      if (W * H > cap) { var fs = Math.sqrt(cap / (W * H)); Wt = Math.max(1, Math.round(W * fs)); Ht = Math.max(1, Math.round(H * fs)); off = document.createElement('canvas'); off.width = Wt; off.height = Ht; ctxT = off.getContext('2d'); px = 1 / Math.min(Wt, Ht); }
+      var Smin = Math.min(Wt, Ht), STRIPT = Math.max(1, Math.min(Ht, Math.floor(2097152 / Wt))), imgT = ctxT.createImageData(Wt, Math.min(STRIPT, Ht)), dataT = imgT.data;
+      // raster buffers of scene A (and B for the lenticular), margin 0.2 units
+      var os = Smin < 1100 ? 2 : 1, sc = Smin * os, mg = o.kind === 'kaleido' ? 0.04 : 0.08, bx0 = -ax - mg, by0 = -ay - mg;
+      var bw = Math.ceil((2 * ax + 2 * mg) * sc), bh = Math.ceil((2 * ay + 2 * mg) * sc);
+      var A = rasterScene(sceneA, bx0, by0, bw, bh, sc), Bb = optic === 'lenticular' ? rasterScene(sceneB, bx0, by0, bw, bh, sc) : A;
+      var lin = optic === 'lenticular';
+      function samp(buf, ux, uy, ch) {
+        if (!lin) { var nx = ((ux - bx0) * sc) | 0, ny = ((uy - by0) * sc) | 0; if (nx < 0) nx = 0; else if (nx >= bw) nx = bw - 1; if (ny < 0) ny = 0; else if (ny >= bh) ny = bh - 1; return buf[(ny * bw + nx) * 4 + ch]; }
+        var fx = (ux - bx0) * sc - 0.5, fy = (uy - by0) * sc - 0.5;
+        if (fx < 0) fx = 0; else if (fx > bw - 1.001) fx = bw - 1.001;
+        if (fy < 0) fy = 0; else if (fy > bh - 1.001) fy = bh - 1.001;
+        var ix = fx | 0, iy = fy | 0, tx = fx - ix, ty = fy - iy, i0 = (iy * bw + ix) * 4 + ch, i1 = i0 + bw * 4;
+        var top = buf[i0] + (buf[i0 + 4] - buf[i0]) * tx, bot = buf[i1] + (buf[i1 + 4] - buf[i1]) * tx;
+        return top + (bot - top) * ty;
+      }
+      var gr = frameCol, ddMin = 0.25 / sc;
+      if (o.kind === 'ripple') { // precompute the smooth gradient field on a 1/600-unit grid
+        var st = 1 / 600, gx0 = -ax - st, gy0 = -ay - st, gnx = Math.ceil((2 * ax + 2 * st) / st) + 2, gny = Math.ceil((2 * ay + 2 * st) / st) + 2, gd = new Float32Array(gnx * gny * 2);
+        for (var gj = 0; gj < gny; gj++) for (var gi = 0; gi < gnx; gi++) { var X0 = gx0 + gi * st, Y0 = gy0 + gj * st, ggx = 0, ggy = 0; for (var si = 0; si < o.src.length; si++) { var sr = o.src[si], dxs = X0 - sr.x, dys = Y0 - sr.y, rs = Math.hypot(dxs, dys) + 1e-6, am = Math.exp(-rs * sr.dec) * Math.cos(sr.k * rs + sr.ph) * sr.k; ggx += am * dxs / rs; ggy += am * dys / rs; } gd[(gj * gnx + gi) * 2] = ggx; gd[(gj * gnx + gi) * 2 + 1] = ggy; }
+        o.grid = { x0: gx0, y0: gy0, st: st, nx: gnx, ny: gny, d: gd };
+      }
+      for (var y0b = 0; y0b < Ht; y0b += STRIPT) {
+        var rows = Math.min(STRIPT, Ht - y0b);
+        if (rows !== imgT.height) { imgT = ctxT.createImageData(Wt, rows); dataT = imgT.data; }
+        var idx = 0;
+        for (var yy = 0; yy < rows; yy++) {
+          var Y = y0b + yy, uy = (Y + 0.5 - Ht * 0.5) * px;
+          for (var X = 0; X < Wt; X++) {
+            var ux = (X + 0.5 - Wt * 0.5) * px, R, G, B;
+            var dP = pane === 'full' ? -1 : paneSdf(ux, uy);
+            if (dP < px) {
+              newMap(o, ux, uy, px, disp, nm);
+              var buf = nm.B ? Bb : A;
+              if (Math.abs(nm.dx) + Math.abs(nm.dy) < ddMin) { R = samp(buf, nm.sx, nm.sy, 0); G = samp(buf, nm.sx, nm.sy, 1); B = samp(buf, nm.sx, nm.sy, 2); }
+              else { R = samp(buf, nm.sx - nm.dx, nm.sy - nm.dy, 0); G = samp(buf, nm.sx, nm.sy, 1); B = samp(buf, nm.sx + nm.dx, nm.sy + nm.dy, 2); }
+              R *= nm.shade; G *= nm.shade; B *= nm.shade;
+              if (nm.spec > 0) { R += (255 - R) * nm.spec * 0.55; G += (255 - G) * nm.spec * 0.55; B += (255 - B) * nm.spec * 0.55; }
+            } else { R = 0; G = 0; B = 0; }
+            if (dP > -px) {
+              var wIn = clamp01(0.5 - dP / px), r0 = samp(A, ux, uy, 0), g0 = samp(A, ux, uy, 1), b0 = samp(A, ux, uy, 2);
+              if (dP >= px) { R = r0; G = g0; B = b0; } else { R = R * wIn + r0 * (1 - wIn); G = G * wIn + g0 * (1 - wIn); B = B * wIn + b0 * (1 - wIn); }
+            }
+            if (pane !== 'full') { var fc = clamp01(0.5 - (Math.abs(dP) - frameW * 0.5) / px); if (fc > 0) { R += (gr[0] - R) * fc; G += (gr[1] - G) * fc; B += (gr[2] - B) * fc; } }
+            var hsh = Math.imul((X * 73856093) ^ (Y * 19349663) ^ seedHash, 2654435761) >>> 0;
+            var dth = ((hsh & 255) + ((hsh >>> 8) & 255)) / 255 - 1;
+            dataT[idx++] = R + dth * 1.5; dataT[idx++] = G + dth * 1.5; dataT[idx++] = B + dth * 1.5; dataT[idx++] = 255;
+          }
+        }
+        ctxT.putImageData(imgT, 0, y0b);
+      }
+      px = pxSave;
+      if (off) { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(off, 0, 0, W, H); ctx.restore(); off.width = 0; }
+    }
+    for (var y0 = NEWOPT[optic] ? H : 0; y0 < H; y0 += STRIP) {
       var rows = Math.min(STRIP, H - y0);
       if (rows !== img.height) { img = ctx.createImageData(W, rows); data = img.data; }
       var idx = 0;
@@ -450,7 +661,7 @@
         { name: 'Optic', value: OPTIC_NAME[optic] + (pane === 'full' ? '' : ' · ' + paneName) },
         { name: 'Palette', value: options.paletteName },
         { name: 'Glass', value: glassPick[0] },
-        { name: 'Scene', value: SCENE_NAME[sceneKind] + (optic === 'prism' || optic === 'physichromie' ? ' / ' + SCENE_NAME[sceneKindB] : '') }
+        { name: 'Scene', value: SCENE_NAME[sceneKind] + (optic === 'prism' || optic === 'physichromie' || optic === 'lenticular' ? ' / ' + SCENE_NAME[sceneKindB] : '') }
       ]
     };
   }
