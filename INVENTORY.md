@@ -65,6 +65,7 @@ genuinely changes an engine's identity.
 | Spun out of KAPSULA's Circular Lock family (13 Dec 2026, user request) | ronda | Canvas 2D crisp flat vector fills: exact discs, pole-tangent nested eyes, solved mutually tangent disc clusters, external-tangent hulls / wedges / fillet bridges / long shadows / flat cylinders, terminator and eclipse moon slices, kissing disc grids, corner quarter arcs, registration key + print grain, 7 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Geometry |
 | Spun out of KAPSULA's Serpent Chain family (13 Dec 2026, user request) | serpenta | Canvas 2D crisp flat vector fills: exact line + circular-arc centrelines (turtle paths, 90°/180° grid bends, analytically solved arc-and-straight waves) stroked as rounded tubes, colour-blocked segments, tangent inset discs, split-half beads, concave-fillet waist joints, fillet-bridged metaball disc chains, Bauhaus eye heads and caps, over/under knockout crossings, registration key + print grain, 7 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Spine |
 | Spun out of KAPSULA's Spandrel Dance family (13 Dec 2026, user request) | spandra | Canvas 2D crisp flat vector fills on integer-snapped module grids: exact quarter-circle tiles, concave spandrels, multi-band quarter fans, pinch-star astroids, vesica leaf lenses, half discs, pole-tangent Bauhaus eyes, paired-vault arcades, seigaiha scale fans, quadrant-split medallions, flush seams, registration key + print grain, 7 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Tiling |
+| Spun out of KAPSULA's Monolith Blocks family (13 Dec 2026, user request) | monolita | Canvas 2D crisp flat vector fills: integer-snapped monolith slabs with selective round / pill / quarter-round / chamfered corners, uniform channels, masonry and knockout reveals, punched oculi, pill slots and arch cutouts, ziggurat tiers, cantilever lintels, arch gateways, stelae, bento vaults and fault-sliced shifted obelisk strata; Paper / Obsidian / Chroma grounds, printer's colour key, ±2-level mono grain | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Massing |
 | LAMELLA × FINITE INFINITY fusion (12 Dec 2026) | apeiron | Canvas 2D ImageData strips, analytic signed-distance lamina rasteriser (half-planes + round + hole), float additive light + bloom + auto-exposure + filmic shoulder + grain, 11 recursion families | Original engine, no source file | Yes (added 12 Dec 2026) | Family, Palette, Dispersion, Depth |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
@@ -2761,6 +2762,7 @@ then overridden only when a family is forced).
 | ronda | 7 | Bauhaus Eye, Tangent Lock, Cast Hull, Solar Stack, Lunar Phases, Orbit Cluster, Disc Matrix |
 | serpenta | 7 | Metaball Spine, Fillet Ribbon, Coil Labyrinth, Twin Serpents, Pearl Conduit, Zigzag Conduit, Portal Coil |
 | spandra | 7 | Quadrant Waltz, Arch Cathedral, Pinch Star, Wave Tiling, Eye Courtyard, Fan Cascade, Split Medallion |
+| monolita | 7 | Slab Grid, Stepped Ziggurat, Cantilever Towers, Notched Gates, Cutout Stelae, Bento Vault, Split Obelisk |
 
 Forcing details for the 12 engines that did not have it: VIRELITH (mode),
 COOL SHIT GEN (layout), GRIDS (composition), RESONANCE (base-layer layout; the
@@ -2834,3 +2836,7 @@ SERPENTA was added as standalone engine 3 of 8 spun out of KAPSULA's Serpent Cha
 ## SPANDRA: museum-gallery neo-Bauhaus spandrel poster engine (13 Dec 2026)
 
 SPANDRA was added as standalone engine 4 of 8 spun out of KAPSULA's Spandrel Dance family (KAPSULA, TOTEMA, RONDA and SERPENTA are unchanged). The shell now has 36 engines and 286 families. It has 7 flat-colour spandrel families (quadrant waltz, arch cathedral, pinch star, wave tiling, eye courtyard, fan cascade, split medallion). Traits: Family, Palette, Ground, Tiling. See inventory-parts/spandra.md for the concept, the families and the verification.
+
+## MONOLITA: museum-gallery neo-Bauhaus monolith poster engine (13 Dec 2026)
+
+MONOLITA was added as standalone engine 5 of 8 spun out of KAPSULA's Monolith Blocks family (KAPSULA, TOTEMA, RONDA, SERPENTA and SPANDRA are unchanged). The shell now has 37 engines and 293 families. It has 7 flat-colour monolith families (slab grid, stepped ziggurat, cantilever towers, notched gates, cutout stelae, bento vault, split obelisk). Traits: Family, Palette, Ground, Massing. See inventory-parts/monolita.md for the concept, the families and the verification.
