@@ -110,3 +110,18 @@ ratios forced per family (84 runs across the three new engines),
 `ImageData` in the file. Not verified: real-browser pixel rendering
 / visual check that each family reads as intended. Integration
 (script tag, README/INVENTORY rows) is in this same change.
+
+### 12-family minimum upgrade — batch 7 (13 Dec 2026)
+
+Now 12 families. Added (forcePattern ids in brackets):
+
+- Étoile Boulevards [etoile] — 8-12 boulevards radiate from a central place; ring roads cut annular-sector blocks
+- Chamfered Eixample [eixample] — Cerdà grid of chamfered octagonal blocks with perimeter building bands, open courtyards, octagonal crossings and a diagonal avenue
+- Ward Squares [savannah] — Oglethorpe wards: tythings of row houses, civic trust lots and a central green square with crossing paths
+- Ring & Old Town [ringstrasse] — a crooked medieval core with a cathedral inside a tree-lined ring boulevard, the regular grid outside
+- Grid Collision [collision] — two street grids at different bearings meet along a seam boulevard, leaving wedge blocks
+- Cul-de-sac Suburb [suburb] — arterial superblocks each holding a looping crescent, dead-end bulbs and houses along both curbs
+- River Bridges [river] — a river winds the long way through the grid between quays; cross streets bridge it, barges on the water
+- Honeycomb [honeycomb] — hexagonal blocks with three-way Y junctions, occasional park hexes
+
+The 4 original districts are unchanged and byte-identical when forced.

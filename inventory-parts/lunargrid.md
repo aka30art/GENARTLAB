@@ -94,3 +94,18 @@ Draw ops stay in the low thousands even at 4096 px (worst case measured:
 ## Restoration (10 Dec 2026)
 
 Reworked into LUNAR ABBR on 10 Dec 2026, then restored alongside it at the user's direction — both engines live. This file and `js/engines/lunargrid.js` were recovered verbatim from the remote repo, where the LUNAR ABBR push had left them untouched and unreferenced. LUNAR GRID is the plain eclipse-disc engine (no text); LUNAR ABBR is the abbreviation variant (`inventory-parts/lunarabbr.md`).
+
+### 12-family minimum upgrade — batch 7 (13 Dec 2026)
+
+Now 12 families. Added (forcePattern ids in brackets):
+
+- Spiral Arms [spiral] — phase follows 1-3 spiral arms winding round a seeded centre
+- Ripple Rings [ripple] — concentric phase rings from one seeded drop
+- Interference [interference] — two wave sources interfere into moiré fringes
+- Terminator [terminator] — a softly bent day/night line splits the grid into full and new moons
+- Lunation [lunation] — a lunar calendar: the phase advances disc by disc in reading order
+- Honeycomb Lattice [lattice] — hex-staggered disc grid with a rotated product-lattice phase
+- Diamond Pulse [diamond] — L1 (diamond) ripples from a seeded centre
+- Maria [maria] — union of 4-6 seeded lunar seas of different sizes
+
+The 4 original phase fields are unchanged and byte-identical when forced.

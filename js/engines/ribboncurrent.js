@@ -72,10 +72,23 @@
   'use strict';
 
   var FAMILIES = [
-    { id: 'drift',  name: 'Drift',  weight: 0.62 },
-    { id: 'snap',   name: 'Snap',   weight: 0.17 },
-    { id: 'spiral', name: 'Spiral', weight: 0.06 },
-    { id: 'still',  name: 'Still',  weight: 0.15 }
+    /* 12-family minimum upgrade (13 Dec 2026): the original four keep
+       their relative odds (scaled x0.6); eight new analytic currents
+       share the remaining 40%. Forced renders of the original four are
+       byte-identical: the new fields reuse already-rolled parameters
+       and consume no extra rng. */
+    { id: 'drift',      name: 'Drift',            weight: 0.372 },
+    { id: 'snap',       name: 'Snap',             weight: 0.102 },
+    { id: 'spiral',     name: 'Spiral',           weight: 0.036 },
+    { id: 'still',      name: 'Still',            weight: 0.09 },
+    { id: 'vortexpair', name: 'Vortex Pair',      weight: 0.05 },
+    { id: 'dipole',     name: 'Dipole',           weight: 0.05 },
+    { id: 'burst',      name: 'Radiant Burst',    weight: 0.05 },
+    { id: 'saddle',     name: 'Saddle',           weight: 0.05 },
+    { id: 'meander',    name: 'Meander',          weight: 0.05 },
+    { id: 'cells',      name: 'Convection Cells', weight: 0.05 },
+    { id: 'chevron',    name: 'Chevron Shear',    weight: 0.05 },
+    { id: 'confluence', name: 'Confluence',       weight: 0.05 }
   ];
   var SCALES = [
     { name: 'Micro',      weight: 0.08, wMin: 0.013, wMax: 0.020 },
@@ -83,6 +96,8 @@
     { name: 'Chunky',     weight: 0.50, wMin: 0.045, wMax: 0.075 },
     { name: 'Monumental', weight: 0.15, wMin: 0.085, wMax: 0.130 }
   ];
+
+  var NEW_FIELD = { vortexpair: 1, dipole: 1, burst: 1, saddle: 1, meander: 1, cells: 1, chevron: 1, confluence: 1 };
 
   /* ---------- colour helpers ---------- */
   function rgbOf(hex) {
@@ -197,8 +212,78 @@
       var spiralDir = rng() < 0.5 ? -1 : 1;
       var spiralPull = 0.26 + rng() * 0.32; /* inward pitch of the curl (polish: more pronounced centre) */
 
+      /* ---- new-current geometry, derived only from rolls above ---- */
+      var nc = null;
+      if (NEW_FIELD[fam.id]) {
+        var sepA = baseAngle, sepL = S * (0.30 + fr3 * 0.08);
+        nc = {
+          ax: spiralCx, ay: spiralCy,
+          bx: Math.max(W * 0.12, Math.min(W * 0.88, spiralCx + Math.cos(sepA) * sepL)),
+          by: Math.max(H * 0.12, Math.min(H * 0.88, spiralCy + Math.sin(sepA) * sepL)),
+          core: S * 0.035, ca: Math.cos(baseAngle), sa: Math.sin(baseAngle)
+        };
+        if (Math.hypot(nc.bx - nc.ax, nc.by - nc.ay) < S * 0.22) {
+          nc.bx = W - spiralCx; nc.by = H - spiralCy;
+          if (Math.hypot(nc.bx - nc.ax, nc.by - nc.ay) < S * 0.22) { nc.ax = W * 0.3; nc.bx = W * 0.7; nc.ay = nc.by = H * 0.5; }
+        }
+      }
+      function newFieldAngle(x, y) {
+        var u = x / S, v = y / S, dx, dy, vx, vy, r2, a, s0, p0;
+        var c = nc;
+        /* coordinates along (s0) and across (p0) the base direction */
+        s0 = (x - W / 2) / S * c.ca + (y - H / 2) / S * c.sa;
+        p0 = -(x - W / 2) / S * c.sa + (y - H / 2) / S * c.ca;
+        if (fam.id === 'vortexpair') {
+          /* two counter-rotating point vortices with soft cores */
+          dx = x - c.ax; dy = y - c.ay; r2 = dx * dx + dy * dy + c.core * c.core;
+          vx = -dy / r2 * spiralDir; vy = dx / r2 * spiralDir;
+          dx = x - c.bx; dy = y - c.by; r2 = dx * dx + dy * dy + c.core * c.core;
+          vx += dy / r2 * spiralDir; vy -= dx / r2 * spiralDir;
+          return Math.atan2(vy, vx) + Math.sin(u * fr1 + ph1) * effTurb * 0.25;
+        }
+        if (fam.id === 'dipole') {
+          /* field lines of a +/- pole pair (2D: d / |d|^2) */
+          dx = x - c.ax; dy = y - c.ay; r2 = dx * dx + dy * dy + c.core * c.core;
+          vx = dx / r2; vy = dy / r2;
+          dx = x - c.bx; dy = y - c.by; r2 = dx * dx + dy * dy + c.core * c.core;
+          vx -= dx / r2; vy -= dy / r2;
+          return Math.atan2(vy, vx) + Math.sin(v * fr2 + ph2) * effTurb * 0.18;
+        }
+        if (fam.id === 'burst') {
+          /* radial rays from a seeded sun, rippled tangentially */
+          dx = x - c.ax; dy = y - c.ay;
+          var rr = Math.sqrt(dx * dx + dy * dy) / S;
+          return Math.atan2(dy, dx) + spiralDir * (0.18 + 0.30 * effTurb) * Math.sin(rr * (5 + fr1 * 2) + ph1);
+        }
+        if (fam.id === 'saddle') {
+          /* hyperbolic stagnation flow: in along one axis, out the other */
+          a = Math.atan2(-p0, s0 * 1.0 + (s0 >= 0 ? 0.0001 : -0.0001)) + baseAngle;
+          return a + Math.sin((u + v) * fr3 + ph3) * effTurb * 0.22;
+        }
+        if (fam.id === 'meander') {
+          /* parallel sine currents, crests drifting across the stream */
+          return baseAngle + (0.55 + effTurb * 0.45) * Math.sin(2 * Math.PI * s0 * (0.9 + fr3 * 0.45) + p0 * 2.2 + ph1);
+        }
+        if (fam.id === 'cells') {
+          /* Rayleigh-Benard rolls: streamfunction sin(kx) sin(ky) */
+          var k = Math.PI * (1.6 + fr3 * 0.7);
+          var X = s0 * k + ph1, Y = p0 * k + ph2;
+          vx = Math.sin(X) * Math.cos(Y); vy = -Math.cos(X) * Math.sin(Y);
+          return Math.atan2(vy, vx) + baseAngle;
+        }
+        if (fam.id === 'chevron') {
+          /* herringbone shear: alternating bands lean +/- theta */
+          var band = Math.tanh(Math.sin(2 * Math.PI * p0 * (1.1 + fr3 * 0.6) + ph2) * 3.2);
+          return baseAngle + band * (0.55 + effTurb * 0.35) + Math.sin(s0 * fr1 * 2 + ph1) * effTurb * 0.12;
+        }
+        /* confluence: two currents converge on a sinuous centre seam */
+        var seam = 0.12 * Math.sin(2 * Math.PI * s0 * 0.8 + ph1);
+        return baseAngle - Math.tanh((p0 - seam) / 0.16) * (0.75 + effTurb * 0.25);
+      }
+
       function fieldAngle(x, y) {
         var u = x / S, v = y / S, a;
+        if (nc) return newFieldAngle(x, y);
         if (fam.id === 'spiral') {
           var dx = x - spiralCx, dy = y - spiralCy;
           var r = Math.sqrt(dx * dx + dy * dy) / S;

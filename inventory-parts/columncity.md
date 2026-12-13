@@ -103,3 +103,18 @@ Rise tops clustered in the bottom third leaving the top empty (height
 range raised, more pins above).
 
 Not verified: real-browser pixel rendering / visual read.
+
+### 12-family minimum upgrade — batch 7 (13 Dec 2026)
+
+Now 12 families. Added (forcePattern ids in brackets):
+
+- Summit [summit] — a gaussian peak district: columns climb to one seeded summit and fall away on every side
+- Canyon [canyon] — a sinuous gorge runs through the city: a low floor between sheer column walls
+- Ziggurat [ziggurat] — heights quantised into 5-6 concentric stepped levels around a seeded centre, near-exact grid
+- Rolling Wave [wave] — a travelling sine skyline whose crests shift row by row, uniform tops per row
+- Setback Towers [setback] — sparse art-deco wedding-cake towers: 2-4 stacked tiers on open diamond roof platforms, crown masts
+- Colonnade [colonnade] — 5 exact rows of equal columns stepping up toward the back, each row carrying a continuous architrave and frieze line
+- Caldera [caldera] — a ring of tall columns around a sunken crater floor
+- Skybridges [skybridge] — tall towers linked by enclosed sloping skybridges with window mullions, some in accent
+
+The 4 original height profiles are unchanged and byte-identical when forced.

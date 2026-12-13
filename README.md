@@ -2095,3 +2095,12 @@ ORBITAL went from 6 to 12 families, MONOLITH, SPECTRA and TENSIONWORK from 5 to 
 - TENSIONWORK 5 → 12: Star Lacing [star]; Hub Drive [hub]; Linked Bands [linked]; Capstan Slalom [slalom]; Crossed Web [web]; Geoboard [geoboard]; Idler Tensioner [tensioner].
 
 Verification (batch 6): 567 new-family renders across all 7 aspect ratios + 96 random renders — 0 unpainted pixels, deterministic, 4 traits, forcePattern verified, palette colours present (distance ≤ 10), 4K ≤ 0.83 s; existing families byte-identical when forced. SPECTRA's seven new optics trace very large outputs (> 4.5 MP; > 3.2 MP for Kaleidoscope and Sunburst Flutes) at a capped resolution and resample once with high-quality smoothing.
+
+### 12-family minimum — batch 7 (13 Dec 2026)
+
+COLUMN CITY, CROSSROADS, LUNAR GRID and RIBBONCURRENT went from 4 to 12 families each (+32; 40 engines / 467 families in total). New families: COLUMNCITY Summit, Canyon, Ziggurat, Rolling Wave, Setback Towers, Colonnade, Caldera, Skybridges; CROSSROADS Étoile Boulevards, Chamfered Eixample, Ward Squares, Ring & Old Town, Grid Collision, Cul-de-sac Suburb, River Bridges, Honeycomb; LUNAR-GRID Spiral Arms, Ripple Rings, Interference, Terminator, Lunation, Honeycomb Lattice, Diamond Pulse, Maria; RIBBONCURRENT Vortex Pair, Dipole, Radiant Burst, Saddle, Meander, Convection Cells, Chevron Shear, Confluence. Existing families render byte-identically when forced. See README.md and inventory-parts/{columncity,crossroads,lunargrid,ribboncurrent}.md.
+
+- COLUMNCITY 4 → 12: Summit [summit]; Canyon [canyon]; Ziggurat [ziggurat]; Rolling Wave [wave]; Setback Towers [setback]; Colonnade [colonnade]; Caldera [caldera]; Skybridges [skybridge].
+- CROSSROADS 4 → 12: Étoile Boulevards [etoile]; Chamfered Eixample [eixample]; Ward Squares [savannah]; Ring & Old Town [ringstrasse]; Grid Collision [collision]; Cul-de-sac Suburb [suburb]; River Bridges [river]; Honeycomb [honeycomb].
+- LUNAR-GRID 4 → 12: Spiral Arms [spiral]; Ripple Rings [ripple]; Interference [interference]; Terminator [terminator]; Lunation [lunation]; Honeycomb Lattice [lattice]; Diamond Pulse [diamond]; Maria [maria].
+- RIBBONCURRENT 4 → 12: Vortex Pair [vortexpair]; Dipole [dipole]; Radiant Burst [burst]; Saddle [saddle]; Meander [meander]; Convection Cells [cells]; Chevron Shear [chevron]; Confluence [confluence].
