@@ -4,10 +4,8 @@
 // Each circuit is a closed filleted polygon (exact tangent arcs) or dense spline built in template
 // space, fitted to the panel for every aspect ratio (rotated for portrait, bounded anisotropic stretch),
 // uniformly resampled, lightly smoothed and validated for clearance (no self-overlap; FIGURE-EIGHT
-// allows exactly one crossing, drawn as an over/under bridge). Layers: family terrain (topo contours,
-// city blocks + harbour, striped desert aprons, stadium horseshoe, airfield runways, coast + dunes,
-// island shoreline + parkland, forest topo), FIA coordinate grid, gravel / striped runoff on the outside
-// of high-curvature corners, multi-layer asphalt ribbon, two-tone apex / exit kerbs, pit lane with
+// allows exactly one crossing, drawn as an over/under bridge). Circuits only (13 Dec 2026 follow-up: all
+// geographic scenery removed): plain edition ground, FIA coordinate grid, multi-layer asphalt ribbon, two-tone apex / exit kerbs, pit lane with
 // pit wall and garages, checkered start line and staggered grid, lap-simulated telemetry racing line
 // (throttle / lift / brake inks), sector ticks, DRS dashes and corner pips, colour key, print grain.
 // Traits (exactly 4): Family, Palette, Edition (Blueprint Plate / Paddock Paper / Chroma Circuit),
@@ -314,33 +312,6 @@
     return { n: n, ds: ds, tx: tx, ty: ty, ks: ks, km: km, kw: kw, orient: area > 0 ? 1 : -1, C: C, S: S, v: vv, spd: spd };
   }
 
-  /* ---------- topo field ---------- */
-  function topo(ctx, X, PW, PH, rng, levels, cols, lw, hills) {
-    var cell = 0.008, nx = Math.ceil(PW / cell) + 1, ny = Math.ceil(PH / cell) + 1, Hh = [], i, j, f = new Float32Array(nx * ny);
-    for (i = 0; i < hills; i++) Hh.push([rng() * PW, rng() * PH, rng.range(0.12, 0.38), rng.range(0.4, 1) * (rng() < 0.25 ? -1 : 1)]);
-    var p1 = rng() * TAU, p2 = rng() * TAU, mn = 1e9, mx = -1e9;
-    for (j = 0; j < ny; j++) for (i = 0; i < nx; i++) {
-      var x = i * cell, y = j * cell, s = 0.12 * Math.sin(x * 5.1 + p1) * Math.cos(y * 4.3 + p2);
-      for (var h = 0; h < Hh.length; h++) { var dx = x - Hh[h][0], dy = y - Hh[h][1]; s += Hh[h][3] * Math.exp(-(dx * dx + dy * dy) / (Hh[h][2] * Hh[h][2])); }
-      f[j * nx + i] = s; if (s < mn) mn = s; if (s > mx) mx = s;
-    }
-    for (var l = 1; l <= levels; l++) {
-      var iso = mn + (mx - mn) * l / (levels + 1);
-      ctx.beginPath();
-      for (j = 0; j < ny - 1; j++) for (i = 0; i < nx - 1; i++) {
-        var a = f[j * nx + i], b = f[j * nx + i + 1], c = f[(j + 1) * nx + i + 1], d = f[(j + 1) * nx + i];
-        var code = (a > iso ? 1 : 0) | (b > iso ? 2 : 0) | (c > iso ? 4 : 0) | (d > iso ? 8 : 0); if (code === 0 || code === 15) continue;
-        var x0 = i * cell, y0 = j * cell, e = [];
-        var T = function (p, q) { return (iso - p) / (q - p); };
-        var top = [x0 + cell * T(a, b), y0], rgt = [x0 + cell, y0 + cell * T(b, c)], bot = [x0 + cell * T(d, c), y0 + cell], lft = [x0, y0 + cell * T(a, d)];
-        var segs = { 1: [lft, top], 2: [top, rgt], 3: [lft, rgt], 4: [rgt, bot], 5: [lft, top, rgt, bot], 6: [top, bot], 7: [lft, bot], 8: [lft, bot], 9: [top, bot], 10: [top, rgt, lft, bot], 11: [rgt, bot], 12: [lft, rgt], 13: [top, rgt], 14: [lft, top] }[code];
-        for (var q = 0; q < segs.length; q += 2) { ctx.moveTo(X(segs[q][0]), Y(segs[q][1])); ctx.lineTo(X(segs[q + 1][0]), Y(segs[q + 1][1])); }
-      }
-      ctx.strokeStyle = cols[l % 4 === 0 ? 1 : 0]; ctx.lineWidth = lw * (l % 4 === 0 ? 2 : 1); ctx.stroke();
-    }
-    function Y(v) { return X.y(v); }
-  }
-
   /* ---------- print grain ---------- */
   var NOISE = null;
   function grain(ctx, W, H, ox, oy) {
@@ -381,77 +352,13 @@
     function line(a, b, col, lw) { ctx.beginPath(); ctx.moveTo(X(a[0]), Y(a[1])); ctx.lineTo(X(b[0]), Y(b[1])); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke(); }
     var gridC = R.T1, info = '';
 
-    /* ---- terrain ---- */
+    /* ---- background: plain edition ground with the FIA coordinate grid (no scenery) ---- */
     var fid = fam.id;
-    if (fid === 'elevation-roller' || fid === 'historic-ring') {
-      if (fid === 'historic-ring') { for (i = 0; i < 520; i++) disc(rng() * PW, rng() * PH, rng.range(0.004, 0.009), R.T1); }
-      topo(ctx, X, PW, PH, rng, fid === 'historic-ring' ? 10 : 16, [R.T1, R.M2], hair, 7);
-    } else if (fid === 'harbour-street') {
-      var cs = 0.075, st = 0.016;
-      for (var gx = 0; gx < PW; gx += cs) for (var gy = 0; gy < PH; gy += cs) { var bw = cs * rng.range(0.5, 1) - st; if (rng() < 0.85) { ctx.fillStyle = rng() < 0.12 ? R.M2 : R.T1; ctx.fillRect(X(gx + st / 2), Y(gy + st / 2), bw * Ux, (cs - st) * Uy); } }
-      var wp = tpl.water.map(T); poly(wp, R.M1);
-      ctx.strokeStyle = R.G; ctx.lineWidth = hair * 2; ctx.stroke();
-      var e0 = wp[0], e1 = wp[1], ex = e1[0] - e0[0], ey = e1[1] - e0[1], el = Math.hypot(ex, ey), nx = -ey / el, ny = ex / el, h4 = Math.hypot(wp[3][0] - e0[0], wp[3][1] - e0[1]);
-      if ((wp[3][0] - e0[0]) * nx + (wp[3][1] - e0[1]) * ny < 0) { nx = -nx; ny = -ny; }
-      for (i = 1; i < 12; i++) { var t = i / 12, bx = e0[0] + ex * t, by = e0[1] + ey * t, pl = h4 * rng.range(0.25, 0.45); line([bx, by], [bx + nx * pl, by + ny * pl], R.G, hair * 2.2);
-        for (j = 0; j < 3; j++) { if (rng() < 0.6) disc(bx + nx * pl * (0.3 + j * 0.25) + ex / el * 0.01, by + ny * pl * (0.3 + j * 0.25) + ey / el * 0.01, 0.0045, R.light === R.M1 ? R.dark : R.light); } }
-      info = 'harbour';
-    } else if (fid === 'desert-technical') {
-      for (i = 0; i < 46; i++) { var yy = i / 45 * (PH + 0.2) - 0.1, ph = rng() * TAU; ctx.beginPath(); for (j = 0; j <= 60; j++) { var xx = j / 60 * PW; ctx[j ? 'lineTo' : 'moveTo'](X(xx), Y(yy + 0.012 * Math.sin(xx * 9 + ph))); } ctx.strokeStyle = R.T1; ctx.lineWidth = hair; ctx.stroke(); }
-    } else if (fid === 'bowl-stadium' || fid === 'technical-ribbon') {
-      loopPath(); ctx.fillStyle = R.T1; ctx.fill();
-      if (fid === 'bowl-stadium') { var arc = c.arcs.filter(function (a) { return a.flag; })[0] || c.arcs[0];
-        for (j = 0; j < 7; j++) { var rr = arc.r - w - sh - 0.02 - j * 0.016; if (rr < 0.02) break; ctx.beginPath(); ctx.arc(X(arc.cx), Y(arc.cy), rr * UU, arc.a0 - 0.5 * Math.sign(arc.da), arc.a0 + arc.da + 0.5 * Math.sign(arc.da), arc.da < 0); ctx.strokeStyle = j % 2 ? R.M2 : R.G; ctx.lineWidth = 0.011 * UU; ctx.lineCap = 'butt'; ctx.stroke(); }
-        for (j = 0; j <= 10; j++) { var aa = arc.a0 - 0.5 * Math.sign(arc.da) + (arc.da + Math.sign(arc.da)) * j / 10; line([arc.cx + Math.cos(aa) * 0.02, arc.cy + Math.sin(aa) * 0.02], [arc.cx + Math.cos(aa) * (arc.r - w - sh - 0.01), arc.cy + Math.sin(aa) * (arc.r - w - sh - 0.01)], R.T1, hair * 1.5); }
-        ctx.lineCap = 'round'; }
-      else { for (i = 0; i < 260; i++) disc(rng() * PW, rng() * PH, 0.003, R.M2); }
-    } else if (fid === 'flowing-esses') {
-      var cxr = PW / 2, cyr = PH / 2, a0 = rng() * PI;
-      for (j = 0; j < 3; j++) { var an = a0 + j * PI / 3, Lr = Math.max(PW, PH) * 0.9, rw = 0.07, ux = Math.cos(an), uy = Math.sin(an), vx = -uy, vy = ux, oo = rng.range(-0.18, 0.18);
-        var ccx = cxr + vx * oo, ccy = cyr + vy * oo; poly([[ccx - ux * Lr - vx * rw, ccy - uy * Lr - vy * rw], [ccx + ux * Lr - vx * rw, ccy + uy * Lr - vy * rw], [ccx + ux * Lr + vx * rw, ccy + uy * Lr + vy * rw], [ccx - ux * Lr + vx * rw, ccy - uy * Lr + vy * rw]], R.T1);
-        for (i = -40; i < 40; i++) { var q0 = [ccx + ux * i * 0.04, ccy + uy * i * 0.04]; line(q0, [q0[0] + ux * 0.018, q0[1] + uy * 0.018], R.G, hair * 1.6); } }
-    } else if (fid === 'coastal-banking' || fid === 'island-parkland') {
-      if (fid === 'island-parkland') { ctx.fillStyle = R.T1; ctx.fillRect(0, 0, W, H);
-        loopPath(); ctx.strokeStyle = R.G; ctx.lineWidth = 0.17 * UU; ctx.stroke(); ctx.strokeStyle = R.M2; ctx.lineWidth = 0.15 * UU; ctx.stroke(); ctx.strokeStyle = R.G; ctx.lineWidth = 0.13 * UU; ctx.stroke(); ctx.fillStyle = R.G; ctx.fill();
-        for (i = 0; i < 320; i++) disc(rng() * PW, rng() * PH, rng.range(0.003, 0.007), R.M2);
-        for (i = 0; i < 26; i++) { var yy2 = rng() * PH, xx2 = rng() * PW; line([xx2, yy2], [xx2 + 0.03, yy2], R.G, hair); }
-      } else {
-        topo(ctx, X, PW, PH, rng, 9, [R.T1, R.M2], hair, 5);
-        var side = rng() < 0.5 ? -1 : 1, bb = bbox(P), sea = PH >= PW ? [[0, side < 0 ? bb[1] - 0.03 : bb[3] + 0.03]] : null;
-        ctx.beginPath(); var co = [];
-        if (PW >= PH) { var xe = side < 0 ? bb[0] - 0.03 : bb[2] + 0.03; for (j = 0; j <= 40; j++) { var yy3 = j / 40 * PH; co.push([xe + side * (0.02 * Math.sin(yy3 * 8)), yy3]); } co.push([side < 0 ? -1 : PW + 1, PH + 1], [side < 0 ? -1 : PW + 1, -1]); }
-        else { var ye = side < 0 ? bb[1] - 0.03 : bb[3] + 0.03; for (j = 0; j <= 40; j++) { var xx3 = j / 40 * PW; co.push([xx3, ye + side * (0.02 * Math.sin(xx3 * 8))]); } co.push([PW + 1, side < 0 ? -1 : PH + 1], [-1, side < 0 ? -1 : PH + 1]); }
-        poly(co, R.M1); for (j = 1; j < 5; j++) { ctx.beginPath(); co.slice(0, 41).forEach(function (p, k) { var q = PW >= PH ? [p[0] + side * j * 0.022, p[1]] : [p[0], p[1] + side * j * 0.022]; ctx[k ? 'lineTo' : 'moveTo'](X(q[0]), Y(q[1])); }); ctx.strokeStyle = R.G; ctx.lineWidth = hair; ctx.stroke(); }
-      }
-    } else { // temple-of-speed, figure-eight, snail: parkland / speedway geometry
-      if (!tpl.cross) { loopPath(); ctx.fillStyle = R.T1; ctx.fill(); }
-      for (i = 0; i < (tpl.cross ? 280 : 160); i++) disc(rng() * PW, rng() * PH, rng.range(0.003, 0.006), tpl.cross ? R.T1 : R.M2);
-    }
     // FIA coordinate grid
     ctx.globalAlpha = 0.5; ctx.beginPath();
     for (var gx2 = PW / 2 % 0.1; gx2 < PW; gx2 += 0.1) { ctx.moveTo(X(gx2), Y(0)); ctx.lineTo(X(gx2), Y(PH)); }
     for (var gy2 = PH / 2 % 0.1; gy2 < PH; gy2 += 0.1) { ctx.moveTo(X(0), Y(gy2)); ctx.lineTo(X(PW), Y(gy2)); }
-    ctx.strokeStyle = fid === 'island-parkland' ? R.G : gridC; ctx.lineWidth = hair * 0.8; ctx.stroke(); ctx.globalAlpha = 1;
-
-    /* ---- runoff on the outside of corners ---- */
-    var desert = !!tpl.desert;
-    function band(i0, i1, d0, dfun, cols, stripe) {
-      var segs = [[], []];
-      for (var k = i0; k < i1; k++) {
-        var t0 = (k - i0) / (i1 - i0), t1 = (k + 1 - i0) / (i1 - i0), col = stripe ? ((Math.floor(k * ds / stripe) % 2) + 2) % 2 : 0;
-        segs[col].push([ptx(k, d0[0]), ptx(k + 1, d0[0]), ptx(k + 1, d0[1] * dfun(t1)), ptx(k, d0[1] * dfun(t0))]);
-      }
-      segs.forEach(function (sg, ci) { if (!sg.length) return; ctx.beginPath(); sg.forEach(function (q) { ctx.moveTo(X(q[0][0]), Y(q[0][1])); for (var z = 1; z < 4; z++) ctx.lineTo(X(q[z][0]), Y(q[z][1])); ctx.closePath(); }); ctx.fillStyle = cols[ci]; ctx.fill(); });
-    }
-    A.C.forEach(function (cr) {
-      if (Math.abs(cr.turn) < 0.6 || cr.rmin > 0.3) return;
-      var side = -cr.sg, va = A.v[cr.a % n], depth = (desert ? 0.05 : 0.022) + 0.04 * va, e = Math.round(0.02 / ds), i0 = cr.s - e, i1 = cr.e + Math.round(0.05 / ds);
-      var prof = function (t) { return Math.pow(Math.max(0, Math.sin(PI * t)), 0.35); };
-      var base = w + sh, f1 = function (t) { return (base + depth * prof(t)) / base; };
-      band(i0, i1, [side * base, side * base], f1, [R.M2, R.M2], 0);
-      var f2 = function (t) { return (base + depth * (desert ? 1 : 0.45) * prof(t)) / base; };
-      band(i0, i1, [side * base, side * base], f2, desert ? [R.M1, R.G] : [R.T1, R.M1], 0.012);
-    });
+    ctx.strokeStyle = gridC; ctx.lineWidth = hair * 0.8; ctx.stroke(); ctx.globalAlpha = 1;
 
     /* ---- pit lane ---- */
     var ms = A.S[0] || { s: 0, e: Math.round(n * 0.1), len: 0.2 }, mlen = ms.e - ms.s, pit = null;
@@ -496,6 +403,15 @@
     if (fid === 'coastal-banking') banks = A.C.slice().sort(function (a, b) { return Math.abs(b.turn) - Math.abs(a.turn); }).slice(0, 2);
     if (fid === 'snail-switchback') banks = A.C.slice().sort(function (a, b) { return b.rmin - a.rmin; }).slice(0, 1);
     banks.forEach(function (cr) { var stp = Math.max(1, Math.round(0.0075 / ds)); ctx.beginPath(); for (var k = cr.s; k <= cr.e; k += stp) { var a = ptx(k, -w * 0.92), b = ptx(k, w * 0.92); ctx.moveTo(X(a[0]), Y(a[1])); ctx.lineTo(X(b[0]), Y(b[1])); } ctx.strokeStyle = R.T1 === R.A ? R.M2 : R.T1; ctx.lineWidth = Math.max(1, 0.0018 * UU); ctx.stroke(); });
+    function band(i0, i1, d0, dfun, cols, stripe) {
+      var segs = [[], []];
+      for (var k = i0; k < i1; k++) {
+        var t0 = (k - i0) / (i1 - i0), t1 = (k + 1 - i0) / (i1 - i0), col = stripe ? ((Math.floor(k * ds / stripe) % 2) + 2) % 2 : 0;
+        segs[col].push([ptx(k, d0[0]), ptx(k + 1, d0[0]), ptx(k + 1, d0[1] * dfun(t1)), ptx(k, d0[1] * dfun(t0))]);
+      }
+      segs.forEach(function (sg, ci) { if (!sg.length) return; ctx.beginPath(); sg.forEach(function (q) { ctx.moveTo(X(q[0][0]), Y(q[0][1])); for (var z = 1; z < 4; z++) ctx.lineTo(X(q[z][0]), Y(q[z][1])); ctx.closePath(); }); ctx.fillStyle = cols[ci]; ctx.fill(); });
+    }
+
     /* ---- kerbs ---- */
     var kl = 0.009;
     A.C.forEach(function (cr) {
@@ -545,7 +461,7 @@
     var secC = [R.L[0], R.L[1], R.L[2]];
     for (j = 0; j < 3; j++) { var ks2 = sl + Math.round(n * j / 3); if (j) line(ptx(ks2, -(w + sh + 0.016)), ptx(ks2, w + sh + 0.016), R.A === R.light && ed === 'blueprint' ? R.light : R.A, Math.max(1.5, 0.0045 * UU));
       for (var dI = 0; dI <= j; dI++) disc(ptx(ks2 + Math.round((0.012 + dI * 0.009) / ds), -A.orient * (w + sh + 0.022))[0], ptx(ks2 + Math.round((0.012 + dI * 0.009) / ds), -A.orient * (w + sh + 0.022))[1], 0.0035, secC[j]); }
-    A.C.forEach(function (cr) { var va = A.v[cr.a % n], dep = (Math.abs(cr.turn) >= 0.6 && cr.rmin <= 0.3 ? (desert ? 0.05 : 0.022) + 0.04 * va : 0) + w + sh + 0.012; var p = ptx(cr.a, -cr.sg * dep); disc(p[0], p[1], 0.0042, R.A); disc(p[0], p[1], 0.0018, R.E); });
+    A.C.forEach(function (cr) { var dep = w + sh + 0.012; var p = ptx(cr.a, -cr.sg * dep); disc(p[0], p[1], 0.0042, R.A); disc(p[0], p[1], 0.0018, R.E); });
     ctx.restore();
     /* ---- frame, margin ticks, colour key ---- */
     var fl = Math.max(1, Math.round(S * 0.0014));
