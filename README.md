@@ -207,7 +207,7 @@ Collections do not all share the same traits. Each engine reports exactly
 | SPECTRA | Optic | Palette | Glass | Scene |
 | GRIDS | Composition | Palette | Symmetry | Background |
 | RESONANCE | Layout | Palette | Density | Texture |
-| Finite Infinity | Category | Palette | Fusion | Radius |
+| Finite Infinity | Category | Palette | Fusion | Plate |
 | Grid Signal | Layout | Palette | Bands | Marks |
 | AIRFIELD | Composition | Palette | Flow behaviour | Atmosphere |
 | MONOLITH | System | Palette | Frame | Rings |
@@ -252,7 +252,7 @@ documented grain/post effects):
 | SPECTRA | Ground = darkest (60%) or lightest; other 4 shuffled into scene roles (scene B uses a permutation); flat areas are exact palette colours, only lens shading, specular streaks and spectral fringes derive new tones; a composition probe guarantees every colour is transmitted |
 | GRIDS | Lightest = light neutral, darkest = dark neutral, original 50/50 dark/light background flip restored; accents cycle through all colours |
 | RESONANCE | Lightest = background/light role, second-lightest = secondary light, darkest = ink; module bases cycle through all colours |
-| Finite Infinity | Darkest ground when genuinely dark, otherwise lightest; ink = opposite extreme (frame + lead motif); remaining colours cycle through motifs; guarantee discs for any colour a sparse category misses |
+| Finite Infinity | Nocturne: darkest = ground (seeded 60% when the palette has a genuinely dark colour); Ivory Plate: lightest = ground; ink = opposite extreme (frame + lead motif); remaining colours cycle through motifs; exact printer's colour key in the bottom margin carries every palette colour |
 | Grid Signal | Lightest = paper ground (light-sheet identity); all other colours = ink, second-lightest doubles as grid colour at low alpha |
 | AIRFIELD | Nocturnal: darkest = ground; Synoptic Plate: lightest = ground (contrast-weighted seeded choice); remaining colours = currents ordered by contrast vs ground (34/25/18/12/7%); every current guaranteed a pure hero stream |
 | MONOLITH | Lightest = ground, darkest = ink; remaining colours cycle through accent slots (mostly on ink); guarantee instrument cells for unused accents |
@@ -1056,3 +1056,4 @@ real "One per family" Batch ZIP for ALLUVION holds 8 PNGs, one per family,
 
 - 12 Dec 2026 — ORBITAL v2: rebuilt as a celestial-mechanics plate engine (6 families: Orrery, Binary Waltz, Eclipse Alignment, Resonance Web, Comet & Belt, Tilted Observatory; true tilted Keplerian orbits, shaded spheres with terminators, ringed planets, star optics, Deep Space / Plate modes). Traits: Family, Palette, Optics, Bodies. See inventory-parts/orbital.md and tools/orbital-check.js.
 - 13 Dec 2026 — AIRFIELD v2: museum-grade atmospheric flow & synoptic fluid-dynamics plates (identity kept: wind/vortex streamlines, 7 archetypes). Analytic stream functions + potential-flow calm islands, Jobard-Lefer evenly spaced streamlines edge to edge, isobars, hairline secondaries, tapered velocity-weighted hero currents, Nocturnal / Synoptic Plate grounds. Traits: Composition, Palette, Flow behaviour, Atmosphere. See inventory-parts/airfield.md and tools/airfield-check.js.
+- 13 Dec 2026 — FINITE INFINITY v2: museum-grade framed geometric plates (identity kept: QUZENU framed modernist poster, same 32 categories / ids, 3 fusion accents). Edge-to-edge hero geometry at every ratio, tonal ground wash, hairline construction under-structure, shaded/contour-banded geometry (true perspective tunnel, whirling squares, flower-of-life lenses, Smith-Truchet 2-colouring, Vasarely bulge, two-source interference), mat bevel, print grain, crop marks and exact colour key; Nocturne / Ivory Plate grounds. Traits: Category, Palette, Fusion, Plate. See inventory-parts/finite-infinity.md and tools/finite-infinity-check.js.

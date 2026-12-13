@@ -27,7 +27,7 @@ genuinely changes an engine's identity.
 | gradient_morphism_engine_v1.html | gradient-morphism | Canvas 2D | Yes | **Removed 11 Dec 2026** | Family, Palette, Elements, Glass Panels |
 | GRIDS_DENZA.html | grids | Canvas 2D (500×750 portrait) | Yes | Yes | Composition, Palette, Symmetry, Background |
 | RESONANCE.html | resonance | Canvas 2D | Yes | Yes | Layout, Palette, Density, Texture |
-| FiniteInfinity_QUZENU_v2.8_OUTPUT_NAMING.html | finite-infinity | Canvas 2D | Yes | Yes | Category, Palette, Fusion, Radius |
+| FiniteInfinity_QUZENU_v2.8_OUTPUT_NAMING.html | finite-infinity | Canvas 2D (v2 13 Dec 2026: shaded gallery plates, construction under-structure, grain, colour key) | Yes | Yes | Category, Palette, Fusion, Plate |
 | grid_signal_batch_engine__1.html | grid-signal | Seeded SVG builder, replayed on Canvas 2D | Yes | Yes | Layout, Palette, Bands, Marks |
 | AIRFIELD_Pure_SVG_Studio_3_1_4K_PNG__2.html; v2 rebuilt 13 Dec 2026 | airfield | Canvas 2D: analytic stream functions + potential-flow islands, Jobard-Lefer even streamlines, tapered velocity-weighted ribbons, isobars | Yes | Yes | Composition, Palette, Flow behaviour, Atmosphere |
 | MONOLITH_Structural_Intelligence_v1.3_4K_SVG.html | monolith | Canvas 2D (SVG export was a PNG wrapper) | Yes | Yes | System, Palette, Frame, Rings |
@@ -1143,163 +1143,93 @@ palette fills with the lightest colour and returns the supplied
 
 ---
 
-# Finite Infinity (`finite-infinity`)
+# Finite Infinity (`finite-infinity`) — v2, 13 Dec 2026
 
-Source: `~/workspace/user/files/FiniteInfinity_QUZENU_v2.8_OUTPUT_NAMING.html`
-("FINITE INFINITY — QUZENU Generative Art Engine"; page header says
-VERSION 2.6, filename says v2.8)
-Module: `~/workspace/genesis-universal/js/engines/finite-infinity.js`
-Adapter: new aspect-ratio signature
-`render(ctx, width, height, rng, options)` returning
-`{pattern, paletteName, coloursUsed, traitList[4]}`.
+File: `js/engines/finite-infinity.js` · id `finite-infinity` · `supportsExternalPalette: true`.
+Source lineage: FiniteInfinity_QUZENU_v2.8_OUTPUT_NAMING.html ("FINITE INFINITY — QUZENU Generative Art Engine").
 
-## What the engine is
+## Identity kept
 
-A framed geometric-poster generator. Each artwork picks one of 32 named
-categories (Concentric Arch Portal, Twin Opposing Corner Arches, Vertical
-Hairpin Ribbon, Horizontal Interference Waves, Pinched Dumbbell
-Constellation, Quarter-Circle Pinwheel Lattice, Vesica Flower Network,
-Overlapping Striped Discs, Horizon-Split Pinstripe Disc, Vertical
-Bisection Disc, Layered Radial Curtain, Rising Sunburst, Serpentine
-Contour Capsules, Variable Horizontal Wave Field, Horizontal Bar
-Gradation, Concentric Target System, Alternating Half-Disc Moiré Tiles,
-Expanded Circle-Flower Lattice, Dumbbell and Dot Constellation,
-Parallel-Line Elbow, Semicircle Block Mosaic, Vertical S-Wave Zebra,
-Perspective Checkerboard Tunnel, Diamond Compression Field, Nested Square
-Spiral, Modular Grid Interruption, Orthogonal Crosshatch, Curved Modular
-Tessellation, Warped Checkerboard, Outlined Vesica Matrix, Concentric
-Orbital Grid, Interlocking Circle Rosette), one of 3 unnamed "fusion"
-accents, a centre (`cx` 32–68% of inner width, `cy` 30–70% of inner
-height) and a radius `R` (23–35% of the inner field's short edge).
-Original canvas 400×500 portrait: ground fill, motif clipped to the inner
-rectangle (42, 42, 316, 416), fusion accent, then a double-rule frame
-(insets 14 and 21, line widths 3 and 1) in the ink colour. Helper
-primitives `rect` / `circle` / `line` / `wave`; `line` and `wave` carry a
-deterministic line-width "rhythm" derived from coordinates and the seed.
+A framed modernist geometric poster: passe-partout margin (42/400 of the short edge), double-rule frame (insets 14 / 21), one of the **same 32 named categories** (family ids "0".."31", `options.forcePattern` unchanged) plus one of the 3 fusion accents (Orbit Dot / Baseline Rules / Corner Disc), seeded centre (32–68% / 30–70%) and radius.
 
-## Rendering tech
+## v1 weaknesses (analysed 13 Dec 2026)
 
-Vanilla Canvas2D only, no dependencies, no images, no gradients, no
-alpha/grain. Uses `arc`, `ellipse`, `bezierCurveTo`, `roundRect`
-(with `rect` fallback), `clip`, `save/restore/translate/rotate`,
-`fillRect/strokeRect`. No DOM at all in the module (not even an offscreen
-canvas). All randomness comes from the supplied seeded `rng`
-(`rng()`, `rng.range`, `rng.int`); never `Math.random`. The original
-seed-derived line/wave rhythm terms (`seed % 997`, `seed % 31`) become
-two rng-drawn phases so a seed reproduces exactly.
+- Small motifs floating in large empty fields; most categories filled 10–30% of the plate, shrinking further on 16:9 / 9:16.
+- Flat single-colour strokes: no tonal ground, depth, shading or hairline detail.
+- Names not honoured: "Perspective Checkerboard Tunnel" was a flat checkerboard, "Warped Checkerboard" was not warped, "Nested Square Spiral" was 9 concentric diamonds, "Serpentine" capsules were separate outlines, "Hairpin" ribbons never turned.
+- Some layouts ran out of the field (Overlapping Striped Discs at some centres).
+- The palette guarantee drew stray discs along the bottom edge that read as bugs.
+- One fixed ground rule; no light/dark plate variety for palettes holding a dark colour.
 
-## Original controls / shell removed
+## v2 render stack
 
-Batch generation UI (output count 1–1,000), palette-set selector
-(Random / Vibrant Neon / A30 Original / SPECTRA Chromatic Atlas /
-SPECTRA Chromatic Anomalies), PNG/SVG/collage export checkboxes,
-GENERATE BATCH / DOWNLOAD ZIP, progress bar, hero preview, thumbnail
-grid, metadata line, exact-image fingerprint dedupe, ZIP writer, SVG
-wrapper (embedded PNG), collage builder, and all output-naming code.
-Only `createArtwork`'s drawing logic was extracted.
+1. Ground = exact palette ground colour over the whole canvas (0 unpainted pixels).
+2. Field wash: radial tonal gradient around the composition centre (Nocturne glow / Ivory paper lift + edge tone).
+3. Hairline construction under-structure: 12-column module grid, diagonals, golden construction circles (R × 0.618 / 1 / 1.618 / 2.618), centre axes.
+4. Hero geometry for the category, edge to edge at every ratio, shaded (sphere gradients, drop shadows, enamel highlight hairlines, contour-band stroke stacking).
+5. Fusion accent, refined: orbit ellipse + shaded planet + moon / graduated rules with ruler ticks / shaded ring disc with construction rings.
+6. Inset mat bevel (top/left shadow) and sparse print grain inside the field only.
+7. Mat edge highlight, the original double-rule frame, four crop marks, and an exact printer's **colour key** (one swatch per palette colour) in the bottom margin — replaces the old guarantee discs.
 
-## Original colours removed
+## Families (same ids and names)
 
-110 internal palettes: A30 Original (30), Vibrant Neon (30), SPECTRA —
-The Chromatic Atlas (20), SPECTRA — Chromatic Anomalies (30). Original
-role order was `bg=p[0]`, `a=p[1]`, `ink=p[2]||p[1]`, `b=p[3]||p[2]`,
-`d=p[4]||p[1]` — a sixth palette colour was never drawn. One original
-palette (A30 "Atelier") is retained only as fallback when no external
-palette is supplied; the universal shell always supplies one.
+| id | Category | v2 treatment |
+|---|---|---|
+| 0 | Concentric Arch Portal | Banded portal arches with legs to a floor plane, receding inner arches, perspective floor, echo arcs |
+| 1 | Twin Opposing Corner Arches | Banded concentric rings from two opposite corners, overlapping with drop shadow, shaded cores |
+| 2 | Vertical Hairpin Ribbon | Contour-banded U-turn ribbons alternating up/down with sinuous sway, 2–4 across by aspect |
+| 3 | Horizontal Interference Waves | Full line field displaced by two-source wave interference, source rings |
+| 4 | Pinched Dumbbell Constellation | Chain of shaded pinched-neck dumbbells twisting along a wave, starfield |
+| 5 | Quarter-Circle Pinwheel Lattice | Pinwheel quarter-disc lattice (2×2 blocks, alternating polarity) + displaced hero pinwheel |
+| 6 | Vesica Flower Network | Exact flower-of-life lattice; lens petals filled and shaded inside the flower, fading outside |
+| 7 | Overlapping Striped Discs | Large overlapping discs, rotated stripes, half-disc arcs, spherical shading |
+| 8 | Horizon-Split Pinstripe Disc | Cut-stripe sun over a horizon bar, broken sea reflection, graduated sky lines |
+| 9 | Vertical Bisection Disc | Disc bisected and shifted, complementary pinstripes per half, colour block |
+| 10 | Layered Radial Curtain | 16–24 folded drapery layers filling the field, shaded |
+| 11 | Rising Sunburst | Alternating graded wedges to the frame, ringed sun, perspective sea with reflection |
+| 12 | Serpentine Contour Capsules | One boustrophedon capsule meander, contour-banded |
+| 13 | Variable Horizontal Wave Field | Filled strata with chirped frequency and growing amplitude, shaded bands |
+| 14 | Horizontal Bar Gradation | Geometric thickness gradation, shifted window, palette progression |
+| 15 | Concentric Target System | Banded main target, degree tick ring, crosshairs, satellite targets |
+| 16 | Alternating Half-Disc Moiré Tiles | Alternating half-discs with fine arcs + counter arcs (moiré) |
+| 17 | Expanded Circle-Flower Lattice | Staggered lattice of 6/8-circle rosettes expanding toward the centre |
+| 18 | Dumbbell and Dot Constellation | Molecular lattice of dumbbells, ringed nodes and dots |
+| 19 | Parallel-Line Elbow | 3–4 orthogonal line bundles with concentric rounded elbows |
+| 20 | Semicircle Block Mosaic | Quadtree block mosaic with oriented semicircles + echo arcs |
+| 21 | Vertical S-Wave Zebra | Filled zebra bands bent by a Gaussian S-envelope |
+| 22 | Perspective Checkerboard Tunnel | True receding rings, four checkered walls, depth fog, light at the end |
+| 23 | Diamond Compression Field | Line field squeezed through a rhombic lens, coloured inside, nested diamonds |
+| 24 | Nested Square Spiral | Tiled whirling squares (exact inscribed rotation, alternating chirality) |
+| 25 | Modular Grid Interruption | Precise module grid with a shrinking, rotating vortex interruption |
+| 26 | Orthogonal Crosshatch | Over/under woven threads with varying widths and shadows |
+| 27 | Curved Modular Tessellation | Smith–Truchet tiles with exact vertex-parity 2-colouring + contour arcs |
+| 28 | Warped Checkerboard | Vasarely bulge lens warping a checker with discs, spherical light |
+| 29 | Outlined Vesica Matrix | Contour-outlined lens matrix alternating orientation + offset hairline matrix |
+| 30 | Concentric Orbital Grid | Polar grid to the corners, dot lattice, banded orbits, shaded planets |
+| 31 | Interlocking Circle Rosette | Layered ribbon-lined circle rosettes, outer hairline rosette |
 
-## Palette role assignment (external palette)
+## Palette roles
 
-Universal palettes are not authored in the original role order, so roles
-are reassigned for ground/contrast identity (same house convention as
-Vortex Lines / Contour Field):
+- **Nocturne**: when the palette owns a genuinely dark colour (luminance < 64) it is the ground with seeded probability 60% (forced when the palette is dark overall); otherwise **Ivory Plate**: lightest = ground.
+- Ink = the opposite extreme (frame, lead motif colour); remaining colours cycle through the motif.
+- Shading and grain only mix palette colours (plus black/white at low alpha); every palette colour also appears as an exact swatch in the colour key.
 
-- **Ground (`bg`)**: darkest colour when the palette has a genuinely
-  dark colour (luminance < 64) — dark-ground pieces stay dark —
-  otherwise the lightest colour.
-- **Ink**: the opposite extreme; draws the double-rule frame and leads
-  the motif colour cycle, so frame/motif contrast against the ground is
-  maximal.
-- **`a`, `b`, `d`, …**: every remaining colour in supplied order,
-  following ink in the motif cycle. Original fixed 3-/4-colour cycles
-  (`[ink,a,b]`, `[ink,a,b,d]`) now cycle through all non-ground colours,
-  so large palettes distribute naturally. Original specific-role uses are
-  kept where they carry identity (two-colour checkerboard `[ink,a]`,
-  crosshatch `[ink,a]`/`[b,d]`, pinstripe `[bg,a,b]`, accent dots `d`,
-  fusion accents `a`/`b`).
-- **Guarantee pass**: sparse categories (e.g. the two-colour
-  checkerboard, the 4-quarter pinwheel) cannot naturally reach every
-  colour of a large palette. Any colour not yet drawn is added as a
-  small disc in a row along the bottom of the inner field, ringed in the
-  ground colour — the same accent language as the original fusion
-  dot/disc. Ground is always visible (margin outside the clip) and ink
-  always visible (frame).
-- No non-palette colours anywhere; this engine has no alpha/grain
-  blending to document. Duplicate palette entries are deduped
-  (case-insensitive); `coloursUsed` returns the unique palette colours
-  actually drawn, in supplied order.
-
-Identity flag (honest): ground selection by luminance extreme can invert
-a palette whose authored ground was a mid/saturated colour (e.g. some
-Vibrant Neon or pastel sets become dark-ground with light ink, or
-light-ground). Category geometry, frame, fusion accents and rhythm are
-unchanged.
-
-## Traits (exactly 4, all real)
+## Traits (4)
 
 | Trait | Value |
 |---|---|
-| Category | The drawn category name (one of the original 32); also returned as `pattern` |
+| Category | one of the 32 category names (also `pattern`) |
 | Palette | `options.paletteName` |
-| Fusion | Which original fusion accent was drawn: 0 = "Orbit Dot", 1 = "Baseline Rules", 2 = "Corner Disc" (names added by the adapter to describe the unnamed original accents; the drawn element is the original one) |
-| Radius | `R` as % of the inner field's short edge, rounded (original range 23–35%) |
+| Fusion | Orbit Dot / Baseline Rules / Corner Disc |
+| Plate | Nocturne or Ivory Plate · Radius NN% (hero radius as % of the field's short edge, 30–42%) |
 
-## Aspect-ratio handling
+## Verification (`tools/finite-infinity-check.js`)
 
-Fills the full `width × height` at 1:1, 16:9, 9:16, 4:3, 3:4, 7:5, 5:7
-(and any other ratio) with no distortion or cropping of the composition:
+`NODE_PATH=<dir with puppeteer-core> node tools/finite-infinity-check.js --sheet out.png`
 
-- Frame insets and inner-field margin scale with the short edge
-  (original 42/400 margin, 14/400 and 21/400 frame insets), so the
-  framed-poster identity holds at every ratio; the inner field itself
-  fills the remaining width × height.
-- Stroke widths and radial-motif sizes scale with
-  `s = min(W/316, H/416)` (original inner field 316×416), so circles,
-  discs, arches, rosettes, targets and nested squares stay undistorted;
-  centred radial motifs sit in the field like the original poster
-  centrepiece.
-- Spreading motifs use field fractions: ribbons/S-waves span the height
-  with x-spacing as a width fraction, waves/bars span the width, elbows
-  and capsules spread by width/height fractions, dumbbell/disc/dot rows
-  spread horizontally with undistorted radii.
-- Counts adapt: grid/tile/mosaic/checkerboard/tessellation columns and
-  rows scale with the square root of the aspect change relative to the
-  original 316×416 field (cells keep roughly original proportions);
-  wave/bar row counts grow for taller-than-original fields; crosshatch
-  line counts adapt per axis at original spacing. Cell-sized elements
-  (half-discs, semicircles, checker circles, tessellation ellipses)
-  size from the adapted cell.
-- Original quirks preserved: pinstripe lines extend past the disc onto
-  the ground, elbow/diamond/vesica motifs clip at the inner field edge,
-  fusion accents sit at fixed field fractions.
-
-## Verification
-
-- `node --check` passes; no `Math.random`, no `document`/DOM in module.
-- Stub-canvas harness (records fill/stroke colours and all path ops,
-  supports `ellipse`/`bezierCurveTo`/`roundRect`/`clip`/transforms):
-  all 7 ratios (long edge 512) × 2 palettes (2-colour duo, 6-colour)
-  × 2 seeds, plus an 800-render sweep at 410×512 and 512×288 with both
-  palettes — 828 renders total, 0 failures: non-blank op logs, same seed
-  identical op hash and identical return value, different seeds differ,
-  every unique palette colour present in recorded fills/strokes, no
-  non-palette colours, exactly 4 traits with Palette =
-  `options.paletteName`, `coloursUsed` = all unique palette colours.
-  All 32 categories were exercised across the sweep. Null-palette
-  fallback also exercised (Atelier, all 6 colours used).
-- Not verified: real browser rendering/pixels (no headless browser in
-  this environment); visual check of the guarantee-disc row and of
-  landscape centred motifs still owed in a browser.
-
+- 26 engines generate through the shell with 0 page/console errors.
+- 32 families × 7 ratios × 3 palettes + 200 random = 872 renders: 0 unpainted pixels, 4 traits, exact determinism, every palette colour present in pixels (ΔRGB ≤ 10), forcePattern verified.
+- 4K renders (4096 long edge, 1:1/16:9/9:16): 68–363 ms per family (limit 1.5 s).
 
 ---
 
