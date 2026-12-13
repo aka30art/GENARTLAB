@@ -16,11 +16,14 @@
 // wash. A tiny registration key (every palette colour) sits in the bottom
 // margin and a mono archival grain (+/-2 levels) finishes the print.
 //
-// Families (8; forcePattern ids in brackets):
+// Families (12; forcePattern ids in brackets):
 //   Rotation Veil [rotation-veil]       Chromatic Spirala [chromatic-spirala]
 //   Stadium Prism [stadium-prism]       Slinky Rings [slinky-rings]
 //   Stepped Strokes [stepped-strokes]   Horizon Mirrors [horizon-mirrors]
 //   Conical Coins [conical-coins]       Offset Echoes [offset-echoes]
+//   Silk Pleats [silk-pleats]           Cosmic Lotus [cosmic-lotus]
+//   Silk Dunes [silk-dunes]             Torus Veil [torus-veil]
+//   (families 9-12 added 13 Dec 2026 for the 12-family minimum)
 // Traits (exactly 4): Family, Palette, Ground (Paper Veil / Obsidian Veil),
 // Optics (real seeded parameters, e.g. "36 Layers · 140° Sweep").
 (function () {
@@ -34,7 +37,11 @@
     { id: 'stepped-strokes', name: 'Stepped Strokes', w: 5 },
     { id: 'horizon-mirrors', name: 'Horizon Mirrors', w: 5 },
     { id: 'conical-coins', name: 'Conical Coins', w: 5 },
-    { id: 'offset-echoes', name: 'Offset Echoes', w: 5 }
+    { id: 'offset-echoes', name: 'Offset Echoes', w: 5 },
+    { id: 'silk-pleats', name: 'Silk Pleats', w: 5 },
+    { id: 'cosmic-lotus', name: 'Cosmic Lotus', w: 5 },
+    { id: 'silk-dunes', name: 'Silk Dunes', w: 5 },
+    { id: 'torus-veil', name: 'Torus Veil', w: 5 }
   ];
   var TAU = Math.PI * 2, HP = Math.PI / 2;
 
@@ -459,9 +466,135 @@
     return nb + ' Blades · ' + sweepDeg + '° Sweep';
   }
 
+  // 9. Silk Pleats — draped accordion sheets, each facet a lit or shaded gradient fold
+  function famPleats(ctx, C, rng, W, H, S, dark) {
+    var list = C.glow, ph = rng(), span = rng.range(0.5, 1.0), horiz = W >= H, LW = horiz ? W : H, LH = horiz ? H : W;
+    ctx.save();
+    if (!horiz) { ctx.translate(W, 0); ctx.rotate(HP); }
+    var sheets = rng.int(2, 3), m = rng.int(14, 26), fw = LW * 1.1 / m, skew = fw * rng.range(0.25, 0.55), totalF = 0;
+    var lw = Math.max(0.6, S * 0.0011);
+    for (var s = 0; s < sheets; s++) {
+      var yc = LH * (sheets === 1 ? 0.5 : 0.22 + 0.56 * s / (sheets - 1)) + LH * rng.range(-0.05, 0.05), T = LH * rng.range(0.36, 0.5);
+      var A = LH * rng.range(0.06, 0.14), fr = rng.range(1.2, 2.6) * TAU / LW, p0 = rng() * TAU, x0 = -LW * 0.05 - rng() * fw;
+      var c0 = ph + s * 0.33;
+      ctx.globalCompositeOperation = dark ? 'screen' : 'source-over';
+      for (var i = 0; i < m + 1; i++) {
+        var xa = x0 + i * fw, xb = xa + fw, sa = i % 2 ? skew : -skew, sb = -sa;
+        var ta = yc - T / 2 + A * Math.sin(xa * fr + p0), tb = yc - T / 2 + A * Math.sin(xb * fr + p0);
+        var ba = yc + T / 2 + A * 0.7 * Math.sin(xa * fr + p0 + 0.6), bb = yc + T / 2 + A * 0.7 * Math.sin(xb * fr + p0 + 0.6);
+        ctx.beginPath(); ctx.moveTo(xa + sa, ta); ctx.lineTo(xb + sb, tb); ctx.lineTo(xb - sb, bb); ctx.lineTo(xa - sa, ba); ctx.closePath();
+        var base = ramp(list, c0 + i / m * span), lit = i % 2 === 0;
+        var g = ctx.createLinearGradient(xa, 0, xb, 0);
+        g.addColorStop(0, css(lit ? lerp(base, C.light, 0.3) : lerp(base, C.dark, 0.2)));
+        g.addColorStop(0.55, css(base));
+        g.addColorStop(1, css(lit ? base : lerp(base, C.dark, 0.4)));
+        ctx.globalAlpha = s === 0 ? 0.92 : (dark ? 0.62 : 0.7); ctx.fillStyle = g; ctx.fill();
+        ctx.globalAlpha = dark ? 0.3 : 0.22; ctx.strokeStyle = css(lit ? C.light : C.dark); ctx.lineWidth = lw; ctx.stroke();
+        totalF++;
+      }
+    }
+    ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    return sheets + ' Sheets · ' + m + ' Pleats';
+  }
+
+  // 10. Cosmic Lotus — whorls of translucent gradient petals around a glowing core
+  function famLotus(ctx, C, rng, W, H, S, dark) {
+    var list = C.glow, ph = rng(), cx = W / 2, cy = H / 2 + S * rng.range(-0.02, 0.04);
+    var whorls = rng.int(3, 5), np = rng.pick([6, 8, 10, 12]), Rmax = Math.min(S * rng.range(0.44, 0.5), Math.max(W, H) * 0.47), a0 = rng() * TAU;
+    var halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, Rmax * 1.25), hc = ramp(list, ph + 0.5);
+    halo.addColorStop(0, css(hc, dark ? 0.35 : 0.18)); halo.addColorStop(1, css(hc, 0));
+    ctx.fillStyle = halo; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = dark ? 'screen' : 'source-over';
+    var lw = Math.max(0.6, S * 0.0012), petals = 0;
+    for (var w = whorls - 1; w >= 0; w--) {
+      var t = w / Math.max(1, whorls - 1), L = Rmax * (0.36 + 0.64 * t), wid = L * rng.range(0.3, 0.42) * (w === 0 ? 1.15 : 1), cnt = np + (w % 2 ? 0 : 0);
+      for (var i = 0; i < cnt; i++) {
+        var a = a0 + (i + (w % 2) * 0.5) * TAU / cnt, ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux;
+        var tx = cx + ux * L, ty = cy + uy * L, mx = cx + ux * L * 0.55, my = cy + uy * L * 0.55;
+        ctx.beginPath(); ctx.moveTo(cx, cy);
+        ctx.quadraticCurveTo(mx + nx * wid, my + ny * wid, tx, ty);
+        ctx.quadraticCurveTo(mx - nx * wid, my - ny * wid, cx, cy); ctx.closePath();
+        var g = ctx.createLinearGradient(cx, cy, tx, ty);
+        addStops(g, list, ph + t * 0.6 + i / cnt * 0.25, 0.45, 5);
+        ctx.globalAlpha = dark ? 0.42 : 0.4 + 0.15 * (1 - t); ctx.fillStyle = g; ctx.fill();
+        ctx.globalAlpha = dark ? 0.35 : 0.3; ctx.strokeStyle = css(dark ? C.light : lerp(C.dark, C.Grgb, 0.3)); ctx.lineWidth = lw; ctx.stroke();
+        // midrib
+        ctx.beginPath(); ctx.moveTo(cx + ux * L * 0.12, cy + uy * L * 0.12); ctx.lineTo(cx + ux * L * 0.9, cy + uy * L * 0.9);
+        ctx.globalAlpha = 0.22; ctx.strokeStyle = css(C.light); ctx.stroke();
+        petals++;
+      }
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    var cr = Rmax * 0.13, cg = ctx.createRadialGradient(cx - cr * 0.3, cy - cr * 0.3, cr * 0.05, cx, cy, cr);
+    cg.addColorStop(0, css(C.light)); cg.addColorStop(0.5, css(ramp(list, ph))); cg.addColorStop(1, css(lerp(ramp(list, ph + 0.3), C.dark, 0.3)));
+    ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(cx, cy, cr, 0, TAU); ctx.fillStyle = cg; ctx.fill();
+    // stamen ring
+    var ns = np * 2;
+    for (var k = 0; k < ns; k++) { var aa = a0 + k * TAU / ns; ctx.beginPath(); ctx.arc(cx + Math.cos(aa) * cr * 1.35, cy + Math.sin(aa) * cr * 1.35, cr * 0.09, 0, TAU); ctx.fillStyle = css(ramp(list, ph + k / ns)); ctx.fill(); }
+    return whorls + ' Whorls · ' + petals + ' Petals';
+  }
+
+  // 11. Silk Dunes — stacked translucent wave sheets receding to a luminous horizon
+  function famDunes(ctx, C, rng, W, H, S, dark) {
+    var list = C.glow, ph = rng(), span = rng.range(0.6, 1.1), n = rng.int(7, 13), top = H * rng.range(0.22, 0.34);
+    var sunR = S * rng.range(0.12, 0.2), sx = W * rng.range(0.25, 0.75), sy = top + S * rng.range(-0.02, 0.06);
+    var sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, sunR * 2.6), scol = ramp(list, ph + 0.15);
+    sg.addColorStop(0, css(lerp(scol, C.light, 0.35), dark ? 0.9 : 0.85)); sg.addColorStop(0.38, css(scol, dark ? 0.6 : 0.5)); sg.addColorStop(1, css(scol, 0));
+    ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
+    var lw = Math.max(0.8, S * 0.0016), steps = Math.max(64, Math.round(W / 6));
+    for (var i = 0; i < n; i++) {
+      var t = i / (n - 1), yb = top + (H - top) * Math.pow(t, 1.25) * 0.92, A = S * (0.02 + 0.07 * t) * rng.range(0.7, 1.3);
+      var f1 = rng.range(1.2, 3.4) * TAU / W * (1.3 - t * 0.5), f2 = f1 * rng.range(1.7, 2.6), p1 = rng() * TAU, p2 = rng() * TAU, sk = rng.range(0.25, 0.55);
+      var yAt = function (x) { var s1 = Math.sin(x * f1 + p1); return yb - A * (s1 + sk * Math.sin(x * f2 + p2)) - A * 0.4 * s1 * s1; };
+      ctx.beginPath(); ctx.moveTo(-2, H + 2);
+      for (var k = 0; k <= steps; k++) { var x = -2 + (W + 4) * k / steps; ctx.lineTo(x, yAt(x)); }
+      ctx.lineTo(W + 2, H + 2); ctx.closePath();
+      var c = ramp(list, ph + 0.3 + t * span), g = ctx.createLinearGradient(0, yb - A * 1.6, 0, Math.min(H, yb + (H - top) * 0.45));
+      g.addColorStop(0, css(lerp(c, C.light, dark ? 0.15 : 0.25))); g.addColorStop(0.35, css(c)); g.addColorStop(1, css(lerp(c, dark ? C.dark : C.Grgb, 0.6)));
+      ctx.globalAlpha = 0.55 + 0.4 * t; ctx.fillStyle = g; ctx.fill();
+      ctx.beginPath();
+      for (k = 0; k <= steps; k++) { var x2 = -2 + (W + 4) * k / steps; if (k) ctx.lineTo(x2, yAt(x2)); else ctx.moveTo(x2, yAt(x2)); }
+      ctx.globalAlpha = dark ? 0.55 : 0.45; ctx.strokeStyle = css(dark ? C.light : lerp(C.light, c, 0.2)); ctx.lineWidth = lw; ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    return n + ' Dunes · ' + (sx < W / 3 ? 'West' : sx > W * 2 / 3 ? 'East' : 'Zenith') + ' Sun';
+  }
+
+  // 12. Torus Veil — a ring of translucent meridian loops forming a tilted silk torus
+  function famTorus(ctx, C, rng, W, H, S, dark) {
+    var list = C.glow, ph = rng(), n = rng.int(26, 44), tilt = rng.range(0.85, 1.25), ratio = rng.range(0.3, 0.46), spin = rng() * TAU;
+    var ca = Math.cos(tilt), sa = Math.sin(tilt), Rt = 1, r = ratio;
+    var exX = Rt + r, exY = (Rt + r) * ca + r * sa, sc = Math.min(W * 0.44 / exX, H * 0.42 / exY), cx = W / 2, cy = H / 2;
+    var lw = Math.max(1, S * rng.range(0.007, 0.012)), loops = [];
+    for (var i = 0; i < n; i++) { var th = spin + i * TAU / n; loops.push({ th: th, d: Math.sin(th), t: i / n }); }
+    loops.sort(function (a, b) { return a.d - b.d; });
+    // floor shadow
+    var shg = ctx.createRadialGradient(cx, cy + exY * sc * 0.95, 0, cx, cy + exY * sc * 0.95, exX * sc);
+    shg.addColorStop(0, css(dark ? [0, 0, 0] : C.dark, dark ? 0.35 : 0.12)); shg.addColorStop(1, css(dark ? [0, 0, 0] : C.dark, 0));
+    ctx.save(); ctx.translate(0, cy + exY * sc * 0.95); ctx.scale(1, 0.22); ctx.translate(0, -(cy + exY * sc * 0.95)); ctx.fillStyle = shg; ctx.fillRect(0, 0, W, H * 5); ctx.restore();
+    ctx.globalCompositeOperation = dark ? 'screen' : 'source-over';
+    ctx.lineJoin = 'round';
+    loops.forEach(function (q) {
+      var ct = Math.cos(q.th), st = Math.sin(q.th), ox = cx + Rt * ct * sc, oy = cy + Rt * st * ca * sc;
+      var ux = r * ct * sc, uy = r * st * ca * sc, vy = -r * sa * sc;
+      ctx.beginPath();
+      for (var k = 0; k <= 48; k++) { var f = k * TAU / 48, px = ox + ux * Math.cos(f), py = oy + uy * Math.cos(f) + vy * Math.sin(f); if (k) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
+      ctx.closePath();
+      var g = ctx.createLinearGradient(ox - Math.abs(ux) - 1, oy + vy, ox + Math.abs(ux) + 1, oy - vy);
+      addStops(g, list, ph + q.t * 1.4, 0.3, 4);
+      var front = (q.d + 1) / 2;
+      ctx.globalAlpha = (dark ? 0.16 : 0.13) + 0.1 * front; ctx.fillStyle = g; ctx.fill();
+      ctx.globalAlpha = 0.5 + 0.45 * front; ctx.strokeStyle = g; ctx.lineWidth = lw * (0.7 + 0.7 * front); ctx.stroke();
+      ctx.globalAlpha = 0.25 * front; ctx.strokeStyle = css(C.light); ctx.lineWidth = Math.max(0.5, lw * 0.18); ctx.stroke();
+    });
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    return n + ' Loops · ' + Math.round(tilt * 180 / Math.PI) + '° Tilt';
+  }
+
   var IMPL = {
     'rotation-veil': famRotation, 'chromatic-spirala': famSpirala, 'stadium-prism': famStadium, 'slinky-rings': famSlinky,
-    'stepped-strokes': famStrokes, 'horizon-mirrors': famHorizon, 'conical-coins': famCoins, 'offset-echoes': famEchoes
+    'stepped-strokes': famStrokes, 'horizon-mirrors': famHorizon, 'conical-coins': famCoins, 'offset-echoes': famEchoes,
+    'silk-pleats': famPleats, 'cosmic-lotus': famLotus, 'silk-dunes': famDunes, 'torus-veil': famTorus
   };
 
   /* ---------- registration key + archival grain ---------- */

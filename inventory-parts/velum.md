@@ -63,3 +63,7 @@ Where KAPSULA is flat-colour screenprint geometry, VELUM is optical silk:
 - 4K renders take 135–725 ms (limit 1.5 s).
 - `node tools/family-export-check.js` (now 28 engines, 230 families) passes;
   "One per family" for VELUM exports 8 PNGs = 8 families, each in a different palette.
+
+## 12-family minimum (13 Dec 2026)
+
+Silk Pleats [silk-pleats], Cosmic Lotus [cosmic-lotus], Silk Dunes [silk-dunes], Torus Veil [torus-veil] — same gradient sampler (ramp/addStops over the hue-ordered glow list), alpha layering (screen on Obsidian Veil), registration key and archival grain. The engine now exposes 12 families (families: [{id, name}] and options.forcePattern).

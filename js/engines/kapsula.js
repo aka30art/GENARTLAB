@@ -18,11 +18,14 @@
 // mono print grain (+/-2 levels) is applied, so every palette colour stays
 // present in the pixels.
 //
-// Families (8; forcePattern ids in brackets):
+// Families (12; forcePattern ids in brackets):
 //   Capsule Totem [capsule-totem]     Circular Lock [circular-lock]
 //   Serpent Chain [serpent-chain]     Spandrel Dance [spandrel-dance]
 //   Monolith Blocks [monolith-blocks] Perspektiva Grid [perspektiva-grid]
 //   Tromino Mosaic [tromino-mosaic]   Horizon Totem [horizon-totem]
+//   Aperture Targets [aperture-targets] Diagonal Weave [diagonal-weave]
+//   Ziggurat Steps [ziggurat-steps]   Rainbow Arches [rainbow-arches]
+//   (families 9-12 added 13 Dec 2026 for the 12-family minimum)
 // Traits (exactly 4): Family, Palette, Ground (Paper Plate / Obsidian),
 // Structure (real seeded parameters, e.g. "3×2 Grid · Tight").
 (function () {
@@ -36,7 +39,11 @@
     { id: 'monolith-blocks', name: 'Monolith Blocks', w: 5 },
     { id: 'perspektiva-grid', name: 'Perspektiva Grid', w: 5 },
     { id: 'tromino-mosaic', name: 'Tromino Mosaic', w: 5 },
-    { id: 'horizon-totem', name: 'Horizon Totem', w: 5 }
+    { id: 'horizon-totem', name: 'Horizon Totem', w: 5 },
+    { id: 'aperture-targets', name: 'Aperture Targets', w: 5 },
+    { id: 'diagonal-weave', name: 'Diagonal Weave', w: 5 },
+    { id: 'ziggurat-steps', name: 'Ziggurat Steps', w: 5 },
+    { id: 'rainbow-arches', name: 'Rainbow Arches', w: 5 }
   ];
   var TAU = Math.PI * 2, HP = Math.PI / 2;
 
@@ -654,9 +661,169 @@
     return rows + ' Tree Rows · ' + (sy + sr > hz ? 'Setting Sun' : 'High Sun');
   }
 
+  // 9. Aperture Targets — concentric Bauhaus target / aperture rings on the module grid
+  function famTargets(g, C, rng, W, H, S) {
+    var n = rng.int(2, 3), G = grid(W, H, S, rng.range(0.07, 0.085), n), rings = rng.int(3, 5);
+    var drift = rng() * TAU, kinds = shuffle(rng, ['target', 'drift', 'aperture', 'half', 'target', 'drift', 'aperture', 'split']);
+    var bgs = [], r, c, apert = 0;
+    for (r = 0; r < G.rows; r++) { bgs.push([]); for (c = 0; c < G.cols; c++) {
+      var x = G.xs[c], y = G.ys[r], w = G.xs[c + 1] - x, h = G.ys[r + 1] - y, u = Math.min(w, h), cx = x + w / 2, cy = y + h / 2;
+      var nb = []; if (r) nb.push(bgs[r - 1][c]); if (c) nb.push(bgs[r][c - 1]);
+      var bg = C.pick(nb, { allowGround: rng() < 0.25 }); bgs[r].push(bg);
+      g.rect(x, y, w, h, bg);
+      var k = kinds[(r * G.cols + c + r) % kinds.length], R = u * 0.44, prev = bg, a = drift + (r * 0.9 - c * 1.3);
+      var q = rng.int(0, 3), col, i;
+      if (k === 'half') {
+        var hx = [cx, x + w, cx, x][q], hy = [y, cy, y + h, cy][q];
+        for (i = 0; i < rings + 1; i++) { col = C.pick([prev, bg]); g.half(hx, hy, u / 2 * (1 - i / (rings + 1)), [0, HP, Math.PI, -HP][q], col); prev = col; }
+        g.half(hx, hy, u / 2 / (rings + 1) * 0.55, [0, HP, Math.PI, -HP][q], bg);
+        continue;
+      }
+      for (i = 0; i < rings; i++) {
+        var rk = R * (1 - i / rings), off = k === 'drift' ? (R - rk) * 0.5 : 0;
+        col = C.pick([prev, bg]);
+        if (k === 'split' && i % 2 === 1) { g.half(cx, cy, rk, q * HP, col); g.half(cx, cy, rk, q * HP + Math.PI, C.pick([col, prev])); }
+        else g.disc(cx + Math.cos(a) * off, cy + Math.sin(a) * off, rk, col);
+        prev = col;
+      }
+      var cr = R / rings * 0.55, ex = k === 'drift' ? Math.cos(a) * R * 0.5 * (1 - 1 / rings) : 0, ey = k === 'drift' ? Math.sin(a) * R * 0.5 * (1 - 1 / rings) : 0;
+      g.disc(cx + ex, cy + ey, cr, C.pick([prev]));
+      if (k === 'aperture') {
+        // a quadrant shutter cut back to the tile ground, with a pupil disc on its corner
+        g.quarter(cx, cy, R * 1.02, q * HP, bg);
+        g.disc(cx, cy, cr * 0.8, C.pick([bg]));
+        apert++;
+      }
+    } }
+    // registration crosshair studs on the seams
+    var st = Math.max(1, Math.round(G.cols * G.rows / 4));
+    for (var s2 = 0; s2 < st && G.cols > 1 && G.rows > 1; s2++) {
+      var ci = rng.int(1, G.cols - 1), ri = rng.int(1, G.rows - 1);
+      g.disc(G.xs[ci], G.ys[ri], G.u * 0.07, C.pick([bgs[ri - 1][ci - 1], bgs[ri][ci]]));
+    }
+    return G.cols + '×' + G.rows + ' Targets · ' + rings + ' Rings' + (apert ? ' · ' + apert + (apert > 1 ? ' Apertures' : ' Aperture') : '');
+  }
+
+  // 10. Diagonal Weave — staggered Swiss 45° bars woven over/under
+  function famWeave(g, C, rng, W, H, S) {
+    var B = panel(W, H, S, rng.range(0.07, 0.085)), Sh = Math.min(B.w, B.h);
+    var bg = C.pick([C.G], { allowGround: rng() < 0.45 });
+    g.rect(B.x, B.y, B.w, B.h, bg);
+    g.clip(B.x, B.y, B.w, B.h);
+    var nS = rng.int(5, 8), p = Sh / nS * Math.SQRT2 * 0.72, bw = p * rng.range(0.6, 0.76), ctx = g.ctx;
+    var nA = rng() < 0.5 ? 2 : 3, ca = [], cb = [], i, j;
+    for (i = 0; i < nA; i++) ca.push(C.pick(ca.concat([bg])));
+    for (i = 0; i < nA; i++) cb.push(C.pick(cb.concat([bg]).concat(ca)));
+    var dirn = rng() < 0.5 ? 1 : -1, ext = Math.hypot(B.w, B.h) / 2 + p * 2, m = Math.ceil(ext / p) + 1;
+    var basket = rng() < 0.4, stud = C.pick([bg]);
+    var colA = function (i) { return ca[((i % nA) + nA) % nA]; }, colB = function (j) { return cb[((j % nA) + nA) % nA]; };
+    var over = function (i, j) { return basket ? ((Math.floor(i / 2) + Math.floor(j / 2)) % 2 === 0) : ((i + j) % 2 === 0); };
+    ctx.save(); ctx.translate(B.x + B.w / 2, B.y + B.h / 2); ctx.rotate(dirn * Math.PI / 4);
+    for (i = -m; i <= m; i++) g.rect(i * p - bw / 2, -ext, bw, ext * 2, colA(i));
+    for (j = -m; j <= m; j++) g.rect(-ext, j * p - bw / 2, ext * 2, bw, colB(j));
+    for (i = -m; i <= m; i++) for (j = -m; j <= m; j++) if (over(((i % 4) + 4) % 4, ((j % 4) + 4) % 4)) g.rect(i * p - bw / 2, j * p - bw / 2, bw, bw, colA(i));
+    // open-weave studs in the gaps
+    var studs = 0;
+    for (i = -m; i <= m; i++) for (j = -m; j <= m; j++) if (((i * 3 + j * 5) % 7 + 7) % 7 === 0) { g.disc(i * p + p / 2, j * p + p / 2, (p - bw) * 0.32, stud); studs++; }
+    ctx.restore();
+    g.unclip();
+    return nS + '-Bar ' + (basket ? 'Basket' : 'Plain') + ' Weave · ' + (nA * 2) + ' Inks';
+  }
+
+  // 11. Ziggurat Steps — stepped pyramid totems with stair spines and a sun disc
+  function famZiggurat(g, C, rng, W, H, S) {
+    var B = panel(W, H, S, rng.range(0.07, 0.085)), land = B.w >= B.h * 1.05;
+    var sky = C.pick([C.G], { allowGround: rng() < 0.3 }), floorC = C.pick([sky]);
+    g.rect(B.x, B.y, B.w, B.h, sky);
+    g.clip(B.x, B.y, B.w, B.h);
+    var base = B.y + B.h * rng.range(0.8, 0.86), nz = land ? (B.w / B.h > 1.5 ? 3 : rng.int(2, 3)) : rng.int(1, 2);
+    var sun = C.pick([sky, floorC]), sr = Math.min(B.w, B.h) * rng.range(0.13, 0.19), sx = B.x + B.w * rng.range(0.2, 0.8), sy = B.y + B.h * rng.range(0.16, 0.3);
+    g.disc(sx, sy, sr, sun);
+    if (rng() < 0.6) { var rc = C.pick([sun, sky]), nr = rng.int(3, 4); for (var q = 1; q <= nr; q++) g.rect(sx - sr * 1.4, sy + sr * (q / (nr + 1) * 2 - 1) - sr * 0.06, sr * 2.8, sr * 0.12, sky); g.disc(sx, sy, sr * 0.34, rc); }
+    g.rect(B.x, base, B.w, B.h, floorC);
+    var order = [], i;
+    for (i = 0; i < nz; i++) order.push(i);
+    var slot = B.w / nz, centreIdx = (nz - 1) / 2, zs = [];
+    for (i = 0; i < nz; i++) {
+      var big = nz === 1 ? 1 : 1 - Math.abs(i - centreIdx) / Math.max(1, centreIdx) * 0.32;
+      var bwid = Math.min(slot * (nz === 1 ? 0.86 : 1.12), B.w * 0.9) * big, ht = (base - B.y) * rng.range(0.52, 0.66) * big;
+      zs.push({ cx: B.x + slot * (i + 0.5), w: bwid, h: ht, big: big });
+    }
+    zs.sort(function (a, b) { return a.big - b.big; });
+    var totalSteps = 0;
+    zs.forEach(function (z) {
+      var ns = rng.int(4, 7), sh = z.h / ns, inset = z.w * (0.5 - 0.11) / ns, ca = C.pick([sky, floorC]), cb = C.pick([sky, ca, floorC]), stairC = C.pick([ca, cb]);
+      totalSteps += ns;
+      for (var s = 0; s < ns; s++) {
+        var ww = z.w - 2 * inset * s, yy = base - sh * (s + 1);
+        g.rect(z.cx - ww / 2, yy, ww, sh + 1, s % 2 ? cb : ca);
+      }
+      // shrine on the summit: a half disc
+      var topW = z.w - 2 * inset * (ns - 1);
+      g.half(z.cx, base - z.h, topW * 0.3, Math.PI, cb === ca ? stairC : (ns % 2 ? cb : ca));
+      // central stair spine: treads
+      var spW = Math.max(topW * 0.32, z.w * 0.07), nt = ns * 2;
+      g.rect(z.cx - spW / 2, base - z.h, spW, z.h, stairC);
+      for (var t = 0; t < nt; t += 2) g.rect(z.cx - spW / 2, base - z.h + t * z.h / nt, spW, z.h / nt * 0.5, C.pick([stairC]));
+    });
+    // floor coursing lines
+    var fl = rng.int(2, 3);
+    for (i = 1; i <= fl; i++) g.rect(B.x, base + (B.y + B.h - base) * i / (fl + 1), B.w, Math.max(1, S * 0.004), C.pick([floorC]));
+    g.unclip();
+    return nz + (nz > 1 ? ' Ziggurats' : ' Ziggurat') + ' · ' + totalSteps + ' Steps';
+  }
+
+  // 12. Rainbow Arches — nested Bauhaus arch portals and semicircle rainbows
+  function famArches(g, C, rng, W, H, S) {
+    var n = rng.int(2, 4), G = grid(W, H, S, rng.range(0.07, 0.085), n), bands = rng.int(3, 5), ctx = g.ctx;
+    var occ = [], tiles = [], r, c, i;
+    for (r = 0; r < G.rows; r++) { occ.push([]); for (c = 0; c < G.cols; c++) occ[r].push(-1); }
+    for (r = 0; r < G.rows; r++) for (c = 0; c < G.cols; c++) {
+      if (occ[r][c] >= 0) continue;
+      var span = null, roll = rng();
+      if (roll < 0.38 && c + 1 < G.cols && occ[r][c + 1] < 0) span = 'h';
+      else if (roll < 0.62 && r + 1 < G.rows && occ[r + 1][c] < 0) span = 'v';
+      var t = { r: r, c: c, r2: r + (span === 'v' ? 1 : 0), c2: c + (span === 'h' ? 1 : 0), span: span };
+      occ[t.r][t.c] = occ[t.r2][t.c2] = tiles.length; tiles.push(t);
+    }
+    var ph = rng() * TAU, rain = 0;
+    tiles.forEach(function (t) {
+      var x = G.xs[t.c], y = G.ys[t.r], w = G.xs[t.c2 + 1] - x, h = G.ys[t.r2 + 1] - y;
+      var nb = [];
+      tiles.forEach(function (o) { if (o.bg && !(o.r > t.r2 + 1 || o.r2 < t.r - 1 || o.c > t.c2 + 1 || o.c2 < t.c - 1)) nb.push(o.bg); });
+      var bg = t.bg = C.pick(nb, { allowGround: rng() < 0.2 }), prev = bg, col;
+      g.rect(x, y, w, h, bg);
+      ctx.save(); ctx.translate(x + w / 2, y + h / 2);
+      var flip = Math.sin(t.c * 1.1 + t.r * 0.7 + ph) > 0;
+      if (t.span) {
+        // true semicircle rainbow: radius = short side, anchored on the long edge
+        ctx.rotate((t.span === 'h' ? 0 : HP) + (flip ? Math.PI : 0));
+        var u = Math.min(w, h);
+        for (i = 0; i < bands; i++) { col = C.pick([prev, bg]); g.half(0, u / 2, u * (1 - i / (bands + 0.6)), Math.PI, col); prev = col; }
+        g.half(0, u / 2, u * (1 - bands / (bands + 0.6)), Math.PI, bg);
+        g.disc(0, u / 2, u * 0.09, C.pick([bg]));
+        rain++;
+      } else {
+        // nested arch portal (rounded doorway bands), rotated in quarter turns
+        ctx.rotate((Math.floor((Math.sin(t.c * 0.8 - t.r * 1.2 + ph) + 1) * 2) % 4) * HP);
+        var s = Math.min(w, h), bwid = s / 2 / (bands + 0.8);
+        for (i = 0; i < bands; i++) {
+          var d = i * bwid, ww = s - 2 * d; col = C.pick([prev, bg]);
+          g.rrect(-s / 2 + d, -s / 2 + d, ww, s - d, [ww / 2, ww / 2, 0, 0], col); prev = col;
+        }
+        var dd = bands * bwid, w2 = s - 2 * dd;
+        g.rrect(-s / 2 + dd, -s / 2 + dd, w2, s - dd, [w2 / 2, w2 / 2, 0, 0], bg);
+        g.disc(0, -s / 2 + dd + w2 / 2, w2 * 0.22, C.pick([bg, prev]));
+      }
+      ctx.restore();
+    });
+    return G.cols + '×' + G.rows + ' Grid · ' + bands + ' Bands · ' + rain + (rain === 1 ? ' Rainbow' : ' Rainbows');
+  }
+
   var IMPL = {
     'capsule-totem': famTotem, 'circular-lock': famLock, 'serpent-chain': famSerpent, 'spandrel-dance': famSpandrel,
-    'monolith-blocks': famMonolith, 'perspektiva-grid': famPerspektiva, 'tromino-mosaic': famTromino, 'horizon-totem': famHorizon
+    'monolith-blocks': famMonolith, 'perspektiva-grid': famPerspektiva, 'tromino-mosaic': famTromino, 'horizon-totem': famHorizon,
+    'aperture-targets': famTargets, 'diagonal-weave': famWeave, 'ziggurat-steps': famZiggurat, 'rainbow-arches': famArches
   };
 
   /* ---------- registration key + print grain ---------- */

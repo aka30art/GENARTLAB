@@ -119,7 +119,7 @@ function inPageSuite() {
     if (r.n > 1 && r.distinctHashes < r.n) fail(`${r.id}: families are not visually distinct (${r.distinctHashes}/${r.n} distinct same-seed renders)`);
   });
   if (famReport.length !== 40) fail('expected 40 engines, found ' + famReport.length);
-  if (total !== 314) fail('expected 314 families in total, found ' + total);
+  if (total !== 327) fail('expected 327 families in total, found ' + total);
   ok(`${famReport.length} engines, ${total} families checked (forced, 3 aspect ratios each, painted + deterministic)`);
 
   // ---- 3: unforced regression vs reference ----
@@ -130,13 +130,23 @@ function inPageSuite() {
       const r = {};
       for (const id of Object.keys(S.E)) for (let k = 0; k < 4; k++)
         r[id + '#' + k] = S.draw(id, 'reg-' + k, S.ALL[(k * 37) % S.ALL.length], k % 2 ? '16:9' : '1:1', 200).h;
+      // forced renders of every family (catches changes to existing families of expanded engines)
+      for (const id of Object.keys(S.E)) (S.E[id].families || []).forEach((f, k) => {
+        r[id + '@' + f.id] = S.draw(id, 'regf-' + k, S.ALL[(k * 53) % S.ALL.length], '1:1', 160, f.id).h;
+      });
       return r;
     };
     const a = await page.evaluate(probe, inPageSuite.toString()), b = await refPage.evaluate(probe, inPageSuite.toString());
     // engines added since the reference (absent there) are new, not regressions
-    const diff = Object.keys(b).filter(k => a[k] !== b[k]);
+    // engines whose family list grew since the reference (12-family minimum, 13 Dec 2026): their
+    // unforced pick draws from more families so random output legitimately moves, but every
+    // reference family must still render byte-identically when forced
+    const EXPANDED = ['apeiron', 'alluvion', 'velum', 'kapsula'];
+    const diff = Object.keys(b).filter(k => a[k] !== b[k] && !(k.indexOf('#') > 0 && EXPANDED.includes(k.split('#')[0])));
+    const forcedN = Object.keys(b).filter(k => k.indexOf('@') > 0).length;
+    if (!diff.length) ok('forced renders of all ' + forcedN + ' reference families byte-identical (incl. existing families of expanded engines: ' + EXPANDED.join(', ') + ')');
     if (diff.length || Object.keys(b).some(k => !(k in a))) fail('unforced output differs from reference: ' + diff.join(', '));
-    else ok(`unforced random generation byte-identical to reference for ${Object.keys(b).length} renders (${Object.keys(b).length / 4} reference engines × 4; ${(Object.keys(a).length - Object.keys(b).length) / 4} new engine(s) not in the reference)`);
+    else ok(`unforced random generation byte-identical to reference for ${Object.keys(b).filter(k => k.indexOf('#') > 0 && !EXPANDED.includes(k.split('#')[0])).length} renders of unchanged engines; expanded engines (${EXPANDED.join(', ')}) verified via forced renders of every reference family`);
     await refPage.close();
   }
 
@@ -167,7 +177,7 @@ function inPageSuite() {
     return { label, btn, msg, file, pngs, traits, csv, dir };
   }
   const famTests = [
-    { engine: 'horiza', set: '__all__' }, { engine: 'tromina', set: '__all__' }, { engine: 'perspekt', set: '__all__' }, { engine: 'monolita', set: '__all__' }, { engine: 'spandra', set: '__all__' }, { engine: 'serpenta', set: '__all__' }, { engine: 'ronda', set: '__all__' }, { engine: 'totema', set: '__all__' }, { engine: 'catena', set: '__all__' }, { engine: 'weft', set: '__all__' }, { engine: 'circuita', set: '__all__' }, { engine: 'trakta', set: '__all__' }, { engine: 'velum', set: '__all__' }, { engine: 'kapsula', set: '__all__' }, { engine: 'lamella', set: '__all__' }, { engine: 'flyover', set: '__all__' }, { engine: 'spectra', set: '__all__' },
+    { engine: 'horiza', set: '__all__' }, { engine: 'tromina', set: '__all__' }, { engine: 'perspekt', set: '__all__' }, { engine: 'monolita', set: '__all__' }, { engine: 'spandra', set: '__all__' }, { engine: 'serpenta', set: '__all__' }, { engine: 'ronda', set: '__all__' }, { engine: 'totema', set: '__all__' }, { engine: 'catena', set: '__all__' }, { engine: 'weft', set: '__all__' }, { engine: 'circuita', set: '__all__' }, { engine: 'trakta', set: '__all__' }, { engine: 'velum', set: '__all__' }, { engine: 'kapsula', set: '__all__' }, { engine: 'apeiron', set: '__all__' }, { engine: 'alluvion', set: '__all__' }, { engine: 'lamella', set: '__all__' }, { engine: 'flyover', set: '__all__' }, { engine: 'spectra', set: '__all__' },
     { engine: 'virelith', set: '__all__' }, { engine: 'finite-infinity', set: '__all__' }, { engine: 'vortex-lines', set: '__all__' },
     { engine: 'lamella', set: 'nhl-teams' }, // 32 palettes >= 20
   ];

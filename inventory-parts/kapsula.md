@@ -72,3 +72,7 @@ pixels at distance ≤ 10.
 - `node tools/family-export-check.js` (now 27 engines, 222 families) also
   passes. "One per family" for KAPSULA exports 8 PNGs = 8 families, each in
   a different palette.
+
+## 12-family minimum (13 Dec 2026)
+
+Aperture Targets [aperture-targets], Diagonal Weave [diagonal-weave], Ziggurat Steps [ziggurat-steps], Rainbow Arches [rainbow-arches] — flat vector fills only (no gradients, blur, shadows or text), poster panel inset 7-8.5% of the short edge, colour roles via C.pick, printer's colour key and ±2-level grain unchanged. The engine now exposes 12 families (families: [{id, name}] and options.forcePattern).

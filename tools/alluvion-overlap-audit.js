@@ -9,7 +9,7 @@ const ROOT = path.resolve(__dirname, '..');
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : d; };
 const SEEDS = +opt('seeds', 4), SIZE = +opt('size', 640);
 const RATIOS = [[1, 1], [16, 9], [9, 16], [4, 3], [3, 4], [7, 5], [5, 7]];
-const FORMS = ['braided', 'meander', 'delta', 'switchback', 'archipelago', 'maelstrom', 'confluence', 'lagoon'];
+const FORMS = ['braided', 'meander', 'delta', 'switchback', 'archipelago', 'maelstrom', 'confluence', 'lagoon', 'gyre', 'pointbar', 'eddy', 'spring'];
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 (async () => {
   const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); });

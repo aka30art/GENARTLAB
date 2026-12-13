@@ -14,7 +14,9 @@
 //   * islands and ribbons share one light: ribbons cast a short carved
 //     shadow, islands (raised land) cast a longer one over the current.
 // Families (forcePattern ids): braided, meander, delta, switchback,
-// archipelago, maelstrom, confluence, lagoon.
+// archipelago, maelstrom, confluence, lagoon, gyre, pointbar, eddy, spring
+// (Tidal Gyres, Point Bar Bend, Vortex Street, Artesian Spring added 13 Dec
+// 2026 for the 12-family minimum).
 // Traits (4): Family, Palette, Packing (always "No-Overlap" — strictly
 // collision-free packing, graded Tight / Balanced / Open by the clean
 // clearance kept between neighbours), Relief (Engraved / Terraced / Coiled
@@ -40,14 +42,18 @@
 (function () {
   'use strict';
   var FAMILIES = [
-    { id: 'braided', name: 'Braided Channel', weight: 0.15 },
-    { id: 'meander', name: 'Meander Belt', weight: 0.14 },
-    { id: 'delta', name: 'Delta Fan', weight: 0.13 },
-    { id: 'switchback', name: 'Canyon Switchback', weight: 0.10 },
-    { id: 'archipelago', name: 'Archipelago', weight: 0.15 },
-    { id: 'maelstrom', name: 'Maelstrom', weight: 0.09 },
-    { id: 'confluence', name: 'Confluence', weight: 0.12 },
-    { id: 'lagoon', name: 'Still Lagoon', weight: 0.12 }
+    { id: 'braided', name: 'Braided Channel', weight: 0.105 },
+    { id: 'meander', name: 'Meander Belt', weight: 0.098 },
+    { id: 'delta', name: 'Delta Fan', weight: 0.091 },
+    { id: 'switchback', name: 'Canyon Switchback', weight: 0.07 },
+    { id: 'archipelago', name: 'Archipelago', weight: 0.105 },
+    { id: 'maelstrom', name: 'Maelstrom', weight: 0.063 },
+    { id: 'confluence', name: 'Confluence', weight: 0.084 },
+    { id: 'lagoon', name: 'Still Lagoon', weight: 0.084 },
+    { id: 'gyre', name: 'Tidal Gyres', weight: 0.075 },
+    { id: 'pointbar', name: 'Point Bar Bend', weight: 0.075 },
+    { id: 'eddy', name: 'Vortex Street', weight: 0.075 },
+    { id: 'spring', name: 'Artesian Spring', weight: 0.075 }
   ];
   var SCALES = [
     { name: 'Fine', weight: 0.32, wMin: 0.020, wMax: 0.030 },
@@ -187,7 +193,48 @@
           if (tryIsland(p[0], p[1], S * (rMin + rng() * (rMax - rMin)) * p[2])) placed++;
         }
       }
+      var gyCs = 1, gyPx = 0, gyPy = 0, pbSide = 1, pbDir = 1, pbX = 0, pbY = 0, edLam = 1, edA = 1, edG = 1, edX0 = 0, edV = [], spX = 0, spY = 0, spTw = 0;
       switch (fam.id) {
+        case 'gyre': {
+          gyCs = S * (0.3 + rng() * 0.14); gyPx = rng() * Math.PI; gyPy = rng() * Math.PI;
+          for (var gi = -8; gi <= 8; gi++) for (var gj = -8; gj <= 8; gj++) {
+            var glx = (Math.PI / 2 + gi * Math.PI - gyPx) * gyCs / Math.PI, gly = (Math.PI / 2 + gj * Math.PI - gyPy) * gyCs / Math.PI;
+            if (Math.abs(glx) > LA + gyCs * 0.3 || Math.abs(gly) > LC + gyCs * 0.3) continue;
+            if (rng() < 0.8) tryIsland(glx, gly, gyCs * (0.13 + rng() * 0.07), true);
+          }
+          break;
+        }
+        case 'pointbar': {
+          pbSide = rng() < 0.5 ? -1 : 1; pbDir = rng() < 0.5 ? -1 : 1;
+          pbX = (rng() - 0.5) * LA * 0.8; pbY = pbSide * (LC + S * (0.22 + rng() * 0.45));
+          var pbR0 = Math.abs(pbY) - LC;
+          tryIsland(pbX, pbY - pbSide * (pbR0 + S * (0.1 + rng() * 0.06)), S * (0.1 + rng() * 0.05));
+          scatter(Math.round(5 * areaF), 0.03, 0.07);
+          break;
+        }
+        case 'eddy': {
+          edLam = S * (0.42 + rng() * 0.18); edA = edLam * 0.281; edG = 1.1 + rng() * 0.5; edX0 = -LA + S * (0.2 + rng() * 0.1);
+          tryIsland(-LA + S * 0.02, 0, S * (0.11 + rng() * 0.04));
+          for (var ek = 0; ek < 14; ek++) {
+            var exk = edX0 + ek * edLam / 2, eyk = (ek % 2 ? 1 : -1) * edA;
+            if (exk > LA + edLam) break;
+            edV.push([exk, eyk, ek % 2 ? -1 : 1]);
+            if (ek % 2 === 0 || rng() < 0.6) tryIsland(exk, eyk, Math.max(minR, edA * (0.28 + rng() * 0.1)), true);
+          }
+          break;
+        }
+        case 'spring': {
+          spX = cx0 + (rng() - 0.5) * 0.24 * S; spY = cy0 + (rng() - 0.5) * 0.24 * S; spTw = (0.18 + rng() * 0.32) * (rng() < 0.5 ? -1 : 1);
+          islands.push(mkIsland(spX, spY, S * (0.07 + rng() * 0.03), false, 0));
+          var spN = 5 + Math.floor(rng() * 4), spR = S * (0.26 + rng() * 0.06), spA = rng() * 6.283;
+          for (var sk = 0; sk < spN; sk++) {
+            var sgx = spX + Math.cos(spA + sk * 6.283 / spN) * spR, sgy = spY + Math.sin(spA + sk * 6.283 / spN) * spR;
+            var sdx = sgx - cx0, sdy = sgy - cy0;
+            tryIsland(sdx * ca + sdy * sa, -sdx * sa + sdy * ca, S * (0.035 + rng() * 0.025));
+          }
+          scatter(Math.round(2 * areaF), 0.03, 0.05);
+          break;
+        }
         case 'braided': scatter(Math.round(9 * areaF), 0.03, 0.065); break;
         case 'meander':
           for (var j = -6; j <= 6; j++) {
@@ -220,6 +267,10 @@
           var dx = x - mx, dy = y - my, rr = Math.sqrt(dx * dx + dy * dy) / S;
           return Math.atan2(dy, dx) + mDir * (Math.PI / 2 - mPull) + Math.sin(rr * 7 + ph1) * 0.16;
         }
+        if (fam.id === 'spring') {
+          var sdx2 = x - spX, sdy2 = y - spY, srr = Math.sqrt(sdx2 * sdx2 + sdy2 * sdy2) / S;
+          return Math.atan2(sdy2, sdx2) + spTw + Math.sin(srr * 8 + ph1) * 0.08;
+        }
         var ddx = x - cx0, ddy = y - cy0, lx = ddx * ca + ddy * sa, ly = -ddx * sa + ddy * ca, u = lx / S, v = ly / S, t;
         switch (fam.id) {
           case 'braided': t = bAmp * Math.sin(u * fr1 + ph1 + v * 0.9) + bAmp * 0.5 * Math.sin(v * fr2 + ph2 - u * 0.6) + 0.1 * Math.sin((u - v) * fr3 * 2 + ph3); break;
@@ -230,6 +281,19 @@
           case 'confluence':
             var k = 1.2 * clamp((LA * 0.2 - lx) / LA, 0, 1);
             t = Math.atan2(-Math.tanh(ly / (S * 0.2)) * k, 1) + 0.14 * Math.sin(u * 3.1 + ph1) * (1 - k * 0.6); break;
+          case 'gyre':
+            var gpx = Math.PI * lx / gyCs + gyPx, gpy = Math.PI * ly / gyCs + gyPy;
+            t = Math.atan2(-Math.cos(gpx) * Math.sin(gpy), Math.sin(gpx) * Math.cos(gpy)); break;
+          case 'pointbar':
+            var pdx = lx - pbX, pdy = ly - pbY;
+            t = Math.atan2(pdy, pdx) + pbDir * Math.PI / 2 + 0.06 * Math.sin(Math.sqrt(pdx * pdx + pdy * pdy) / S * 9 + ph1); break;
+          case 'eddy':
+            var evx = 1, evy = 0, rc2 = edA * edA * 0.25;
+            for (var ev = 0; ev < edV.length; ev++) {
+              var vdx = lx - edV[ev][0], vdy = ly - edV[ev][1], kk2 = edV[ev][2] * edG * edA / (vdx * vdx + vdy * vdy + rc2);
+              evx += -vdy * kk2; evy += vdx * kk2;
+            }
+            t = Math.atan2(evy, evx); break;
           default: t = 0.11 * Math.sin(v * 2.1 + ph1) + 0.06 * Math.sin(u * 3.3 + ph2);
         }
         return t + axisAng;

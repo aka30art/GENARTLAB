@@ -106,3 +106,7 @@ families × 7 ratios).
 - The "One per family" ZIP held 11/11 PNGs plus traits.json and traits.csv.
 - 4K render times: worst case 1.75 s (1:1). Wide and tall frames took
   0.56–0.94 s.
+
+## 12-family minimum (13 Dec 2026)
+
+Sierpinski Cascade [sierpinski]: triangular lattice; upward cells recurse into the gasket's inverted holes (inset 0.8-0.92, optional per-level twist), downward cells are the first hole; laminae coloured by level + a seeded positional wave; Depth trait = recursion levels. The engine now exposes 12 families (families: [{id, name}] and options.forcePattern).

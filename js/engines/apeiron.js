@@ -31,13 +31,13 @@
 //   5. ACES filmic shoulder, palette-tinted dark ground + vignette, analog
 //      grain + fibre + dither (shared with LAMELLA).
 //
-// Families (11; forcePattern ids in brackets):
+// Families (12; forcePattern ids in brackets):
 //   Infinite Corridor [corridor]   Whirling Polygons [whirl]
 //   Recursive Portal [portal]      Eccentric Well [well]
 //   Modular Recursion [lattice]    Zeno Sunburst [sunburst]
 //   Vesica Lattice [vesica]        Checker Abyss [abyss]
 //   Golden Pinwheel [golden]       Horizon Compression [horizon]
-//   Toroidal Rosette [rosette]
+//   Toroidal Rosette [rosette]     Sierpinski Cascade [sierpinski]
 // Traits (exactly 4): Family, Palette, Dispersion, Depth.
 (function () {
   'use strict';
@@ -53,7 +53,8 @@
     { id: 'abyss', name: 'Checker Abyss', w: 5 },
     { id: 'golden', name: 'Golden Pinwheel', w: 5 },
     { id: 'horizon', name: 'Horizon Compression', w: 5 },
-    { id: 'rosette', name: 'Toroidal Rosette', w: 5 }
+    { id: 'rosette', name: 'Toroidal Rosette', w: 5 },
+    { id: 'sierpinski', name: 'Sierpinski Cascade', w: 5 }
   ];
   var DISPERSIONS = [
     { id: 'prism', name: 'Prism', w: 45 },
@@ -62,7 +63,7 @@
   ];
   // auto-exposure target (low-res p99 → this value) per family
   var TARGET = { corridor: 0.85, whirl: 0.9, portal: 0.8, well: 0.95, lattice: 0.9, sunburst: 0.95,
-    vesica: 1.0, abyss: 0.9, golden: 0.9, horizon: 0.85, rosette: 0.9 };
+    vesica: 1.0, abyss: 0.9, golden: 0.9, horizon: 0.85, rosette: 0.9, sierpinski: 0.9 };
   var LUT_N = 512, PHI = (1 + Math.sqrt(5)) / 2, TAU = Math.PI * 2;
   var EXP = new Float32Array(1540);
   for (var ei = 0; ei < EXP.length; ei++) EXP[ei] = Math.exp(-ei / 256);
@@ -469,6 +470,45 @@
           }
         });
         depth = rows; break;
+      }
+      case 'sierpinski': {
+        // Sierpinski cascade: the plane tiled by a triangular lattice; every
+        // upward cell recurses into the gasket's inverted holes, every
+        // downward cell is itself the first hole, so the recursion runs edge
+        // to edge and converges on countless limit points at once
+        var up = rng() < 0.5 ? 1 : -1, a3 = rng.range(0.62, 0.95), hT = a3 * Math.sqrt(3) / 2;
+        var ins = rng.range(0.8, 0.92), twist = rng() < 0.4 ? rng.range(0.05, 0.12) * (rng() < 0.5 ? -1 : 1) : 0;
+        var minSide = rng.range(0.042, 0.055), maxLv = 0, pad = 0.02, ox3 = rng() * a3, oy3 = rng() * hT, ga = rng() * TAU;
+        var hole = function (t, l) {
+          var gx = (t[0] + t[2] + t[4]) / 3, gy = (t[1] + t[3] + t[5]) / 3, rot = twist * (l + 1), cr = Math.cos(rot), sr = Math.sin(rot), hp2 = [];
+          for (var q = 0; q < 6; q += 2) { var dx = (t[q] - gx) * ins, dy = (t[q + 1] - gy) * ins; hp2.push(gx + dx * cr - dy * sr, gy + dx * sr + dy * cr); }
+          var sd = Math.hypot(t[2] - t[0], t[3] - t[1]), pos = 0.5 + 0.5 * Math.sin((gx * Math.cos(ga) + gy * Math.sin(ga)) * 2.2);
+          L.push(poly(hp2, O({ c0: l + 1 + 0.6 * pos, k: K * ksc(sd), kb: KB * sd * 0.45, floor: sd < 0.2 ? (l % 2 ? 0.01 : 0.025) : 0, fr: 0.06 })));
+          if (l + 1 > maxLv) maxLv = l + 1;
+        };
+        var sub = function (t, l) {
+          var x0 = Math.min(t[0], t[2], t[4]), x1 = Math.max(t[0], t[2], t[4]), y0 = Math.min(t[1], t[3], t[5]), y1 = Math.max(t[1], t[3], t[5]);
+          if (x1 < -hx - pad || x0 > hx + pad || y1 < -hy - pad || y0 > hy + pad) return;
+          var sd = Math.hypot(t[2] - t[0], t[3] - t[1]);
+          if (sd * 0.5 < minSide || l > 7) return;
+          var m = [(t[0] + t[2]) / 2, (t[1] + t[3]) / 2, (t[2] + t[4]) / 2, (t[3] + t[5]) / 2, (t[4] + t[0]) / 2, (t[5] + t[1]) / 2];
+          hole(m, l);
+          sub([t[0], t[1], m[0], m[1], m[4], m[5]], l + 1);
+          sub([m[0], m[1], t[2], t[3], m[2], m[3]], l + 1);
+          sub([m[4], m[5], m[2], m[3], t[4], t[5]], l + 1);
+        };
+        var nrow = Math.ceil((2 * hy + 2 * hT) / hT) + 1, ncol = Math.ceil((2 * hx + 2 * a3) / a3) + 2;
+        for (j = 0; j < nrow; j++) {
+          var yb = up * (-hy - hT + oy3 + j * hT), yt = yb - up * hT, sh = (j % 2) * a3 / 2;
+          for (i = 0; i < ncol; i++) {
+            var xl = -hx - a3 * 1.5 + ox3 + sh + i * a3;
+            sub([xl, yb, xl + a3, yb, xl + a3 / 2, yt], 0);
+            var dn = [xl + a3 / 2, yt, xl + a3 * 1.5, yt, xl + a3, yb];
+            if (Math.max(dn[0], dn[2]) > -hx - pad && Math.min(dn[0], dn[2]) < hx + pad && Math.max(yb, yt) > -hy - pad && Math.min(yb, yt) < hy + pad) hole(dn, -1);
+          }
+        }
+        L.forEach(function (d) { d.c0 = Math.min(1, d.c0 / (maxLv + 0.6)); });
+        depth = maxLv + 1; break;
       }
       default: { // rosette
         var rox = rng.range(-0.12, 0.12) * hx, roy = rng.range(-0.12, 0.12) * hy;
