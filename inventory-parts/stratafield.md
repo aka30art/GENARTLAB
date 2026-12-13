@@ -54,7 +54,7 @@ light from the upper left or right:
 Hierarchy: landform silhouette and bed colour first, light-and-shadow
 rhythm second, line texture as the close-up detail.
 
-## Families (4; ids for the test harness in brackets)
+## Families (12; ids for the test harness in brackets)
 
 1. **Ridge** (`ridge`) — a bent main ridge running mostly across the view
    with a parallel secondary ridge, falling away to the sides.
@@ -117,3 +117,18 @@ Distribution: Ridge 626, Basin 672, Delta 623, Eclipse 123 (6.0%). Same
 seed reproduces pixel-identically. 4K render 0.29–1.04 s (16:9 fastest,
 1:1 slowest). Contact sheet (all 4 terrains, all 7 ratios):
 `/workspace/stratafield-contact-sheet.png` on the build box.
+
+
+## Families added 13 Dec 2026 (12-family minimum, batch 8)
+
+Now 12 families. The original four keep their exact code paths and rng order.
+
+- Mesa [mesa]: flat caprock plateau and buttes (superellipse footprints) with steep scarps and talus.
+- Dune Sea [dunes]: asymmetric transverse dunes, gentle windward and steep lee faces, sinuous crests.
+- Terraces [terraces]: a hill quantised into flat paddy steps with crisp risers.
+- Volcano [volcano]: summit cone with a caldera and radial gullies.
+- Canyon [canyon]: a meandering gorge incised into three stepped walls.
+- Karst Towers [karst]: a field of steep, rounded limestone towers.
+- Fold Belt [fold]: plunging ridge-and-valley folds.
+- Rift Valley [rift]: a graben floor with an axial stream between stepped, back-tilted fault blocks.
+New families damp the background swells (per-family factor) so the landform leads; the bed, light and texture system is unchanged. Unforced pool: Eclipse stays ~6%, the other 11 share the rest.

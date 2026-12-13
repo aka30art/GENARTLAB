@@ -46,7 +46,7 @@ genuinely changes an engine's identity.
 | GART study (Truchet / aperiodic tiling) | one-tile | Canvas 2D, 4 families | Original engine, no source file | **Removed 11 Dec 2026** | Tile, Palette, Scale, Drift % |
 | GART study (Voronoi cells / flow) | voronoi-flow | Canvas 2D, 4 families | Original engine, no source file | **Removed 8 Dec 2026** | Cells, Palette, Flow %, Relief |
 | User reference images (8 Dec 2026) | chevronfield | Canvas 2D, 4 envelope families | Original engine, no source file | **Removed 8 Dec 2026** | Family, Palette, Apex °, Rows |
-| User reference images (8 Dec 2026) | solarfan | Canvas 2D, 4 fan families | Original engine, no source file | Yes (added 8 Dec 2026) | Fan, Palette, Disc %, Lines |
+| User reference images (8 Dec 2026) | solarfan | Canvas 2D, 12 fan families | Original engine, no source file | Yes (added 8 Dec 2026) | Fan, Palette, Disc %, Lines |
 | User reference images (8 Dec 2026) | columncity | Canvas 2D, 12 height-profile families | Original engine, no source file | Yes (added 8 Dec 2026) | Pattern, Palette, Columns, Height % |
 | User reference images (8 Dec 2026) | diamondnest | Canvas 2D, 4 cell-geometry families | Original engine, no source file | **Removed 8 Dec 2026** | Pattern, Palette, Cells, Rings |
 | User reference images (8 Dec 2026) | lunar-grid | Canvas 2D, 12 phase-field families | Original engine, no source file | Yes (added 8 Dec 2026; restored 10 Dec 2026 alongside LUNAR ABBR) | Pattern, Palette, Grid, Full % |
@@ -2729,7 +2729,7 @@ then overridden only when a family is forced).
 
 | Engine id | Families | Names |
 |---|---|---|
-| virelith | 4 | Braided River, Meandering River, Delta, Canyon |
+| virelith | 12 | Braided River, Meandering River, Delta, Canyon, Oxbow Meanders, Confluence, Alluvial Fan, Lake Basin, Cataracts, Sandbar Islands, Fault Line, Anabranch |
 | cool-shit-gen | 14 | Orthogonal, Recursive, Staggered, Golden Ratio, Pi Division, Log Spiral, Tertiary Grid, Meta Diagonal, Meta Checker, Meta Quarter, Grid, Grid Deformation, Circular, Agent Field |
 | vortex-lines | 1 | Vortex Lines |
 | spectra | 12 | Fluted Glass, Fresnel Lens, Glass Block, Prism Ribs, Physichromie, Water Ripple, Lenticular Flip, Fly's Eye, Kaleidoscope, Sunburst Flutes, Wave Reeds, Pyramid Prisms |
@@ -2742,12 +2742,12 @@ then overridden only when a family is forced).
 | genesis | 24 | Scales, Vortex, Pill Bars, Zigzag Rings, Lens Columns, Triangles, Warped Grid, Café Wall, Hermann Grid, Fraser Spiral, Peripheral Drift, Moiré, Hering Lines, Zöllner Lines, Ebbinghaus, Ponzo, Orbison Checker, Kanizsa Contour, Pinna Rings, Eclipse Discs, Nested Diamonds, Isometric Columns, Sun Disc Lines, Chevron Lines |
 | ribboncurrent | 12 | Drift, Snap, Spiral, Still, Vortex Pair, Dipole, Radiant Burst, Saddle, Meander, Convection Cells, Chevron Shear, Confluence |
 | tensionwork | 12 | Taut Hull, Tension Dent, Figure-Eight, Nested Bands, Pulley Train, Star Lacing, Hub Drive, Linked Bands, Capstan Slalom, Crossed Web, Geoboard, Idler Tensioner |
-| stratafield | 4 | Ridge, Basin, Delta, Eclipse |
-| subdivision | 4 | Order, Balance, Chaos, Tower |
+| stratafield | 12 | Ridge, Basin, Delta, Eclipse, Mesa, Dune Sea, Terraces, Volcano, Canyon, Karst Towers, Fold Belt, Rift Valley |
+| subdivision | 12 | Order, Balance, Chaos, Tower, Golden Whirl, Modular, Bands, Pinwheel, Quadtree, Mirror, Masonry, Concentric |
 | selfscript | 3 | Elementary, Totalistic, Parity Bloom |
 | flyover | 12 | Four-Level Stack, Cloverleaf C-D, Turbine, Directional-T, Braided Ramps, Urban Elevated JCT, Diamond SPUI, Three-Level Rotary, Spiral Helix Ramps, Causeway Split, Parclo A4, Cliffside Switchbacks |
 | crossroads | 12 | Downtown Grid, Diagonal Cut, One-Way Maze, Roundabout, Étoile Boulevards, Chamfered Eixample, Ward Squares, Ring & Old Town, Grid Collision, Cul-de-sac Suburb, River Bridges, Honeycomb |
-| solarfan | 4 | Diagonal, Edge, Corner Pair, Sweep |
+| solarfan | 12 | Diagonal, Edge, Corner Pair, Sweep, Corona, Zenith, Stepped Frames, Chamfer Frames, Lightning, Pinwheel, Envelope, Twin Suns |
 | columncity | 12 | Skyline, Low Rise, Spires, Terraces, Summit, Canyon, Ziggurat, Rolling Wave, Setback Towers, Colonnade, Caldera, Skybridges |
 | lunar-grid | 12 | Wave, Radial, Tide, Halo, Spiral Arms, Ripple Rings, Interference, Terminator, Lunation, Honeycomb Lattice, Diamond Pulse, Maria |
 | orbital | 12 | Orrery, Binary Waltz, Eclipse Alignment, Resonance Web, Comet & Belt, Tilted Observatory, Jovian Moons, Trojan Swarms, Exoplanet Transit, Protoplanetary Disc, Perihelion Rosette, Gravity Assist |
@@ -2916,4 +2916,14 @@ ORBITAL went from 6 to 12 families, MONOLITH, SPECTRA and TENSIONWORK from 5 to 
 
 ### 12-family minimum — batch 7 (13 Dec 2026)
 
-COLUMN CITY, CROSSROADS, LUNAR GRID and RIBBONCURRENT went from 4 to 12 families each (+32; 40 engines / 467 families in total). New families: COLUMNCITY Summit, Canyon, Ziggurat, Rolling Wave, Setback Towers, Colonnade, Caldera, Skybridges; CROSSROADS Étoile Boulevards, Chamfered Eixample, Ward Squares, Ring & Old Town, Grid Collision, Cul-de-sac Suburb, River Bridges, Honeycomb; LUNAR-GRID Spiral Arms, Ripple Rings, Interference, Terminator, Lunation, Honeycomb Lattice, Diamond Pulse, Maria; RIBBONCURRENT Vortex Pair, Dipole, Radiant Burst, Saddle, Meander, Convection Cells, Chevron Shear, Confluence. Existing families render byte-identically when forced. See README.md and inventory-parts/{columncity,crossroads,lunargrid,ribboncurrent}.md.
+COLUMN CITY, CROSSROADS, LUNAR GRID and RIBBONCURRENT went from 4 to 12 families each (+32; 40 engines / 499 families in total). New families: COLUMNCITY Summit, Canyon, Ziggurat, Rolling Wave, Setback Towers, Colonnade, Caldera, Skybridges; CROSSROADS Étoile Boulevards, Chamfered Eixample, Ward Squares, Ring & Old Town, Grid Collision, Cul-de-sac Suburb, River Bridges, Honeycomb; LUNAR-GRID Spiral Arms, Ripple Rings, Interference, Terminator, Lunation, Honeycomb Lattice, Diamond Pulse, Maria; RIBBONCURRENT Vortex Pair, Dipole, Radiant Burst, Saddle, Meander, Convection Cells, Chevron Shear, Confluence. Existing families render byte-identically when forced. See README.md and inventory-parts/{columncity,crossroads,lunargrid,ribboncurrent}.md.
+
+
+## 12-family minimum, batch 8 (13 Dec 2026)
+
+SOLAR FAN, STRATAFIELD, SUBDIVISION and VIRELITH each go from 4 to 12 families (+32; 40 engines / 499 families). Original families keep their exact code paths and rng order (byte-identical when forced).
+
+- **virelith:** Oxbow Meanders, Confluence, Alluvial Fan, Lake Basin, Cataracts, Sandbar Islands, Fault Line, Anabranch
+- **stratafield:** Mesa, Dune Sea, Terraces, Volcano, Canyon, Karst Towers, Fold Belt, Rift Valley
+- **subdivision:** Golden Whirl, Modular, Bands, Pinwheel, Quadtree, Mirror, Masonry, Concentric
+- **solarfan:** Corona, Zenith, Stepped Frames, Chamfer Frames, Lightning, Pinwheel, Envelope, Twin Suns

@@ -103,3 +103,18 @@ occur. `node --check` passes; seeded rng only, no
 DOM/offscreen/ImageData use. Not verified: real-browser pixel
 rendering / visual check that each layout reads as intended, and
 shell integration (script tag not added, per task scope).
+
+
+## Families added 13 Dec 2026 (12-family minimum, batch 8)
+
+Now 12 families. The original four keep their exact code paths and rng order.
+
+- Golden Whirl [whirl]: squares peeled off the field in a rotating spiral.
+- Modular [modular]: an even grid of sections that all share one motif.
+- Bands [bands]: full-width (or full-height) strata of varied depth.
+- Pinwheel [pinwheel]: a central section with four pieces turning round it (pieces sometimes split).
+- Quadtree [quadtree]: quadrants refined recursively toward a seeded focus point.
+- Mirror [mirror]: a guillotine partition of the left half, its blocks and motifs reflected across the axis.
+- Masonry [masonry]: rows of bricks in running bond.
+- Concentric [concentric]: nested rectangular rings of strips around a core.
+New layouts use wider section gutters (S x 0.016) so the partition reads. Unforced pool: Tower stays ~7%, the other 11 share the rest.
