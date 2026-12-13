@@ -120,3 +120,15 @@
 
 ## Aspect handling
 `render(ctx,width,height,rng,options)`; both layers receive width/height. Layouts already split by W/H; Orthogonal cols/rows and Tertiary Grid dims now scale with sqrt(aspect) so module proportions and counts stay close to the square grid, Staggered row counts adapt to frame orientation, wave frequency follows the short edge, and W-based line widths/radii use min(w,h). Grain/fleck counts remain area-based. At 1:1 all counts, values and rng consumption are exactly as before.
+
+### 12-family minimum upgrade — batch 5 (13 Dec 2026)
+
+Now 12 families. Added (forcePattern ids in brackets):
+
+- Harmonic Series [Harmonic Series] — overtone ladder along the long edge: band n is ~1/n wide and divided into n equal partials
+- Standing Wave [Standing Wave] — node / antinode bands of a 2-4 mode standing wave: antinodes swell into wide bands of few large cells, nodes pinch into narrow bands of many small cells
+- Beat Frequency [Beat Frequency] — two near-equal periods superposed on both axes beat into a rhythmic grid of wide, narrow and sliver cells
+- Spectrum Bars [Spectrum Bars] — equaliser: each frequency bin is a solid level bar topped by a column of discrete meter segments
+- Concentric Chamber [Concentric Chamber] — 3-4 nested rectangular frames cut into wall panels around a core, like the modes of a resonant room
+
+The 7 original layouts are unchanged and byte-identical when forced.

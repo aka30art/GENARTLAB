@@ -281,3 +281,16 @@ Frostline No. 9, VOLTAGE RIOT, Chelsea). The bag now puts each deck
 colour exactly once in its first three tokens (same fix applied to
 MANIFOLD's — removed 8 Dec 2026 — and CROSSROADS' bags). Integration (script tag,
 README/INVENTORY rows) is in the original change.
+
+### 12-family minimum upgrade — batch 5 (13 Dec 2026)
+
+Now 12 families. Added (forcePattern ids in brackets):
+
+- Diamond SPUI [spui] — single-point urban interchange: all four right-turn ramps and the left-turn exits meet one point on the arterial bridge over the motorway
+- Three-Level Rotary [rotary] — motorway at level 1, elevated two-lane roundabout at level 2 built from tangent arcs, straight flyover at level 3, eight slip roads joining the ring tangentially
+- Spiral Helix Ramps [helix] — Nanpu-style spiral helices (1.5 or 2.5 turns, shrinking radius so loops never overlap) lifting two ground boulevards onto an elevated expressway
+- Causeway Split [causeway] — a sea-strait viaduct (new Coastal terrain) that splits at landfall into two diverging one-way carriageways, with a shore road below
+- Parclo A4 [parclo] — partial cloverleaf: loops plus outer arcs in two opposite quadrants, direct diagonal ramps in the other two
+- Cliffside Switchbacks [switchback] — a two-lane mountain road climbing from the valley motorway (level 1) to a ridge road (level 4) through 3 or 5 tangent hairpins on viaducts over Contours terrain
+
+The 6 original typologies are unchanged and byte-identical when forced.

@@ -3,7 +3,9 @@
  * Universal Genesis adapter: no UI, no download, no controls, no document.
  *
  * Original composition preserved: a full base layer of geometric modules
- * (7 layouts x 16 motifs, rings/wave paths, print texture/grain) plus a
+ * (12 layouts -- 7 original + Harmonic Series, Standing Wave, Beat Frequency,
+ * Spectrum Bars, Concentric Chamber added in the 12-family minimum batch 5 --
+ * x 16 motifs, rings/wave paths, print texture/grain) plus a
  * sparse overlay layer of motif islands (<=40% bounding-box area) drawn
  * at 60% opacity. The original used two canvases and two seeds; here the
  * overlay is drawn directly onto the same ctx with alpha scaled by 0.6
@@ -52,6 +54,9 @@
     { name: "Scribe's Desk", c: ['#4A3F35', '#3B516F', '#E9E3D8', '#793D44', '#777068'] }
   ];
   var LAYOUTS = ['Orthogonal', 'Recursive', 'Staggered', 'Golden Ratio', 'Pi Division', 'Log Spiral / Fibonacci', 'Tertiary Grid'];
+  // 12-family minimum (batch 5): five acoustic layouts. The overlay layer keeps
+  // picking from the original seven so existing families stay byte-identical.
+  var ALL_LAYOUTS = LAYOUTS.concat(['Harmonic Series', 'Standing Wave', 'Beat Frequency', 'Spectrum Bars', 'Concentric Chamber']);
   var PATTERNS = ['Vertical stripes + dot column', 'Diagonal triangle + corner arc', 'Solid circle + concentric rings', 'Three bars + striped panel', 'Abstract face', '5×5 dot grid', '4×4 line grid + centre dot', '4×4 checkerboard diagonals', 'Sweeping arc + bar', 'Diagonal stripes + corner dots', 'Four-quadrant split', 'Cross bars + light rectangle', 'Double frame', 'Hourglass division', 'Offset brickwork + circle', 'Concentric square target'];
   var LAYER_OPACITY = 0.60;
   var FORCE_LAYOUT = null; // set per render() from options.forcePattern (a LAYOUTS name)
@@ -315,6 +320,72 @@
         for (var y2 = 0; y2 < hh; y2++) for (var x2 = 0; x2 < ww; x2++) used[(j + y2) * tCols + i2 + x2] = true;
         out.push({ x: i2 * cw, y: j * rh, w: ww * cw, h: hh * rh });
       }
+    } else if (layout === 'Harmonic Series' || layout === 'Standing Wave' || layout === 'Beat Frequency' || layout === 'Spectrum Bars' || layout === 'Concentric Chamber') {
+      // 12-family minimum (batch 5): acoustic / harmonic rectangle layouts.
+      // Work in (long, short) axis coordinates so every layout follows the
+      // frame's long edge, then map back to x/y.
+      var horiz = W >= H, LL = horiz ? W : H, SS = horiz ? H : W;
+      var put = function (a, b, la, lb) { out.push(horiz ? { x: a, y: b, w: la, h: lb } : { x: b, y: a, w: lb, h: la }); };
+      if (layout === 'Harmonic Series') {
+        // overtone ladder: band n is 1/n wide and divided into n equal partials
+        var N = clamp(Math.round(rng.int(5, 6) * Math.sqrt(LL / SS)), 4, 9), wsum = 0, hw = [];
+        for (var n = 1; n <= N; n++) { hw.push(1 / Math.pow(n, 0.72)); wsum += hw[n - 1]; }
+        if (rng() < 0.5) hw.reverse();
+        var pa = 0;
+        hw.forEach(function (wq, k) {
+          var la = LL * wq / wsum, parts = Math.round(Math.pow(1 / wq, 1 / 0.72));
+          for (var m = 0; m < parts; m++) put(pa, SS * m / parts, la, SS / parts);
+          pa += la;
+        });
+      } else if (layout === 'Standing Wave') {
+        // node / antinode bands: antinodes swell into wide bands of few large
+        // cells, nodes pinch into narrow bands of many small cells
+        var modes = rng.int(2, 4), M = clamp(Math.round(rng.int(9, 13) * Math.sqrt(LL / SS)), 8, 22), ph = rng() < 0.5 ? 0 : 0.5, amps = [], asum = 0;
+        for (var k = 0; k < M; k++) { var A = Math.abs(Math.sin(Math.PI * modes * ((k + 0.5) / M + ph / modes))); amps.push(A); asum += 0.22 + A; }
+        var pb = 0;
+        amps.forEach(function (A) {
+          var la = LL * (0.22 + A) / asum, cells = Math.max(1, Math.round((1 - A) * 5) + 1);
+          for (var m = 0; m < cells; m++) put(pb, SS * m / cells, la, SS / cells);
+          pb += la;
+        });
+      } else if (layout === 'Beat Frequency') {
+        // two near-equal periods superposed: their interference beats into a
+        // rhythmic grid of wide, narrow and sliver cells on both axes
+        var beats = function (len) {
+          var p1 = Math.min(W, H) / rng.int(4, 6), p2 = p1 * rng.range(1.12, 1.3), set = [0, len];
+          for (var t = p1; t < len; t += p1) set.push(t);
+          for (var t2 = p2 * rng.range(0.3, 0.7); t2 < len; t2 += p2) set.push(t2);
+          set.sort(function (a, b) { return a - b; });
+          var o = [0];
+          for (var i = 1; i < set.length; i++) if (set[i] - o[o.length - 1] > p1 * 0.16 || i === set.length - 1) o.push(set[i]);
+          if (o[o.length - 1] - o[o.length - 2] < p1 * 0.16 && o.length > 2) o.splice(o.length - 2, 1);
+          return o;
+        };
+        var bx = beats(W), by = beats(H);
+        for (var j = 0; j < by.length - 1; j++) for (var i = 0; i < bx.length - 1; i++) out.push({ x: bx[i], y: by[j], w: bx[i + 1] - bx[i], h: by[j + 1] - by[j] });
+      } else if (layout === 'Spectrum Bars') {
+        // equaliser: each frequency bin is a solid level bar topped by a
+        // column of discrete meter segments
+        var B = clamp(Math.round(rng.int(8, 11) * Math.sqrt(LL / SS)), 7, 18), f1 = rng.range(1.5, 3), f2 = rng.range(4, 7), q1 = rng() * 6, q2 = rng() * 6, segs = rng.int(3, 5);
+        for (var bi = 0; bi < B; bi++) {
+          var t = (bi + 0.5) / B, lev = clamp(0.2 + 0.45 * Math.abs(Math.sin(t * f1 + q1)) + 0.25 * Math.abs(Math.sin(t * f2 + q2)), 0.15, 0.85);
+          var a0 = LL * bi / B, la = LL / B, barL = SS * lev, rest = SS - barL;
+          put(a0, rest, la, barL);
+          for (var sgi = 0; sgi < segs; sgi++) put(a0, rest * sgi / segs, la, rest / segs);
+        }
+      } else {
+        // Concentric Chamber: nested rectangular frames like the modes of a
+        // resonant room, each frame cut into wall panels around a core
+        var K = rng.int(3, 4), th = Math.min(W, H) / (2 * K + rng.range(1.6, 2.6)), fx = 0, fy = 0, fw = W, fh = H;
+        for (var ki = 0; ki < K; ki++) {
+          var tk = th * (ki === 0 ? 1 : rng.range(0.75, 1.1));
+          var segT = Math.max(1, Math.round(fw / (Math.min(W, H) * 0.42))), segS = Math.max(1, Math.round((fh - 2 * tk) / (Math.min(W, H) * 0.42)));
+          for (var s1 = 0; s1 < segT; s1++) { out.push({ x: fx + fw * s1 / segT, y: fy, w: fw / segT, h: tk }); out.push({ x: fx + fw * s1 / segT, y: fy + fh - tk, w: fw / segT, h: tk }); }
+          for (var s2 = 0; s2 < segS; s2++) { var hh2 = (fh - 2 * tk) / segS; out.push({ x: fx, y: fy + tk + hh2 * s2, w: tk, h: hh2 }); out.push({ x: fx + fw - tk, y: fy + tk + hh2 * s2, w: tk, h: hh2 }); }
+          fx += tk; fy += tk; fw -= 2 * tk; fh -= 2 * tk;
+        }
+        out.push({ x: fx, y: fy, w: fw, h: fh });
+      }
     } else { // Orthogonal
       // Aspect: cols/rows scale with sqrt(aspect) so module proportions
       // and total module count stay close to the square 6x9 grid.
@@ -466,7 +537,7 @@
     var W = width, H = height;
     // Original random-mode order: palette, layout, rings mode, texture, density.
     var pal = external ? null : rng.pick(PALETTES);
-    var layout = rng.pick(LAYOUTS);
+    var layout = overlayMode ? rng.pick(LAYOUTS) : rng.pick(ALL_LAYOUTS);
     if (FORCE_LAYOUT && !overlayMode) layout = FORCE_LAYOUT; /* shell one-per-family export: base layer only */
     var mode = rng.pick(['mixed', 'rings', 'waves', 'off']);
     var texture = rng.pick(['full', 'grain', 'clean']);
@@ -607,10 +678,10 @@
     name: 'RESONANCE',
     supportsExternalPalette: true,
     traits: { density: true, disc: false },
-    families: LAYOUTS.map(function (n) { return { id: n, name: n }; }),
+    families: ALL_LAYOUTS.map(function (n) { return { id: n, name: n }; }),
     render: function (ctx, width, height, rng, options) {
       options = options || {};
-      FORCE_LAYOUT = (options.forcePattern && LAYOUTS.indexOf(options.forcePattern) >= 0) ? options.forcePattern : null;
+      FORCE_LAYOUT = (options.forcePattern && ALL_LAYOUTS.indexOf(options.forcePattern) >= 0) ? options.forcePattern : null;
       var external = (options.palette && options.palette.length) ? options.palette.slice() : null;
       USED_BASE = {};
       ALPHA = 1;

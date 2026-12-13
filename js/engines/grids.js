@@ -9,7 +9,9 @@
  * mirror pass, as in Gradient Morphism.
  *
  * Engine identity (preserved): 7 compositions (Orthogonal, Recursive,
- * Staggered, GoldenRatio, PiDivision, LogSpiral, TertiaryGrid) tiling
+ * Staggered, GoldenRatio, PiDivision, LogSpiral, TertiaryGrid) -- plus 5
+ * added in the 12-family minimum batch 5 (IsoLattice, BrickBond,
+ * SwissModular, ParquetWeave, TartanSett) -- tiling
  * the canvas with modules, each module drawing one of 16 geometric
  * patterns; 40% symmetrical (mirrored) mode, 50% overlap alpha, 50%
  * soft gradients, global overlay, analog grain. Geometry, pattern
@@ -349,6 +351,16 @@
                 drawLogSpiralComposition(ctx, 0, 0, W, H, palette, overlapEnabled, 0, false, useSoftGradients);
             } else if (compositionType === 'TertiaryGrid') {
                 drawTertiaryGridComposition(ctx, W, H, palette, overlapEnabled, false, useSoftGradients);
+            } else if (compositionType === 'IsoLattice') {
+                drawIsoLatticeComposition(ctx, W, H, palette, overlapEnabled, false, useSoftGradients);
+            } else if (compositionType === 'BrickBond') {
+                drawBrickBondComposition(ctx, W, H, palette, overlapEnabled, false, useSoftGradients);
+            } else if (compositionType === 'SwissModular') {
+                drawSwissModularComposition(ctx, W, H, palette, overlapEnabled, false, useSoftGradients);
+            } else if (compositionType === 'ParquetWeave') {
+                drawParquetWeaveComposition(ctx, W, H, palette, overlapEnabled, false, useSoftGradients);
+            } else if (compositionType === 'TartanSett') {
+                drawTartanSettComposition(ctx, W, H, palette, overlapEnabled, false, useSoftGradients);
             }
         }
 
@@ -1288,6 +1300,141 @@
             ctx.stroke();
         }
 
+        // --- 12-family minimum (batch 5): five further grid compositions ---
+
+        // Isometric Lattice: a pointy-top hexagonal field of isometric cubes;
+        // every cube face is one module, affinely projected onto its rhombus.
+        function drawIsoLatticeComposition(ctx, W, H, palette, overlapEnabled, isSymmetrical, useSoftGradients) {
+            const L = LOGICAL_SIZE / randItem([4.5, 5.5, 6.5]);
+            const dx = Math.sqrt(3) * L, dy = 1.5 * L, s = 100;
+            const u = [0.866 * L, -0.5 * L], v = [-0.866 * L, -0.5 * L], w = [0, L];
+            const shadeLeft = randFloat(0.1, 0.16);
+            const plainCols = EXTERNAL ? [palette[13], palette[12]].concat(ACCENT_CYCLE.filter(function (c) { return c !== palette[12] && c !== palette[13]; })) : palette.slice(0, 12);
+            let plainIdx = 0;
+            for (let r = -1; r * dy < H + L * 2; r++) {
+                for (let c = -1; c * dx < W + dx * 1.5; c++) {
+                    const ox = c * dx + (r % 2 ? dx / 2 : 0), oy = r * dy;
+                    const plain = ((((r * 7 + c * 3) % 4) + 4) % 4) === 0;
+                    [[u, v, 'top'], [v, w, 'left'], [u, w, 'right']].forEach(function (f) {
+                        const a = f[0], b = f[1];
+                        ctx.save();
+                        ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + a[0], oy + a[1]); ctx.lineTo(ox + a[0] + b[0], oy + a[1] + b[1]); ctx.lineTo(ox + b[0], oy + b[1]); ctx.closePath();
+                        if (plain && f[2] === 'top') {
+                            // plain solid lid: a resting face in an exact palette colour
+                            ctx.fillStyle = plainCols[plainIdx++ % plainCols.length]; ctx.fill();
+                        } else {
+                            ctx.clip();
+                            ctx.transform(a[0] / s, a[1] / s, b[0] / s, b[1] / s, ox, oy);
+                            drawPattern(ctx, 0, 0, s, s, palette, overlapEnabled, useSoftGradients);
+                        }
+                        ctx.restore();
+                        ctx.save();
+                        ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + a[0], oy + a[1]); ctx.lineTo(ox + a[0] + b[0], oy + a[1] + b[1]); ctx.lineTo(ox + b[0], oy + b[1]); ctx.closePath();
+                        if (f[2] === 'left') { ctx.globalAlpha = shadeLeft; ctx.fillStyle = palette[12]; ctx.fill(); }
+                        ctx.globalAlpha = 1; ctx.strokeStyle = palette[12]; ctx.lineWidth = 1.2; ctx.lineJoin = 'round'; ctx.stroke();
+                        ctx.restore();
+                    });
+                }
+            }
+        }
+
+        // Brick Bond: masonry courses (running, Flemish or English bond),
+        // stretchers and headers as modules, mortar joints in dark neutral.
+        function drawBrickBondComposition(ctx, W, H, palette, overlapEnabled, isSymmetrical, useSoftGradients) {
+            const courses = randInt(6, 9), rh = LOGICAL_SIZE / courses, u = rh * randItem([0.9, 1.1, 1.3]);
+            const bond = randItem(['running', 'flemish', 'english']);
+            const rows = Math.ceil(H / rh);
+            for (let r = 0; r < rows; r++) {
+                const y = r * rh;
+                let seq;
+                if (bond === 'running') seq = [2];
+                else if (bond === 'flemish') seq = [2, 1];
+                else seq = r % 2 ? [1] : [2];
+                let x = bond === 'english' ? (r % 2 ? -u / 2 : 0) : (r % 2 ? -u * (bond === 'flemish' ? 1.5 : 1) : 0), k = 0;
+                while (x < W) {
+                    const bw = seq[k % seq.length] * u; k++;
+                    drawPattern(ctx, x, y, bw, rh, palette, overlapEnabled, useSoftGradients);
+                    ctx.strokeStyle = palette[12]; ctx.lineWidth = Math.min(W, H) / 260;
+                    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + rh); ctx.stroke();
+                    x += bw;
+                }
+                ctx.strokeStyle = palette[12]; ctx.lineWidth = Math.min(W, H) / 200;
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+            }
+        }
+
+        // Swiss Modular: a Müller-Brockmann column grid with open gutters;
+        // modules span 1-3 columns and 1-4 fields, packed without overlap.
+        function drawSwissModularComposition(ctx, W, H, palette, overlapEnabled, isSymmetrical, useSoftGradients) {
+            const cols = Math.max(5, Math.round(randItem([6, 8]) * W / LOGICAL_SIZE));
+            const rows = Math.max(6, Math.round(randItem([8, 10]) * H / LOGICAL_SIZE));
+            const cw = W / cols, rh = H / rows, g = LOGICAL_SIZE / randItem([55, 70, 90]);
+            const occ = [];
+            for (let j = 0; j < rows; j++) occ.push(new Array(cols).fill(false));
+            ctx.save(); ctx.strokeStyle = palette[12]; ctx.globalAlpha = 0.35; ctx.lineWidth = 0.5;
+            ctx.beginPath();
+            for (let i = 0; i <= cols; i++) { ctx.moveTo(i * cw, 0); ctx.lineTo(i * cw, H); }
+            for (let yb = 0; yb <= H; yb += rh / 3) { ctx.moveTo(0, yb); ctx.lineTo(W, yb); }
+            ctx.stroke(); ctx.restore();
+            for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+                if (occ[j][i]) continue;
+                let sw = randItem([1, 1, 2, 2, 3]), sh = randItem([1, 2, 2, 3, 4]);
+                sw = Math.min(sw, cols - i); sh = Math.min(sh, rows - j);
+                while (sw > 1) { let ok = true; for (let a = 0; a < sw; a++) if (occ[j][i + a]) ok = false; if (ok) break; sw--; }
+                for (let a = 0; a < sw; a++) for (let b = 0; b < sh; b++) occ[j + b][i + a] = true;
+                if (RNG() < 0.12 && sw * sh <= 2) continue; // breathing white field
+                drawPattern(ctx, i * cw + g / 2, j * rh + g / 2, sw * cw - g, sh * rh - g, palette, overlapEnabled, useSoftGradients);
+            }
+            ctx.strokeStyle = palette[12]; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(0, rh * Math.round(rows * 0.382) ); ctx.lineTo(W, rh * Math.round(rows * 0.382)); ctx.stroke();
+        }
+
+        // Parquet Weave: a basket-weave parquet — square blocks split into
+        // two or three planks that alternate horizontal / vertical.
+        function drawParquetWeaveComposition(ctx, W, H, palette, overlapEnabled, isSymmetrical, useSoftGradients) {
+            const b = LOGICAL_SIZE / randInt(4, 6), n = randItem([2, 3]), alt = randItem(['checker', 'diagonal']);
+            for (let j = 0; j * b < H; j++) for (let i = 0; i * b < W; i++) {
+                const horiz = alt === 'checker' ? (i + j) % 2 === 0 : (((i - j) % 3) + 3) % 3 !== 0;
+                for (let k = 0; k < n; k++) {
+                    if (horiz) drawPattern(ctx, i * b, j * b + k * b / n, b, b / n, palette, overlapEnabled, useSoftGradients);
+                    else drawPattern(ctx, i * b + k * b / n, j * b, b / n, b, palette, overlapEnabled, useSoftGradients);
+                }
+                ctx.strokeStyle = palette[12]; ctx.lineWidth = 1;
+                ctx.beginPath();
+                for (let k = 1; k < n; k++) {
+                    if (horiz) { ctx.moveTo(i * b, j * b + k * b / n); ctx.lineTo(i * b + b, j * b + k * b / n); }
+                    else { ctx.moveTo(i * b + k * b / n, j * b); ctx.lineTo(i * b + k * b / n, j * b + b); }
+                }
+                ctx.stroke();
+                ctx.lineWidth = 2; ctx.strokeRect(i * b, j * b, b, b);
+            }
+        }
+
+        // Tartan Sett: a woven plaid grid — a mirrored sett of wide and fine
+        // bands; wide x wide crossings carry modules, fine crossings weave
+        // their warp / weft colours in a 2/2 twill checker.
+        function drawTartanSettComposition(ctx, W, H, palette, overlapEnabled, isSymmetrical, useSoftGradients) {
+            const unit = LOGICAL_SIZE / randInt(16, 22);
+            const mk = function () { const n = randInt(3, 5), q = []; for (let i = 0; i < n; i++) q.push(randItem([0.6, 1, 3, 4.5])); return q.concat(q.slice(0, -1).reverse()); };
+            const bands = function (sett, len) { const o = []; let p = 0, k = 0; while (p < len) { const wd = sett[k % sett.length] * unit; o.push({ p: p, w: wd, wide: sett[k % sett.length] >= 3, col: getAccentColor(palette) }); p += wd; k++; } return o; };
+            const sx = mk(), xs = bands(sx, W), ys = bands(RNG() < 0.6 ? sx : mk(), H);
+            for (let j = 0; j < ys.length; j++) for (let i = 0; i < xs.length; i++) {
+                const X = xs[i], Y = ys[j];
+                if (X.wide && Y.wide) { drawPattern(ctx, X.p, Y.p, X.w, Y.w, palette, overlapEnabled, useSoftGradients); continue; }
+                ctx.fillStyle = (i + j) % 2 ? X.col : Y.col; ctx.fillRect(X.p, Y.p, X.w, Y.w);
+                if (!X.wide && !Y.wide) { ctx.fillStyle = palette[12]; ctx.fillRect(X.p + X.w * 0.35, Y.p + Y.w * 0.35, X.w * 0.3, Y.w * 0.3); }
+                else {
+                    ctx.save(); ctx.beginPath(); ctx.rect(X.p, Y.p, X.w, Y.w); ctx.clip();
+                    ctx.strokeStyle = (i + j) % 2 ? Y.col : X.col; ctx.lineWidth = unit * 0.18;
+                    ctx.beginPath(); for (let t = -Y.w; t < X.w + Y.w; t += unit * 0.5) { ctx.moveTo(X.p + t, Y.p); ctx.lineTo(X.p + t + Y.w, Y.p + Y.w); } ctx.stroke();
+                    ctx.restore();
+                }
+            }
+            ctx.strokeStyle = palette[12]; ctx.lineWidth = 0.8; ctx.beginPath();
+            xs.forEach(function (X) { ctx.moveTo(X.p, 0); ctx.lineTo(X.p, H); }); ys.forEach(function (Y) { ctx.moveTo(0, Y.p); ctx.lineTo(W, Y.p); });
+            ctx.stroke();
+        }
+
         function drawCanvasGrain(ctx, W, H, palette) {
             ctx.save();
             ctx.globalAlpha = 0.03;
@@ -1310,8 +1457,9 @@
             ctx.restore();
         }
 
-  var FAMILY_IDS = ['Orthogonal', 'Recursive', 'Staggered', 'GoldenRatio', 'PiDivision', 'LogSpiral', 'TertiaryGrid'];
-  var FAMILY_NAMES = ['Orthogonal', 'Recursive', 'Staggered', 'Golden Ratio', 'Pi Division', 'Log Spiral', 'Tertiary Grid'];
+  // 12-family minimum (batch 5): five compositions appended after the original seven.
+  var FAMILY_IDS = ['Orthogonal', 'Recursive', 'Staggered', 'GoldenRatio', 'PiDivision', 'LogSpiral', 'TertiaryGrid', 'IsoLattice', 'BrickBond', 'SwissModular', 'ParquetWeave', 'TartanSett'];
+  var FAMILY_NAMES = ['Orthogonal', 'Recursive', 'Staggered', 'Golden Ratio', 'Pi Division', 'Log Spiral', 'Tertiary Grid', 'Isometric Lattice', 'Brick Bond', 'Swiss Modular', 'Parquet Weave', 'Tartan Sett'];
   window.GenesisEngines = window.GenesisEngines || {};
   window.GenesisEngines['grids'] = {
     id: 'grids',

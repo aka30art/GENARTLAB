@@ -107,3 +107,15 @@
 
 ## Aspect handling
 `render(ctx,width,height,rng,options)`. Logical space keeps a 500 short edge and expands the long edge with frame aspect (500x500 at 1:1), drawn with a uniform scale, so modules are never distorted or cropped. Orthogonal and TertiaryGrid column/row counts and Staggered column count/row ranges adapt to logical W/H (minimum counts preserve the symmetrical half-width pass at square); Recursive/GoldenRatio/PiDivision/LogSpiral already split by W/H; overlay radius/thickness use the short edge. At 1:1 logical size, counts and rng consumption are exactly as before.
+
+### 12-family minimum upgrade — batch 5 (13 Dec 2026)
+
+Now 12 families. Added (forcePattern ids in brackets):
+
+- Isometric Lattice [IsoLattice] — a pointy-top hexagonal field of isometric cubes; every face is one GRIDS module affinely projected onto its rhombus, with dark-neutral left-face and light-neutral top-face shading
+- Brick Bond [BrickBond] — masonry courses in running, Flemish or English bond; stretchers and headers are modules, mortar joints in the dark neutral
+- Swiss Modular [SwissModular] — a Müller-Brockmann column grid with open gutters and baseline hairlines; modules span 1-3 columns × 1-4 fields, packed without overlap, with breathing empty fields
+- Parquet Weave [ParquetWeave] — basket-weave parquet: square blocks of 2-3 planks alternating horizontal / vertical (checker or diagonal rhythm)
+- Tartan Sett [TartanSett] — a mirrored tartan sett of wide and fine bands; wide crossings carry modules, fine crossings weave warp / weft colours in a twill checker with diagonal twill hatching
+
+The 7 original compositions are unchanged and byte-identical when forced.
