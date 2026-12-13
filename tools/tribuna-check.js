@@ -47,7 +47,7 @@ const dims = (rw, rh, L) => rw >= rh ? [L, Math.round(L * rh / rw)] : [Math.roun
       if (f && m.traitList[0].value !== E.families.find(x => x.id === f).name) out.fails.push(label + ' family mismatch');
       out.fam[m.traitList[0].value] = (out.fam[m.traitList[0].value] || 0) + 1;
       out.optics[m.traitList[2].value] = (out.optics[m.traitList[2].value] || 0) + 1; const md = m.traitList[3].value.split(' · '); out.modes[md[0]] = (out.modes[md[0]] || 0) + 1; out.audit = (out.audit || 0) + (m.audit ? 1 : 0); if (m.audit) (out.auditList = out.auditList || []).push(label + ':' + m.audit + ':' + m.form);
-      if (['Aerial Close','Aerial with Fan Park','Aerial Masterplan'].indexOf(m.traitList[2].value) < 0) out.fails.push(label + ' view trait');
+      if (['Bleed Close','Full Plate','Twin Cluster','Blueprint Overlay'].indexOf(m.traitList[2].value) < 0) out.fails.push(label + ' view trait');
       const pc = pal.colours.map(h => { h = h.replace('#', ''); return [0, 2, 4].map(k => parseInt(h.slice(k, k + 2), 16)); });
       const best = pc.map(() => 1e9);
       for (let i = 0; i < d.length; i += 4) for (let k = 0; k < pc.length; k++) { const dr = d[i] - pc[k][0], dg = d[i + 1] - pc[k][1], db = d[i + 2] - pc[k][2]; const q = dr * dr + dg * dg + db * db; if (q < best[k]) best[k] = q; }

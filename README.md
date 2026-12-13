@@ -242,7 +242,7 @@ Collections do not all share the same traits. Each engine reports exactly
 | TROMINA | Family | Palette | Ground | Mosaic |
 | HORIZA | Family | Palette | Ground | Horizon |
 | APEX | Family | Palette | Edition | Telemetry |
-| TRIBUNA | Family | Palette | View | Capacity |
+| TRIBUNA | Family | Palette | Composition | Capacity |
 
 Traits are shown under the artwork (labels change per engine), in gallery
 captions, and in batch ZIPs. Batch `traits.json` entries are
@@ -2230,64 +2230,53 @@ Registry: 14 sets / 322 palettes. Engine files unchanged (41 engines / 541 famil
 
 Updated 13 Dec 2026: APEX now draws circuits only (no scenery) with a seeded, varied track thickness (about 0.6% to 6% of the short side, bold widths favoured, clamped to each shape's clearance). See the APEX section.
 
-## TRIBUNA (`tribuna`): Bauhaus × Brutalist × architect-blueprint aerial stadium engine (13 Dec 2026)
+## TRIBUNA (`tribuna`): Bauhaus × Brutalist × architect-blueprint sculptural stadium engine (13 Dec 2026)
 
 File: `js/engines/tribuna.js` · Registered id `tribuna`, name `TRIBUNA` · Engine #42 · Original engine, no source file.
 
 ### Concept
 User request (13 Dec 2026): "add a sports stadiums as an artist engine … a combo of Bauhaus and Brutalist and architect
-blueprints kind of fusion". v1 drew architect's plates (plan, section, elevation). Follow-up the same day: the user wanted an
-**aerial (top-down / bird's-eye) view of a stadium with its surrounding fan park area**, so v2 reworks the engine: every output
-is now a bird's-eye view. Same engine id, same 12 family ids and names. The earlier section / elevation drawing code is removed.
-All 41 other engines were reviewed first: APEX draws F1 circuits only, the neo-Bauhaus engines are flat posters, and no other
-engine draws buildings or sites.
+blueprints kind of fusion". v1 drew architect's plates; v2 became a bird's-eye view with a fan park. v3 (the user: "Make it just
+stadiums. Don't be shackled by usual shapes.") removes **all** surroundings (no fan park, plaza, ring road, cars, coaches, rail,
+lawns, ponds, trees or walking fans) and drops the usual ovals and bowls: every output is one to three stadiums seen straight down,
+each a sculptural, impossible footprint. Same engine id and the same 12 family ids; the family names are new.
 
-Visual language: Bauhaus flat colour (asymmetric colour field, disc and bars sit behind the site as land-use blocks), Brutalist
-mass (concrete tier rings, board-marked plaza, flat offset shadows) and blueprint drafting (module grid, structural grid with
-axis bubbles, dimension chains, hatching, spot levels, scale bar, north point, colour key). No text is drawn.
+Visual language: Bauhaus flat colour (asymmetric colour field, disc and bars behind the stadium), Brutalist mass (flat offset
+shadows, solid tier bands) and blueprint drafting (module grid, structural grid with axis bubbles, dimension chains, hatched roofs,
+colour key). The only subject is the stadium; the background is colour fields and the blueprint grid.
 
 ### Geometry
-Each stadium is one geometry (field shape, tier bands with heights, core, roof type, family features) seen straight down: tier
-rings with seat rows, vomitories, radial ribs, roof edges or sliding panels, masts, ramp towers and the family's pitch markings.
-It is embedded in a surrounding layout that depends on the free space left in the panel (the seeded view sets how much).
-
-### Surroundings
-- **Always:** board-marked concrete plaza with gate paths and a flow of fans, ring road with dashed centre line, kerbside parked
-  cars, approach roads, lawns, ponds and a grid-jittered scatter of trees (avoiding every zone).
-- **Fan park** (Aerial with Fan Park, Aerial Masterplan): a paved fan zone on the side with the most space, joined to the stadium by
-  a zebra-crossing promenade over the ring road: central promenade with a stream of fans, rows of stripy stall tents and long
-  marquees, fountain disc, big screen on a stage with a crowd fanning out in front of it, ferris wheel, carousel, lawn disc with
-  trees, flag poles.
-- **Car and coach park:** double-banked stalls of parked cars in palette colours, coach bays beside the stadium, access road.
-- **Rail line:** sleepers and rails, a station platform with canopy and a train standing in it, a pedestrian promenade to the station.
-- **Masterplan overlay:** dash-dot structural grid with axis bubbles, dimension chains with extension lines, security perimeters,
-  site boundary, dashed zone outlines, hatched fan park, spot-level marks.
+Each stadium is a centreline strip or a filled pitch region. Seating tiers, concourse gaps, roof canopies, seat rows, vomitories, ribs, masts, cable
+lines and pitch markings are exact offset bands of that footprint (round, mitred or bevelled joins; dashes give broken or
+offset tier segments). Tier and roof bands vary strongly in thickness, so palette colours come out as big flat bands.
 
 ### Families (12)
-| Family | id | Archetype |
+| Family | id | Footprint |
 | --- | --- | --- |
-| English Terrace Ground | english-terrace | four separate rectangular stands, gable roofs, crush barriers, corner floodlight pylons |
-| Cantilever Bowl | cantilever-bowl | continuous three-tier concrete bowl, truss roof ring, helical ramp towers |
-| Arch Crown | arch-crown | three-tier bowl with a cable roof hung from one giant diagonal arch |
-| Cricket Oval | cricket-oval | elliptical outfield, centre pitch strip, 30-yard ring, segmented pavilions |
-| Diamond Ballpark | diamond-park | fan-shaped field, infield diamond, grandstand round home plate, bleachers, scoreboard |
-| Centre Court | centre-court | compact steep two-tier box round a tennis court, slatted retractable roof |
-| Banked Velodrome | velodrome | banked oval track with measurement / sprinters' / stayers' lines, ribbed roof |
-| Olympic Track Stadium | olympic-track | eight-lane 400 m track round a pitch, two-tier bowl, ring of masts |
-| Retractable Roof | retractable-roof | rounded three-tier bowl, two sliding roof panels on long rails |
-| Colosseum Ring | colosseum-ring | elliptical amphitheatre, four tiers, dense radial walls, outer wall ring |
-| Ice Arena | ice-arena | rink with red / blue lines and face-off circles, steep two-tier box, space-frame roof |
-| Horseshoe Stand | horseshoe-stand | U-shaped two-tier bowl open at one end, scoreboard monolith and low end terrace |
+| Spiral Bowl | english-terrace | a pitch strip coiling round itself, tiers following every turn |
+| Crescent Stand | cantilever-bowl | moon-shaped pitch, tiers wrapping the horns |
+| Star Bowl | arch-crown | star / polygon pitch with mitred tiers, spiky roof |
+| Interlocking Rings | cricket-oval | two or three linked ring stadiums, tiers weaving over and under |
+| Stepped Ziggurat | diamond-park | stepped rectilinear pitch, tiers stepping out like a ziggurat |
+| Lozenge Cauldron | centre-court | lozenge / diamond pitch with sharp crystalline tiers |
+| Twisted Ring | velodrome | a wobbling, twisted ring track with ribbed tiers |
+| Superellipse Bowl | olympic-track | squircle bowl with a hatched roof canopy and masts |
+| Petal Bowl | retractable-roof | flower-shaped bowl, a roof petal per lobe |
+| Nested Bowls | colosseum-ring | eccentric stacked bowls, one inside the next |
+| Cantilever Shards | ice-arena | broken polygon with offset cantilever shards of tier |
+| Amoeba Bowl | horseshoe-stand | asymmetric organic blob with irregular tiers |
 
 ### Traits (4)
-Family · Palette · View (Aerial Close 20% / Aerial with Fan Park 48% / Aerial Masterplan 32%) · Capacity (seeded in the family's
-real-world range, tiers and drawing scale, e.g. `62,850 Seats · 3 Tiers · 1:1000`). The ground edition (paper / blueprint /
-Bauhaus colour) follows the palette and seed and is not a trait.
+Family · Palette · Composition (Bleed Close 25% / Full Plate 30% / Twin Cluster 25% / Blueprint Overlay 20%) · Capacity (seeded in
+the family's range, with tier count and drawing scale, e.g. `62,850 Seats · 3 Tiers · 1:1000`). The ground edition (paper /
+blueprint / Bauhaus colour) follows the palette and seed and is not a trait.
 
 ### Verification
 `NODE_PATH=<puppeteer-core> node tools/tribuna-check.js --sheet stadium-sheet.png` (headless Chrome): all 42 engines generate
 with no page / console errors; 12 families × 7 aspect ratios × 3 palettes (252) + 200 random renders = 452 renders: 0 unpainted
-pixels, 4 traits, exact determinism, every palette colour within distance 10, forcePattern honoured; 4K timing.
+pixels, 4 traits, exact determinism, every palette colour within distance 10, forcePattern honoured; 4K timing (about 0.1 to 0.45 s).
 `tools/family-export-check.js` expects 42 engines / 553 families and exports 12 PNGs in 12 palettes for TRIBUNA.
 
 Updated 13 Dec 2026: with TRIBUNA (12 families) added, the shell has 42 engines and 553 families; every engine has at least 12.
+
+Updated 13 Dec 2026 (TRIBUNA v3): TRIBUNA now draws only stadiums seen from above, with every surrounding removed, as sculptural footprints (spiral, crescent, star, interlocking rings, ziggurat, lozenge, twisted ring, superellipse, petal, nested bowls, cantilever shards, amoeba); 12 families renamed (ids kept), trait View replaced by Composition. Engine and family counts unchanged (42 / 553). See inventory-parts/tribuna.md.
