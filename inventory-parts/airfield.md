@@ -1,4 +1,74 @@
-# AIRFIELD (`airfield`)
+# AIRFIELD — Adaptive Atmospheric Flow (v2, 13 Dec 2026)
+
+File: `js/engines/airfield.js` · Registered id `airfield`, name `AIRFIELD` · `supportsExternalPalette: true`.
+Identity kept: an atmospheric wind / vortex streamline engine with the original seven archetypes.
+
+## Concept
+
+v1 drew constant-width round-capped streamlines through a vortex field on an always-dark ground, with
+streamlines bunching around vortices, dead empty corners on wide/tall frames, and a crude "island" that
+clipped lines. v2 is a museum-grade atmospheric flow & synoptic fluid-dynamics plate — wind-tunnel
+photography x engraved meteorological wind atlas x kinetic layered brushwork.
+
+## Physics
+
+- Every archetype is an analytic **stream function** (incompressible, so streamlines never cross), plus
+  optional **velocity potentials** (sinks/sources) for spiral inflow/outflow. Sampled on a resolution-
+  independent grid (~90k nodes) with bilinear lookup, so 4K costs the same geometry as a preview.
+- Calm islands are true **potential-flow cylinders**: psi' = psi0 + (psi - psi0)(1 - a^2/r^2). The island
+  edge is itself a streamline; currents compress and accelerate (up to 2x) around it instead of being clipped.
+- **Jobard-Lefer evenly-spaced streamlines** (distance grid + FIFO seed queue + shuffled stratified seeds)
+  fill the whole canvas edge to edge at every aspect ratio; calm eyes, saddles and island halos become
+  breathing negative space. Two passes: hero currents (dsep ≈ 0.026–0.037 of the short edge) and hairline
+  secondaries (dsep / 3).
+
+## Families (`families` + `options.forcePattern`)
+
+| id | Topology |
+|---|---|
+| `the-wall` | Curved shear front: currents converge from both sides and are swept along it in a jet; alternating eddies along the front; stagnation crosshair |
+| `the-passage` | Venturi throat between twin counter-rotating calm islands (potential-flow cylinders with circulation) |
+| `the-drift` | 2–5 meandering jet-stream bands (Rossby waves) with secondary eddies between them |
+| `the-basin` | Cyclone or anticyclone: log vortex + sink/source, calm eye, spiral rainband colouring, peripheral inflow |
+| `the-break` | Kelvin-Helmholtz cat's-eye rollers (Stuart vortex solution), leaning crests, optional second layer |
+| `the-convergence` | Hyperbolic saddle stagnation point with four balanced counter-rotating spiral vortices |
+| `the-expanse` | Synoptic multi-cell field: stratified highs/lows, nested micro-vortices, long horizon-spanning currents |
+
+## Rendering layers
+
+1. Ground: Nocturnal (darkest colour) with accent glow + vignette, or **Synoptic Plate** (lightest colour,
+   chosen by seeded probability weighted by palette contrast) with ink vignette.
+2. Engraved isobars (marching squares over a pressure field of vortex lows, island highs, Bernoulli term
+   and a synoptic tilt); dashed minor / solid major.
+3. Hairline secondary streamlines (clipped out of calm islands/eyes).
+4. Hero currents as filled tapered ribbons: pointed tips (sine taper), width driven by local speed, subtle
+   organic modulation, colour bands from the stream function (spiral phase in The Basin), ~1/3 of long
+   streams with a colour progression; Nocturnal luminous cores, Plate ink-depth offset shadow.
+5. Restrained vortex-core rings, island halos with centre cross, stagnation crosshairs.
+6. Sparse print grain (palette colours stay exact).
+
+## Traits (4)
+
+Composition (archetype) · Palette · Flow behaviour (Laminar flow / Shear layers / Localized turbulence /
+Recirculation / Divergent streams / Confluence — each a real field modifier) · Atmosphere (`Nocturnal` or
+`Synoptic Plate` + vortex personality: Tight rotational core / Broad bending field / Elongated spiral /
+Displaced eddy — each changes vortex size, strength, anisotropy + sink, or offset + satellite eddy).
+
+## Palette roles
+
+Ground = darkest (Nocturnal) or lightest (Plate); the remaining colours are currents ordered by contrast
+against the ground, weighted 34/25/18/12/7%; every current is guaranteed at least one pure (un-gradiented)
+hero stream so all five palette colours appear in pixels.
+
+## Verification (`tools/airfield-check.js`)
+
+26 engines generate with 0 page/console errors; 7 families x 7 ratios x 3 palettes + 200 random renders
+(347): 0 unpainted pixels, 4 traits, exact determinism, all palette colours present (≤ 10 RGB), forcePattern
+honoured; 4K renders 305–500 ms; contact sheet via `--sheet`.
+
+---
+
+## v1 source notes (historical)
 
 Source: `~/workspace/user/files/AIRFIELD_Pure_SVG_Studio_3_1_4K_PNG__2.html`
 ("AIRFIELD — Pure SVG Studio", Adaptive Atmospheric Flow; read-only, unmodified)
