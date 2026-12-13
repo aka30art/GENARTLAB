@@ -10,10 +10,13 @@
 // A monumental poster panel (~86-88% of the short edge) sits in a ground-colour margin; a printer's colour
 // key (every ink) sits in the bottom margin and a +/-2-level mono print grain is applied.
 //
-// Families (7; forcePattern ids in brackets):
+// Families (12; forcePattern ids in brackets; families 8-12 added in the 12-family minimum upgrade):
 //   Metaball Spine [metaball-spine]   Fillet Ribbon [fillet-ribbon]   Coil Labyrinth [coil-labyrinth]
 //   Twin Serpents [twin-serpents]     Pearl Conduit [pearl-conduit]   Zigzag Conduit [zigzag-conduit]
 //   Portal Coil [portal-coil]
+//   Coiled Spiral [coiled-spiral]   Figure-8 Braid [figure-eight-braid]
+//   Hilbert Labyrinth [hilbert-labyrinth]   Mirror S-Totem [mirror-s-totem]
+//   Celtic Loop Knot [celtic-loop-knot]
 // Traits (exactly 4): Family, Palette, Ground (Paper Plate / Obsidian / Chroma Plate),
 // Spine (real seeded parameters, e.g. "9-Node Fillet Spine · Wave · Color-Blocked · Eye Head").
 (function () {
@@ -26,7 +29,12 @@
     { id: 'twin-serpents', name: 'Twin Serpents', w: 5 },
     { id: 'pearl-conduit', name: 'Pearl Conduit', w: 5 },
     { id: 'zigzag-conduit', name: 'Zigzag Conduit', w: 5 },
-    { id: 'portal-coil', name: 'Portal Coil', w: 5 }
+    { id: 'portal-coil', name: 'Portal Coil', w: 5 },
+    { id: 'coiled-spiral', name: 'Coiled Spiral', w: 5 },
+    { id: 'figure-eight-braid', name: 'Figure-8 Braid', w: 5 },
+    { id: 'hilbert-labyrinth', name: 'Hilbert Labyrinth', w: 5 },
+    { id: 'mirror-s-totem', name: 'Mirror S-Totem', w: 5 },
+    { id: 'celtic-loop-knot', name: 'Celtic Loop Knot', w: 5 }
   ];
   var TAU = Math.PI * 2, HP = Math.PI / 2, PI = Math.PI;
 
@@ -648,9 +656,238 @@
     return desc + ' · ' + sname + ' Sanctuary · ' + bstyle;
   }
 
+  /* ================= 12-family expansion (min12 batch 2) ================= */
+  function samplePath(Sp, step) {
+    var out = [], n = Math.max(2, Math.ceil((Sp.b - Sp.a) / step));
+    for (var k = 0; k <= n; k++) { var s = Sp.a + (Sp.b - Sp.a) * k / n, p = pointAt(Sp.segs, s); out.push({ x: p.x, y: p.y, s: s, h: p.h }); }
+    return out;
+  }
+  function segX(p, q, r, s) {
+    var d1x = q.x - p.x, d1y = q.y - p.y, d2x = s.x - r.x, d2y = s.y - r.y, den = d1x * d2y - d1y * d2x;
+    if (Math.abs(den) < 1e-12) return null;
+    var t = ((r.x - p.x) * d2y - (r.y - p.y) * d2x) / den, u = ((r.x - p.x) * d1y - (r.y - p.y) * d1x) / den;
+    if (t < 0 || t >= 1 || u < 0 || u >= 1) return null;
+    return { t: t, u: u, x: p.x + d1x * t, y: p.y + d1y * t };
+  }
+  function findCrossings(list, step, minSep) {
+    var P = list.map(function (Sp) { return samplePath(Sp, step); }), out = [];
+    for (var i = 0; i < list.length; i++) for (var j = i; j < list.length; j++) {
+      var A = P[i], Q = P[j];
+      for (var a = 0; a < A.length - 1; a++) {
+        var ax0 = Math.min(A[a].x, A[a + 1].x), ax1 = Math.max(A[a].x, A[a + 1].x), ay0 = Math.min(A[a].y, A[a + 1].y), ay1 = Math.max(A[a].y, A[a + 1].y);
+        for (var b = i === j ? a + 2 : 0; b < Q.length - 1; b++) {
+          if (Math.max(Q[b].x, Q[b + 1].x) < ax0 || Math.min(Q[b].x, Q[b + 1].x) > ax1 || Math.max(Q[b].y, Q[b + 1].y) < ay0 || Math.min(Q[b].y, Q[b + 1].y) > ay1) continue;
+          if (i === j && Math.abs(Q[b].s - A[a].s) < minSep) continue;
+          var x = segX(A[a], A[a + 1], Q[b], Q[b + 1]); if (!x) continue;
+          var dup = false; for (var k = 0; k < out.length; k++) if (Math.hypot(out[k].x - x.x, out[k].y - x.y) < minSep * 0.3) { dup = true; break; }
+          if (dup) continue;
+          out.push({ i: i, si: A[a].s + (A[a + 1].s - A[a].s) * x.t, hi: A[a].h, j: j, sj: Q[b].s + (Q[b + 1].s - Q[b].s) * x.u, hj: Q[b].h, x: x.x, y: x.y, over: -1 });
+        }
+      }
+    }
+    return out;
+  }
+  // alternating over/under by propagation along every strand (closed loops)
+  function weave(list, X) {
+    var lists = list.map(function () { return []; });
+    X.forEach(function (c, k) { lists[c.i].push({ k: k, role: 0, s: c.si }); lists[c.j].push({ k: k, role: 1, s: c.sj }); });
+    lists.forEach(function (l) { l.sort(function (a, b) { return a.s - b.s; }); });
+    function overness(e) { return X[e.k].over === e.role; }
+    for (var st = 0; st < X.length; st++) {
+      if (X[st].over >= 0) continue;
+      X[st].over = 0; var queue = [st];
+      while (queue.length) {
+        var k = queue.shift();
+        [0, 1].forEach(function (role) {
+          var c = X[k], si = role ? c.j : c.i, l = lists[si];
+          for (var m = 0; m < l.length; m++) if (l[m].k === k && l[m].role === role) {
+            var me = overness(l[m]);
+            [l[(m + 1) % l.length], l[(m - 1 + l.length) % l.length]].forEach(function (e) {
+              if (!e || l.length < 2) return; var want = !me, cc = X[e.k];
+              if (cc.over < 0) { cc.over = want ? e.role : 1 - e.role; queue.push(e.k); }
+            });
+          }
+        });
+      }
+    }
+  }
+  function overpass(g, Sp, s, x, y, rc) {
+    var d = rc * 1.8, sub = { segs: Sp.segs, w: Sp.w, base: Sp.base, a: Math.max(Sp.a, s - d), b: Math.min(Sp.b, s + d), blocks: Sp.blocks, beads: (Sp.beads || []).filter(function (bd) { return Math.abs(bd.s - s) < d; }), ends: [], halo: Sp.halo, gap: Sp.gap };
+    g.clipDisc(x, y, rc); drawSerpent(g, sub, true); g.unclip();
+  }
+  function drawWoven(g, list, X, hair) {
+    list.forEach(function (Sp) { drawSerpent(g, Sp, false); });
+    X.forEach(function (c) {
+      var ang = Math.abs(Math.sin(c.hi - c.hj)), Sp = c.over === 1 ? list[c.j] : list[c.i], s = c.over === 1 ? c.sj : c.si;
+      var rc = Math.min(Sp.w * 1.9, (Sp.w / 2 + Sp.gap) / Math.max(0.35, ang) * 1.15 + hair);
+      overpass(g, Sp, s, c.x, c.y, rc);
+    });
+  }
+
+  // 8. Coiled Spiral — true semicircle spirals (radii stepping by half a pitch) with an eye core and ringed tail
+  function famSpiral(g, C, rng, B, S, hair) {
+    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var P1 = backdrop(g, C, rng, B, P0, ['Sun', 'Corners', 'Plain', 'Split']).P1, F = framer(B), L = F.L, Sh = F.Sh;
+    var n = clamp(Math.round(L / Sh + rng.range(-0.25, 0.25)), 1, 3), cell = L / n, Rmax = Math.min(cell, Sh) / 2 * 0.96;
+    var turnsT = rng.range(3.2, 5.2), p = Rmax / (turnsT + 0.9), w = p * rng.range(0.5, 0.64), r0 = p * 0.75, turns = 0;
+    var bstyle = pickA(rng, ['Half-Turn Cadence', 'Banded', 'Two-Tone Coil']), ink = [C.pick([P0, P1])]; ink.push(C.pick([P0, P1, ink[0]])); ink.push(C.pick([P0, P1, ink[0], ink[1]]));
+    for (var k = 0; k < n; k++) {
+      var c = F.map(cell * (k + 0.5), Sh / 2), sg = k % 2 ? -1 : 1, h0 = rng.int(0, 3) * HP;
+      var T = Turtle(c[0] - Math.cos(h0 + sg * HP) * r0 / 2, c[1] - Math.sin(h0 + sg * HP) * r0 / 2, h0), m = 0;
+      for (m = 0; ; m++) { var rr = r0 + m * p / 2; if (rr + w / 2 + p / 4 > Rmax) break; T.turn(rr, sg * PI); }
+      turns = Math.max(turns, m / 2);
+      var Sp = serpent(T, w, ink[k % 3]);
+      if (bstyle === 'Half-Turn Cadence') segBlocks(Sp, function (sg2, i) { return i % 3 === 1 ? ink[(k + 1) % 3] : i % 3 === 2 ? ink[(k + 2) % 3] : null; });
+      else if (bstyle === 'Banded') { var lam = w * rng.range(2, 3); for (var s = 0; s < T.len; s += lam) Sp.blocks.push([s, s + lam * 0.34, ink[(k + 1) % 3]]); }
+      else Sp.blocks.push([T.len * 0.5, T.len, ink[(k + 1) % 3]]);
+      if (rng() < 0.55) { var bc = C.pick([ink[k % 3], ink[(k + 1) % 3]], { allowGround: true }); T.segs.forEach(function (sg3, i) { if (i % 2 === 0 && i > 1) Sp.beads.push({ s: sg3.s0 + sg3.len / 2, kind: 'inset', r: w * 0.2, c1: bc }); }); }
+      Sp.ends.push(eyeEnd(C, [ink[k % 3], P0], 0, Math.min(r0 * 0.95, w * 0.85)));
+      Sp.ends.push({ at: 1, kind: 'ring', c1: ink[(k + 2) % 3], c2: C.pick([ink[(k + 2) % 3]], { allowGround: true }) });
+      drawSerpent(g, Sp, false);
+    }
+    return n + (n > 1 ? ' Counter-Coils' : ' Coil') + ' · ' + Math.round(turns * 2) / 2 + '-Turn Semicircle Spiral · ' + bstyle + ' · Eye Core';
+  }
+
+  // 9. Figure-8 Braid — interlinked closed figure-8 serpents (exact tangent-and-arc lemniscates) woven over/under
+  function fig8(cx, cy, D, R, phi) {
+    var al = Math.asin(R / D), t = Math.sqrt(D * D - R * R), T = Turtle(cx, cy, phi - al), q = PI + 2 * al;
+    for (var k = 0; k < 2; k++) { T.fwd(t); T.turn(R, q); T.fwd(2 * t); T.turn(R, -q); T.fwd(t); }
+    return { T: T, Lp: T.len / 2 };
+  }
+  function famFig8(g, C, rng, B, S, hair) {
+    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var P1 = backdrop(g, C, rng, B, P0, ['Corners', 'Plain', 'Split']).P1, F = framer(B), L = F.L, Sh = F.Sh;
+    var q = rng.range(1.55, 1.95), v = rng.range(1.0, 1.25), wq = rng.range(0.26, 0.34), best = null;
+    for (var nr = 1; nr <= 3; nr++) for (var k = 1; k <= 5; k++) {
+      if (nr * k < 2) continue;
+      var R = Math.min(L * 0.97 / ((k + 1) * q + 2 + wq + (nr > 1 ? q / 2 : 0)), Sh * 0.97 / ((nr - 1) * v + 2 + wq));
+      var sc = R * (1 + rng() * 0.08) * (nr * k > 6 ? 0.9 : 1);
+      if (!best || sc > best.sc) best = { sc: sc, R: R, nr: nr, k: k };
+    }
+    var R0 = best.R, D = R0 * q, w = R0 * wq, list = [], ink = [C.pick([P0, P1])];
+    ink.push(C.pick([P0, P1, ink[0]])); ink.push(C.pick([P0, P1, ink[0], ink[1]]));
+    var tw = (best.k + 1) * D + 2 * R0 + (best.nr > 1 ? D / 2 : 0), th = (best.nr - 1) * v * R0 + 2 * R0, u0 = (L - tw) / 2 + R0 + D, v0 = (Sh - th) / 2 + R0;
+    var style = pickA(rng, ['Lobe-Blocked', 'Banded', 'Mono Loops']), alt = C.pick([P0, P1].concat(ink.slice(0, 2)), { allowGround: true });
+    for (var r = 0; r < best.nr; r++) for (var i = 0; i < best.k; i++) {
+      var c = F.map(u0 + i * D + (r % 2 ? D / 2 : 0), v0 + r * v * R0), f = fig8(c[0], c[1], D, R0, F.dir), idx = r + i, Sp = serpent(f.T, w, ink[idx % 3], f.Lp * 0.25, f.Lp * 1.25 + 0.6);
+      if (style === 'Lobe-Blocked') segBlocks(Sp, function (sg) { return sg.t === 'A' ? ink[(idx + 1) % 3] : null; });
+      else if (style === 'Banded') { var lam = w * 2.4; for (var s = 0; s < f.T.len; s += lam) Sp.blocks.push([s, s + lam * 0.3, alt]); }
+      Sp.halo = P0; Sp.gap = Math.max(hair * 1.5, w * 0.14);
+      list.push(Sp);
+    }
+    var X = findCrossings(list, w * 0.4, w * 2.5); weave(list, X); drawWoven(g, list, X, hair);
+    return list.length + ' Figure-8 Serpents · ' + best.nr + '-Row Braid · ' + X.length + ' Over/Under Crossings · ' + style;
+  }
+
+  // 10. Hilbert Labyrinth — one continuous serpent tracing order-2/3 Hilbert curves with exact quarter-arc corners
+  function hilbertPts(ord) {
+    var n = 1 << ord, pts = [];
+    for (var d = 0; d < n * n; d++) {
+      var x = 0, y = 0, t = d;
+      for (var s = 1; s < n; s *= 2) {
+        var rx = 1 & (t / 2), ry = 1 & (t ^ rx);
+        if (ry === 0) { if (rx === 1) { x = s - 1 - x; y = s - 1 - y; } var tmp = x; x = y; y = tmp; }
+        x += s * rx; y += s * ry; t = Math.floor(t / 4);
+      }
+      pts.push([x, y]);
+    }
+    return pts;
+  }
+  function famHilbert(g, C, rng, B, S, hair) {
+    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var P1 = backdrop(g, C, rng, B, P0, ['Split', 'Diagonal', 'Plain', 'Corners']).P1, land = B.w >= B.h, L = land ? B.w : B.h, Sh = land ? B.h : B.w;
+    var ord = pickA(rng, [2, 3, 3]), n = 1 << ord, nsq = Math.max(1, Math.round(L / Sh)), u = Math.min(Sh / n, L / (nsq * n));
+    var x0 = B.x + (B.w - (land ? nsq * n : n) * u) / 2, y0 = B.y + (B.h - (land ? n : nsq * n) * u) / 2, H = hilbertPts(ord), cells = [];
+    for (var q = 0; q < nsq; q++) H.forEach(function (p) { var a = p[0] + q * n, b = n - 1 - p[1]; cells.push(land ? [a, b] : [n - 1 - p[1], a]); });
+    var w = u * rng.range(0.5, 0.6), T = polyPath(cells.map(function (c) { return [x0 + (c[0] + 0.5) * u, y0 + (c[1] + 0.5) * u]; }), function () { return u / 2; });
+    var ink = [C.pick([P0, P1])]; ink.push(C.pick([P0, P1, ink[0]])); ink.push(C.pick([P0, P1, ink[0], ink[1]]));
+    var mode = pickA(rng, ['Quadrant Cadence', 'Bend-Blocked', 'Run Cadence']), Sp = serpent(T, w, ink[0]), bends = 0;
+    T.segs.forEach(function (sg) { if (sg.t === 'A') bends++; });
+    if (mode === 'Quadrant Cadence') cadence(Sp, T.len / (nsq * 4), [ink[0], ink[1], ink[0], ink[2]], 0);
+    else if (mode === 'Bend-Blocked') segBlocks(Sp, function (sg) { return sg.t === 'A' ? ink[1] : null; });
+    else { var run = 0; segBlocks(Sp, function (sg) { if (sg.t === 'L') { run++; return run % 3 === 1 ? ink[2] : run % 3 === 2 ? ink[1] : null; } return null; }); }
+    if (rng() < 0.5) { var bc = C.pick(ink, { allowGround: true }), bi = 0; T.segs.forEach(function (sg) { if (sg.t === 'A' && (bi++ % 4 === 0)) Sp.beads.push({ s: sg.s0 + sg.len / 2, kind: 'inset', r: w * 0.2, c1: bc }); }); }
+    Sp.ends.push({ at: 0, kind: 'ring', c1: C.pick([ink[0], P0]), c2: C.pick([ink[0]], { allowGround: true }) });
+    Sp.ends.push(eyeEnd(C, [colourAt(Sp, T.len), P0], 1, Math.min(0.8 * w, 0.46 * u)));
+    drawSerpent(g, Sp, false);
+    return (nsq > 1 ? nsq + '× ' : '') + 'Order-' + ord + ' Hilbert Labyrinth · ' + bends + ' Bends · ' + mode + ' · Eye Head';
+  }
+
+  // 11. Mirror S-Totem — mirrored arc-and-straight S-ribbons kissing on a central axis, clasped by discs, eyes in the voids
+  function famMirror(g, C, rng, B, S, hair) {
+    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var nt = clamp(Math.round(B.w / (B.h * 0.62) + rng.range(-0.3, 0.3)), 1, 4), cw = B.w / nt, P1 = C.pick([P0]), k, i;
+    var w = Math.min(cw * rng.range(0.085, 0.11), B.h * 0.07), gc = Math.max(hair * 1.5, w * 0.22), h = cw / 2 - gc - w - cw * 0.05;
+    var wv = chooseWave(rng, B.h, h, w * 1.25, 3, 1.25, 0.35, 0.8), style = pickA(rng, ['Arc-Blocked', 'Banded', 'Straight-Blocked']);
+    var ink = [C.pick([P0, P1])]; ink.push(C.pick([P0, P1, ink[0]])); ink.push(C.pick([P0, P1, ink[0], ink[1]]));
+    var clasps = 0, voids = 0, peakS = function (j) { return j * (wv.s + 2 * wv.R * wv.th) + wv.s / 2 + wv.R * wv.th; };
+    for (k = 0; k < nt; k++) {
+      var x0 = B.x + k * cw, ax = x0 + cw / 2, bg = k % 2 ? P1 : P0;
+      g.rect(Math.round(x0), B.y, Math.round(x0 + cw) - Math.round(x0), B.h, bg);
+      var xm = ax - gc - w / 2 - h / 2, y0 = B.y - wv.c, sA = 1;
+      var TA = wavePath(xm, y0, HP, wv, sA, wv.n + 3), TB = wavePath(2 * ax - xm, y0, HP, wv, -sA, wv.n + 3);
+      var a = ink[k % 3], b = ink[(k + 1) % 3];
+      [TA, TB].forEach(function (T) {
+        var Sp = serpent(T, w, a);
+        if (style === 'Banded') { var lam = w * 2.2; for (var s = 0; s < T.len; s += lam) Sp.blocks.push([s, s + lam * 0.36, b]); }
+        else segBlocks(Sp, function (sg) { return (sg.t === 'A') === (style === 'Arc-Blocked') ? b : null; });
+        drawSerpent(g, Sp, false);
+      });
+      var K = C.pick([a, b, bg]), K2 = C.pick([K], { allowGround: true }), E1 = C.pick([bg, a]), E2 = C.pick([E1, bg], { allowGround: true });
+      for (i = 0; i < wv.n + 3; i++) {
+        var p = pointAt(TA.segs, peakS(i));
+        if (p.y < B.y - w * 2 || p.y > B.y + B.h + w * 2) continue;
+        if (p.x > xm) { g.disc(ax, p.y, gc + w * 0.72, K); g.disc(ax, p.y, (gc + w * 0.72) * 0.4, K2); clasps++; }
+        else { var vr = Math.min(gc + h - gc * 1.2, wv.R - w / 2 - gc) ; if (vr > w * 0.5) { g.disc(ax, p.y, vr, E1); g.disc(ax, p.y + vr * 0.3 * (i % 2 ? 1 : -1), vr * 0.55, E2); g.disc(ax, p.y + vr * 0.52 * (i % 2 ? 1 : -1), vr * 0.24, E1); voids++; } }
+      }
+    }
+    return nt + (nt > 1 ? ' Mirror Totems' : ' Mirror Totem') + ' · ' + clasps + ' Disc Clasps · ' + style + ' · ' + voids + ' Eye Voids';
+  }
+
+  // 12. Celtic Loop Knot — 45° billiard strands bouncing off a rounded frame, closed into loops and woven over/under
+  function famCeltic(g, C, rng, B, S, hair) {
+    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var Sh = Math.min(B.w, B.h), n = rng.int(2, 4), u0 = Sh / n, wq = rng.range(0.28, 0.36), pad = u0 * (wq / 2 + 0.06);
+    var IW = B.w - 2 * pad, IH = B.h - 2 * pad, M = Math.max(1, Math.round(IW / (Sh - 2 * pad) * n)), N = n, u = Math.min(IW / M, IH / N);
+    var ox = B.x + (B.w - M * u) / 2, oy = B.y + (B.h - N * u) / 2, w = u * wq, seen = {}, loops = [], k;
+    var P1 = C.pick([P0]), stud = rng() < 0.6;
+    if (rng() < 0.5) g.rect(ox, oy, M * u, N * u, P1); else P1 = P0;
+    for (k = 0; k < M; k++) {
+      if (seen[k + 0.5 + ',0']) continue;
+      var x = k + 0.5, y = 0, dx = 1, dy = 1, V = [[x, y]], guard = 0;
+      seen[x + ',' + y] = 1;
+      while (guard++ < 4000) {
+        var tx = dx > 0 ? M - x : x, ty = dy > 0 ? N - y : y, t = Math.min(tx, ty);
+        x += dx * t; y += dy * t; x = Math.round(x * 2) / 2; y = Math.round(y * 2) / 2;
+        if (Math.abs(t - tx) < 1e-9) dx = -dx; if (Math.abs(t - ty) < 1e-9) dy = -dy;
+        if (x === V[0][0] && y === V[0][1]) break;
+        V.push([x, y]); if (y === 0) seen[x + ',0'] = 1;
+      }
+      loops.push(V);
+    }
+    var ink = [C.pick([P0, P1])]; ink.push(C.pick([P0, P1, ink[0]])); ink.push(C.pick([P0, P1, ink[0], ink[1]]));
+    var list = [], style = pickA(rng, ['Loop Colours', 'Banded Loops', 'Corner-Blocked']);
+    loops.forEach(function (V, li) {
+      var m = V.length, a = V[0], b = V[1 % m], len = Math.hypot(b[0] - a[0], b[1] - a[1]), f = 0.3536 / len;
+      var st = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], pts = [st];
+      for (var i = 1; i <= m; i++) pts.push(V[i % m]);
+      pts.push(st);
+      var T = polyPath(pts.map(function (p) { return [ox + p[0] * u, oy + p[1] * u]; }), function () { return u * 0.3; });
+      var Sp = serpent(T, w, ink[li % 3], 0, T.len + 0.6), c2 = ink[(li + 1) % 3];
+      if (style === 'Banded Loops') { var lam = u * 0.7071; for (var s = lam * 0.25; s < T.len; s += lam * 2) Sp.blocks.push([s, s + lam * 0.5, c2]); }
+      else if (style === 'Corner-Blocked') segBlocks(Sp, function (sg) { return sg.t === 'A' ? c2 : null; });
+      Sp.halo = P1; Sp.gap = Math.max(hair * 1.4, w * 0.16);
+      list.push(Sp);
+    });
+    if (stud) { var sc = C.pick([P1, ink[0]]); for (var i2 = 1; i2 < M; i2++) for (var j2 = 1; j2 < N; j2++) if ((i2 + j2) % 2 === 1) g.disc(ox + i2 * u, oy + j2 * u, u * 0.09, sc); }
+    var X = findCrossings(list, w * 0.45, w * 2.2); weave(list, X); drawWoven(g, list, X, hair);
+    return M + '×' + N + ' Interlace · ' + loops.length + (loops.length > 1 ? ' Loops' : ' Loop') + ' · ' + X.length + ' Over/Under Crossings · ' + style;
+  }
+
   var IMPL = {
     'metaball-spine': famMetaball, 'fillet-ribbon': famRibbon, 'coil-labyrinth': famCoil, 'twin-serpents': famTwin,
-    'pearl-conduit': famPearl, 'zigzag-conduit': famZigzag, 'portal-coil': famPortal
+    'pearl-conduit': famPearl, 'zigzag-conduit': famZigzag, 'portal-coil': famPortal,
+    'coiled-spiral': famSpiral, 'figure-eight-braid': famFig8, 'hilbert-labyrinth': famHilbert, 'mirror-s-totem': famMirror, 'celtic-loop-knot': famCeltic
   };
 
   /* ---------- print grain ---------- */

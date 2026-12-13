@@ -1966,3 +1966,49 @@ Existing families are untouched: forced renders of all 314 reference families
 are byte-identical to main (tools/family-export-check.js --ref). Unforced
 random output of the four engines moves because the seeded family pick now
 draws from 12 families.
+
+### 12-family minimum — batch 2 (13 Dec 2026)
+
+Batch 2 brought the first four KAPSULA spin-offs to 12 families (+20 families;
+40 engines / 347 families in total). All new families keep the flat-colour
+neo-Bauhaus screenprint DNA: no gradients, blur, shadows or text; poster panel
+~85–88% of the short edge; Paper Plate / Obsidian / Chroma Plate grounds;
+printer's colour key; ±2-level mono grain; 4 traits.
+
+- TOTEMA 7 → 12: Totem Bridge [totem-bridge] (capsule-stack piers carrying a
+  cantilevered capsule deck over arched bays with lanterns and a stepped water
+  reflection), Mirror Gates [mirror-gates] (pixel-exact mirrored totem columns
+  flanking a nested arch portal with a sun / eye / moon motif under a capsule
+  lintel), Pagoda Totem [pagoda-totem] (stepped tiers of upturned capsule eaves
+  over arched bodies, tangent-disc finial, flanking pagodas on wide frames),
+  Articulated Totem [articulated-totem] (capsule limbs rising through ring
+  joints in a strictly upward zigzag), Totem Shrine [totem-shrine] (nested
+  round-headed arch frames around a stacked idol on a stepped base, disc halo).
+- RONDA 7 → 12: Eclipse Dial [eclipse-dial] (bezel dial, radial capsule tick
+  ring, eclipse face, tangent-hull pointer, sub-dials on wide frames), Ring
+  Braid [ring-braid] (Olympic rows of annuli with strict alternating over/under
+  knockouts), Sunburst Wheel [sunburst-wheel] (quarter-sliced exploded wheels of
+  ray sectors in phase-shifted bands), Bullseye Vault [bullseye-vault]
+  (combination rings of round-capped arc pills around a bullseye core),
+  Planetary Gears [planetary-gears] (lobed sun gear, meshing planets, an
+  inward-toothed ring gear and an idler train).
+- SERPENTA 7 → 12: Coiled Spiral [coiled-spiral] (true semicircle spirals with
+  an eye core), Figure-8 Braid [figure-eight-braid] (interlinked closed
+  tangent-and-arc figure-8 serpents woven over/under by strand propagation),
+  Hilbert Labyrinth [hilbert-labyrinth] (one serpent tracing order-2/3 Hilbert
+  curves with exact quarter-arc corners), Mirror S-Totem [mirror-s-totem]
+  (mirrored S-ribbons kissing on an axis, disc clasps, eyes in the voids),
+  Celtic Loop Knot [celtic-loop-knot] (45° billiard strands bouncing off a
+  rounded frame, closed into loops and woven over/under).
+- SPANDRA 7 → 12: Petal Vault [petal-vault] (alternating-diagonal vesica leaves
+  forming a quatrefoil lattice around pinch-star voids), Scallop Zipper
+  [scallop-zipper] (bands locked by alternating inward half-disc scallops with
+  half-ring cores), Pointed Arcade [pointed-arcade] (tiers of gothic-Bauhaus
+  pointed lancets from exact sixth-arcs, tracery and spandrel oculi), Windmill
+  Rosette [windmill-rosette] (semicircle-blade pinwheels in concentric bands,
+  four concave corner spandrels), Checker Weave [checker-weave] (an inverting
+  checkerboard whose quarters gather into tangent quartered rings).
+
+Existing families are untouched: forced renders of every reference family are
+byte-identical to main. Unforced random output of the four engines changes
+because the seeded family pick now draws from 12 families.
