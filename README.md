@@ -13,7 +13,7 @@ js/universal/rng.js         seeded RNG + 128-bit internal seed generation
 js/universal/zip.js         vanilla ZIP writer (stored entries)
 js/universal/app.js         universal system: generate / export / batch / dedupe / traits
 js/palettes/registry.js     palette-set registry
-js/palettes/<set>.js        one module per palette set (11 sets, 292 palettes)
+js/palettes/<set>.js        one module per palette set (12 sets, 312 palettes)
 js/engines/<engine>.js      one module per engine — pure art logic only
 INVENTORY.md                per-file extraction inventory + palette-set audit
 inventory-parts/            per-engine inventory fragments
@@ -290,17 +290,18 @@ documented grain/post effects):
 ## Universal system behaviour
 
 - **Fully random** outputs, no generation controls. Only choices: engine
-  (or Random), palette set (or Fully Random — All Palettes Combined, 292),
+  (or Random), palette set (or Fully Random — All Palettes Combined, 312),
   aspect ratio, Generate, single export, batch export.
 - **Aspect ratios**: 1:1, 16:9, 9:16, 4:3, 3:4, 7:5, 5:7. Applies to
   preview, single export and batch. Changing the ratio re-renders the
   current artwork (same seed/engine/palette) at the new aspect. Every
   engine adapts layout counts/spacing/extent to width/height (see
   INVENTORY.md per engine) — no stretched or cropped square compositions.
-- **Palette sets (11 sets, 292 palettes)**: A30 OG (30), A30 VIB (30),
+- **Palette sets (12 sets, 312 palettes)**: A30 OG (30), A30 VIB (30),
   A30 Muted Earth (25), A30 Pastel Wash (25), A30 Jewel Deep (25),
   A30 Desert Light (25), A30 Ocean Drift (25), A30 Ink Bloom (25),
-  NBA Teams (30), NHL Teams (32), Premier League (20) — every
+  NBA Teams (30), NHL Teams (32), Premier League (20), F1 Teams (20,
+  added 13 Dec 2026) — every
   palette has 5 colours. The 8 non-sports sets replaced the Chroma Forge
   catalogues wholesale on 10 Dec 2026 (user decision: keep NHL/NBA/
   Premier League exactly as-is, completely redo the other sets, and
@@ -2153,3 +2154,17 @@ exact determinism, every palette colour within distance 10, forcePattern honoure
 expects 41 engines / 541 families and exports 12 PNGs in 12 palettes for APEX.
 
 Updated 13 Dec 2026: with APEX (12 families) added, the shell has 41 engines and 541 families; every engine has at least 12.
+
+## F1 Teams palette set (13 Dec 2026)
+
+New palette set `f1-teams` (js/palettes/f1-teams.js), 20 palettes x 5 colours: the 11 constructors
+of the 2026 grid (McLaren, Scuderia Ferrari HP, Mercedes-AMG Petronas, Oracle Red Bull Racing,
+Aston Martin Aramco, BWT Alpine, Atlassian Williams Racing, Visa Cash App Racing Bulls, Haas F1
+Team, Audi F1 Team, Cadillac F1 Team) plus 9 historic liveries (Lotus JPS, McLaren Marlboro MP4/4,
+Williams Rothmans FW16, Jordan 191 7UP, Benetton B194, Renault R25, Brawn GP BGP 001, Gulf McLaren,
+Stake F1 Team Kick Sauber). Hexes come from the official F1 2026 live-timing TeamColours, team and
+sponsor brand guidelines, and Pantone Coated to sRGB values. The file has a comment for each palette
+with its livery reference and colour roles, and a `colourNames` list. Every palette has 5 distinct
+colours (minimum RGB distance 59 or more) and a dark/light pair with at least 10.8:1 contrast.
+Registry: 12 sets / 312 palettes. No engine files were changed.
+
