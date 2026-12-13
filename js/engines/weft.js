@@ -11,10 +11,13 @@
 // Obsidian Weave (darkest), Chroma Weave (most vivid mid colour, when >= 2 contrasting inks exist).
 // A printer's key of every ink in the bottom margin and +/-2 mono print grain.
 //
-// Families (7; forcePattern ids in brackets):
+// Families (12; forcePattern ids in brackets; families 8-12 added in the 12-family minimum upgrade):
 //   Orthogonal Weave [orthogonal-weave]   Celtic Knot [celtic-knot]   Braid Columns [braid-columns]
 //   Basket Lattice [basket-lattice]       Loop Garden [loop-garden]   Split Tapestry [split-tapestry]
 //   Ribbon Portal [ribbon-portal]
+//   Herringbone Twill [herringbone-twill]   Basket Medallion [basket-medallion]
+//   Double-Helix Warp [double-helix-warp]   Jacquard Diamond [jacquard-diamond]
+//   Satin Drape [satin-drape]
 // Traits (exactly 4): Family, Palette, Ground, Weave (e.g. "7-Line · 4×7 Grid · 2 Accent Strands").
 (function () {
   'use strict';
@@ -26,7 +29,12 @@
     { id: 'basket-lattice', name: 'Basket Lattice', w: 5 },
     { id: 'loop-garden', name: 'Loop Garden', w: 5 },
     { id: 'split-tapestry', name: 'Split Tapestry', w: 5 },
-    { id: 'ribbon-portal', name: 'Ribbon Portal', w: 5 }
+    { id: 'ribbon-portal', name: 'Ribbon Portal', w: 5 },
+    { id: 'herringbone-twill', name: 'Herringbone Twill', w: 5 },
+    { id: 'basket-medallion', name: 'Basket Medallion', w: 5 },
+    { id: 'double-helix-warp', name: 'Double-Helix Warp', w: 5 },
+    { id: 'jacquard-diamond', name: 'Jacquard Diamond', w: 5 },
+    { id: 'satin-drape', name: 'Satin Drape', w: 5 }
   ];
   var TAU = Math.PI * 2, HP = Math.PI / 2, PI = Math.PI;
 
@@ -660,7 +668,115 @@
     return { strands: res.strands, X: res.X, T: T, n: n, under: under, label: n + '-Line · ' + m + '-Loop ' + (wreath ? 'Wreath' : 'Frame') + ' · ' + pluralS(offs.length, 'Ring') + ' · ' + fig };
   }
 
-  var IMPL = { 'orthogonal-weave': famOrtho, 'celtic-knot': famCeltic, 'braid-columns': famBraid, 'basket-lattice': famBasket, 'loop-garden': famLoops, 'split-tapestry': famSplit, 'ribbon-portal': famPortal };
+  /* ---------- 8. Herringbone Twill: chevron wefts across straight warps, twill reversing per arm ---------- */
+  function famHerring(C, R, B, mn, I) {
+    var ns = R.int(6, 8), p = mn / ns, T = p * R.range(0.5, 0.58), arm = R.int(2, 4), th = R.range(0.55, 0.75), rc = T * 0.5;
+    var cols = Math.ceil(B.w / p) + 2, x0 = B.x + B.w / 2 - (cols - 1) * p / 2, n = R.int(5, 8), sc = scheme(R), strands = [], i, j;
+    for (i = 0; i < cols; i++) strands.push({ p: lineP(x0 + i * p, B.y - T * 2, HP, B.h + T * 4), cols: lanes(sc, n, i % 4 === 0 ? I.k2 : I.K, I.K === I.k2 ? I.acc : (i % 4 === 0 ? I.K : I.k2)), wi: i });
+    var aw = arm * p, rise = aw * Math.tan(th), vp = Math.max(T * 1.5 / Math.cos(th), p), rows = Math.ceil((B.h + rise * 2) / vp) + 2, segs = Math.ceil((B.w + 4 * aw) / aw) + 1, accR = R.int(2, rows - 3), sx = x0 - 2 * aw;
+    for (j = 0; j < rows; j++) {
+      var y = B.y - rise - vp + j * vp, tu = new Turtle(sx, y, th), L = aw / Math.cos(th) - 2 * rc * Math.tan(th);
+      for (var k = 0; k < segs; k++) { tu.line(L); tu.arc(rc, (k % 2 ? 2 : -2) * th); }
+      strands.push({ p: tu.path(false), cols: j === accR || j === accR + 3 ? lanes('mono', n, j === accR ? I.acc : I.acc2, I.K) : lanes(sc === 'mono' ? 'mono' : 'edge', n, I.k2, I.acc), wj: j });
+    }
+    var paths = strands.map(function (s) { return s.p; }), X = findCrossings(paths, T / 4);
+    X.forEach(function (c) {
+      var w = strands[c.pa].wi !== undefined ? c.pa : c.pb, f = w === c.pa ? c.pb : c.pa, wi = strands[w].wi, wj = strands[f].wj;
+      var a = Math.floor((c.x - sx) / aw), d = a % 2 ? -1 : 1, over = ((((d * wi + wj) % 4) + 4) % 4) < 2;
+      c.aOver = (w === c.pa) === over;
+    });
+    return { strands: strands, X: X, T: T, n: n, kh: 0.12, ke: 0.04, label: n + '-Line · Herringbone ' + arm + '/' + arm + ' · ' + cols + ' Warps' };
+  }
+
+  /* ---------- 9. Basket Medallion: radial spokes woven through concentric rings ---------- */
+  function famMedal(C, R, B, mn, I) {
+    var cx = B.x + B.w / 2, cy = B.y + B.h / 2, nr = R.int(5, 9), Rmax = Math.hypot(B.w, B.h) / 2 + mn * 0.05, p = (mn / 2) / (nr + 0.6), T = p * R.range(0.5, 0.6);
+    var r0 = p * R.range(1.1, 1.5), m = 2 * Math.max(4, Math.floor(TAU * r0 / (T * 2.4) / 2)), mult = R.pick([1, 2]), strands = [], n = R.int(5, 8), sc = scheme(R), a0 = R.range(0, TAU);
+    var rings = Math.ceil((Rmax - r0) / p);
+    for (var j = 0; j < rings; j++) { var rr = r0 + (j + 0.5) * p; strands.push({ p: circleP(cx, cy, rr), cols: j % 3 === 1 ? lanes('mono', n, j % 2 ? I.acc2 : I.acc, I.K) : lanes(sc, n, I.K, I.k2), ring: j }); }
+    var ns = m, nr0 = strands.length;
+    for (var i = 0; i < ns; i++) { var a = a0 + TAU * i / ns; strands.push({ p: lineP(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, a, Rmax), cols: lanes(i % 2 ? 'mono' : sc, n, i % 4 === 0 ? I.acc : I.k2, I.K), sp: i }); }
+    // second-generation spokes start further out (basket bottoms add stakes as the weave widens)
+    if (mult === 2) { var r1 = r0 + Math.ceil(rings / 2.4) * p; for (i = 0; i < ns; i++) { var a2 = a0 + TAU * (i + 0.5) / ns; strands.push({ p: lineP(cx + Math.cos(a2) * r1, cy + Math.sin(a2) * r1, a2, Rmax), cols: lanes('mono', n, I.K, I.K), sp: ns + i }); } }
+    var paths = strands.map(function (s) { return s.p; }), X = findCrossings(paths, T / 4);
+    X.forEach(function (c) { var sp = strands[c.pa].sp !== undefined ? c.pa : c.pb, rg = sp === c.pa ? c.pb : c.pa; if (strands[rg].ring === undefined) { c.aOver = true; return; } var over = ((strands[sp].sp + strands[rg].ring) & 1) === 0; c.aOver = (sp === c.pa) === over; });
+    var core = I.acc, under = function (ctx) { disc(ctx, cx, cy, r0 - T * 0.2, core); disc(ctx, cx, cy, (r0 - T * 0.2) * 0.55, C.G); disc(ctx, cx, cy, (r0 - T * 0.2) * 0.3, I.K === core ? I.k2 : I.K); };
+    return { strands: strands, X: X, T: T, n: n, under: under, kh: 0.12, ke: 0.04, label: n + '-Line · ' + rings + ' Rounds · ' + (mult * ns) + ' Stakes' };
+  }
+
+  /* ---------- 10. Double-Helix Warp: twisted two-strand warp columns + straight wefts ---------- */
+  function famHelixW(C, R, B, mn, I) {
+    var horiz = B.w > B.h * 1.2, A = horiz ? B.h : B.w, Lg = horiz ? B.w : B.h, K = Math.max(2, Math.min(5, Math.round(R.range(2, 3.4) * A / mn)));
+    var cw = A / K, w = cw * R.range(0.46, 0.56), T = w * R.range(0.32, 0.38), th = R.range(0.85, 1.1), r = w / (2 * (1 - Math.cos(th))), h = 2 * r * Math.sin(th), gapL = h * R.range(0.6, 1.4);
+    var u0 = (horiz ? B.x : B.y) - h * 2, steps = Math.ceil((Lg + 4 * h) / (h + gapL)) + 1, n = R.int(5, 8), sc = scheme(R), strands = [], sgn = horiz ? 1 : -1, head = horiz ? 0 : HP;
+    for (var k = 0; k < K; k++) {
+      var v0 = (horiz ? B.y : B.x) + cw * (k + 0.5) - w / 2;
+      for (var s = 0; s < 2; s++) {
+        var tu = horiz ? new Turtle(u0, v0 + s * w, head) : new Turtle(v0 + s * w, u0, head), dn = s ? -1 : 1;
+        for (var t = 0; t < steps; t++) { tu.arc(r, sgn * dn * th); tu.arc(r, -sgn * dn * th); dn = -dn; tu.line(gapL); }
+        strands.push({ p: tu.path(false), cols: s ? lanes(sc, n, k % 2 ? I.acc : I.acc2, I.K) : lanes(sc, n, I.K, I.k2) });
+      }
+    }
+    var nw = R.int(1, 3), wp = Lg / (nw + 1);
+    for (var q = 1; q <= nw; q++) { var uu = (horiz ? B.x : B.y) + wp * q + (h + gapL) * R.range(-0.25, 0.25); strands.push({ p: horiz ? lineP(uu, B.y - T * 2, HP, B.h + T * 4) : lineP(B.x - T * 2, uu, 0, B.w + T * 4), cols: lanes('edge', n, I.k2, I.acc), opt: true }); }
+    return { strands: strands, T: T, n: n, label: n + '-Line · ' + K + ' Helices · ' + pluralS(nw, 'Weft') };
+  }
+
+  /* ---------- 11. Jacquard Diamond: waved diagonal lattice with jewel motifs ---------- */
+  function famJacq(C, R, B, mn, I) {
+    var ns = R.int(4, 7), p = mn / ns, T = p * R.range(0.2, 0.26), amp = R.range(0.6, 0.95), cx = B.x + B.w / 2, cy = B.y + B.h / 2, ext = Math.hypot(B.w, B.h) / 2 + p, kk = Math.ceil(ext / p) + 1;
+    var th = amp, wl = p / Math.SQRT2, rA = wl / (4 * Math.sin(th)), n = R.int(5, 8), sc = scheme(R), strands = [], fams = [PI / 4, -PI / 4];
+    fams.forEach(function (a, fi) {
+      var e1 = [Math.cos(a), Math.sin(a)], e2 = [-Math.sin(a), Math.cos(a)];
+      for (var i = -kk; i <= kk; i++) {
+        var o = (i + 0.5) * p, sx = cx + o * e2[0] - (ext + p) * e1[0], sy = cy + o * e2[1] - (ext + p) * e1[1], tu = new Turtle(sx, sy, a - th), segs = Math.ceil(4 * (ext + p) / wl) + 2;
+        for (var q = 0; q < segs; q++) tu.arc(rA, (q % 2 ? -2 : 2) * th);
+        var acc = (i + fi * 3) % 5 === 0;
+        strands.push({ p: tu.path(false), cols: acc ? lanes('mono', n, fi ? I.acc2 : I.acc, I.K) : lanes(sc, n, fi ? I.k2 : I.K, fi ? I.K : I.k2) });
+      }
+    });
+    var res = weaveStrands(strands, T, T * 1.1, 0.3), mot = R.pick(['Jewel', 'Diamond']), mr = p * 0.16;
+    var under = function (ctx) {
+      for (var i = -kk; i <= kk; i++) for (var j = -kk; j <= kk; j++) {
+        var x = cx + (i - j) * p / Math.SQRT2 * 1, y = cy + (i + j) * p / Math.SQRT2 * 1;
+        if (x < B.x - p || x > B.x + B.w + p || y < B.y - p || y > B.y + B.h + p) continue;
+        var c = (i * 3 + j * 5) % 4 === 0 ? I.acc : (i + j) % 2 ? I.k2 : I.acc2;
+        if (mot === 'Jewel') { disc(ctx, x, y, mr, c); disc(ctx, x, y, mr * 0.45, C.G); }
+        else { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, y - mr * 1.3); ctx.lineTo(x + mr, y); ctx.lineTo(x, y + mr * 1.3); ctx.lineTo(x - mr, y); ctx.closePath(); ctx.fill(); }
+      }
+    };
+    return { strands: res.strands, X: res.X, T: T, n: n, under: under, label: n + '-Line · Ogee Lattice · ' + mot + ' Motif' };
+  }
+
+  /* ---------- 12. Satin Drape: undulating warp folds with 5-harness satin floats ---------- */
+  function famSatin(C, R, B, mn, I) {
+    var nw = R.int(9, 15), p = B.w / nw, th = R.range(0.35, 0.6), T = p * Math.cos(th) * R.range(0.55, 0.65), r = mn * R.range(0.18, 0.3), h = 2 * r * Math.sin(th), steps = Math.ceil((B.h + 4 * h) / h) + 1;
+    var n = R.int(5, 8), sc = scheme(R), strands = [], i, j, y0 = B.y - 2 * h;
+    for (i = -1; i <= nw; i++) {
+      var tu = new Turtle(B.x + (i + 0.5) * p, y0, HP - th);
+      for (var t = 0; t < steps; t++) tu.arc(r, (t % 2 ? -2 : 2) * th);
+      var band = Math.floor((i + 1) / Math.max(2, Math.round(nw / 4)));
+      strands.push({ p: tu.path(false), cols: lanes(sc, n, band % 2 ? I.k2 : I.K, band % 2 ? I.K : I.k2), wi: i + 1 });
+    }
+    var nf = R.int(3, 6), fp = B.h / nf, rr = mn * R.range(0.5, 0.9), th2 = R.range(0.18, 0.3), h2 = 2 * rr * Math.sin(th2), st2 = Math.ceil((B.w + 4 * h2) / h2) + 1;
+    for (j = 0; j < nf; j++) {
+      var tw = new Turtle(B.x - 2 * h2, B.y + fp * (j + 0.5), -th2);
+      for (var q = 0; q < st2; q++) tw.arc(rr, (q % 2 ? -2 : 2) * th2);
+      strands.push({ p: tw.path(false), cols: lanes(R() < 0.6 ? 'mono' : 'edge', n, j % 2 ? I.acc2 : I.acc, I.K), wj: j });
+    }
+    var paths = strands.map(function (s) { return s.p; }), X = findCrossings(paths, T / 4), sh = R.int(0, 4);
+    X.forEach(function (c) {
+      var a = strands[c.pa], b = strands[c.pb];
+      if (a.wi !== undefined && b.wi !== undefined) { c.aOver = true; return; }
+      var w = a.wi !== undefined ? c.pa : c.pb, f = w === c.pa ? c.pb : c.pa, over = ((strands[w].wi * 2 + strands[f].wj + sh) % 5) !== 0;
+      c.aOver = (w === c.pa) === !over;
+    });
+    return { strands: strands, X: X, T: T, n: n, kh: 0.12, ke: 0.04, label: n + '-Line · 5-Harness Satin · ' + (nw + 2) + ' Warps · ' + pluralS(nf, 'Weft Float') };
+  }
+
+  var IMPL = { 'orthogonal-weave': famOrtho, 'celtic-knot': famCeltic, 'braid-columns': famBraid, 'basket-lattice': famBasket, 'loop-garden': famLoops, 'split-tapestry': famSplit, 'ribbon-portal': famPortal,
+    'herringbone-twill': famHerring, 'basket-medallion': famMedal, 'double-helix-warp': famHelixW, 'jacquard-diamond': famJacq, 'satin-drape': famSatin
+  };
 
 
   window.GenesisEngines = window.GenesisEngines || {};

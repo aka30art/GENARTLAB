@@ -61,3 +61,15 @@ Chains hanging, draping, swaying, coiling and twisting in mid-air, in pure flat 
 - `node tools/family-export-check.js --ref <origin/main checkout>` (32 engines, 258 families) passes.
   The 31 existing engines are byte-identical to the reference. "One per family" for CATENA exports
   7 PNGs = 7 families in 7 palettes.
+
+### 12-family minimum upgrade — batch 4 (13 Dec 2026)
+
+Now 12 families. Added (forcePattern ids in brackets):
+
+- Twin Helix [twin-helix] — paired chains hanging and twisting down in counter-phase sway, jewel rings at the ends
+- Chandelier Festoon [chandelier-festoon] — nested catenary swags in 2–3 tiers per span, hung from off-canvas anchors
+- Whip Cascade [whip-cascade] — one long chain cracking through an S-whip into a curled coil tail ending in a jewel ring
+- Anchor Drape [anchor-drape] — 2–3 nested catenaries of rising gauge (heavier links lower) from two offset anchors
+- Vortex Spiral [vortex-spiral] — 2–4 chains swirling inward along logarithmic spiral arms, each ending in a jewel ring
+
+The 7 original families are unchanged and byte-identical when forced.

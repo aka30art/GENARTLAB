@@ -17,11 +17,14 @@
 // blazing accent; a printer's key of every ink in the bottom margin and a
 // +/-2 mono print grain keep every palette colour exact in the pixels.
 //
-// Families (7; forcePattern ids in brackets):
+// Families (12; forcePattern ids in brackets; families 8-12 added in the 12-family minimum upgrade):
 //   Woven Curves [woven-curves]           United Chains [united-chains]
 //   Vinyl Grooves [vinyl-grooves]         Corridor Maze [corridor-maze]
 //   Interference Spheres [interference-spheres]
 //   Hyperbolic Spire [hyperbolic-spire]   Track Circuit [track-circuit]
+//   Braided Interchange [braided-interchange]   Orbital Racetrack [orbital-racetrack]
+//   Escalator Steps [escalator-steps]   Pretzel Knot [pretzel-knot]
+//   Switchyard Fan [switchyard-fan]
 // Traits (exactly 4): Family, Palette, Ground (Paper Track / Obsidian Track),
 // Cadence (real seeded parameters, e.g. "7-Track · Over/Under Weave").
 (function () {
@@ -34,7 +37,12 @@
     { id: 'corridor-maze', name: 'Corridor Maze', w: 5 },
     { id: 'interference-spheres', name: 'Interference Spheres', w: 5 },
     { id: 'hyperbolic-spire', name: 'Hyperbolic Spire', w: 5 },
-    { id: 'track-circuit', name: 'Track Circuit', w: 5 }
+    { id: 'track-circuit', name: 'Track Circuit', w: 5 },
+    { id: 'braided-interchange', name: 'Braided Interchange', w: 5 },
+    { id: 'orbital-racetrack', name: 'Orbital Racetrack', w: 5 },
+    { id: 'escalator-steps', name: 'Escalator Steps', w: 5 },
+    { id: 'pretzel-knot', name: 'Pretzel Knot', w: 5 },
+    { id: 'switchyard-fan', name: 'Switchyard Fan', w: 5 }
   ];
   var TAU = Math.PI * 2, HP = Math.PI / 2, PI = Math.PI;
 
@@ -548,9 +556,136 @@
     return n + '-Lane · ' + picked.length + ' Stations · ' + (split ? 'Split' : 'Alternating');
   }
 
+  /* ---------- 8. Braided Interchange: three-track metro plait ---------- */
+  function famBraidX(ctx, C, R, W, H, S) {
+    var B = panel(W, H, S, R.range(0.065, 0.08)), horiz = B.w >= B.h, A = horiz ? B.h : B.w, Lg = horiz ? B.w : B.h;
+    var m = 3, K = Math.max(1, Math.min(3, Math.round(R.range(1.2, 2.4) * A / Lg))), tau = R.range(0.5, 0.6), gam = R.range(0.8, 1.2), th = R.range(0.75, 1.0);
+    var w = A / (K * (m - 1 + tau) + (K - 1) * gam), T = tau * w, r = w / (2 * (1 - Math.cos(th))), h = 2 * r * Math.sin(th);
+    var steps = Math.ceil((Lg + 4 * h) / h) + 1, u0 = (horiz ? B.x : B.y) - h * R.range(1.2, 2), sgn = horiz ? 1 : -1, head = horiz ? 0 : HP, paths = [], who = [];
+    for (var k = 0; k < K; k++) {
+      var v0 = (horiz ? B.y : B.x) + T / 2 + k * ((m - 1) * w + T + gam * w), phase = R.int(0, 1);
+      for (var s = 0; s < m; s++) {
+        var tu = horiz ? new Turtle(u0, v0 + s * w, head) : new Turtle(v0 + s * w, u0, head), p = s;
+        for (var t = 0; t < steps; t++) {
+          var par = (t + phase) % 2, qq = p - par, pt = -1;
+          if (qq >= 0) pt = qq % 2 === 0 ? p + 1 : p - 1;
+          if (pt < 0 || pt > m - 1) { tu.line(h); continue; }
+          var dn = pt > p ? 1 : -1; tu.arc(r, sgn * dn * th); tu.arc(r, -sgn * dn * th); p = pt;
+        }
+        paths.push(tu.path(false)); who.push(s);
+      }
+    }
+    var n = R.int(5, 9), sp0 = trackSpec(T, n, R.range(0.7, 1.1)), ink2 = C.pick([C.G, C.K]), acc = C.pick([C.G, C.K, ink2]), mode = R() < 0.4 ? 'alt' : 'mono';
+    C.use(C.K);
+    var specs = paths.map(function (pp, i) { var main = who[i] === 1 ? acc : who[i] === 2 ? ink2 : C.K; return { T: sp0.T, s: sp0.s, g: sp0.g, G: C.G, cap: 'butt', cols: levels(n, main, main === C.K ? ink2 : C.K, main === acc ? 'mono' : mode) }; });
+    var X = findCrossings(paths, T / 4); solveWeave(paths, X);
+    clipRect(ctx, B);
+    paths.forEach(function (pp, i) { drawTrack(ctx, pp, specs[i]); });
+    drawOverPieces(ctx, paths, specs, X, sp0.T * 0.13);
+    ctx.restore();
+    return n + '-Stripe · ' + K + (K === 1 ? ' Plait' : ' Plaits') + ' · 3-Line Interchange';
+  }
+
+  /* ---------- 9. Orbital Racetrack: nested stadium circuits + flyover ---------- */
+  function famOrbit(ctx, C, R, W, H, S) {
+    var B = panel(W, H, S, R.range(0.065, 0.08)), land = B.w >= B.h, mn = Math.min(B.w, B.h), mx = Math.max(B.w, B.h);
+    var k = R.int(3, 5), n = R.int(5, 8), T = mn * R.range(0.075, 0.095), D = T * R.range(1.45, 1.75);
+    var r0 = mn / 2 - T * 0.8, L0 = Math.max(0, mx - mn) * R.range(0.55, 0.85), phi = land ? 0 : HP, cx = B.x + B.w / 2, cy = B.y + B.h / 2;
+    var paths = [], i;
+    for (i = 0; i < k; i++) { var r = r0 - i * D; if (r < T * 1.1) break; paths.push(stadium(cx, cy, L0, r, phi)); }
+    k = paths.length;
+    var ang = R.pick([-1, 1]) * R.range(0.5, 0.95) + phi, ext = Math.hypot(B.w, B.h), off = R.range(-0.12, 0.12) * mn;
+    var fx = cx - Math.sin(ang) * off - Math.cos(ang) * ext / 2, fy = cy + Math.cos(ang) * off - Math.sin(ang) * ext / 2;
+    paths.push(new Turtle(fx, fy, ang).line(ext).path(false));
+    var sp0 = trackSpec(T, n, R.range(0.7, 1.1)), ink2 = C.pick([C.G, C.K]), acc = C.pick([C.G, C.K, ink2]), mode = R() < 0.5 ? 'alt' : 'mono';
+    C.use(C.K);
+    var specs = paths.map(function (p, j) { var main = j === k ? acc : j % 2 ? ink2 : C.K; return { T: sp0.T, s: sp0.s, g: sp0.g, G: C.G, cap: 'butt', cols: levels(n, main, main === C.K ? ink2 : C.K, j === k ? 'mono' : mode) }; });
+    var X = findCrossings(paths, T / 4); solveWeave(paths, X);
+    clipRect(ctx, B);
+    var core = r0 - k * D + D - T * 0.9;
+    if (core > T * 0.6) { ctx.fillStyle = R() < 0.5 ? acc : ink2; var hl = L0 / 2; ctx.beginPath(); ctx.moveTo(cx + Math.cos(phi) * -hl + Math.sin(phi) * core, cy + Math.sin(phi) * -hl - Math.cos(phi) * core); ctx.lineWidth = core * 2; ctx.lineCap = 'round'; ctx.strokeStyle = ctx.fillStyle; ctx.lineTo(cx + Math.cos(phi) * hl + Math.sin(phi) * core, cy + Math.sin(phi) * hl - Math.cos(phi) * core); ctx.stroke(); }
+    paths.forEach(function (p, j) { drawTrack(ctx, p, specs[j]); });
+    drawOverPieces(ctx, paths, specs, X, sp0.T * 0.13);
+    ctx.restore();
+    return n + '-Stripe · ' + k + ' Orbits · Woven Flyover';
+  }
+
+  /* ---------- 10. Escalator Steps: parallel stepped zig-zag tracks ---------- */
+  function famSteps(ctx, C, R, W, H, S) {
+    var B = panel(W, H, S, R.range(0.065, 0.08)), mn = Math.min(B.w, B.h), Ls = mn * R.range(0.13, 0.19), T = Ls * R.range(0.42, 0.52), rc = Math.min(Ls * 0.32, T * 0.75);
+    var gap = Ls / 2 + T * R.range(0.9, 1.2), ext = Math.hypot(B.w, B.h), cx = B.x + B.w / 2, cy = B.y + B.h / 2, nst = Math.ceil(ext / Ls) + 2;
+    function stair(x, y, h0, sg) { var tu = new Turtle(x, y, h0); for (var q = 0; q < nst; q++) { tu.line(Ls - 2 * rc); tu.arc(rc, q % 2 ? -sg * HP : sg * HP); } return tu.path(false); }
+    var paths = [], k = Math.ceil(ext / (gap * 2)) + 1, i, main = [];
+    for (i = -k; i <= k; i++) { var o = i * gap; paths.push(stair(cx + o - Ls * nst / 4, cy - o - Ls * nst / 4, 0, 1)); main.push(i); }
+    var cross = R.int(1, 2), cpaths = [];
+    for (i = 0; i < cross; i++) { var oc = (i - (cross - 1) / 2) * mn * 0.42 + R.range(-0.05, 0.05) * mn; cpaths.push(stair(cx + oc - Ls * nst / 4, cy + oc + Ls * nst / 4, 0, -1)); }
+    paths = paths.concat(cpaths);
+    var n = R.int(5, 8), sp0 = trackSpec(T, n, R.range(0.7, 1.1)), ink2 = C.pick([C.G, C.K]), acc = C.pick([C.G, C.K, ink2]), mode = R() < 0.45 ? 'alt' : 'mono', nm = main.length;
+    C.use(C.K);
+    var specs = paths.map(function (p, j) { var mc = j >= nm ? acc : (Math.abs(main[j]) % 3 === 1 ? ink2 : C.K); return { T: sp0.T, s: sp0.s, g: sp0.g, G: C.G, cap: 'butt', join: 'round', cols: levels(n, mc, mc === C.K ? ink2 : C.K, j >= nm ? 'mono' : mode) }; });
+    var X = findCrossings(paths, T / 4); solveWeave(paths, X);
+    clipRect(ctx, B);
+    paths.forEach(function (p, j) { drawTrack(ctx, p, specs[j]); });
+    drawOverPieces(ctx, paths, specs, X, sp0.T * 0.13);
+    ctx.restore();
+    return n + '-Stripe · ' + nm + ' Flights · ' + cross + ' Counter-Stair';
+  }
+
+  /* ---------- 11. Pretzel Knot: one closed star-knot track, strictly woven ---------- */
+  function knotPath(x, y, h, k, d, r) { var tu = new Turtle(x, y, h), sw = TAU * (k - 1) / k; for (var i = 0; i < k; i++) { tu.line(d); tu.arc(r, sw); } return tu.path(true); }
+  function famPretzel(ctx, C, R, W, H, S) {
+    var B = panel(W, H, S, R.range(0.07, 0.085)), k = R.pick([3, 3, 4, 5]), dU = R.range(1.6, 2.6) * (k === 3 ? 1.2 : 1), rot = R.range(0, TAU), Tu = R.range(0.42, 0.55);
+    var p0 = knotPath(0, 0, rot, k, dU, 1), pts = samplePath(p0, 0.05, 0), x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    pts.forEach(function (q) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); });
+    var sc = Math.min(B.w / (x1 - x0 + Tu * 1.3), B.h / (y1 - y0 + Tu * 1.3)), ox = B.x + B.w / 2 - (x0 + x1) / 2 * sc, oy = B.y + B.h / 2 - (y0 + y1) / 2 * sc;
+    var p = knotPath(ox, oy, rot, k, dU * sc, sc), T = Tu * sc, n = R.int(6, 11), sp0 = trackSpec(T, n, R.range(0.7, 1.1));
+    var ink2 = C.pick([C.G, C.K]), acc = C.pick([C.G, C.K, ink2]), mode = R.pick(['alt', 'split', 'mono']);
+    C.use(C.K);
+    var sp = { T: sp0.T, s: sp0.s, g: sp0.g, G: C.G, cols: levels(n, C.K, ink2, mode) };
+    var lobe = k === 3 ? 0.28 : 0.2, ctr = [ox, oy];
+    var sm = samplePath(p, T / 3, 0), mx = 0, my = 0; sm.forEach(function (q) { mx += q.x; my += q.y; }); ctr = [mx / sm.length, my / sm.length];
+    disc(ctx, ctr[0], ctr[1], Math.min(B.w, B.h) * lobe * R.range(0.55, 0.8), acc);
+    var X = findCrossings([p], T / 4); solveWeave([p], X);
+    drawTrack(ctx, p, sp);
+    drawOverPieces(ctx, [p], [sp], X, T * 0.13);
+    return n + '-Stripe · ' + k + '-Lobe ' + (k === 3 ? 'Trefoil' : 'Star') + ' Knot · ' + X.length + ' Crossings';
+  }
+
+  /* ---------- 12. Switchyard Fan: throat ladder fanning into sidings + diagonal shunt ---------- */
+  function famYard(ctx, C, R, W, H, S) {
+    var B = panel(W, H, S, R.range(0.065, 0.08)), horiz = B.w >= B.h, A = horiz ? B.h : B.w, Lg = horiz ? B.w : B.h;
+    var N = R.int(4, 7), p1 = A / (N + 0.6), T = p1 * R.range(0.5, 0.6), p0 = T * R.range(1.2, 1.35), th = R.range(0.42, 0.62), rr = T * R.range(1.6, 2.4);
+    var dy = (p1 - p0), cvert = A / 2, u0 = -T * 4, mirror = R() < 0.55, paths = [];
+    function P(u, v) { return horiz ? [B.x + u, B.y + v] : [B.x + v, B.y + u]; }
+    function hd(h) { return horiz ? h : HP - h; }
+    for (var k = 0; k < N; k++) {
+      var c = k - (N - 1) / 2, need = Math.abs(c) * dy, sg = c < 0 ? -1 : 1, rise = 2 * rr * (1 - Math.cos(th)), diag = Math.max(0, (need - rise) / Math.sin(th)), run = 2 * rr * Math.sin(th) + diag * Math.cos(th);
+      var start = Lg * 0.08 + (N / 2 - Math.abs(c)) * T * 1.1, st = P(u0, cvert + c * p0), tu = new Turtle(st[0], st[1], hd(0));
+      var sgn = horiz ? sg : -sg;
+      tu.line(start - u0);
+      if (need > 1e-6) { tu.arc(rr, sgn * th); tu.line(diag); tu.arc(rr, -sgn * th); }
+      var rest = Lg + T * 4 - (start + (need > 1e-6 ? run : 0));
+      if (mirror) { var mid = Lg - 2 * (start + (need > 1e-6 ? run : 0)); tu.line(Math.max(0, mid)); if (need > 1e-6) { tu.arc(rr, -sgn * th); tu.line(diag); tu.arc(rr, sgn * th); } tu.line(start + T * 4); }
+      else tu.line(rest);
+      paths.push(tu.path(false));
+    }
+    var nsh = R.int(1, 2), sh0 = paths.length;
+    for (var q = 0; q < nsh; q++) { var a = (horiz ? 1 : -1) * R.range(0.55, 0.9) * (q ? -1 : 1), uc = Lg * (nsh === 1 ? R.range(0.45, 0.6) : (q ? 0.68 : 0.36)), ext = A * 2.2; var cpt = P(uc, cvert); paths.push(new Turtle(cpt[0] - Math.cos(hd(0) + a) * ext / 2, cpt[1] - Math.sin(hd(0) + a) * ext / 2, hd(0) + a).line(ext).path(false)); }
+    var n = R.int(5, 7), sp0 = trackSpec(T, n, R.range(0.7, 1.1)), ink2 = C.pick([C.G, C.K]), acc = C.pick([C.G, C.K, ink2]), mode = R() < 0.4 ? 'alt' : 'mono';
+    C.use(C.K);
+    var specs = paths.map(function (p, j) { var mc = j >= sh0 ? acc : (j % 3 === 1 ? ink2 : C.K); return { T: sp0.T, s: sp0.s, g: sp0.g, G: C.G, cap: 'butt', cols: levels(n, mc, mc === C.K ? ink2 : C.K, j >= sh0 ? 'mono' : mode) }; });
+    var X = findCrossings(paths, T / 4); solveWeave(paths, X);
+    clipRect(ctx, B);
+    paths.forEach(function (p, j) { drawTrack(ctx, p, specs[j]); });
+    drawOverPieces(ctx, paths, specs, X, sp0.T * 0.13);
+    ctx.restore();
+    return n + '-Stripe · ' + N + ' Sidings · ' + (mirror ? 'Double Throat' : 'Single Throat') + ' · ' + nsh + ' Shunt';
+  }
+
   var IMPL = {
     'woven-curves': famWoven, 'united-chains': famChains, 'vinyl-grooves': famVinyl, 'corridor-maze': famMaze,
-    'interference-spheres': famSpheres, 'hyperbolic-spire': famSpire, 'track-circuit': famCircuit
+    'interference-spheres': famSpheres, 'hyperbolic-spire': famSpire, 'track-circuit': famCircuit,
+    'braided-interchange': famBraidX, 'orbital-racetrack': famOrbit, 'escalator-steps': famSteps, 'pretzel-knot': famPretzel, 'switchyard-fan': famYard
   };
 
   /* ---------- printer's key + print grain ---------- */

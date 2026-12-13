@@ -2027,3 +2027,46 @@ printer's colour key; ±2-level mono grain; 4 traits.
 - HORIZA 7 → 12: Lighthouse Beacon [lighthouse-beacon] (a striped tapered lighthouse with gallery, lantern and dome on a domed headland, flat wedge beams across the sky, a moon and banded sea with stepped reflections); Twin-Moon Range [twin-moon-range] (a faceted three-peak range with zigzag split snow caps under two moons, over a striped mirror lake or valley strata); Mesa Notch Sunrise [mesa-sunrise] (two stratified, stepped mesas framing a canyon notch where the sun rises, with an optional river wedge across the canyon floor strata); Rice Terraces [rice-terraces] (overlapping hills contoured by concentric paddy arcs with bund rings under a high sun, optional field hut); Sailboat Mirror [sailboat-mirror] (1–3 sloops (hull, mast, mainsail and jib, optional striped mainsail) on the horizon with a low sun and striped mirror reflections).
 
 Verification (headless Chrome): 20 new families × 7 aspect ratios × 3 palettes plus 96 random renders — 0 page errors, 0 unpainted pixels, 4 traits, exact determinism, every palette colour present (distance ≤ 10), forcePattern verified, 4K renders ≤ 0.21 s; the 28 existing families of the four engines render byte-identically when forced. tools/family-export-check.js now expects 367 families.
+
+### 12-family minimum — batch 4 (13 Dec 2026)
+
+Batch 4 brought TRAKTA and its three spin-offs (CIRCUITA, WEFT, CATENA) to 12 families
+(+20 families; 40 engines / 387 families in total). Every new family reuses its engine's own
+exact line + circular-arc centrelines, nested / offset parallel lanes, ground-colour knockout
+over/under bridges, printer's colour key, ±2-level mono grain and 4 traits.
+
+**TRAKTA** (7 → 12):
+
+- Braided Interchange — three nested-stripe tracks plaited by exact S-arcs, 1–3 plaits, strictly alternating over/under
+- Orbital Racetrack — 3–5 concentric stadium circuits pierced by one diagonal flyover woven over/under, filled pill core
+- Escalator Steps — parallel stepped zig-zag flights (line + quarter-arc turtle) crossed by 1–2 counter-stairs, woven
+- Pretzel Knot — one closed star-knot track (k × line + (k−1)/k-turn arc, k = 3/4/5) with Gauss-alternating crossings over an accent disc
+- Switchyard Fan — 4–7 sidings fanning out of a yard throat (single or double) through exact arc–line–arc turnouts, crossed by woven shunt tracks
+
+**CIRCUITA** (7 → 12):
+
+- Cloverleaf Interchange — orthogonal highways woven with four circular leaf loops, ringed stations
+- Parking Helix — two-centre semicircle spiral ramp with a straight access ramp woven through every turn, ringed hub core
+- Dual-Gauge Eight — broad figure-eight and narrow-gauge figure-eight crossing at right angles, woven
+- Radial Turntable — half or full roundhouse: radial spurs from a multi-ring turntable hub, woven ring line, stall stations
+- Terraced Viaduct — 2–4 tiers of interlaced inverted-U arcades standing on deck lines, all crossings woven
+
+**WEFT** (7 → 12):
+
+- Herringbone Twill — chevron weft ribbons across straight warps, 2/2 twill reversing per chevron arm (custom over/under rule)
+- Basket Medallion — radial stakes woven through concentric rounds (plain weave by parity), optional second-generation stakes, accent core
+- Double-Helix Warp — two-strand S-arc helix columns with 1–3 straight wefts woven through
+- Jacquard Diamond — waved ±45° arc strands forming an ogee lattice, jewel / diamond motifs in each cell
+- Satin Drape — undulating warp folds with 5-harness satin weft floats (over 4 / under 1)
+
+**CATENA** (7 → 12):
+
+- Twin Helix — paired chains hanging and twisting down in counter-phase sway, jewel rings at the ends
+- Chandelier Festoon — nested catenary swags in 2–3 tiers per span, hung from off-canvas anchors
+- Whip Cascade — one long chain cracking through an S-whip into a curled coil tail ending in a jewel ring
+- Anchor Drape — 2–3 nested catenaries of rising gauge (heavier links lower) from two offset anchors
+- Vortex Spiral — 2–4 chains swirling inward along logarithmic spiral arms, each ending in a jewel ring
+
+Existing families are untouched: forced renders of every reference family are
+byte-identical to main. Unforced random output of the four engines changes
+because the seeded family pick now draws from 12 families.

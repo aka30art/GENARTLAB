@@ -65,3 +65,15 @@ fold along either axis; metro spurs and hub satellites aim at the frame's free s
 - `node tools/family-export-check.js --ref <origin/main checkout>` (now 30 engines, 244 families)
   passes. The 29 existing engines are byte-identical to the reference. "One per family" for
   CIRCUITA exports 7 PNGs = 7 families, each in a different palette.
+
+### 12-family minimum upgrade — batch 4 (13 Dec 2026)
+
+Now 12 families. Added (forcePattern ids in brackets):
+
+- Cloverleaf Interchange [cloverleaf-interchange] — orthogonal highways woven with four circular leaf loops, ringed stations
+- Parking Helix [parking-helix] — two-centre semicircle spiral ramp with a straight access ramp woven through every turn, ringed hub core
+- Dual-Gauge Eight [dual-gauge-eight] — broad figure-eight and narrow-gauge figure-eight crossing at right angles, woven
+- Radial Turntable [radial-turntable] — half or full roundhouse: radial spurs from a multi-ring turntable hub, woven ring line, stall stations
+- Terraced Viaduct [terraced-viaduct] — 2–4 tiers of interlaced inverted-U arcades standing on deck lines, all crossings woven
+
+The 7 original families are unchanged and byte-identical when forced.
