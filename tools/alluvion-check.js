@@ -39,7 +39,7 @@ const OVERLAP_ONLY = args.includes('--overlap-only');
 const lib = require('./alluvion-overlap-lib.js');
 const MASK_SEEDS = +opt('mask-seeds', 3);
 const RATIOS = [['1:1', 1, 1], ['16:9', 16, 9], ['9:16', 9, 16], ['4:3', 4, 3], ['3:4', 3, 4], ['7:5', 7, 5], ['5:7', 5, 7]];
-const FORMS = ['braided', 'meander', 'delta', 'switchback', 'archipelago', 'maelstrom', 'confluence', 'lagoon'];
+const FORMS = ['braided', 'meander', 'delta', 'switchback', 'archipelago', 'maelstrom', 'confluence', 'lagoon', 'gyre', 'pointbar', 'eddy', 'spring'];
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
 
 function serve() {

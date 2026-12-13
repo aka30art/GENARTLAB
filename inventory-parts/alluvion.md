@@ -109,3 +109,7 @@ the family reflected in trait 1; preview vs 8× size downscaled agree
 real "One per family" Batch ZIP for ALLUVION holds 8 PNGs, one per family,
 8 distinct palettes. Contact sheet: `node tools/alluvion-sheet.js`.
 `tools/family-export-check.js` expects 26 engines.
+
+## 12-family minimum (13 Dec 2026)
+
+Tidal Gyres [gyre], Point Bar Bend [pointbar], Vortex Street [eddy], Artesian Spring [spring]: new base flows (Taylor-Green cells; circular bend about an off-canvas centre; uniform flow + alternating soft-core vortices; spiral-radial outflow) with family-specific island layouts. All rng draws for them happen only inside their own branches, so the 8 original forms are byte-identical; strict no-overlap verified for all 12 forms. The engine now exposes 12 families (families: [{id, name}] and options.forcePattern).

@@ -1931,3 +1931,38 @@ poster panel (~85–88% of the short edge) in a ground-colour margin. No gradien
   engines are byte-identical to the reference. "One per family" for HORIZA exports 7 PNGs = 7 families in 7 palettes.
 
 Updated 13 Dec 2026: with HORIZA (7 families) added, all 40 engines expose families (314 families in total).
+
+### 12-family minimum — batch 1 (13 Dec 2026)
+
+User rule: every GENARTLAB engine must have at least 12 distinct families
+(wired into families: [{id, name}] and options.forcePattern). Batch 1 brought
+four engines to 12 (+13 families; 40 engines / 327 families in total):
+
+- APEIRON 11 → 12: Sierpinski Cascade [sierpinski] — a triangular lattice in
+  which every upward cell recurses into the Sierpinski gasket's inverted holes
+  (inset + optional per-level twist) and every downward cell is the first hole,
+  so the recursion runs edge to edge as luminous laminae.
+- ALLUVION 8 → 12: Tidal Gyres [gyre] (Taylor-Green cellular vortex lattice,
+  coiled/engraved isles on the gyre cores), Point Bar Bend [pointbar] (a giant
+  river bend around an off-canvas centre with a point-bar island), Vortex Street
+  [eddy] (von Kármán street shed behind a bluff island, isles on the vortex
+  cores), Artesian Spring [spring] (spiral-radial outflow from a spring island
+  with a ring of parting isles). Strict no-overlap still holds
+  (tools/alluvion-check.js --overlap-only: 0 overlaps on all 12 forms).
+- VELUM 8 → 12: Silk Pleats [silk-pleats] (draped accordion sheets, lit/shaded
+  gradient facets), Cosmic Lotus [cosmic-lotus] (whorls of translucent gradient
+  petals around a glowing core and stamen ring), Silk Dunes [silk-dunes]
+  (stacked translucent wave sheets under a halo sun), Torus Veil [torus-veil]
+  (a tilted torus of translucent gradient meridian loops, depth sorted).
+- KAPSULA 8 → 12: Aperture Targets [aperture-targets] (concentric Bauhaus
+  target / drift / split / quadrant-aperture rings on the module grid),
+  Diagonal Weave [diagonal-weave] (45° Swiss bars woven plain or basket
+  over/under with gap studs), Ziggurat Steps [ziggurat-steps] (stepped pyramid
+  totems with stair spines, summit shrines, sun disc and floor coursing),
+  Rainbow Arches [rainbow-arches] (nested arch portals and true semicircle
+  rainbows on 1×1 / 2×1 modules). Flat-colour screenprint DNA unchanged.
+
+Existing families are untouched: forced renders of all 314 reference families
+are byte-identical to main (tools/family-export-check.js --ref). Unforced
+random output of the four engines moves because the seeded family pick now
+draws from 12 families.

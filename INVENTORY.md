@@ -54,9 +54,9 @@ genuinely changes an engine's identity.
 | User reference images (8 Dec 2026); v2 rebuilt 12 Dec 2026 | orbital | Canvas 2D, 6 families (Orrery, Binary Waltz, Eclipse Alignment, Resonance Web, Comet & Belt, Tilted Observatory), true 3D Keplerian orbits + shaded spheres | Original engine, no source file | Yes | Family, Palette, Optics, Bodies |
 | Op-art research + user reference sheet (11 Dec 2026) | retinal | Canvas 2D ImageData strips, per-pixel domain-warped fields, 19 field families (8 added 11 Dec 2026) | Original engine, no source file | Yes (added 11 Dec 2026) | Field, Palette, Warp, Chroma |
 | Light research + user's 10 light-sculpture references (11 Dec 2026) | lamella | Canvas 2D ImageData strips, analytic row-span rasteriser, float additive light + filmic shoulder + grain, 20 form families (8 added 11 Dec 2026) | Original engine, no source file | Yes (added 11 Dec 2026) | Form, Palette, Dispersion, Laminae |
-| Hybrid of VIRELITH × RIBBONCURRENT (12 Dec 2026, user request) | alluvion | Canvas 2D, potential-flow river field + strictly collision-free disc-chain ribbon packing (no Layered mode; islands at visual radius in the collision test), 8 families | Original engine, no source file | Yes (added 12 Dec 2026) | Family, Palette, Packing, Relief |
-| User's 10 Posterlad / Czech neo-Bauhaus reference boards (13 Dec 2026) | kapsula | Canvas 2D crisp vector fills: exact tangency, tangent hulls, concave fillet bridges, spandrels, integer module grids, registration key + print grain, 8 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Structure |
-| User's 10 Posterlad / Czech neo-Bauhaus reference boards (13 Dec 2026) | velum | Canvas 2D crisp-edged translucent veils with multi-stop linear / radial / conic gradients, alpha layering (screen on obsidian), registration key + print grain, 8 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Optics |
+| Hybrid of VIRELITH × RIBBONCURRENT (12 Dec 2026, user request) | alluvion | Canvas 2D, potential-flow river field + strictly collision-free disc-chain ribbon packing (no Layered mode; islands at visual radius in the collision test), 12 families | Original engine, no source file | Yes (added 12 Dec 2026) | Family, Palette, Packing, Relief |
+| User's 10 Posterlad / Czech neo-Bauhaus reference boards (13 Dec 2026) | kapsula | Canvas 2D crisp vector fills: exact tangency, tangent hulls, concave fillet bridges, spandrels, integer module grids, registration key + print grain, 12 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Structure |
+| User's 10 Posterlad / Czech neo-Bauhaus reference boards (13 Dec 2026) | velum | Canvas 2D crisp-edged translucent veils with multi-stop linear / radial / conic gradients, alpha layering (screen on obsidian), registration key + print grain, 12 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Optics |
 | User's 10 Posterlad / Czech neo-Bauhaus reference boards (13 Dec 2026) | trakta | Canvas 2D turtle centrelines (lines + tangent arcs) stroked as nested parallel stripes, alternating over/under weave with knockout halos, registration key + print grain, 7 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Cadence |
 | Spun out of TRAKTA's Track Circuit family (13 Dec 2026, user request) | circuita | Canvas 2D turtle centrelines (lines + exact arcs) stroked as 5-11 exact offset lanes with per-lane accents, alternating over/under bridges with knockout halos, ringed stations + interchange hubs, registration key + print grain, 7 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Layout |
 | Spun out of TRAKTA's Woven Curves family (13 Dec 2026, user request) | weft | Canvas 2D turtle centrelines (lines + exact arcs: Truchet, mirror-curve knots, S-arc plaits, rounded loops) stroked as 5-11 exact offset lines, alternating over/under weave with knockout halos and collision pruning, twill/basket lattice rule, registration key + print grain, 7 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Weave |
@@ -69,7 +69,7 @@ genuinely changes an engine's identity.
 | Spun out of KAPSULA's Perspektiva Grid family (13 Dec 2026, user request) | perspekt | Canvas 2D crisp flat vector fills: exact one-point projective, oblique and isometric / dimetric quads painted back to front with a 1px same-colour edge seal (no seam cracks): corridor bays, extruded 3-face columns, folding stair flights, telescoping faceted frames, checker planes and polar warps, portal reveals, radial runway stripes and exponential cross-bands; Paper / Obsidian / Chroma grounds, printer's colour key, ±2-level mono grain, 7 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Projection |
 | Spun out of KAPSULA's Tromino Mosaic family (13 Dec 2026, user request) | tromina | Canvas 2D crisp flat vector fills: unified outlines of polyomino cell unions on integer-snapped module grids, inset by even-pixel hairline channels or flush seams, circular convex arcs + concave elbow fillets, DSATUR graph colouring, Golomb L-tromino tilings around a hero eye, packed L/T/Z/U/I polyominoes, Pixel Life strata, staircase chevrons, nested L-brackets / U-frames, tatami-rule domino weaves (DFS, 0 cross faults), tetromino vaults with holes / slots / quarter inlays; Paper / Obsidian / Chroma grounds, printer's colour key, ±2-level mono grain, 7 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Mosaic |
 | Spun out of KAPSULA's Horizon Totem family (13 Dec 2026, user request) | horiza | Canvas 2D crisp flat vector fills: integer-exact horizon split, flat sky bands, sun / moon discs (solid, horizontally sliced, ringed, crescent via even-odd clip, halo ring) cut by the horizon, earth strata, grounded totem stacks, rhythmic tiers of geometric trees, pill-topped / slanted / stepped monoliths, analytic stepped pill-stripe water reflections, circular-arc scalloped and sweeping dunes, nested arch shrines with eclipses, even-odd cut viaducts mirrored into striped water; Paper / Obsidian / Chroma grounds, printer's colour key, ±2-level mono grain, 7 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Ground, Horizon |
-| LAMELLA × FINITE INFINITY fusion (12 Dec 2026) | apeiron | Canvas 2D ImageData strips, analytic signed-distance lamina rasteriser (half-planes + round + hole), float additive light + bloom + auto-exposure + filmic shoulder + grain, 11 recursion families | Original engine, no source file | Yes (added 12 Dec 2026) | Family, Palette, Dispersion, Depth |
+| LAMELLA × FINITE INFINITY fusion (12 Dec 2026) | apeiron | Canvas 2D ImageData strips, analytic signed-distance lamina rasteriser (half-planes + round + hole), float additive light + bloom + auto-exposure + filmic shoulder + grain, 12 recursion families | Original engine, no source file | Yes (added 12 Dec 2026) | Family, Palette, Dispersion, Depth |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
 (68 lines) contains `<!-- ... existing code ... -->` placeholders and palette
@@ -2753,10 +2753,10 @@ then overridden only when a family is forced).
 | orbital | 4 | Corner, Edge, Deep, Close |
 | retinal | 19 | Lens Lattice, Twin Vortex, Square Tunnel, Swirl Check, Arc Columns, Chevron Weave, Hourglass Bands, Tube Field, Ray Bloom, Current, Interference, Vega Dome, Saddle Sheet, Torus Portal, Orthogonal Drift, Bipolar Field, Folded Louvers, Tumbling Blocks, Wave Curtain |
 | lamella | 20 | Chevron Stack, Light Corridor, Quarter Arch, Horizon Spire, Rising Fan, Capsule Choir, Pyramid Cascade, Radiant Cone, Disc Column, Rhombus Totem, Twin Prism, Stepped Aperture, Eclipse Rings, Light Vessel, Rift Slabs, Stepped Ziggurat, S-Lamellae, Cathedral Nave, Brise-Soleil, Faceted Lens |
-| alluvion | 8 | Braided Channel, Meander Belt, Delta Fan, Canyon Switchback, Archipelago, Maelstrom, Confluence, Still Lagoon |
-| apeiron | 11 | Infinite Corridor, Whirling Polygons, Recursive Portal, Eccentric Well, Modular Recursion, Zeno Sunburst, Vesica Lattice, Checker Abyss, Golden Pinwheel, Horizon Compression, Toroidal Rosette |
-| kapsula | 8 | Capsule Totem, Circular Lock, Serpent Chain, Spandrel Dance, Monolith Blocks, Perspektiva Grid, Tromino Mosaic, Horizon Totem |
-| velum | 8 | Rotation Veil, Chromatic Spirala, Stadium Prism, Slinky Rings, Stepped Strokes, Horizon Mirrors, Conical Coins, Offset Echoes |
+| alluvion | 12 | Braided Channel, Meander Belt, Delta Fan, Canyon Switchback, Archipelago, Maelstrom, Confluence, Still Lagoon, Tidal Gyres, Point Bar Bend, Vortex Street, Artesian Spring |
+| apeiron | 12 | Infinite Corridor, Whirling Polygons, Recursive Portal, Eccentric Well, Modular Recursion, Zeno Sunburst, Vesica Lattice, Checker Abyss, Golden Pinwheel, Horizon Compression, Toroidal Rosette, Sierpinski Cascade |
+| kapsula | 12 | Capsule Totem, Circular Lock, Serpent Chain, Spandrel Dance, Monolith Blocks, Perspektiva Grid, Tromino Mosaic, Horizon Totem, Aperture Targets, Diagonal Weave, Ziggurat Steps, Rainbow Arches |
+| velum | 12 | Rotation Veil, Chromatic Spirala, Stadium Prism, Slinky Rings, Stepped Strokes, Horizon Mirrors, Conical Coins, Offset Echoes, Silk Pleats, Cosmic Lotus, Silk Dunes, Torus Veil |
 | trakta | 7 | Woven Curves, United Chains, Vinyl Grooves, Corridor Maze, Interference Spheres, Hyperbolic Spire, Track Circuit |
 | circuita | 7 | Grand Loop, Twin Interchange, Nested Velodrome, Metro Ring, Figure Eight, Serpentine Circuit, Hub Constellation |
 | weft | 7 | Orthogonal Weave, Celtic Knot, Braid Columns, Basket Lattice, Loop Garden, Split Tapestry, Ribbon Portal |
@@ -2858,3 +2858,38 @@ TROMINA was added as standalone engine 7 of 8 spun out of KAPSULA's Tromino Mosa
 ## HORIZA: museum-gallery neo-Bauhaus geometric-landscape poster engine (13 Dec 2026)
 
 HORIZA was added as standalone engine 8 of 8 spun out of KAPSULA's Horizon Totem family (KAPSULA, TOTEMA, RONDA, SERPENTA, SPANDRA, MONOLITA, PERSPEKT and TROMINA are unchanged). The shell now has 40 engines and 314 families. It has 7 flat-colour geometric-landscape families (solar horizon, woodland pines, twin monoliths, coastal mirror, dune strata, eclipse shrine, bridge & moon). Traits: Family, Palette, Ground, Horizon. See inventory-parts/horiza.md for the concept, the families and the verification.
+
+## 12-family minimum — batch 1 (13 Dec 2026)
+
+User rule: every GENARTLAB engine must have at least 12 distinct families
+(wired into families: [{id, name}] and options.forcePattern). Batch 1 brought
+four engines to 12 (+13 families; 40 engines / 327 families in total):
+
+- APEIRON 11 → 12: Sierpinski Cascade [sierpinski] — a triangular lattice in
+  which every upward cell recurses into the Sierpinski gasket's inverted holes
+  (inset + optional per-level twist) and every downward cell is the first hole,
+  so the recursion runs edge to edge as luminous laminae.
+- ALLUVION 8 → 12: Tidal Gyres [gyre] (Taylor-Green cellular vortex lattice,
+  coiled/engraved isles on the gyre cores), Point Bar Bend [pointbar] (a giant
+  river bend around an off-canvas centre with a point-bar island), Vortex Street
+  [eddy] (von Kármán street shed behind a bluff island, isles on the vortex
+  cores), Artesian Spring [spring] (spiral-radial outflow from a spring island
+  with a ring of parting isles). Strict no-overlap still holds
+  (tools/alluvion-check.js --overlap-only: 0 overlaps on all 12 forms).
+- VELUM 8 → 12: Silk Pleats [silk-pleats] (draped accordion sheets, lit/shaded
+  gradient facets), Cosmic Lotus [cosmic-lotus] (whorls of translucent gradient
+  petals around a glowing core and stamen ring), Silk Dunes [silk-dunes]
+  (stacked translucent wave sheets under a halo sun), Torus Veil [torus-veil]
+  (a tilted torus of translucent gradient meridian loops, depth sorted).
+- KAPSULA 8 → 12: Aperture Targets [aperture-targets] (concentric Bauhaus
+  target / drift / split / quadrant-aperture rings on the module grid),
+  Diagonal Weave [diagonal-weave] (45° Swiss bars woven plain or basket
+  over/under with gap studs), Ziggurat Steps [ziggurat-steps] (stepped pyramid
+  totems with stair spines, summit shrines, sun disc and floor coursing),
+  Rainbow Arches [rainbow-arches] (nested arch portals and true semicircle
+  rainbows on 1×1 / 2×1 modules). Flat-colour screenprint DNA unchanged.
+
+Existing families are untouched: forced renders of all 314 reference families
+are byte-identical to main (tools/family-export-check.js --ref). Unforced
+random output of the four engines moves because the seeded family pick now
+draws from 12 families.
