@@ -83,3 +83,17 @@ the higher-contrast of detail and accent). All 5 colours painted.
 ## Traits (exactly 4)
 
 Wrap · Palette · Pegs ("6 · Lattice") · Line.
+
+### 12-family minimum upgrade — batch 6 (13 Dec 2026)
+
+Now 12 families. Added (forcePattern ids in brackets):
+
+- Star Lacing [star] — one band laced round 5-9 pegs in star-polygon order {n/k}, every crossing woven alternately over / under
+- Hub Drive [hub] — a central hub driving 3-5 satellite pulleys, one belt each on stacked hub grooves, layered with halos
+- Linked Bands [linked] — 2-3 convex bands interlocked like chain links, over at one crossing and under at the other
+- Capstan Slalom [slalom] — an open strap between two square cleats snaking round 4-6 capstans on alternate sides (exact internal tangents)
+- Crossed Web [web] — 4-5 pulleys joined pairwise by open and crossed belts (internal-tangent crossovers), a complete drive web
+- Geoboard [geoboard] — 3-5 rubber bands stretched over subsets of a full-frame peg lattice, nested on shared pegs and layered
+- Idler Tensioner [tensioner] — a drive belt with a sprung idler arm pressing a dent into its longest free run
+
+The 5 original wraps are unchanged and byte-identical when forced.
