@@ -118,8 +118,8 @@ function inPageSuite() {
     console.log(`     ${r.id.padEnd(16)} ${String(r.n).padStart(2)} families · forced traits reflect family ${r.reflected}/${r.n} · distinct same-seed renders ${r.distinctHashes}/${r.n}`);
     if (r.n > 1 && r.distinctHashes < r.n) fail(`${r.id}: families are not visually distinct (${r.distinctHashes}/${r.n} distinct same-seed renders)`);
   });
-  if (famReport.length !== 38) fail('expected 38 engines, found ' + famReport.length);
-  if (total !== 300) fail('expected 300 families in total, found ' + total);
+  if (famReport.length !== 39) fail('expected 39 engines, found ' + famReport.length);
+  if (total !== 307) fail('expected 307 families in total, found ' + total);
   ok(`${famReport.length} engines, ${total} families checked (forced, 3 aspect ratios each, painted + deterministic)`);
 
   // ---- 3: unforced regression vs reference ----
@@ -167,7 +167,7 @@ function inPageSuite() {
     return { label, btn, msg, file, pngs, traits, csv, dir };
   }
   const famTests = [
-    { engine: 'perspekt', set: '__all__' }, { engine: 'monolita', set: '__all__' }, { engine: 'spandra', set: '__all__' }, { engine: 'serpenta', set: '__all__' }, { engine: 'ronda', set: '__all__' }, { engine: 'totema', set: '__all__' }, { engine: 'catena', set: '__all__' }, { engine: 'weft', set: '__all__' }, { engine: 'circuita', set: '__all__' }, { engine: 'trakta', set: '__all__' }, { engine: 'velum', set: '__all__' }, { engine: 'kapsula', set: '__all__' }, { engine: 'lamella', set: '__all__' }, { engine: 'flyover', set: '__all__' }, { engine: 'spectra', set: '__all__' },
+    { engine: 'tromina', set: '__all__' }, { engine: 'perspekt', set: '__all__' }, { engine: 'monolita', set: '__all__' }, { engine: 'spandra', set: '__all__' }, { engine: 'serpenta', set: '__all__' }, { engine: 'ronda', set: '__all__' }, { engine: 'totema', set: '__all__' }, { engine: 'catena', set: '__all__' }, { engine: 'weft', set: '__all__' }, { engine: 'circuita', set: '__all__' }, { engine: 'trakta', set: '__all__' }, { engine: 'velum', set: '__all__' }, { engine: 'kapsula', set: '__all__' }, { engine: 'lamella', set: '__all__' }, { engine: 'flyover', set: '__all__' }, { engine: 'spectra', set: '__all__' },
     { engine: 'virelith', set: '__all__' }, { engine: 'finite-infinity', set: '__all__' }, { engine: 'vortex-lines', set: '__all__' },
     { engine: 'lamella', set: 'nhl-teams' }, // 32 palettes >= 20
   ];
