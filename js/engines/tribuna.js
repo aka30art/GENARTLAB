@@ -1,31 +1,31 @@
-// TRIBUNA — sculptural aerial stadium engine for GENARTLAB (13 Dec 2026), engine #42, v3.
+// TRIBUNA — aerial stadium engine for GENARTLAB (13 Dec 2026), engine #42, v4.
 //
-// v3 (13 Dec 2026, user: "make it just stadiums, don't be shackled by usual shapes"): only stadiums seen from above, no
-// surroundings at all. Each stadium is a sculptural footprint (centreline strip or filled pitch region) whose seating
-// tiers, concourse gaps, roof canopies, ribs, masts and pitch markings are exact offset bands of that footprint
-// (stroked round / mitre / bevel joins), so every strange form still reads as a pitch ringed by tiers: spiral, crescent,
-// star, interlocking rings, stepped cross, lozenge, twisted ring, superellipse, petal, nested bowls, broken shards,
-// amoeba. Tier and roof band thicknesses vary strongly, each tier takes a different palette colour, flat Brutalist
-// offset shadows fall on the tier below, and the Bauhaus colour field, disc and bars plus the blueprint module grid
-// sit behind. Four compositions: Bleed Close (cropped by the frame), Full Plate, Twin Cluster (2-3 stadiums stacked as a
-// collage) and Blueprint Overlay (axis lines, dimension chains, bubbles, construction circles, crop marks).
-// Family ids are unchanged from v1 / v2; the names follow the new shapes.
+// v3 (13 Dec 2026): only stadiums seen from above, no surroundings. v4 (user: "Always only one stadium centered in the
+// middle" and "Inspiration should come out of real build stadiums"): every output is exactly ONE whole stadium, never
+// cropped, with its bounding-box centre on the canvas centre, scaled to fill the canvas generously with a margin at every
+// aspect ratio. The 12 families are based on real built stadiums with distinctive aerial forms: Braga quarry stands,
+// San Siro helix ramp towers, Wembley arch, Beijing Bird's Nest lattice, Allianz Arena cushions, Al Janoub sail shell,
+// London 2012 Velodrome saddle roof, Munich Olympiastadion tent canopy, Mercedes-Benz Stadium petal roof, Maracana ring
+// canopy, Sapporo Dome, SoFi canopy. Tiers, roofs, ribs and pitch markings are offset bands of the footprint; band
+// thicknesses vary strongly and each tier takes a different palette colour. Backgrounds: Bauhaus colour field, blueprint
+// grid or board-marked concrete. Four compositions, all one centred stadium: Full Plate, Blueprint Overlay, Bauhaus Field,
+// Concrete Ground. Family ids are unchanged from v1-v3.
 // Traits (exactly 4): Family, Palette, Composition, Capacity.
 (function () {
   'use strict';
   var FAMILIES = [
-    { id: 'english-terrace', name: 'Spiral Bowl', w: 5, cap: [30000, 70000] },
-    { id: 'cantilever-bowl', name: 'Crescent Stand', w: 5, cap: [40000, 80000] },
-    { id: 'arch-crown', name: 'Star Bowl', w: 5, cap: [45000, 90000] },
-    { id: 'cricket-oval', name: 'Interlocking Rings', w: 5, cap: [60000, 110000] },
-    { id: 'diamond-park', name: 'Stepped Ziggurat', w: 5, cap: [35000, 85000] },
-    { id: 'centre-court', name: 'Lozenge Cauldron', w: 5, cap: [12000, 30000] },
-    { id: 'velodrome', name: 'Twisted Ring', w: 5, cap: [20000, 60000] },
-    { id: 'olympic-track', name: 'Superellipse Bowl', w: 5, cap: [50000, 90000] },
-    { id: 'retractable-roof', name: 'Petal Bowl', w: 5, cap: [40000, 75000] },
-    { id: 'colosseum-ring', name: 'Nested Bowls', w: 5, cap: [45000, 85000] },
-    { id: 'ice-arena', name: 'Cantilever Shards', w: 5, cap: [15000, 45000] },
-    { id: 'horseshoe-stand', name: 'Amoeba Bowl', w: 5, cap: [30000, 80000] }
+    { id: 'english-terrace', name: 'Quarry Stands', w: 5, cap: [30000, 70000] },
+    { id: 'cantilever-bowl', name: 'Helix Towers', w: 5, cap: [40000, 80000] },
+    { id: 'arch-crown', name: 'Arch Crown', w: 5, cap: [45000, 90000] },
+    { id: 'cricket-oval', name: 'Woven Nest', w: 5, cap: [60000, 110000] },
+    { id: 'diamond-park', name: 'Cushion Skin', w: 5, cap: [35000, 85000] },
+    { id: 'centre-court', name: 'Sail Shell', w: 5, cap: [12000, 30000] },
+    { id: 'velodrome', name: 'Saddle Velodrome', w: 5, cap: [20000, 60000] },
+    { id: 'olympic-track', name: 'Tent Canopy', w: 5, cap: [50000, 90000] },
+    { id: 'retractable-roof', name: 'Petal Aperture', w: 5, cap: [40000, 75000] },
+    { id: 'colosseum-ring', name: 'Ring Canopy', w: 5, cap: [45000, 85000] },
+    { id: 'ice-arena', name: 'Silver Dome', w: 5, cap: [15000, 45000] },
+    { id: 'horseshoe-stand', name: 'Canopy Cloud', w: 5, cap: [30000, 80000] }
   ];
   var TAU = Math.PI * 2, PI = Math.PI;
   function weighted(rng, list) { var t = 0, i; for (i = 0; i < list.length; i++) t += list[i].w; var r = rng() * t; for (i = 0; i < list.length; i++) { r -= list[i].w; if (r <= 0) return list[i]; } return list[list.length - 1]; }
@@ -86,82 +86,87 @@
   }
   function body(pts, closed, region, pw, tiers, o) { o = o || {}; var B = { pts: pts, closed: closed, region: region, pw: pw, tiers: tiers, ribs: o.ribs === undefined ? 56 : o.ribs, masts: o.masts || 0, cable: o.cable || 0, fillSlot: o.fillSlot || 'A1', marks: o.marks === undefined ? true : o.marks, gapG: !!o.gapG }; return B; }
   var GEN = {};
-  GEN['english-terrace'] = function (rng) { // Spiral Bowl: a pitch strip coiling round itself
-    var pw = rng.range(0.14, 0.26), tiers = mkTiers(rng, rng.int(1, 3), rng.range(0.2, 0.46), { roof: rng() < 0.5 ? 'ring' : null }), dOut = tiers[tiers.length - 1].d1 + (tiers[tiers.length - 1].over || 0);
-    var turns = rng.range(1.5, 2.3), sp = pw + 2 * dOut + rng.range(0.06, 0.16), r0 = sp * rng.range(0.35, 0.6), pts = [], th;
-    for (th = 0; th <= turns * TAU; th += 0.07) { var r = r0 + sp * th / TAU; pts.push([r * Math.cos(th), r * Math.sin(th)]); }
-    return { bodies: [body(pts, false, false, pw, tiers, { ribs: 90, gapG: rng() < 0.4 })], join: 'round' };
-  };
-  GEN['cantilever-bowl'] = function (rng) { // Crescent Stand: pitch shaped like a moon, tiers wrap the horns
-    var phi = rng.range(0.35, 0.85), r2 = rng.range(0.74, 0.88), c = rng.range(0.38, 0.62), x = (1 - r2 * r2 + c * c) / (2 * c), y = Math.sqrt(Math.max(0.001, 1 - x * x)), pts = [], k;
-    var a0 = Math.atan2(y, x), n1 = 90;
-    for (k = 0; k <= n1; k++) { var a = a0 + (TAU - 2 * a0) * k / n1; pts.push([Math.cos(a), Math.sin(a)]); }
-    pts = pts.concat(innerArc(c, r2, x, y, n1));
-    return { bodies: [body(pts, true, true, 0, mkTiers(rng, rng.int(2, 4), rng.range(0.32, 0.8), { roof: rng() < 0.6 ? 'ring' : 'panels' }), { ribs: 70, masts: rng() < 0.4 ? 9 : 0 })], join: rng() < 0.5 ? 'round' : 'miter' };
-  };
-  function innerArc(c, r2, x, y, n) { // arc of circle (centre (c,0), radius r2) from (x,-y) round the left side to (x,y)
-    var a0 = Math.atan2(-y, x - c), a1 = Math.atan2(y, x - c), out = [], k; if (a0 < a1) a0 += TAU; // go decreasing angle through PI
-    for (k = 0; k <= n; k++) { var a = a0 + (a1 - a0) * k / n; out.push([c + r2 * Math.cos(a), r2 * Math.sin(a)]); } return out;
+  function ell(a, b, n) { return polar(n || 220, function (t) { return [a * Math.cos(t), b * Math.sin(t)]; }); }
+  function rrect(hw, hh, r, n) {
+    var out = [], k, c = [[hw - r, hh - r, 0], [-(hw - r), hh - r, PI / 2], [-(hw - r), -(hh - r), PI], [hw - r, -(hh - r), 1.5 * PI]];
+    c.forEach(function (q) { for (k = 0; k <= n; k++) { var a = q[2] + PI / 2 * k / n; out.push([q[0] + r * Math.cos(a), q[1] + r * Math.sin(a)]); } });
+    return out;
   }
-  GEN['arch-crown'] = function (rng) { // Star Bowl
-    var k = rng.int(5, 9), ratio = rng.range(0.38, 0.66), pts = [], i;
-    for (i = 0; i < 2 * k; i++) { var a = i * PI / k + (rng() - 0.5) * 0.06, r = (i % 2 ? ratio : 1) * (1 + (rng() - 0.5) * 0.12); pts.push([r * Math.cos(a), r * Math.sin(a)]); }
-    return { bodies: [body(pts, true, true, 0, mkTiers(rng, rng.int(2, 4), rng.range(0.22, 0.6), { roof: rng() < 0.5 ? 'shards' : null }), { ribs: 80, masts: k })], join: 'miter' };
+  function supell(a, b, n) { return polar(280, function (t) { var c = Math.cos(t), s = Math.sin(t); return [a * Math.sign(c) * Math.pow(Math.abs(c), 2 / n), b * Math.sign(s) * Math.pow(Math.abs(s), 2 / n)]; }); }
+  function lens(L, W, n) { // pointed hull: two sine arcs meeting at sharp tips on the long axis
+    var out = [], k, u, x, y;
+    for (k = 0; k <= n; k++) { u = k / n; x = -L / 2 + L * u; y = W / 2 * Math.pow(Math.sin(PI * u), 0.85); out.push([x, -y]); }
+    for (k = n; k >= 0; k--) { u = k / n; x = -L / 2 + L * u; y = W / 2 * Math.pow(Math.sin(PI * u), 0.85); out.push([x, y]); }
+    return out;
+  }
+  function rectPts(hw, hh) { return [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]]; }
+  function outerOf(B) { var t = B.tiers[B.tiers.length - 1]; return B.pw / 2 + (t ? t.d1 + (t.over || 0) : 0); }
+
+  GEN['english-terrace'] = function (rng) { // Quarry Stands (Estadio Municipal de Braga): two facing stands, open ends
+    var L = rng.range(1.15, 1.4), ph = rng.range(0.3, 0.36);
+    var pitch = body(rectPts(L / 2, ph), true, true, 0, [], { ribs: 0 });
+    return { bodies: [pitch], join: 'miter', kind: 'quarry', L: L, ph: ph, rock: rng() < 0.5 ? 1 : -1,
+      st1: mkTiers(rng, rng.int(2, 3), rng.range(0.26, 0.44), { roof: rng() < 0.6 ? 'ring' : null }),
+      st2: mkTiers(rng, rng.int(2, 3), rng.range(0.22, 0.4), { roof: rng() < 0.5 ? 'ring' : null }) };
   };
-  GEN['cricket-oval'] = function (rng) { // Interlocking Rings
-    var n = rng.int(3, 4), R0 = 0.55, bodies = [], weave = [], i, cs = [], mx = 0;
-    for (i = 0; i < n; i++) { var cx = (i - (n - 1) / 2) * R0 * 1.3, cy = (i % 2 ? 1 : -1) * R0 * 0.55; cs.push([cx, cy]); }
-    for (i = 0; i < n; i++) {
-      var pw = rng.range(0.1, 0.2), tiers = mkTiers(rng, rng.int(1, 3), rng.range(0.14, 0.3), { roof: rng() < 0.3 ? 'ring' : null }), pts = polar(150, function (t) { return [cs[i][0] + R0 * Math.cos(t), cs[i][1] + R0 * Math.sin(t)]; });
-      var B = body(pts, true, false, pw, tiers, { ribs: 46, gapG: rng() < 0.4 }); B.cc = cs[i]; bodies.push(B);
-    }
-    for (i = 0; i < n - 1; i++) { var a = cs[i], b = cs[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy), h = Math.sqrt(Math.max(0, R0 * R0 - d * d / 4)), mxp = (a[0] + b[0]) / 2, myp = (a[1] + b[1]) / 2, s = i % 2 ? 1 : -1;
-      weave.push({ a: i, x: mxp + s * h * (-dy / d), y: myp + s * h * (dx / d), r: 0.42 }); }
-    return { bodies: bodies, join: 'round', weave: weave };
+  GEN['cantilever-bowl'] = function (rng) { // Helix Towers (San Siro): rounded-rectangle bowl, four corner spiral ramp towers, roof beams
+    var hw = rng.range(1.05, 1.25), hh = rng.range(0.72, 0.86);
+    var B = body(rrect(hw, hh, rng.range(0.22, 0.36), 14), true, true, 0, mkTiers(rng, rng.int(2, 3), rng.range(0.26, 0.46), { roof: 'ring' }), { ribs: 72 });
+    return { bodies: [B], join: 'round', kind: 'helix', hw: hw, hh: hh, out: outerOf(B), beams: rng.int(9, 13) };
   };
-  GEN['diamond-park'] = function (rng) { // Stepped Ziggurat: a stepped cross seen from above
-    var aw = rng.range(0.28, 0.5), L = [rng.range(0.7, 1.4), rng.range(0.7, 1.4), rng.range(0.7, 1.4), rng.range(0.7, 1.4)];
-    for (var q = 0; q < 4; q++) if (rng() < 0.28) L[q] = aw;
-    var pts = [[-aw, -L[0]], [aw, -L[0]], [aw, -aw], [L[1], -aw], [L[1], aw], [aw, aw], [aw, L[2]], [-aw, L[2]], [-aw, aw], [-L[3], aw], [-L[3], -aw], [-aw, -aw]];
-    return { bodies: [body(pts, true, true, 0, mkTiers(rng, rng.int(2, 5), rng.range(0.3, 0.9), { roof: rng() < 0.4 ? 'ring' : null }), { ribs: 54, gapG: rng() < 0.5 })], join: 'miter' };
+  GEN['arch-crown'] = function (rng) { // Arch Crown (Wembley): elliptical bowl, ring roof, one giant arch leaning over
+    var a = rng.range(1.15, 1.3), b = rng.range(0.86, 0.98);
+    var B = body(ell(a, b), true, true, 0, mkTiers(rng, rng.int(2, 3), rng.range(0.26, 0.46), { roof: 'ring' }), { ribs: 80 });
+    return { bodies: [B], join: 'round', kind: 'arch', a: a, b: b, out: outerOf(B), tilt: rng.range(-0.25, 0.25), rise: rng.range(0.55, 0.8) };
   };
-  GEN['centre-court'] = function (rng) { // Lozenge Cauldron
-    var a = 1, b = rng.range(0.5, 0.76), ch = rng.range(0, 0.22), pts = [[0, -b], [a * (1 - ch), -b * ch * 0.5], [a, 0], [a * (1 - ch), b * ch * 0.5], [0, b], [-a * (1 - ch), b * ch * 0.5], [-a, 0], [-a * (1 - ch), -b * ch * 0.5]];
-    if (ch < 0.05) pts = [[0, -b], [a, 0], [0, b], [-a, 0]];
-    return { bodies: [body(pts, true, true, 0, mkTiers(rng, rng.int(2, 3), rng.range(0.4, 0.9), { roof: rng() < 0.5 ? 'ring' : null }), { ribs: 40, cable: rng() < 0.5 ? 9 : 0 })], join: rng() < 0.5 ? 'bevel' : 'miter' };
+  GEN['cricket-oval'] = function (rng) { // Woven Nest (Beijing National Stadium): elliptical bowl wrapped in an interwoven steel lattice
+    var a = rng.range(1.2, 1.35), b = rng.range(0.9, 1.02);
+    var B = body(ell(a, b), true, true, 0, mkTiers(rng, rng.int(2, 3), rng.range(0.24, 0.42), null), { ribs: 40 });
+    return { bodies: [B], join: 'round', kind: 'nest', a: a, b: b, out: outerOf(B), strands: rng.int(22, 30), twist: rng.range(0.9, 1.5) * (rng() < 0.5 ? 1 : -1) };
   };
-  GEN['velodrome'] = function (rng) { // Twisted Ring
-    var k = rng.int(2, 4), ph = rng() * TAU, amp = rng.range(0.22, 0.38), sq = rng.range(0.65, 1), pw = rng.range(0.12, 0.22);
-    var pts = polar(320, function (t) { var r = 1 + amp * Math.cos(k * t + ph) + 0.09 * Math.cos((k + 1) * t * 2 + ph * 0.5); return [r * Math.cos(t), r * Math.sin(t) * sq]; });
-    var tiers = mkTiers(rng, rng.int(1, 3), rng.range(0.14, 0.34), { roof: rng() < 0.4 ? 'ring' : null }), pk = 0.18;
-    return { bodies: [body(pts, true, false, pw, tiers, { ribs: 110, masts: rng() < 0.5 ? 12 : 0 })], join: 'round' };
+  GEN['diamond-park'] = function (rng) { // Cushion Skin (Allianz Arena): lozenge-cushioned elliptical shell
+    var a = rng.range(1.2, 1.35), b = rng.range(0.9, 1.02);
+    var B = body(ell(a, b), true, true, 0, mkTiers(rng, 3, rng.range(0.34, 0.56), null), { ribs: 0 });
+    return { bodies: [B], join: 'round', kind: 'cushion', a: a, b: b, out: outerOf(B), cols: rng.int(44, 60) };
   };
-  GEN['olympic-track'] = function (rng) { // Superellipse Bowl
-    var nn = rng.range(3, 6), a = rng.range(1.35, 1.6), b = rng.range(0.75, 1), pts = polar(280, function (t) { var c = Math.cos(t), s = Math.sin(t); return [a * Math.sign(c) * Math.pow(Math.abs(c), 2 / nn), b * Math.sign(s) * Math.pow(Math.abs(s), 2 / nn)]; });
-    return { bodies: [body(pts, true, true, 0, mkTiers(rng, rng.int(2, 4), rng.range(0.28, 0.7), { roof: 'ring' }), { ribs: 100, masts: rng.int(8, 16), cable: 12 })], join: 'round' };
+  GEN['centre-court'] = function (rng) { // Sail Shell (Al Janoub): pointed dhow-hull shell with a central ridge
+    var L = rng.range(2.2, 2.6), W = rng.range(1.25, 1.5);
+    var B = body(lens(L, W * 0.78, 90), true, true, 0, mkTiers(rng, rng.int(2, 3), rng.range(0.26, 0.46), { roof: 'ring' }), { ribs: 60 });
+    return { bodies: [B], join: 'miter', kind: 'sail', L: L, W: W, pleats: rng.int(14, 22) };
   };
-  GEN['retractable-roof'] = function (rng) { // Petal Bowl
-    var k = rng.int(5, 8), amp = rng.range(0.28, 0.4), pts = polar(300, function (t) { var r = 1 + amp * Math.cos(k * t); return [r * Math.cos(t), r * Math.sin(t)]; });
-    return { bodies: [body(pts, true, true, 0, mkTiers(rng, rng.int(2, 4), rng.range(0.16, 0.4), { roof: 'panels' }), { ribs: 80, cable: 14 })], join: 'round' };
+  GEN['velodrome'] = function (rng) { // Saddle Velodrome (London 2012 Velodrome): banked track under a saddle roof
+    var a = rng.range(1.15, 1.3), b = rng.range(0.7, 0.82), pw = rng.range(0.16, 0.22);
+    var B = body(ell(a, b, 240), true, false, pw, mkTiers(rng, rng.int(1, 2), rng.range(0.16, 0.3), null), { ribs: 90 });
+    return { bodies: [B], join: 'round', kind: 'saddle', a: a, b: b, pw: pw, out: outerOf(B), seams: rng.int(16, 24) };
   };
-  GEN['colosseum-ring'] = function (rng) { // Nested Bowls
-    var n = rng.int(3, 4), bodies = [], i, ph = [rng() * TAU, rng() * TAU], ox = 0, oy = 0, fills = ['A1', 'A2', 'C', 'A1'];
-    for (i = 0; i < n; i++) {
-      var rad = 1 - i * (0.74 / n), step = 0.74 / n, jx = rng.range(-0.06, 0.06), jy = rng.range(-0.06, 0.06); ox += jx; oy += jy;
-      var pts = polar(220, function (t) { var r = rad * (1 + 0.09 * Math.cos(2 * t + ph[0]) + 0.05 * Math.cos(3 * t + ph[1])); return [ox + r * Math.cos(t), oy + r * Math.sin(t) * 0.86]; });
-      var tiers = mkTiers(rng, rng.int(1, 2), Math.max(0.1, step * 0.56), { roof: i === 0 && rng() < 0.4 ? 'ring' : null });
-      bodies.push(body(pts, true, true, 0, tiers, { ribs: i < 2 ? 70 : 0, fillSlot: fills[i % 4], marks: i === n - 1, gapG: rng() < 0.4 }));
-    }
-    return { bodies: bodies, join: 'round' };
+  GEN['olympic-track'] = function (rng) { // Tent Canopy (Munich Olympiastadion): open bowl under acrylic tent membranes on masts
+    var a = rng.range(1.25, 1.4), b = rng.range(0.85, 0.98);
+    var pts = polar(200, function (t) { return [a * Math.cos(t), b * Math.sin(t)]; }).filter(function (p, i, arr) { return true; });
+    // horseshoe-like: open at one end by dashing outer tiers
+    var B = body(ell(a, b), true, true, 0, mkTiers(rng, rng.int(2, 3), rng.range(0.22, 0.4), { broken: true, segs: 1, gapOne: true }), { ribs: 60 });
+    B.tiers.forEach(function (t) { if (t.brk) { t.brk.n = 1; t.brk.duty = rng.range(0.62, 0.78); } });
+    return { bodies: [B], join: 'round', kind: 'tent', a: a, b: b, out: outerOf(B), tents: rng.int(7, 10) };
   };
-  GEN['ice-arena'] = function (rng) { // Cantilever Shards
-    var n = rng.int(7, 10), pts = [], i, ang = []; for (i = 0; i < n; i++) ang.push((i + rng.range(-0.3, 0.3)) / n * TAU);
-    for (i = 0; i < n; i++) { var r = rng.range(0.55, 1.25); pts.push([r * Math.cos(ang[i]), r * Math.sin(ang[i]) * 0.8]); }
-    return { bodies: [body(pts, true, true, 0, mkTiers(rng, rng.int(3, 4), rng.range(0.4, 0.9), { broken: true, roof: 'shards' }), { ribs: 0, cable: 7 })], join: 'miter' };
+  GEN['retractable-roof'] = function (rng) { // Petal Aperture (Mercedes-Benz Stadium, Atlanta): eight-petal pinwheel roof
+    var a = rng.range(1.05, 1.2), b = rng.range(0.92, 1.05);
+    var B = body(supell(a, b, rng.range(3.2, 4.2)), true, true, 0, mkTiers(rng, 2, rng.range(0.2, 0.34), null), { ribs: 64 });
+    return { bodies: [B], join: 'round', kind: 'petal', a: a, b: b, out: outerOf(B), open: rng.range(0.12, 0.42), spin: rng.range(0.25, 0.6) * (rng() < 0.5 ? 1 : -1) };
   };
-  GEN['horseshoe-stand'] = function (rng) { // Amoeba Bowl: lopsided blob, outer tiers broken open on one side
-    var p = [rng() * TAU, rng() * TAU, rng() * TAU], a = [rng.range(0.14, 0.26), rng.range(0.08, 0.18), rng.range(0.05, 0.12)], pts = polar(300, function (t) { var r = 1 + a[0] * Math.cos(2 * t + p[0]) + a[1] * Math.cos(3 * t + p[1]) + a[2] * Math.cos(5 * t + p[2]); return [r * Math.cos(t) * 1.15, r * Math.sin(t) * 0.88]; });
-    return { bodies: [body(pts, true, true, 0, mkTiers(rng, rng.int(2, 4), rng.range(0.3, 0.75), { broken: true, gapOne: true, segs: 1, roof: rng() < 0.5 ? 'panels' : null }), { ribs: 0, masts: 0 })], join: 'round' };
+  GEN['colosseum-ring'] = function (rng) { // Ring Canopy (Maracana): oval bowl under a flat ring roof with radial cables
+    var a = rng.range(1.2, 1.35), b = rng.range(0.95, 1.08);
+    var B = body(ell(a, b), true, true, 0, mkTiers(rng, rng.int(2, 3), rng.range(0.26, 0.44), { roof: 'ring' }), { ribs: 70, cable: 0 });
+    B.tiers[B.tiers.length - 1].over = rng.range(0.16, 0.3);
+    return { bodies: [B], join: 'round', kind: 'ring', a: a, b: b, spokes: rng.int(56, 80) };
+  };
+  GEN['ice-arena'] = function (rng) { // Silver Dome (Sapporo Dome): domed shell with a curved ridge and panel seams, rink inside
+    var hw = rng.range(1.2, 1.35), hh = rng.range(0.78, 0.9);
+    var B = body(supell(hw, hh, rng.range(2.6, 3.2)), true, true, 0, mkTiers(rng, 2, rng.range(0.14, 0.26), null), { ribs: 40 });
+    return { bodies: [B], join: 'round', kind: 'dome', hw: hw, hh: hh, out: outerOf(B), seams: rng.int(12, 18) };
+  };
+  GEN['horseshoe-stand'] = function (rng) { // Canopy Cloud (SoFi Stadium): vast translucent canopy with a wavy rim over an oval bowl
+    var a = rng.range(1.0, 1.12), b = rng.range(0.72, 0.82);
+    var B = body(ell(a, b), true, true, 0, mkTiers(rng, rng.int(2, 3), rng.range(0.18, 0.3), null), { ribs: 60 });
+    return { bodies: [B], join: 'round', kind: 'cloud', a: a, b: b, out: outerOf(B), ext: rng.range(0.34, 0.5), wave: rng.range(0.04, 0.09), lobes: rng.int(5, 8), ph: rng() * TAU };
   };
 
   /* ---------- print grain ---------- */
@@ -189,7 +194,20 @@
   function extent(st, th) {
     var c = Math.cos(th), s = Math.sin(th), x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     st.bodies.forEach(function (B) { var m = B.margin, pts = B.pts, i; for (i = 0; i < pts.length; i += (pts.length > 160 ? 2 : 1)) { var x = c * pts[i][0] - s * pts[i][1], y = s * pts[i][0] + c * pts[i][1]; if (x - m < x0) x0 = x - m; if (x + m > x1) x1 = x + m; if (y - m < y0) y0 = y - m; if (y + m > y1) y1 = y + m; } });
+    (st.extra || []).forEach(function (p) { var x = c * p[0] - s * p[1], y = s * p[0] + c * p[1], m = p[2] || 0.03; if (x - m < x0) x0 = x - m; if (x + m > x1) x1 = x + m; if (y - m < y0) y0 = y - m; if (y + m > y1) y1 = y + m; });
     return [x0, x1, y0, y1];
+  }
+  function addExtras(st) {
+    var ex = [], k, B = st.bodies[0];
+    function ring(a, b, m) { for (k = 0; k < 48; k++) { var t = k / 48 * TAU; ex.push([a * Math.cos(t), b * Math.sin(t), m]); } }
+    if (st.kind === 'quarry') { var A = st.rock > 0 ? st.st1 : st.st2, Bs = st.rock > 0 ? st.st2 : st.st1, la = A[A.length - 1], lb = Bs[Bs.length - 1];
+      var ya = st.ph + la.d1 + (la.over || 0) + 0.2, yb = st.ph + lb.d1 + (lb.over || 0) + 0.03;
+      [-1, 1].forEach(function (q) { ex.push([q * (st.L / 2 + 0.12), st.rock * ya, 0.02]); ex.push([q * (st.L / 2 + 0.02), -st.rock * yb, 0.02]); }); }
+    if (st.kind === 'helix') { var tr = 0.2, off = st.out * 0.62 + tr * 0.55; [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (q) { ex.push([q[0] * (st.hw + off * 0.55), q[1] * (st.hh + off * 0.75), tr + 0.03]); }); }
+    if (st.kind === 'arch') { var span = st.a + st.out + 0.12, rise = st.rise * (st.b + st.out), ct = Math.cos(st.tilt), sn = Math.sin(st.tilt); [[-span, 0], [span, 0], [0, -rise - 0.06], [0, -rise * 0.5]].forEach(function (p) { ex.push([p[0] * ct - p[1] * sn, p[0] * sn + p[1] * ct, 0.1]); }); }
+    if (st.kind === 'tent') { for (k = 0; k <= 8; k++) { var um = -0.95 + 1.9 * k / 8; ex.push([um * st.a * 1.12, -Math.sqrt(Math.max(0, 1 - um * um)) * (st.b + st.out * 0.55) - 0.74, 0.03]); } }
+    if (st.kind === 'cloud') { var ca = st.a + st.out + st.ext, cb = st.b + st.out + st.ext * 0.9; ring(ca * (1 + st.wave), cb * (1 + st.wave), 0.03); }
+    st.extra = ex; return st;
   }
   function place(st, box, fit, aligned, th0, jx, jy) {
     var th = th0, best = -1, k, ex;
@@ -209,7 +227,7 @@
     var tc = R.cols.map(function (c) { return c.hex; }).filter(function (h) { return h !== R.G; }); if (tc.length < 3) tc.push(R.G);
     for (i = tc.length - 1; i > 0; i--) { j = Math.floor(rng() * (i + 1)); var tq = tc[i]; tc[i] = tc[j]; tc[j] = tq; }
     R.tc = tc;
-    var vu = rng(), view = vu < 0.25 ? 'close' : vu < 0.55 ? 'full' : vu < 0.8 ? 'twin' : 'blueprint';
+    var vu = rng(), view = vu < 0.28 ? 'full' : vu < 0.52 ? 'blueprint' : vu < 0.76 ? 'bauhaus' : 'concrete';
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.lineJoin = 'miter'; ctx.lineCap = 'butt'; ctx.setLineDash([]);
     ctx.fillStyle = R.G; ctx.fillRect(0, 0, W, H);
 
@@ -244,22 +262,182 @@
     ctx.restore();
 
 
-    /* ---- the stadiums: nothing but stadiums, full bleed inside the frame ---- */
-    var nInst = view === 'twin' ? (rng() < 0.45 ? 3 : 2) : 1, insts = [], st, pl;
-    var corner = [rng() < 0.5 ? -1 : 1, rng() < 0.5 ? -1 : 1];
-    for (i = 0; i < nInst; i++) {
-      st = finish(GEN[fam.id](rng)); var th0 = rng() * TAU, al = rng() < 0.6, jx = (rng() - 0.5), jy = (rng() - 0.5);
-      if (view === 'close') pl = place(st, area, 1.4, al, th0, jx * area.w * 0.2, jy * area.h * 0.2);
-      else if (view === 'full') pl = place(st, area, 0.94, al, th0, 0, 0);
-      else if (view === 'blueprint') pl = place(st, area, 0.8, al, th0, 0, 0);
-      else if (i === 0) pl = place(st, area, 1.0, al, th0, -corner[0] * area.w * 0.08, -corner[1] * area.h * 0.08);
-      else { var sz = i === 1 ? 0.52 : 0.4, sgx = i === 1 ? corner[0] : -corner[0], sgy = i === 1 ? corner[1] : -corner[1], bw = area.w * sz, bh = area.h * sz;
-        pl = place(st, { x: area.x + area.w / 2 + sgx * area.w * (0.5 - sz / 2) - bw / 2 + sgx * area.w * 0.04, y: area.y + area.h / 2 + sgy * area.h * (0.5 - sz / 2) - bh / 2 + sgy * area.h * 0.04, w: bw, h: bh }, 0.96, al, th0, 0, 0); }
-      insts.push({ st: st, tf: pl });
+    if (view === 'concrete') { // board-marked concrete: horizontal shutter boards with tie-hole pairs
+      ctx.save(); ctx.beginPath(); ctx.rect(px0, py0, pw, ph); ctx.clip();
+      var bhh = S * 0.075; ctx.strokeStyle = R.K; ctx.globalAlpha = 0.28; ctx.lineWidth = hair * 1.4; ctx.beginPath();
+      for (var cyy = py0 + bhh; cyy < py0 + ph; cyy += bhh) { ctx.moveTo(px0, cyy); ctx.lineTo(px0 + pw, cyy); }
+      ctx.stroke(); ctx.globalAlpha = 0.4;
+      for (var cyy2 = py0 + bhh / 2, row = 0; cyy2 < py0 + ph; cyy2 += bhh, row++) for (var cxx = px0 + S * 0.08 + (row % 2) * S * 0.2; cxx < px0 + pw; cxx += S * 0.4) { ctx.beginPath(); ctx.arc(cxx, cyy2, S * 0.004, 0, TAU); ctx.moveTo(cxx + S * 0.018 + S * 0.004, cyy2); ctx.arc(cxx + S * 0.018, cyy2, S * 0.004, 0, TAU); ctx.stroke(); }
+      ctx.globalAlpha = 1; ctx.restore();
     }
-    var hatch = null;
-    try { var tile = document.createElement('canvas'); tile.width = tile.height = 12; var tx = tile.getContext('2d'); tx.strokeStyle = R.G; tx.lineWidth = 1.7; tx.beginPath(); tx.moveTo(-2, 14); tx.lineTo(14, -2); tx.moveTo(-8, 8); tx.lineTo(8, -8); tx.moveTo(4, 20); tx.lineTo(20, 4); tx.stroke(); hatch = ctx.createPattern(tile, 'repeat'); tile.width = 0; } catch (e) { hatch = null; }
-    ctx.save(); ctx.beginPath(); ctx.rect(area.x, area.y, area.w, area.h); ctx.clip();
+    if (view === 'bauhaus') { // bolder Bauhaus field: big half-disc and quarter circle in the corners
+      ctx.save(); ctx.beginPath(); ctx.rect(px0, py0, pw, ph); ctx.clip();
+      var bq = rng.int(0, 3), qx = bq & 1 ? px0 + pw : px0, qy = bq & 2 ? py0 + ph : py0, qr = Math.min(pw, ph) * rng.range(0.42, 0.6);
+      ctx.beginPath(); ctx.moveTo(qx, qy); ctx.arc(qx, qy, qr, 0, TAU); ctx.fillStyle = R.C; ctx.globalAlpha = 0.9; ctx.fill(); ctx.globalAlpha = 1;
+      var ox2 = bq & 1 ? px0 : px0 + pw, oy2 = bq & 2 ? py0 : py0 + ph;
+      ctx.beginPath(); ctx.arc(ox2, oy2, Math.min(pw, ph) * rng.range(0.25, 0.38), 0, TAU); ctx.fillStyle = R.A1; ctx.fill();
+      ctx.restore();
+    }
+    /* ---- exactly one stadium, whole and centred on the canvas centre ---- */
+    var insts = [], st, pl;
+    st = addExtras(finish(GEN[fam.id](rng))); var th0 = rng() * TAU, al = rng() < 0.6;
+    var pad = S * 0.022, ccx = W / 2, ccy = H / 2;
+    var hw = Math.min(ccx - (px0 + pad), px0 + pw - pad - ccx), hh = Math.min(ccy - (py0 + pad), band.y - pad - ccy);
+    pl = place(st, { x: ccx - hw, y: ccy - hh, w: 2 * hw, h: 2 * hh }, view === 'blueprint' ? 0.9 : 0.965, al, th0, 0, 0);
+    insts.push({ st: st, tf: pl });
+    var hatch = null, hatchG = null;
+    try { var tile = document.createElement('canvas'); tile.width = tile.height = 12; var tx = tile.getContext('2d'); tx.strokeStyle = R.G; tx.lineWidth = 1.7; tx.beginPath(); tx.moveTo(-2, 14); tx.lineTo(14, -2); tx.moveTo(-8, 8); tx.lineTo(8, -8); tx.moveTo(4, 20); tx.lineTo(20, 4); tx.stroke(); hatch = ctx.createPattern(tile, 'repeat'); hatchG = hatch; tile.width = 0; } catch (e) { hatch = null; }
+    ctx.save(); ctx.beginPath(); ctx.rect(px0, py0, pw, band.y - py0); ctx.clip();
+  /* ---------- family features inspired by real stadiums (unit space, inside the stadium transform) ---------- */
+  function ellPath(a, b) { var p = new Path2D(); p.ellipse(0, 0, a, b, 0, 0, TAU); return p; }
+  function drawFeature(st, X) {
+    var K = R.K, lw = X.L(Math.max(1, S * 0.0016)), lr = X.L(Math.max(0.8, S * 0.001)), i, k, t, B = st.bodies[0];
+    var col = function (ix) { return R.tc[((ix % R.tc.length) + R.tc.length) % R.tc.length]; };
+    var pitchCol = R[B.fillSlot];
+    ctx.setLineDash([]); ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
+    function shadowRect(x, y, w, h) { ctx.fillStyle = R.shadow; ctx.fillRect(x + X.sx, y + X.sy, w, h); }
+    if (st.kind === 'quarry') {
+      var L2 = st.L / 2, ph = st.ph;
+      [[1, st.st1], [-1, st.st2]].forEach(function (pair) {
+        var sgn = pair[0], T = pair[1];
+        T.forEach(function (tr) {
+          var ya = ph + tr.d0, yb = ph + tr.d1, c = col(tr.ci), yA = sgn > 0 ? ya : -yb, hgt = yb - ya, xl = -L2, w = st.L;
+          if (tr.roof) yb = ph + tr.d1 + (tr.over || 0), hgt = yb - ya, yA = sgn > 0 ? ya : -yb;
+          shadowRect(xl, yA, w, hgt);
+          ctx.fillStyle = K; ctx.fillRect(xl, yA, w, hgt);
+          ctx.fillStyle = c; ctx.fillRect(xl + lw, yA + lw, w - 2 * lw, hgt - 2 * lw);
+          if (tr.roof && hatchG) { ctx.save(); ctx.beginPath(); ctx.rect(xl, yA, w, hgt); ctx.clip(); try { hatchG.setTransform(new DOMMatrix().scale((S * 0.011 / 12) / X.sc)); ctx.fillStyle = hatchG; ctx.fillRect(xl, yA, w, hgt); } catch (e) {} ctx.restore(); }
+          else if (!tr.solid) for (i = 1; i < tr.rows; i++) { var yy = ya + (yb - ya) * i / tr.rows; yy = sgn > 0 ? yy : -yy; ctx.fillStyle = K; ctx.globalAlpha = 0.5; ctx.fillRect(xl, yy - lr / 2, w, lr); ctx.globalAlpha = 1; }
+          // vomitory gaps
+          ctx.fillStyle = K; for (k = 1; k < 6; k++) { var vx = xl + w * k / 6; ctx.fillRect(vx - lr * 1.5, yA, lr * 3, hgt); }
+        });
+      });
+      // rock face behind one stand
+      var T0 = st.rock > 0 ? st.st1 : st.st2, last = T0[T0.length - 1], ry = ph + last.d1 + (last.over || 0) + 0.02, rh = 0.16;
+      ctx.beginPath(); var n = 26; for (k = 0; k <= n; k++) { var xx = -L2 - 0.1 + (st.L + 0.2) * k / n, yy2 = ry + rh * (0.45 + 0.55 * Math.abs(Math.sin(k * 2.3 + st.rock))); ctx.lineTo(xx, st.rock > 0 ? yy2 : -yy2); }
+      for (k = n; k >= 0; k--) { var xx2 = -L2 - 0.1 + (st.L + 0.2) * k / n; ctx.lineTo(xx2, st.rock > 0 ? ry : -ry); }
+      ctx.closePath(); ctx.fillStyle = col(5); ctx.fill(); ctx.lineWidth = lw; ctx.strokeStyle = K; ctx.stroke();
+      ctx.beginPath(); for (k = 1; k < n; k += 2) { var xx3 = -L2 - 0.1 + (st.L + 0.2) * k / n; ctx.moveTo(xx3, st.rock > 0 ? ry : -ry); ctx.lineTo(xx3 + 0.03, st.rock > 0 ? ry + rh * 0.7 : -(ry + rh * 0.7)); } ctx.lineWidth = lr; ctx.stroke();
+    } else if (st.kind === 'helix') {
+      // roof beams across the bowl
+      ctx.save(); ctx.clip(B.path); ctx.strokeStyle = K; ctx.globalAlpha = 0.35; ctx.lineWidth = lr * 1.4; ctx.beginPath();
+      for (k = 0; k < st.beams; k++) { var xb = -st.hw + 2 * st.hw * (k + 0.5) / st.beams; ctx.moveTo(xb, -st.hh - 1); ctx.lineTo(xb, st.hh + 1); }
+      ctx.stroke(); ctx.restore(); ctx.globalAlpha = 1;
+      var tr = 0.2, off = st.out * 0.62 + tr * 0.55;
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (q, qi) {
+        var cx = q[0] * (st.hw + off * 0.55), cy = q[1] * (st.hh + off * 0.75);
+        ctx.beginPath(); ctx.arc(cx + X.sx, cy + X.sy, tr, 0, TAU); ctx.fillStyle = R.shadow; ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy, tr, 0, TAU); ctx.fillStyle = col(qi + 1); ctx.fill(); ctx.lineWidth = lw * 1.3; ctx.strokeStyle = K; ctx.stroke();
+        ctx.beginPath(); for (t = 0; t < 2.6 * TAU; t += 0.12) { var rr = tr * 0.88 * (1 - t / (2.9 * TAU)), px = cx + rr * Math.cos(t + qi), py = cy + rr * Math.sin(t + qi); if (t === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); }
+        ctx.lineWidth = lr * 2.2; ctx.strokeStyle = K; ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, tr * 0.16, 0, TAU); ctx.fillStyle = K; ctx.fill();
+      });
+    } else if (st.kind === 'arch') {
+      var span = st.a + st.out + 0.12, rise = st.rise * (st.b + st.out), aw = 0.075;
+      ctx.save(); ctx.rotate(st.tilt);
+      ctx.beginPath(); ctx.moveTo(-span, 0); ctx.quadraticCurveTo(0, -2 * rise, span, 0); ctx.lineWidth = aw + 2 * lw; ctx.strokeStyle = K; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-span, 0); ctx.quadraticCurveTo(0, -2 * rise, span, 0); ctx.lineWidth = aw; ctx.strokeStyle = col(2); ctx.stroke();
+      ctx.beginPath(); for (k = 1; k < 28; k++) { var u = k / 28, qx = (1 - u) * (1 - u) * -span + u * u * span, qy = 2 * (1 - u) * u * (-2 * rise); ctx.moveTo(qx, qy - aw * 0.5); ctx.lineTo(qx + (u - 0.5) * aw * 0.9, qy + aw * 0.5); } ctx.lineWidth = lr; ctx.strokeStyle = K; ctx.stroke();
+      [-1, 1].forEach(function (q) { ctx.beginPath(); ctx.arc(q * span, 0, aw * 1.1, 0, TAU); ctx.fillStyle = K; ctx.fill(); });
+      ctx.restore();
+    } else if (st.kind === 'nest') {
+      var oa = st.a + st.out, ob = st.b + st.out, N = st.strands;
+      ctx.save(); var ring = ellPath(oa, ob); ring.addPath(B.path); ctx.clip(ring, 'evenodd');
+      [1, -1].forEach(function (dir, di) {
+        ctx.beginPath();
+        for (k = 0; k < N; k++) { var a0 = k / N * TAU, a1 = a0 + dir * st.twist; ctx.moveTo(oa * Math.cos(a0), ob * Math.sin(a0)); ctx.lineTo(oa * Math.cos(a1), ob * Math.sin(a1)); }
+        ctx.lineWidth = (di ? 0.03 : 0.045); ctx.strokeStyle = di ? col(3) : K; ctx.globalAlpha = di ? 0.95 : 0.9; ctx.stroke();
+      });
+      ctx.globalAlpha = 1; ctx.restore();
+      ctx.lineWidth = lw * 1.4; ctx.strokeStyle = K; ctx.stroke(ellPath(oa, ob));
+    } else if (st.kind === 'cushion') {
+      var T = B.tiers, nc = st.cols;
+      ctx.save();
+      T.forEach(function (tr, ti) {
+        var dm = (tr.d0 + tr.d1) / 2, aa = st.a + dm, bb = st.b + dm, th = tr.d1 - tr.d0;
+        var smp = []; for (k = 0; k < nc; k++) { var an = k / nc * TAU; smp.push([aa * Math.cos(an), bb * Math.sin(an), an]); }
+        smp.forEach(function (p, ix) {
+          var an = p[2], nx = Math.cos(an), ny = Math.sin(an), tx = -Math.sin(an), ty = Math.cos(an), wl = Math.hypot(aa * ty, bb * tx) * TAU / nc * 0.5, hl = th * 0.5;
+          // local tangent approx
+          var gx = -aa * Math.sin(an), gy = bb * Math.cos(an), gl = Math.hypot(gx, gy); tx = gx / gl; ty = gy / gl; nx = ty; ny = -tx;
+          ctx.beginPath(); ctx.moveTo(p[0] + tx * wl, p[1] + ty * wl); ctx.lineTo(p[0] + nx * hl, p[1] + ny * hl); ctx.lineTo(p[0] - tx * wl, p[1] - ty * wl); ctx.lineTo(p[0] - nx * hl, p[1] - ny * hl); ctx.closePath();
+          ctx.fillStyle = col(tr.ci + (ix % 3 === 0 ? 1 : 0)); ctx.fill(); ctx.lineWidth = lr * 1.3; ctx.strokeStyle = K; ctx.stroke();
+        });
+      });
+      ctx.restore();
+    } else if (st.kind === 'sail') {
+      var hl = st.L / 2 + 0.0;
+      ctx.save(); ctx.clip(B.path);
+      ctx.beginPath(); for (k = 0; k < st.pleats; k++) { var xp = -st.L / 2 + st.L * (k + 0.5) / st.pleats; ctx.moveTo(xp, -st.W); ctx.quadraticCurveTo(xp + 0.08, 0, xp, st.W); }
+      ctx.lineWidth = lr * 1.3; ctx.strokeStyle = K; ctx.globalAlpha = 0.45; ctx.stroke(); ctx.globalAlpha = 1; ctx.restore();
+      ctx.beginPath(); ctx.moveTo(-st.L / 2 - 0.02, 0); ctx.lineTo(st.L / 2 + 0.02, 0); ctx.lineWidth = 0.035; ctx.strokeStyle = K; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-st.L / 2, 0); ctx.lineTo(st.L / 2, 0); ctx.lineWidth = 0.02; ctx.strokeStyle = col(4); ctx.stroke();
+    } else if (st.kind === 'saddle') {
+      var oa2 = st.a + st.out, ob2 = st.b + st.out;
+      ctx.save(); ctx.clip(ellPath(oa2, ob2));
+      ctx.fillStyle = col(1); ctx.globalAlpha = 0.55; ctx.fill(ellPath(oa2, ob2)); ctx.globalAlpha = 1;
+      ctx.beginPath(); for (k = 0; k <= st.seams; k++) { var xs = -oa2 + 2 * oa2 * k / st.seams, bend = (k / st.seams - 0.5) * 0.9; ctx.moveTo(xs, -ob2 - 0.1); ctx.quadraticCurveTo(xs + bend, 0, xs, ob2 + 0.1); }
+      ctx.lineWidth = lr * 1.6; ctx.strokeStyle = K; ctx.globalAlpha = 0.7; ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.beginPath(); for (k = 1; k < 7; k++) { var ys = -ob2 + 2 * ob2 * k / 7; ctx.moveTo(-oa2, ys); ctx.quadraticCurveTo(0, ys * 0.55, oa2, ys); } ctx.lineWidth = lr; ctx.strokeStyle = col(3); ctx.stroke();
+      ctx.restore();
+      ctx.lineWidth = lw * 1.4; ctx.strokeStyle = K; ctx.stroke(ellPath(oa2, ob2));
+    } else if (st.kind === 'tent') {
+      var side = 1, base = st.b + st.out * 0.55;
+      for (k = 0; k < st.tents; k++) {
+        var u0 = -0.92 + 1.84 * k / st.tents, u1 = -0.92 + 1.84 * (k + 1) / st.tents, um = (u0 + u1) / 2;
+        var yA = -Math.sqrt(Math.max(0, 1 - u0 * u0)) * base, yB = -Math.sqrt(Math.max(0, 1 - u1 * u1)) * base, yM = -Math.sqrt(Math.max(0, 1 - um * um)) * base;
+        var tipx = um * st.a * 1.12, tipy = yM - 0.42 - 0.1 * Math.cos(um * 3);
+        ctx.beginPath(); ctx.moveTo(u0 * st.a, yA); ctx.quadraticCurveTo(u0 * st.a * 1.05, (yA + tipy) / 2 - 0.05, tipx, tipy); ctx.quadraticCurveTo(u1 * st.a * 1.05, (yB + tipy) / 2 - 0.05, u1 * st.a, yB); ctx.quadraticCurveTo(um * st.a, yM + 0.25, u0 * st.a, yA); ctx.closePath();
+        ctx.fillStyle = col(k + 1); ctx.globalAlpha = 0.88; ctx.fill(); ctx.globalAlpha = 1; ctx.lineWidth = lw; ctx.strokeStyle = K; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(u0 * st.a, yA); ctx.lineTo(tipx, tipy); ctx.moveTo(u1 * st.a, yB); ctx.lineTo(tipx, tipy); ctx.lineWidth = lr; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(tipx, tipy); ctx.lineTo(tipx * 1.04, tipy - 0.2); ctx.lineWidth = lr * 1.6; ctx.stroke();
+        ctx.beginPath(); ctx.arc(tipx * 1.04, tipy - 0.2, 0.018, 0, TAU); ctx.fillStyle = K; ctx.fill();
+      }
+    } else if (st.kind === 'petal') {
+      var oa3 = st.a + st.out, ob3 = st.b + st.out, np = 8, rin = st.open;
+      ctx.save(); ctx.clip(ellPath(oa3 * 0.99, ob3 * 0.99));
+      for (k = 0; k < np; k++) {
+        var a0 = k / np * TAU, a1 = (k + 1) / np * TAU, am = (a0 + a1) / 2;
+        var ox0 = Math.cos(a0 + st.spin) * rin * st.a, oy0 = Math.sin(a0 + st.spin) * rin * st.b;
+        ctx.beginPath(); ctx.moveTo(ox0, oy0);
+        ctx.lineTo(oa3 * 1.1 * Math.cos(a0), ob3 * 1.1 * Math.sin(a0));
+        ctx.lineTo(oa3 * 1.1 * Math.cos(a1), ob3 * 1.1 * Math.sin(a1));
+        ctx.lineTo(Math.cos(a1 + st.spin) * rin * st.a, Math.sin(a1 + st.spin) * rin * st.b);
+        ctx.closePath(); ctx.fillStyle = col(k % 2 ? 1 : 3); ctx.fill(); ctx.lineWidth = lw * 1.2; ctx.strokeStyle = K; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ox0, oy0); ctx.lineTo(oa3 * Math.cos(am), ob3 * Math.sin(am)); ctx.lineWidth = lr; ctx.stroke();
+      }
+      ctx.restore();
+      ctx.beginPath(); ctx.ellipse(0, 0, rin * st.a, rin * st.b, st.spin, 0, TAU); ctx.lineWidth = lw * 1.5; ctx.strokeStyle = K; ctx.stroke();
+    } else if (st.kind === 'ring') {
+      var T2 = B.tiers, rt = T2[T2.length - 1], r0 = rt.d0, r1 = rt.d1 + (rt.over || 0);
+      ctx.save();
+      ctx.beginPath(); for (k = 0; k < st.spokes; k++) { var an2 = k / st.spokes * TAU, c2 = Math.cos(an2), s2 = Math.sin(an2); ctx.moveTo((st.a + r0) * c2 * 1.0, (st.b + r0) * s2); ctx.lineTo((st.a + r1) * c2, (st.b + r1) * s2); }
+      ctx.lineWidth = lr * 1.2; ctx.strokeStyle = K; ctx.globalAlpha = 0.6; ctx.stroke(); ctx.globalAlpha = 1; ctx.restore();
+    } else if (st.kind === 'dome') {
+      var oa4 = st.hw + st.out, ob4 = st.hh + st.out;
+      ctx.save(); ctx.clip(ellPath(oa4, ob4));
+      ctx.fillStyle = col(2); ctx.globalAlpha = 0.42; ctx.fillRect(-oa4, -ob4, 2 * oa4, 2 * ob4); ctx.globalAlpha = 1;
+      ctx.beginPath(); for (k = 1; k < st.seams; k++) { var xd = -oa4 + 2 * oa4 * k / st.seams; ctx.moveTo(xd, -ob4); ctx.quadraticCurveTo(xd * 0.7, 0, xd, ob4); } ctx.lineWidth = lr * 1.3; ctx.strokeStyle = K; ctx.globalAlpha = 0.6; ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.beginPath(); for (k = 1; k < 6; k++) { var yd = -ob4 + 2 * ob4 * k / 6; ctx.moveTo(-oa4, yd); ctx.lineTo(oa4, yd); } ctx.lineWidth = lr; ctx.strokeStyle = K; ctx.globalAlpha = 0.4; ctx.stroke(); ctx.globalAlpha = 1;
+      // curved ridge separating the sliding half
+      ctx.beginPath(); ctx.moveTo(-oa4 * 0.1, -ob4); ctx.bezierCurveTo(oa4 * 0.35, -ob4 * 0.4, -oa4 * 0.3, ob4 * 0.4, oa4 * 0.12, ob4); ctx.lineWidth = 0.03; ctx.strokeStyle = K; ctx.stroke();
+      ctx.restore();
+      ctx.lineWidth = lw * 1.5; ctx.strokeStyle = K; ctx.stroke(ellPath(oa4, ob4));
+    } else if (st.kind === 'cloud') {
+      var ca = st.a + st.out + st.ext, cb = st.b + st.out + st.ext * 0.9, cp = new Path2D(), M = 240;
+      for (k = 0; k <= M; k++) { var ac = k / M * TAU, rr2 = 1 + st.wave * Math.sin(st.lobes * ac + st.ph); var px2 = ca * rr2 * Math.cos(ac), py2 = cb * rr2 * Math.sin(ac); if (k) cp.lineTo(px2, py2); else cp.moveTo(px2, py2); }
+      cp.closePath();
+      ctx.save(); ctx.translate(X.sx, X.sy); ctx.fillStyle = R.shadow; ctx.fill(cp); ctx.restore();
+      ctx.fillStyle = col(4); ctx.globalAlpha = 0.5; ctx.fill(cp); ctx.globalAlpha = 1;
+      ctx.save(); ctx.clip(cp);
+      ctx.beginPath(); var gs = 0.11; for (var gx2 = -ca - 0.2; gx2 < ca + 0.2; gx2 += gs) { ctx.moveTo(gx2, -cb - 0.2); ctx.lineTo(gx2 + cb, cb + 0.2); ctx.moveTo(gx2, -cb - 0.2); ctx.lineTo(gx2 - cb, cb + 0.2); }
+      ctx.lineWidth = lr * 1.2; ctx.strokeStyle = K; ctx.globalAlpha = 0.45; ctx.stroke(); ctx.globalAlpha = 1; ctx.restore();
+      ctx.lineWidth = lw * 1.6; ctx.strokeStyle = K; ctx.stroke(cp);
+      // oculus over the pitch
+      ctx.lineWidth = lw * 1.2; ctx.stroke(ellPath(st.a * 0.92, st.b * 0.92));
+    }
+  }
+
     function lineW(p2, w, col, dash, doff, noRound) { ctx.lineWidth = w; ctx.strokeStyle = col; if (dash) { ctx.setLineDash(dash); ctx.lineDashOffset = doff || 0; ctx.lineCap = 'butt'; } else { ctx.setLineDash([]); ctx.lineCap = noRound ? 'butt' : 'round'; } ctx.stroke(p2); }
     function drawBody(B, st, X) {
       var p2 = B.path, e = B.pw / 2, T = B.tiers, k, t, i, L = X.L;
@@ -279,7 +457,7 @@
         }
         lineW(p2, W2(t.d0), gapCol, null);
       }
-      var smp, sg = B.region ? areaSign(B.pts) : 0, d0 = T[0].d0, d1 = T[T.length - 1].d1;
+      var smp, sg = B.region ? areaSign(B.pts) : 0, d0 = T.length ? T[0].d0 : 0, d1 = T.length ? T[T.length - 1].d1 : 0;
       if (B.ribs && !B.broken) {
         smp = along(B.pts, B.closed, B.ribs); ctx.beginPath();
         smp.forEach(function (s) { var nx = s.ty, ny = -s.tx; (B.region ? [sg] : [1, -1]).forEach(function (q) { ctx.moveTo(s.x + nx * q * (e + d0), s.y + ny * q * (e + d0)); ctx.lineTo(s.x + nx * q * (e + d1), s.y + ny * q * (e + d1)); }); });
@@ -321,6 +499,7 @@
       var X = { sc: tf.sc, L: function (px) { return px / tf.sc; }, sx: (c * ox - s * oy) / tf.sc, sy: (s * ox + c * oy) / tf.sc };
       ctx.save(); ctx.translate(tf.cx, tf.cy); ctx.scale(tf.sc, tf.sc); ctx.translate(-tf.qx, -tf.qy); ctx.rotate(tf.th);
       it.st.bodies.forEach(function (B) { drawBody(B, it.st, X); });
+      drawFeature(it.st, X);
       (it.st.weave || []).forEach(function (wv) { ctx.save(); ctx.beginPath(); ctx.arc(wv.x, wv.y, wv.r, 0, TAU); ctx.clip(); drawBody(it.st.bodies[wv.a], it.st, X); ctx.restore(); });
       ctx.restore();
     });
@@ -361,9 +540,11 @@
     var cap = fam.cap[0] + (fam.cap[1] - fam.cap[0]) * rng(); cap = Math.round(cap / 50) * 50;
     var scales = ['1:500', '1:750', '1:1000', '1:1250'], scl = scales[Math.min(3, Math.floor(cap / 30000))];
     var tn = 0; insts[0].st.bodies.forEach(function (B) { tn = Math.max(tn, B.tiers.length); });
+    if (st.kind === 'quarry') tn = Math.max(st.st1.length, st.st2.length);
     var capS = fmtInt(cap) + ' Seats · ' + tn + ' Tier' + (tn > 1 ? 's' : '') + ' · ' + scl;
-    var vName = { close: 'Bleed Close', full: 'Full Plate', twin: 'Twin Cluster', blueprint: 'Blueprint Overlay' }[view];
+    var vName = { full: 'Full Plate', blueprint: 'Blueprint Overlay', bauhaus: 'Bauhaus Field', concrete: 'Concrete Ground' }[view];
     return { pattern: fam.name, paletteName: paletteName, coloursUsed: palette.slice(), form: vName + ' · ' + capS,
+      layout: { count: insts.length, cx: pl.cx, cy: pl.cy, x0: pl.cx - pl.hx, x1: pl.cx + pl.hx, y0: pl.cy - pl.hy, y1: pl.cy + pl.hy, bandTop: band.y },
       traitList: [{ name: 'Family', value: fam.name }, { name: 'Palette', value: paletteName }, { name: 'Composition', value: vName }, { name: 'Capacity', value: capS }] };
   }
 
