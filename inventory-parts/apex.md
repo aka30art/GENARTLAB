@@ -102,3 +102,17 @@ expects at least 42 engines and exports 12 PNGs in 12 palettes for APEX.
   law with whip-back, Archimedean double-spiral coils, blade twist / flip with a lit edge, tape graduations with diamonds
   and a hook tab at the zero end; Telemetry carries Tension (N) and Standout (m). Infield tint toned down, corner labels
   thinned on busy circuits. Still circuits only, 12 families, same 4 traits.
+
+APEX elevation (14 Dec 2026, user request): elevation is shown as perspective zoom, never as terrain (no hills, contours or scenery).
+A smooth seeded height profile runs along the lap (1–3 rises and dips per lap; Elevation Rollercoaster uses harmonics 2–5 at the full
+range, other families 50–95 % of it) and maps to a local scale of 0.5x–2.2x (scale = 0.5 · 4.4^height). Where the track is high it is
+wider and bigger, as if closer to the camera; where it is low it is thinner and smaller. The scale multiplies the band width and
+therefore the kerbs, shoulders, sector band, tick marks, diamonds, dash lengths, DRS dashes, grid slots, start bar, hook tab, pit lane,
+racing line, apex markers, sector ticks and pips, and the T-labels (font size), all continuously. The width is capped by the local
+clearance to other parts of the circuit and by the distance to the frame, so the widened outline always fits and never clips; the
+fitting margin also grows with the elevation range. Drop-shadow offset and softness (three stacked passes that spread apart) grow with
+height, so high sections appear to float. At a crossover (Figure-Eight Crossover) the overpass is always the higher section, is widened
+and repainted last over the underpass with its own shadow (painter's order by height; elsewhere the clearance cap keeps sections from
+overlapping, so there is nothing to reorder). The PR #51 tape-measure laws (standout folds, tension, coils, twist) and the varied
+thickness are unchanged and layered under the scaling. Telemetry gains the elevation range: e.g. `5.41 km · 16 Turns · Tension 3.2 N · Standout 2.4 m · Rise 38 m` (Rise = height range, 4–89 m).
+Traits stay at 4. tools/apex-check.js checks the Rise format.

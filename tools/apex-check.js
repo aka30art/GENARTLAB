@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// APEX verification + true-aspect contact sheet (13 Dec 2026). Writes the sheet with --sheet.
+// APEX verification + true-aspect contact sheet (13 Dec 2026; elevation / Rise telemetry check 14 Dec 2026). Writes the sheet with --sheet.
 // Usage (repo root): NODE_PATH=<dir with puppeteer-core> node tools/apex-check.js [--sheet out.png] [--size 320]
 // Checks: (1) all engines generate through the shell with no page/console errors; (2) APEX families x 7 ratios x
 // 3 palettes + 200 random renders: 0 unpainted pixels, 4 traits, determinism, every palette colour present in pixels;
@@ -48,6 +48,7 @@ const dims = (rw, rh, L) => rw >= rh ? [L, Math.round(L * rh / rw)] : [Math.roun
       out.fam[m.traitList[0].value] = (out.fam[m.traitList[0].value] || 0) + 1;
       out.optics[m.traitList[2].value] = (out.optics[m.traitList[2].value] || 0) + 1; const md = m.traitList[3].value.split(' · '); out.modes[md[0]] = (out.modes[md[0]] || 0) + 1; out.audit = (out.audit || 0) + (m.audit ? 1 : 0); if (m.audit) (out.auditList = out.auditList || []).push(label + ':' + m.audit + ':' + m.form);
       if (['Blueprint Plate','Paddock Paper','Chroma Circuit'].indexOf(m.traitList[2].value) < 0) out.fails.push(label + ' edition trait');
+      if (!/ km · \d+ Turns · Tension [\d.]+ N · Standout [\d.]+ m · Rise \d+ m$/.test(m.traitList[3].value)) out.fails.push(label + ' telemetry format ' + m.traitList[3].value);
       const pc = pal.colours.map(h => { h = h.replace('#', ''); return [0, 2, 4].map(k => parseInt(h.slice(k, k + 2), 16)); });
       const best = pc.map(() => 1e9);
       for (let i = 0; i < d.length; i += 4) for (let k = 0; k < pc.length; k++) { const dr = d[i] - pc[k][0], dg = d[i + 1] - pc[k][1], db = d[i + 2] - pc[k][2]; const q = dr * dr + dg * dg + db * db; if (q < best[k]) best[k] = q; }
