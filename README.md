@@ -2176,9 +2176,31 @@ sector ticks and corner pips scale with the track width.
   racing line.
 - Punch and variety: elevation drop shadow, wider shoulder (55% of the half-width, was 42%), and per-seed shape variety:
   every template gets a smooth seeded warp (up to 0.09 template units, 0.05 for Figure-Eight) and a mild shear, and polygon
-  templates get a seeded infield incursion (a squared hairpin pushed into the infield) on a long straight about 40% of the
-  time. Validation and the shrinking-jitter retries still guarantee clearance (0 fallbacks in the check). The fine
+  templates got a seeded infield incursion on a long straight (replaced on 14 Dec 2026 by the standout folds below). Validation and the shrinking-jitter retries still
+  guarantee clearance (0 fallbacks in the check). The fine
   thickness tier is now 0.9–1.6% of the short side (was 0.6–1.3%); the other tiers are unchanged.
+
+**Tape-measure tension** (14 Dec 2026, user request "Study tape measures ... apply similar rules and laws for tension and
+circuits"): the lap is treated as a tensioned steel tape. Each family has its own tension character (spring tension range in
+N, standout range, coil chance, number of blade twists), applied in template space before fitting and clearance validation:
+- Standout and buckling: a curved blade stays rigid only up to its standout, then a local hinge forms. Every straight run
+  longer than the seeded standout gets a sharp localised fold (a V kink towards the infield, fold radius 0.008–0.016), and
+  the run is re-measured from the fold (up to 4 folds). Short-standout families (Harbour Street, Desert Technical) fold often;
+  Temple of Speed and Stadium Bowl keep long rigid straights.
+- Spring tension law: fillet radii shrink with the length accumulated since the last release, r × e^(−k·s) with k ∝ the
+  seeded tension (floor 32%); a fold or a very tight corner releases it and the next corner whips back 30% wider. Dense
+  spline templates get the same law as a sawtooth amplification of their curvature detail (2–4 wind-ups per lap).
+- Coil retraction: a seeded Archimedean double spiral (two interleaved arms, r = aθ, about 0.8–1.15 turns each) can replace
+  the middle of the longest run, like the blade coiled in its case. Elevation Rollercoaster, Island Parkland and Stadium
+  Bowl coil most often; Figure-Eight and Snail & Switchback (which already has its spiral) never get one.
+- Twist and flip: at 0–5 seeded sites per lap (by family) the band narrows to its edge-on width (|cos φ| through a half
+  twist, minimum 30%), and a fine lit-edge highlight swaps sides at each flip.
+- Graduations: tape-style ticks on the outer shoulder, zeroed at the start line (minor, every 5th mid, every 10th major
+  across the edge line) with off-grid diamonds every 12 ticks, plus a hook tab with two rivets at the zero end.
+- Telemetry now reads e.g. `5.41 km · 16 Turns · Tension 3.2 N · Standout 2.4 m` (standout mapped to 1.8–4.3 m, the range
+  of real blades). Still 4 traits.
+- Also: the infield tint is toned down (26% tint, 32% hatch), and circuits with more than 10 corners label only T1 plus the
+  8 sharpest corners (keeping their race-order numbers).
 
 ## Layers (all colours from the active palette)
 Plain edition ground with the FIA coordinate grid (no scenery), a flat poster tint of the circuit silhouette with a fine
@@ -2197,8 +2219,8 @@ Temple of Speed [temple-of-speed], Figure-Eight Crossover [figure-eight], Harbou
 
 ## Traits (4)
 Family · Palette · Edition (Blueprint Plate / Paddock Paper / Chroma Circuit; Chroma only when the palette has a vivid
-mid-tone with enough contrast) · Telemetry (seeded length in the family's real-world range plus counted turns, sectors and
-DRS zones, e.g. `5.41 km · 16 Turns · 3 Sectors · 2 DRS Zones`).
+mid-tone with enough contrast) · Telemetry (seeded length in the family's real-world range, counted turns, the seeded spring
+tension and the blade standout, e.g. `5.41 km · 16 Turns · Tension 3.2 N · Standout 2.4 m`).
 
 ## Verification
 `NODE_PATH=<puppeteer-core> node tools/apex-check.js --sheet apex-sheet.png` (headless Chrome): all engines (42) generate with
@@ -2308,3 +2330,5 @@ Updated 13 Dec 2026 (TRIBUNA v3): TRIBUNA now draws only stadiums seen from abov
 Updated 13 Dec 2026 (TRIBUNA v4): every TRIBUNA output is now exactly one whole stadium, centred on the canvas centre and never cropped (Bleed Close and Twin Cluster removed). The 12 families are re-grounded in real built stadiums (Braga, San Siro, Wembley, Bird's Nest, Allianz Arena, Al Janoub, London Velodrome, Munich Olympiastadion, Mercedes-Benz Stadium, Maracanã, Sapporo Dome, SoFi) and renamed (ids kept). Composition is now Full Plate / Blueprint Overlay / Bauhaus Field / Concrete Ground. Engine and family counts unchanged (42 / 553). See inventory-parts/tribuna.md.
 
 Updated 14 Dec 2026: APEX circuits now fill the frame (infield silhouette tint, tighter fit), carry more race detail (numbered corners, sector-coloured shoulders, chequered start/finish with gantry, apex markers) and more punch (elevation drop shadow, seeded shape variety within each family). See the APEX section.
+
+Updated 14 Dec 2026: APEX circuits now follow tape-measure tension laws (standout folds, spring tension that tightens corners until a release, double-spiral coils, blade twist and flip, tape graduations); Telemetry reads e.g. `5.41 km · 16 Turns · Tension 3.2 N · Standout 2.4 m`. See the APEX section.
