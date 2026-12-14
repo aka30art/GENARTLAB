@@ -10,9 +10,10 @@
 // (throttle / lift / brake inks), sector ticks, DRS dashes and corner pips, colour key, print grain.
 // 14 Dec 2026 (fill / race detail / punch): circuits fill the frame (width-derived fit padding, stretch 1.6, infield
 // silhouette tint + hatch), sector-coloured shoulders, numbered corners T1..Tn, apex markers, start/finish gantry,
-// elevation drop shadow, seeded warp + infield incursion for per-seed variety within each family.
+// elevation drop shadow, seeded warp for per-seed variety within each family.
+// 14 Dec 2026 (tape measure): standout folds, spring tension law, double-spiral coils, blade twist / flip, tape graduations.
 // Traits (exactly 4): Family, Palette, Edition (Blueprint Plate / Paddock Paper / Chroma Circuit),
-// Telemetry (e.g. "5.41 km · 16 Turns · 3 Sectors · 2 DRS Zones").
+// Telemetry (e.g. "5.41 km · 16 Turns · Tension 3.2 N · Standout 2.4 m").
 (function () {
   'use strict';
   var FAMILIES = [
@@ -189,22 +190,95 @@
     return { v: v, wf: 0.82, forest: true, bankTop: 1 };
   };
 
-  /* ---------- per-seed variety (14 Dec 2026): smooth seeded warp + optional infield incursion ---------- */
+  /* ---------- per-seed variety (14 Dec 2026): smooth seeded warp ---------- */
   function vary(tpl, rng, s, fid) {
     var v = tpl.v, i, k, a = (fid === 'figure-eight' ? 0.05 : 0.09) * s;
     var f1 = rng.range(0.8, 2.2), f2 = rng.range(0.8, 2.2), p1 = rng() * TAU, p2 = rng() * TAU, sq = rng.range(-0.12, 0.12) * s;
     for (i = 0; i < v.length; i++) { var x = v[i][0], y = v[i][1]; v[i][0] = x + a * Math.sin(f1 * PI * y + p1) + sq * y; v[i][1] = y + a * 0.7 * Math.sin(f2 * PI * x + p2); }
-    var go = rng(), at = rng(), wd = rng.range(0.13, 0.22), dp = rng.range(0.14, 0.3);
-    if (v.length > 40 || s < 0.5 || go > 0.6) return;
-    var cand = [];
-    for (i = 0; i < v.length; i++) { var q = v[(i + 1) % v.length], l = Math.hypot(q[0] - v[i][0], q[1] - v[i][1]); if (l > 0.55 && (v[i][2] || 0) < 0.25 && (q[2] || 0) < 0.25) cand.push([i, l]); }
-    if (!cand.length) return;
-    var c = cand[Math.floor(at * cand.length)], i0 = c[0], A0 = v[i0], B0 = v[(i0 + 1) % v.length], L = c[1];
-    var ux = (B0[0] - A0[0]) / L, uy = (B0[1] - A0[1]) / L, nx = -uy, ny = ux, mx = (A0[0] + B0[0]) / 2, my = (A0[1] + B0[1]) / 2;
-    if (nx * -mx + ny * -my < 0) { nx = -nx; ny = -ny; } // point the incursion towards the infield
-    var t0 = L * 0.5 - wd / 2, rr = Math.min(0.035, wd * 0.3), P0 = [A0[0] + ux * t0, A0[1] + uy * t0];
-    var ins = [[P0[0], P0[1], rr], [P0[0] + nx * dp, P0[1] + ny * dp, rr], [P0[0] + nx * dp + ux * wd, P0[1] + ny * dp + uy * wd, rr], [P0[0] + ux * wd, P0[1] + uy * wd, rr]];
-    for (k = 0; k < 4; k++) v.splice(i0 + 1 + k, 0, ins[k]);
+  }
+
+  /* ---------- tape-measure tension laws (14 Dec 2026) ----------
+   The lap is treated as a tensioned steel tape. (1) Standout: a straight run is rigid like an extended curved blade up to a
+   seeded standout length, then buckles into a sharp localised fold (V kink) towards the infield; the run is re-measured from
+   the fold. (2) Spring tension: corner fillet radii shrink with the length accumulated since the last release (r * e^(-k s)),
+   like a clock spring winding up; a fold or a very tight corner releases it and the next corner whips back wider. Dense spline
+   templates get the same law as a sawtooth amplification of their curvature detail. (3) Coil: a seeded Archimedean double
+   spiral (two interleaved arms, r = a theta) can replace the middle of the longest run - the blade retracting into its case. */
+  var TAPEF = {
+    'temple-of-speed': { T: [1.3, 2.2], so: [1.05, 1.4], coil: 0.15, tw: [1, 2] },
+    'figure-eight': { T: [2.0, 3.0], so: [0.9, 1.3], coil: 0, tw: [2, 2] },
+    'harbour-street': { T: [4.6, 6.0], so: [0.45, 0.65], coil: 0.1, tw: [0, 1] },
+    'elevation-roller': { T: [3.0, 4.4], so: [0.6, 0.85], coil: 0.6, tw: [1, 2] },
+    'flowing-esses': { T: [2.4, 3.4], so: [0.7, 1.0], coil: 0.25, tw: [3, 4] },
+    'bowl-stadium': { T: [1.2, 2.0], so: [0.9, 1.25], coil: 0.4, tw: [1, 1] },
+    'desert-technical': { T: [4.0, 5.4], so: [0.5, 0.72], coil: 0.15, tw: [0, 1] },
+    'coastal-banking': { T: [2.6, 3.8], so: [0.6, 0.9], coil: 0.35, tw: [1, 2] },
+    'technical-ribbon': { T: [3.0, 4.4], so: [0.6, 0.85], coil: 0.1, tw: [3, 5] },
+    'island-parkland': { T: [2.0, 3.0], so: [0.7, 1.0], coil: 0.5, tw: [1, 2] },
+    'snail-switchback': { T: [3.6, 5.0], so: [0.6, 0.9], coil: 0, tw: [1, 2] },
+    'historic-ring': { T: [1.5, 2.5], so: [0.8, 1.2], coil: 0.3, tw: [1, 3] }
+  };
+  function tension(tpl, rng, s, fid) {
+    var F = TAPEF[fid], v = tpl.v, n0 = v.length, i, j, k;
+    var T = rng.range(F.T[0], F.T[1]), so = rng.range(F.so[0], F.so[1]), wantCoil = rng() < F.coil, cT = rng.range(1.6, 2.3) * PI, rel = 1 + rng.int(1, 3);
+    var hK = clamp(0.06 + 0.024 * T, 0.09, 0.2), bK = hK * rng.range(0.45, 0.6), rf = rng.range(0.008, 0.016);
+    tpl.ten = { T: T, so: so, coil: 0, folds: 0, tw: F.tw };
+    if (s <= 0) return;
+    var cx = 0, cy = 0; for (i = 0; i < n0; i++) { cx += v[i][0]; cy += v[i][1]; } cx /= n0; cy /= n0;
+    // (2) spring tension law
+    if (n0 <= 40) {
+      var acc = 0, whip = false, kT = T * 0.38 * s;
+      for (i = 0; i < n0; i++) {
+        var q = v[(i + n0 - 1) % n0]; acc += Math.hypot(v[i][0] - q[0], v[i][1] - q[1]);
+        if (v[i][2]) { var r0 = v[i][2], r1 = r0 * Math.max(0.32, Math.exp(-kT * acc)); if (whip) { r1 = r0 * 1.3; whip = false; } v[i][2] = r1; if (r1 < 0.045) { acc = 0; whip = true; } }
+      }
+    } else {
+      var Wn = Math.max(3, Math.round(n0 * 0.06)), base = [];
+      for (i = 0; i < n0; i++) { var sx = 0, sy = 0; for (j = -Wn; j <= Wn; j++) { var qq = v[(i + j + n0) % n0]; sx += qq[0]; sy += qq[1]; } base.push([sx / (2 * Wn + 1), sy / (2 * Wn + 1)]); }
+      for (i = 0; i < n0; i++) { var saw = (i / n0 * rel) % 1, am = 1 + 0.13 * T * s * saw; v[i][0] = base[i][0] + (v[i][0] - base[i][0]) * am; v[i][1] = base[i][1] + (v[i][1] - base[i][1]) * am; }
+    }
+    // straight runs (no wrap): consecutive segments with almost no change of direction
+    var runs = [], st = 0, len = 0;
+    function dir(a) { var p0 = v[a], p1 = v[(a + 1) % v.length]; return Math.atan2(p1[1] - p0[1], p1[0] - p0[0]); }
+    for (i = 0; i < v.length - 1; i++) {
+      var sl = Math.hypot(v[i + 1][0] - v[i][0], v[i + 1][1] - v[i][1]);
+      if (i > st) { var dd = Math.abs(Math.atan2(Math.sin(dir(i) - dir(i - 1)), Math.cos(dir(i) - dir(i - 1)))); if (dd > 0.035) { if (len > 0.3) runs.push([st, i, len]); st = i; len = 0; } }
+      len += sl;
+    }
+    if (len > 0.3) runs.push([st, v.length - 1, len]);
+    var coilRun = -1;
+    if (wantCoil && s >= 0.5) { var best = -1; runs.forEach(function (r, z) { if (r[2] > 0.62 && (best < 0 || r[2] > runs[best][2])) best = z; }); coilRun = best; }
+    var folds = 0;
+    for (var z = runs.length - 1; z >= 0; z--) {
+      var ru = runs[z], a0 = ru[0], a1 = ru[1], A0 = v[a0], A1 = v[a1], L = ru[2], ux = (A1[0] - A0[0]) / L, uy = (A1[1] - A0[1]) / L, nx = -uy, ny = ux;
+      var mx = (A0[0] + A1[0]) / 2, my = (A0[1] + A1[1]) / 2; if (nx * (cx - mx) + ny * (cy - my) < 0) { nx = -nx; ny = -ny; }
+      var at = function (d) { return [A0[0] + ux * d, A0[1] + uy * d]; }, spans = [];
+      if (z === coilRun) {
+        var a = rng.range(0.036, 0.042), R = a * cT, d0 = L / 2 - R; if (d0 < 0.06) continue;
+        var M = at(L / 2), al = Math.atan2(-uy, -ux) - cT, th, cp = [];
+        cp.push([M[0] - R * ux, M[1] - R * uy, 0.03]);
+        for (th = cT - 0.11; th > 0.02; th -= 0.11) cp.push([M[0] + a * th * Math.cos(th + al), M[1] + a * th * Math.sin(th + al), 0]);
+        for (th = 0.02; th < cT - 0.05; th += 0.11) cp.push([M[0] - a * th * Math.cos(th + al), M[1] - a * th * Math.sin(th + al), 0]);
+        cp.push([M[0] + R * ux, M[1] + R * uy, 0.03]); spans.push([d0, L - d0, cp]); tpl.ten.coil = 1;
+      } else {
+        for (var d = so; d + 2 * bK < L - 0.06 && folds < 4; d += so + 2 * bK) {
+          var K0 = at(d), K2 = at(d + 2 * bK), K1 = at(d + bK);
+          spans.push([d, d + 2 * bK, [[K0[0], K0[1], 0.012], [K1[0] + nx * hK * s, K1[1] + ny * hK * s, rf], [K2[0], K2[1], 0.012]]]); folds++;
+        }
+        if (!spans.length) continue;
+      }
+      // rebuild the run: drop vertices inside each replaced span, insert the span's points in distance order
+      var items = [], dist = 0;
+      for (k = a0; k <= a1; k++) {
+        if (k > a0) dist += Math.hypot(v[k][0] - v[k - 1][0], v[k][1] - v[k - 1][1]);
+        var inside = spans.some(function (sp) { return dist >= sp[0] - 1e-9 && dist <= sp[1] + 1e-9; });
+        if (!inside || k === a0 || k === a1) items.push([dist, items.length, v[k]]);
+      }
+      spans.forEach(function (sp) { sp[2].forEach(function (pt, q) { items.push([sp[0] + (sp[1] - sp[0]) * q / Math.max(1, sp[2].length - 1), 1e6 + q, pt]); }); });
+      items.sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; });
+      v.splice.apply(v, [a0, a1 - a0 + 1].concat(items.map(function (it) { return it[2]; })));
+    }
+    tpl.ten.folds = folds;
   }
 
   /* ---------- geometry ---------- */
@@ -293,6 +367,7 @@
       var s = att < 6 ? Math.pow(0.75, att) : 0;
       tpl = TPL[fam.id](rng, s);
       vary(tpl, rng, s, fam.id);
+      tension(tpl, rng, s, fam.id);
       var w = W0 * tpl.wf, sh = w * 0.3, pad = padP, minC = 2 * (w + sh) + 0.014;
       var tv = tpl.v.map(function (p) { var q = M(p); return [q[0], q[1], p[2], p[3]]; });
       var b0 = bbox(fillet(tv).pts), aw = PW - 2 * pad, ah = PH - 2 * pad;
@@ -306,6 +381,7 @@
       var rr = resample(pts, 400), Pc = smooth(rr.P, 1), vr = validate(Pc, minC, !!tpl.cross);
       last = { pts: pts, arcs: f.arcs, T: T, tpl: tpl, w: w, sh: sh, audit: att };
       if (vr) { res = last; res.cp = vr.cp; }
+      last.ten = tpl.ten;
     }
     if (!res) { res = last; res.audit = 'fallback'; }
     var r0 = resample(res.pts, 2000), N = clamp(Math.round(r0.L / 0.0022), 1600, 5200), r1 = resample(res.pts, N);
@@ -395,6 +471,14 @@
     var WH = new Float64Array(n);
     for (i = 0; i < n; i++) { var rl = 1 / Math.max(1e-6, kloc[i]), narrow = 1 - 0.2 * clamp((0.14 - rl) / 0.11, 0, 1); WH[i] = wB * narrow; }
     for (var pass = 0; pass < 2; pass++) { var tmp = new Float64Array(n), hw2 = Math.max(1, Math.round(0.03 / ds)); for (i = 0; i < n; i++) { var acc2 = 0; for (j = -hw2; j <= hw2; j++) acc2 += WH[(i + j + n) % n]; tmp[i] = acc2 / (2 * hw2 + 1); } for (i = 0; i < n; i++) WH[i] = Math.min(WH[i], tmp[i]); }
+    /* ---- blade twist and flip (tape law 4): the band narrows to its edge-on width through each seeded half twist ---- */
+    var TF = TAPEF[fam.id], nTw = rng.int(TF.tw[0], TF.tw[1]), twC = [], slT = A.S[0] ? A.S[0].s + Math.round((A.S[0].e - A.S[0].s) * 0.62) : 0;
+    A.S.slice(1).forEach(function (st) { if (twC.length < nTw) twC.push(Math.round((st.s + st.e) / 2)); });
+    for (var tq = 1; twC.length < nTw && tq < 12; tq++) { var cand = slT + Math.round(n * ((tq * 0.618034) % 1)), okT = true; twC.forEach(function (t0) { var dt = Math.abs(((cand - t0) % n + n) % n); if (Math.min(dt, n - dt) < n * 0.12) okT = false; }); var dsl = Math.abs(((cand - slT) % n + n) % n); if (Math.min(dsl, n - dsl) < n * 0.08) okT = false; if (okT) twC.push(cand); }
+    twC = twC.map(function (t0) { return ((t0 % n) + n) % n; }).sort(function (a, b) { return a - b; });
+    var hwT = Math.max(4, Math.round(0.05 / ds)), twF = new Float64Array(n).fill(1);
+    twC.forEach(function (t0) { for (var q = -hwT; q <= hwT; q++) { var ph = (q + hwT) / (2 * hwT) * PI, ii = ((t0 + q) % n + n) % n; twF[ii] = Math.min(twF[ii], 0.3 + 0.7 * Math.abs(Math.cos(ph))); } });
+    for (i = 0; i < n; i++) WH[i] *= twF[i];
     var w = wB, sh = wB * shF, kw = wB * 0.5, WHi = function (k) { return WH[((k % n) + n) % n]; };
     var HWc = function (k, f) { return WHi(k) * f; };
     var ptx = function (i, off) { i = ((i % n) + n) % n; return [P[i][0] - A.ty[i] * off, P[i][1] + A.tx[i] * off]; }; // offset along left normal (y-down screen: n=(-ty,tx))
@@ -440,10 +524,10 @@
     for (var gy2 = PH / 2 % 0.1; gy2 < PH; gy2 += 0.1) { ctx.moveTo(X(0), Y(gy2)); ctx.lineTo(X(PW), Y(gy2)); }
     ctx.strokeStyle = gridC; ctx.lineWidth = hair * 0.8; ctx.stroke(); ctx.globalAlpha = 1;
     /* ---- infield: flat poster tint of the circuit silhouette with a fine hatch (graphic only, no scenery) ---- */
-    loopPath(); ctx.globalAlpha = 0.5; ctx.fillStyle = R.T1; ctx.fill('nonzero'); ctx.globalAlpha = 1;
+    loopPath(); ctx.globalAlpha = 0.26; ctx.fillStyle = R.T1; ctx.fill('nonzero'); ctx.globalAlpha = 1;
     ctx.save(); loopPath(); ctx.clip('nonzero'); ctx.beginPath(); var hs = 0.014, hd = PW + PH;
     for (var hx = -PH; hx < PW; hx += hs) { ctx.moveTo(X(hx), Y(0)); ctx.lineTo(X(hx + PH), Y(PH)); }
-    ctx.globalAlpha = 0.55; ctx.strokeStyle = R.T1; ctx.lineWidth = Math.max(1, UU * 0.0018); ctx.stroke(); ctx.globalAlpha = 1; ctx.restore();
+    ctx.globalAlpha = 0.32; ctx.strokeStyle = R.T1; ctx.lineWidth = Math.max(1, UU * 0.0018); ctx.stroke(); ctx.globalAlpha = 1; ctx.restore();
     /* ---- elevation: seeded height profile along the lap drives a drop-shadow offset (depth) ---- */
     var elev = new Float64Array(n), eh = [[1, rng() * TAU, 1], [2, rng() * TAU, 0.6], [3, rng() * TAU, 0.35]], eAmp = fid === 'elevation-roller' ? 1.7 : fid === 'historic-ring' || fid === 'coastal-banking' ? 1.25 : 1;
     for (i = 0; i < n; i++) { var ev = 0; for (j = 0; j < 3; j++) ev += eh[j][2] * Math.sin(eh[j][0] * TAU * i / n + eh[j][1]); elev[i] = 0.5 + ev / 3.9; }
@@ -487,6 +571,19 @@
 
     /* ---- track ribbon ---- */
     ribbon(0, n, true);
+    /* ---- tape graduations (zero at the start line, like the hook end): minor / mid / major ticks on the outer shoulder, off-grid diamonds ---- */
+    var tSide = -A.orient, tStep = Math.max(1, Math.round(0.0085 / ds)), nT = Math.floor(n / tStep), sl0 = A.S[0] ? A.S[0].s + Math.round((A.S[0].e - A.S[0].s) * 0.62) : 0;
+    [[1.27, 0.55], [1.05, 0.75], [0.62, 1]].forEach(function (g, gi) {
+      ctx.beginPath();
+      for (var m2 = 0; m2 < nT; m2++) { var gr = m2 % 10 === 0 ? 2 : m2 % 5 === 0 ? 1 : 0; if (gr !== gi) continue; var kq = sl0 + m2 * tStep, a = ptx(kq, tSide * WHi(kq) * g[0]), b = ptx(kq, tSide * WHi(kq) * KF * 0.985); ctx.moveTo(X(a[0]), Y(a[1])); ctx.lineTo(X(b[0]), Y(b[1])); }
+      ctx.strokeStyle = gi === 2 ? (lum(hexRgb(R.A)) > 128 ? R.dark : R.light) : R.A; ctx.lineCap = 'butt'; ctx.lineWidth = Math.max(1, Math.max(0.0011, w * 0.07) * UU * g[1]); ctx.stroke();
+    });
+    for (var m3 = 7; m3 < nT; m3 += 12) { var kd2 = sl0 + m3 * tStep, cD = ptx(kd2, tSide * WHi(kd2) * (1 + KF) / 2), rD = WHi(kd2) * (KF - 1) * 0.42, tx2 = A.tx[((kd2 % n) + n) % n], ty2 = A.ty[((kd2 % n) + n) % n];
+      poly([[cD[0] + tx2 * rD, cD[1] + ty2 * rD], [cD[0] - ty2 * rD * 0.8, cD[1] + tx2 * rD * 0.8], [cD[0] - tx2 * rD, cD[1] - ty2 * rD], [cD[0] + ty2 * rD * 0.8, cD[1] - tx2 * rD * 0.8]], R.A); }
+    ctx.lineCap = 'round';
+    /* ---- lit blade edge: a fine highlight on one edge that swaps sides at every half twist (flip) ---- */
+    var litC = lum(hexRgb(R.A)) > 128 ? R.dark : R.light, litS = A.orient, bnds = twC.length ? twC : [0];
+    for (var bI = 0; bI < bnds.length; bI++) { var e0 = bnds[bI], e1 = bI + 1 < bnds.length ? bnds[bI + 1] : bnds[0] + n; strip(e0, e1, 0.74, 0.86, litC, twC.length ? (bI % 2 ? -litS : litS) : litS); }
     // banking striations
     var banks = A.C.slice().sort(function (a, b) { return a.rmin - b.rmin; }).slice(0, tpl.bankTop || 0);
     if (fid === 'coastal-banking') banks = A.C.slice().sort(function (a, b) { return Math.abs(b.turn) - Math.abs(a.turn); }).slice(0, 2);
@@ -519,6 +616,10 @@
     // start / finish gantry: a bold bar across the full track, past both shoulders
     (function () { var kb = sl - Math.max(1, Math.round(0.003 / ds)), ext = w * KF + Math.max(0.012, w * 0.6), lwB = Math.max(2, Math.max(0.0045, w * 0.3) * UU);
       ctx.lineCap = 'butt'; line(ptx(kb, -ext), ptx(kb, ext), slotC === R.light ? R.dark : R.light, lwB * 1.9); line(ptx(kb, -ext), ptx(kb, ext), slotC, lwB); ctx.lineCap = 'round'; })();
+    // tape hook at the zero end: a tab with two rivets on the graduated side of the start line
+    (function () { var kh = sl - Math.max(1, Math.round(0.003 / ds)), o0 = tSide * WHi(kh) * KF, o1 = tSide * (WHi(kh) * KF + Math.max(0.008, WHi(kh) * 0.55)), dl = Math.max(2, Math.round(Math.max(0.007, WHi(kh) * 0.5) / ds));
+      poly([ptx(kh - dl, o0), ptx(kh - dl, o1), ptx(kh + 1, o1), ptx(kh + 1, o0)], R.KB[1]);
+      [0.3, 0.7].forEach(function (f) { var pr = ptx(kh - Math.round(dl * 0.5), o0 + (o1 - o0) * f); disc(pr[0], pr[1], Math.max(0.0014, WHi(kh) * 0.1), R.A); }); })();
     var slots = 10 + 2 * rng.int(0, 5), gs = Math.max(1, Math.round(0.0105 / ds));
     for (j = 0; j < slots; j++) { var kq = sl - Math.round(0.012 / ds) - j * gs, lat = (j % 2 ? 1 : -1) * w * 0.45; line(ptx(kq, lat - w * 0.32), ptx(kq, lat + w * 0.32), slotC, Math.max(1, 0.0022 * UU)); line(ptx(kq, lat - w * 0.32), ptx(kq - Math.round(0.004 / ds), lat - w * 0.32), slotC, Math.max(1, 0.0022 * UU)); }
     /* ---- telemetry racing line ---- */
@@ -555,10 +656,12 @@
     A.C.forEach(function (cr) { var p = ptx(cr.a, off[((cr.a % n) + n) % n]); disc(p[0], p[1], apR, R.A); disc(p[0], p[1], apR * 0.55, R.KB[0] === R.A ? R.KB[1] : R.KB[0]); });
     /* ---- numbered corners (T1, T2 ...) in race order from the start line, placed only where they fit ---- */
     var ordered = A.C.slice().sort(function (a, b) { return ((a.a - sl) % n + n) % n - ((b.a - sl) % n + n) % n; }).slice(0, 24);
+    if (ordered.length > 10) { var keepL = ordered.slice(1).sort(function (a, b) { return Math.abs(b.turn) - Math.abs(a.turn); }).slice(0, 8); keepL.push(ordered[0]); ordered.forEach(function (cr, q) { cr.num = q + 1; }); ordered = ordered.filter(function (cr) { return keepL.indexOf(cr) >= 0; }); }
+    else ordered.forEach(function (cr, q) { cr.num = q + 1; });
     var fsP = clamp(0.021 + w * 0.25, 0.021, 0.03), placed = [], labTxt = lum(hexRgb(R.A)) > 128 ? R.dark : R.light;
     ctx.font = '700 ' + Math.max(6, Math.round(fsP * UU)) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ordered.forEach(function (cr, q) {
-      var txt = 'T' + (q + 1), tw2 = ctx.measureText(txt).width / UU + fsP * 0.55, th2 = fsP * 1.15, base = WHi(cr.a) * (1 + shF * 0.45 + 0.5) + 0.006;
+      var txt = 'T' + cr.num, tw2 = ctx.measureText(txt).width / UU + fsP * 0.55, th2 = fsP * 1.15, base = WHi(cr.a) * (1 + shF * 0.45 + 0.5) + 0.006;
       var cands = [-cr.sg, cr.sg], ok = null;
       for (var ci = 0; ci < 2 && !ok; ci++) for (var ex2 = 0; ex2 < 3 && !ok; ex2++) {
         var dd = base + th2 * 0.75 + ex2 * th2 * 0.6, p = ptx(cr.a, cands[ci] * dd), x0 = p[0] - tw2 / 2, y0 = p[1] - th2 / 2;
@@ -592,7 +695,8 @@
     grain(ctx, W, H, Math.floor(rng() * 256), Math.floor(rng() * 256));
     var km = fam.km[0] + (fam.km[1] - fam.km[0]) * ((c.L * 997.13) % 1);
     var turns = A.C.length, drs = Math.max(1, Math.min(nd, A.S.length || 1));
-    var tele = km.toFixed(2) + ' km · ' + turns + ' Turns · 3 Sectors · ' + drs + ' DRS Zone' + (drs > 1 ? 's' : '');
+    var tn = c.ten || { T: 2, so: 0.9 }, tN = tn.T, som = 1.8 + (tn.so - 0.45) / 0.95 * 2.5;
+    var tele = km.toFixed(2) + ' km · ' + turns + ' Turns · Tension ' + tN.toFixed(1) + ' N · Standout ' + som.toFixed(1) + ' m';
     var edName = ed === 'paper' ? 'Paddock Paper' : ed === 'blueprint' ? 'Blueprint Plate' : 'Chroma Circuit';
     return { pattern: fam.name, paletteName: paletteName, coloursUsed: palette.slice(), form: tele, audit: c.audit === 'fallback' ? 'fallback' : 0,
       traitList: [{ name: 'Family', value: fam.name }, { name: 'Palette', value: paletteName }, { name: 'Edition', value: edName }, { name: 'Telemetry', value: tele }] };
