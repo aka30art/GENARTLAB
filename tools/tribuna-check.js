@@ -47,11 +47,18 @@ const dims = (rw, rh, L) => rw >= rh ? [L, Math.round(L * rh / rw)] : [Math.roun
       if (f && m.traitList[0].value !== E.families.find(x => x.id === f).name) out.fails.push(label + ' family mismatch');
       out.fam[m.traitList[0].value] = (out.fam[m.traitList[0].value] || 0) + 1;
       out.optics[m.traitList[2].value] = (out.optics[m.traitList[2].value] || 0) + 1; const md = m.traitList[3].value.split(' · '); out.modes[md[0]] = (out.modes[md[0]] || 0) + 1; out.audit = (out.audit || 0) + (m.audit ? 1 : 0); if (m.audit) (out.auditList = out.auditList || []).push(label + ':' + m.audit + ':' + m.form);
-      if (['Bleed Close','Full Plate','Twin Cluster','Blueprint Overlay'].indexOf(m.traitList[2].value) < 0) out.fails.push(label + ' view trait');
+      if (['Full Plate','Blueprint Overlay','Bauhaus Field','Concrete Ground'].indexOf(m.traitList[2].value) < 0) out.fails.push(label + ' view trait');
       const pc = pal.colours.map(h => { h = h.replace('#', ''); return [0, 2, 4].map(k => parseInt(h.slice(k, k + 2), 16)); });
       const best = pc.map(() => 1e9);
       for (let i = 0; i < d.length; i += 4) for (let k = 0; k < pc.length; k++) { const dr = d[i] - pc[k][0], dg = d[i + 1] - pc[k][1], db = d[i + 2] - pc[k][2]; const q = dr * dr + dg * dg + db * db; if (q < best[k]) best[k] = q; }
       if (Math.max(...best.map(Math.sqrt)) > 10) out.fails.push(label + ' colour absent ' + best.map(v => Math.round(Math.sqrt(v))).join('/'));
+      const lay = m.layout;
+      if (!lay || lay.count !== 1) out.fails.push(label + ' stadium count ' + (lay && lay.count));
+      else {
+        if (Math.abs(lay.cx - W / 2) > 0.01 * W || Math.abs(lay.cy - H / 2) > 0.01 * H) out.fails.push(label + ' not centred');
+        if (lay.x0 < 0 || lay.y0 < 0 || lay.x1 > W || lay.y1 > H || lay.y1 > lay.bandTop + 0.5) out.fails.push(label + ' clipped');
+        out.centred = (out.centred || 0) + 1;
+      }
       const b = render(seed, pal, W, H, f), d2 = b.ctx.getImageData(0, 0, W, H).data; let diff = 0;
       for (let i = 0; i < d.length; i++) if (d[i] !== d2[i]) diff++;
       if (diff) out.fails.push(label + ' nondeterministic ' + diff);
@@ -66,6 +73,7 @@ const dims = (rw, rh, L) => rw >= rh ? [L, Math.round(L * rh / rw)] : [Math.roun
   }, LONG, R);
   res.fails.forEach(f => fails.push(f));
     console.log('families', res.nFamilies, '· renders', res.renders, '· grounds', JSON.stringify(res.optics), '· layout kinds', Object.keys(res.modes).length, '· mean ms@' + LONG, Math.round(res.ms.reduce((a, b) => a + b, 0) / res.ms.length));
+  console.log('single centred unclipped stadium renders', res.centred || 0, 'of', res.renders);
   console.log('renders with residual audit issues', res.audit || 0, JSON.stringify((res.auditList || []).slice(0, 30))); console.log('families seen', JSON.stringify(res.fam)); console.log('4K ms (1:1,16:9,9:16)', JSON.stringify(res.timing));
   const worst = Math.max(...Object.values(res.timing).flat()); if (worst > 1000) fails.push('4K slow ' + worst);
   if (SHEET) {
