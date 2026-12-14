@@ -3009,7 +3009,7 @@ TRIBUNA was added as engine #42, reworked the same day into bird's-eye views wit
 
 APEX follow-up (14 Dec 2026, user request): circuits fill the frame, more race detail (numbered corners, sector-coloured shoulders, chequered start/finish with gantry, apex markers) and more punch (elevation drop shadow, per-seed shape variety). Still circuits only. See inventory-parts/apex.md.
 
-APEX follow-up (14 Dec 2026, user request): tape-measure tension laws shape the circuits (standout folds, spring tension, coils, twist / flip, graduations); Telemetry carries Tension and Standout. See inventory-parts/apex.md.
+APEX follow-up (14 Dec 2026, user request): tape-measure tension laws shape the circuits (standout folds, spring tension, coils, twist / flip, graduations); Telemetry carries Tension and Standout. See inventory-parts/apex.md. Later on 14 Dec 2026 APEX gained elevation as perspective zoom (local scale 0.5x–2.2x on width, kerbs, marks, labels, shadow offset and softness; overpass painted last; Telemetry gains "Rise N m"). See inventory-parts/apex.md.
 
 TAUT was added as engine #43 (14 Dec 2026, user request: tape measures threading between and around bolts and nuts), 12 families; the lab now has 43 engines and 565 families. See inventory-parts/taut.md. Later on 14 Dec 2026 TAUT gained five coverage levels after a study of RINGERS (Whisper 5.2 %, Sparse 8.9 %, Balanced 12.9 %, Dense 19.4 %, Saturated 29.6 % measured coverage; options.forceCoverage), the Coverage trait replacing Hardware, and a blade/ground contrast rule.
 

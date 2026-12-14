@@ -13,7 +13,7 @@
 // elevation drop shadow, seeded warp for per-seed variety within each family.
 // 14 Dec 2026 (tape measure): standout folds, spring tension law, double-spiral coils, blade twist / flip, tape graduations.
 // Traits (exactly 4): Family, Palette, Edition (Blueprint Plate / Paddock Paper / Chroma Circuit),
-// Telemetry (e.g. "5.41 km · 16 Turns · Tension 3.2 N · Standout 2.4 m").
+// Telemetry (e.g. "5.41 km · 16 Turns · Tension 3.2 N · Standout 2.4 m · Rise 38 m"). Elevation is perspective zoom (higher = wider, bigger, closer), never terrain.
 (function () {
   'use strict';
   var FAMILIES = [
@@ -457,9 +457,30 @@
     else if (tw < 0.36) tgt = rng.range(0.013, 0.024);
     else if (tw < 0.72) tgt = rng.range(0.024, 0.04);
     else tgt = rng.range(0.04, 0.06);
-    var hw0 = tgt * S / UU / 2, padP = hw0 * 1.9 + 0.022;
+    var hw0 = tgt * S / UU / 2, eAmpF = fam.id === 'elevation-roller' ? 1 : Math.min(1, rng.range(0.5, 0.82) * (fam.id === 'historic-ring' || fam.id === 'coastal-banking' ? 1.15 : 1)), eMax = 0.5 * Math.pow(4.4, 0.5 + 0.5 * eAmpF), padP = hw0 * 1.9 * (0.55 + 0.45 * eMax) + 0.022;
     var c = build(fam, rng, PW, PH, 0.0135, padP), P = c.P, n = c.N;
     var A = analyse(P, c.L), ds = A.ds;
+    /* ---- elevation as perspective zoom: a smooth seeded height profile along the lap, mapped to a local scale 0.5x-2.2x ---- */
+    var ELH = new Float64Array(n), ES = new Float64Array(n), overI = -1, underI = -1;
+    (function () {
+      var hs = fam.id === 'elevation-roller' ? [3, 4, 5, 2] : [1, 2, 3, 4], ph = [], am = [], q, lo = 1e9, hi = -1e9, v;
+      for (q = 0; q < 4; q++) { ph.push(rng() * TAU); am.push(q === 0 ? rng.range(0.75, 1) : rng.range(0.25, 0.65) / (q * 0.5 + 1)); }
+      if (fam.id === 'elevation-roller') am = [1, 0.85, 0.7, 0.35];
+      var pf = function (t) { var sm = 0; for (var z = 0; z < 4; z++) sm += am[z] * Math.sin(hs[z] * TAU * t + ph[z]); return sm; };
+      for (q = 0; q < 512; q++) { v = pf(q / 512); if (v < lo) lo = v; if (v > hi) hi = v; }
+      for (q = 0; q < n; q++) ELH[q] = 0.5 + 0.5 * eAmpF * (2 * (pf(q / n) - lo) / (hi - lo) - 1);
+      if (c.tpl.cross && c.cp) { // crossovers: the overpass is always the higher of the two crossing sections
+        var cpp = c.cp, bd = [], i1b = 0, i2b = -1, z2;
+        for (z2 = 0; z2 < n; z2++) { bd.push(Math.hypot(P[z2][0] - cpp[0], P[z2][1] - cpp[1])); if (bd[z2] < bd[i1b]) i1b = z2; }
+        for (z2 = 0; z2 < n; z2++) { var dd0 = Math.min(Math.abs(z2 - i1b), n - Math.abs(z2 - i1b)); if (dd0 > n * 0.1 && (i2b < 0 || bd[z2] < bd[i2b])) i2b = z2; }
+        if (i2b >= 0) {
+          overI = rng() < 0.5 ? i1b : i2b; underI = overI === i1b ? i2b : i1b;
+          var bump = function (i0, a2) { for (var z = 0; z < n; z++) { var dq = Math.min(Math.abs(z - i0), n - Math.abs(z - i0)) / (n * 0.07); ELH[z] += a2 * Math.exp(-dq * dq); } };
+          bump(overI, 0.3); bump(underI, -0.3);
+        }
+      }
+      for (q = 0; q < n; q++) { ELH[q] = clamp(ELH[q], 0, 1); ES[q] = 0.5 * Math.pow(4.4, ELH[q]); }
+    })();
     /* ---- seeded track thickness (varied, bold widths favoured), clamped to the shape's clearance ---- */
     var wB = tgt * S / UU / 2, shF = 0.55, KF = 1 + shF;
     var rr2 = resample(c.pts, 400), vr2 = validate(rr2.P, 0, !!c.tpl.cross), minD = vr2 ? vr2.minD : 0.1;
@@ -469,7 +490,18 @@
     wB = Math.min(wB, minD * 0.44 / KF);
     wB = Math.max(wB, 0.0028);
     var WH = new Float64Array(n);
-    for (i = 0; i < n; i++) { var rl = 1 / Math.max(1e-6, kloc[i]), narrow = 1 - 0.2 * clamp((0.14 - rl) / 0.11, 0, 1); WH[i] = wB * narrow; }
+    var clr = new Float64Array(n), skipN = Math.max(8, Math.round(0.1 / ds)), cpt = c.cp, crossT = !!c.tpl.cross;
+    for (i = 0; i < n; i++) {
+      var cm = 1e9, px = P[i][0], py = P[i][1];
+      if (!(crossT && cpt && Math.hypot(px - cpt[0], py - cpt[1]) < 0.13)) for (j = 0; j < n; j += 2) { var dj = Math.abs(i - j); dj = Math.min(dj, n - dj); if (dj < skipN) continue; var dxj = P[j][0] - px, dyj = P[j][1] - py, d2j = dxj * dxj + dyj * dyj; if (d2j < cm) cm = d2j; }
+      clr[i] = Math.max(Math.sqrt(cm), 0.35 * minD);
+    }
+    for (i = 0; i < n; i++) {
+      var rl = 1 / Math.max(1e-6, kloc[i]), narrow = 1 - 0.2 * clamp((0.14 - rl) / 0.11, 0, 1);
+      // elevation scale, capped by the local clearance to other parts of the circuit and by the distance to the frame (the widened outline always fits)
+      var edC = (Math.min(P[i][0], PW - P[i][0], P[i][1], PH - P[i][1]) - 0.005) / 1.78;
+      WH[i] = Math.max(wB * 0.4 * narrow, Math.min(wB * narrow * ES[i], 0.44 * clr[i] / KF, edC));
+    }
     for (var pass = 0; pass < 2; pass++) { var tmp = new Float64Array(n), hw2 = Math.max(1, Math.round(0.03 / ds)); for (i = 0; i < n; i++) { var acc2 = 0; for (j = -hw2; j <= hw2; j++) acc2 += WH[(i + j + n) % n]; tmp[i] = acc2 / (2 * hw2 + 1); } for (i = 0; i < n; i++) WH[i] = Math.min(WH[i], tmp[i]); }
     /* ---- blade twist and flip (tape law 4): the band narrows to its edge-on width through each seeded half twist ---- */
     var TF = TAPEF[fam.id], nTw = rng.int(TF.tw[0], TF.tw[1]), twC = [], slT = A.S[0] ? A.S[0].s + Math.round((A.S[0].e - A.S[0].s) * 0.62) : 0;
@@ -480,7 +512,7 @@
     twC.forEach(function (t0) { for (var q = -hwT; q <= hwT; q++) { var ph = (q + hwT) / (2 * hwT) * PI, ii = ((t0 + q) % n + n) % n; twF[ii] = Math.min(twF[ii], 0.3 + 0.7 * Math.abs(Math.cos(ph))); } });
     for (i = 0; i < n; i++) WH[i] *= twF[i];
     var w = wB, sh = wB * shF, kw = wB * 0.5, WHi = function (k) { return WH[((k % n) + n) % n]; };
-    var HWc = function (k, f) { return WHi(k) * f; };
+    var HWc = function (k, f) { return WHi(k) * f; }, sc = function (k) { return WHi(k) / wB; }; // sc: local elevation scale (zoom)
     var ptx = function (i, off) { i = ((i % n) + n) % n; return [P[i][0] - A.ty[i] * off, P[i][1] + A.tx[i] * off]; }; // offset along left normal (y-down screen: n=(-ty,tx))
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     ctx.fillStyle = R.G; ctx.fillRect(0, 0, W, H);
@@ -528,43 +560,43 @@
     ctx.save(); loopPath(); ctx.clip('nonzero'); ctx.beginPath(); var hs = 0.014, hd = PW + PH;
     for (var hx = -PH; hx < PW; hx += hs) { ctx.moveTo(X(hx), Y(0)); ctx.lineTo(X(hx + PH), Y(PH)); }
     ctx.globalAlpha = 0.32; ctx.strokeStyle = R.T1; ctx.lineWidth = Math.max(1, UU * 0.0018); ctx.stroke(); ctx.globalAlpha = 1; ctx.restore();
-    /* ---- elevation: seeded height profile along the lap drives a drop-shadow offset (depth) ---- */
-    var elev = new Float64Array(n), eh = [[1, rng() * TAU, 1], [2, rng() * TAU, 0.6], [3, rng() * TAU, 0.35]], eAmp = fid === 'elevation-roller' ? 1.7 : fid === 'historic-ring' || fid === 'coastal-banking' ? 1.25 : 1;
-    for (i = 0; i < n; i++) { var ev = 0; for (j = 0; j < 3; j++) ev += eh[j][2] * Math.sin(eh[j][0] * TAU * i / n + eh[j][1]); elev[i] = 0.5 + ev / 3.9; }
-    var shD = function (k) { k = ((k % n) + n) % n; return (0.004 + 0.012 * elev[k] * eAmp) + w * 0.35; };
-    function shadowStrip(i0, i1, f) {
-      ctx.beginPath(); var k, p, o;
-      for (k = i0; k <= i1; k++) { o = shD(k); p = ptx(k, HWc(k, f)); ctx[k === i0 ? 'moveTo' : 'lineTo'](X(p[0] + o * 0.55), Y(p[1] + o * 0.83)); }
-      for (k = i1; k >= i0; k--) { o = shD(k); p = ptx(k, -HWc(k, f)); ctx.lineTo(X(p[0] + o * 0.55), Y(p[1] + o * 0.83)); }
+    /* ---- elevation shadow: offset and softness grow with height, so high sections float ---- */
+    var shD = function (k) { k = ((k % n) + n) % n; return 0.002 + 0.034 * ELH[k] * ELH[k] + WH[k] * 0.3; };
+    function shadowStrip(i0, i1, f, mul, grow) {
+      ctx.beginPath(); var k, p, o, kk;
+      for (k = i0; k <= i1; k++) { kk = ((k % n) + n) % n; o = shD(k) * mul; p = ptx(k, HWc(k, f) + grow * ELH[kk] * WH[kk]); ctx[k === i0 ? 'moveTo' : 'lineTo'](X(p[0] + o * 0.55), Y(p[1] + o * 0.83)); }
+      for (k = i1; k >= i0; k--) { kk = ((k % n) + n) % n; o = shD(k) * mul; p = ptx(k, -(HWc(k, f) + grow * ELH[kk] * WH[kk])); ctx.lineTo(X(p[0] + o * 0.55), Y(p[1] + o * 0.83)); }
       ctx.closePath(); ctx.fill();
     }
-    ctx.fillStyle = 'rgba(0,0,0,0.34)'; shadowStrip(0, n, KF);
+    [[0.75, 0, 0.13], [1, 0.07, 0.12], [1.3, 0.17, 0.1]].forEach(function (g) { ctx.fillStyle = 'rgba(0,0,0,' + g[2] + ')'; shadowStrip(0, n, KF, g[0], g[1]); });
+    var pdp = function (k) { return WHi(k) * (KF + 0.6) + 0.012 * sc(k); };
+    function bandPts(pts, hwf, col) { var L1 = [], L0 = []; pts.forEach(function (q) { var h = hwf(q.k); L1.push(ptx(q.k, q.o + h)); L0.push(ptx(q.k, q.o - h)); }); poly(L1.concat(L0.reverse()), col); }
 
     /* ---- pit lane ---- */
     var ms = A.S[0] || { s: 0, e: Math.round(n * 0.1), len: 0.2 }, mlen = ms.e - ms.s, pit = null;
     function pitPts(sideS, f0, f1) {
-      var a = ms.s + Math.round(mlen * f0), b = ms.s + Math.round(mlen * f1), pts = [], dp = w * KF + 0.012 + w * 0.6, rmp = Math.max(4, Math.round((b - a) * 0.18));
-      for (var k = a; k <= b; k++) { var t = Math.min(1, (k - a) / rmp, (b - k) / rmp), sm = t * t * (3 - 2 * t); pts.push({ k: k, o: sideS * dp * sm, full: t >= 1 }); }
+      var a = ms.s + Math.round(mlen * f0), b = ms.s + Math.round(mlen * f1), pts = [], rmp = Math.max(4, Math.round((b - a) * 0.18));
+      for (var k = a; k <= b; k++) { var t = Math.min(1, (k - a) / rmp, (b - k) / rmp), sm = t * t * (3 - 2 * t); pts.push({ k: k, o: sideS * pdp(k) * sm, full: t >= 1 }); }
       return pts;
     }
     function pitOK(pts) {
-      var lim = (w * KF + w * 0.6 + 0.006); lim *= lim;
+      var lim = 0;
       for (var z = 0; z < pts.length; z += 2) { var pz = ptx(pts[z].k, pts[z].o * 1.6 + (pts[z].o > 0 ? 1 : -1) * 0.022); if (pz[0] < 0.004 || pz[1] < 0.004 || pz[0] > PW - 0.004 || pz[1] > PH - 0.004) return false; }
-      for (var q = 0; q < pts.length; q += 3) { var p = ptx(pts[q].k, pts[q].o); for (var k = 0; k < n; k += 2) { var dk = ((k - pts[q].k) % n + n) % n; if (dk < (mlen + 60) || dk > n - 60 - mlen) continue; var dx = P[k][0] - p[0], dy = P[k][1] - p[1]; if (dx * dx + dy * dy < lim) return false; } }
+      for (var q = 0; q < pts.length; q += 3) { var p = ptx(pts[q].k, pts[q].o); for (var k = 0; k < n; k += 2) { var dk = ((k - pts[q].k) % n + n) % n; if (dk < (mlen + 60) || dk > n - 60 - mlen) continue; var dx = P[k][0] - p[0], dy = P[k][1] - p[1]; var lm = WHi(pts[q].k) * 0.9 + WHi(k) * KF + 0.006; if (dx * dx + dy * dy < lm * lm) return false; } }
       return true;
     }
     var tries = [[A.orient, 0.06, 0.94], [-A.orient, 0.06, 0.94], [A.orient, 0.2, 0.8], [-A.orient, 0.2, 0.8]];
     for (i = 0; i < tries.length && !pit; i++) { var pp = pitPts(tries[i][0], tries[i][1], tries[i][2]); if (pitOK(pp)) pit = { pts: pp, side: tries[i][0] }; }
     if (pit) {
-      ctx.beginPath(); pit.pts.forEach(function (q, k) { var p = ptx(q.k, q.o); ctx[k ? 'lineTo' : 'moveTo'](X(p[0]), Y(p[1])); });
-      ctx.strokeStyle = R.E; ctx.lineWidth = w * (1.2 + shF) * UU; ctx.stroke(); ctx.strokeStyle = R.A; ctx.lineWidth = w * 1.2 * UU; ctx.stroke();
+      bandPts(pit.pts, function (k) { return WHi(k) * (0.6 + shF / 2); }, R.E); bandPts(pit.pts, function (k) { return WHi(k) * 0.6; }, R.A);
       var full = pit.pts.filter(function (q) { return q.full; });
       if (full.length > 4) {
-        var dp2 = w * KF + 0.012 + w * 0.6, gstep = Math.max(1, Math.round(0.011 / ds));
-        ctx.beginPath(); full.forEach(function (q, k) { var p = ptx(q.k, pit.side * (w * KF + 0.006)); ctx[k ? 'lineTo' : 'moveTo'](X(p[0]), Y(p[1])); }); ctx.strokeStyle = R.M1; ctx.lineWidth = Math.max(1, Math.max(0.003, w * 0.22) * UU); ctx.lineCap = 'butt'; ctx.stroke();
-        var gb = full.map(function (q) { return ptx(q.k, pit.side * (dp2 + w * 0.5 + 0.004)); }), gt = full.map(function (q) { return ptx(q.k, pit.side * (dp2 + w * 0.5 + 0.02)); }).reverse();
+        var gstep = Math.max(1, Math.round(0.011 / ds)), gOff = function (k, a2) { return pit.side * (pdp(k) + WHi(k) * 0.5 + a2 * sc(k)); };
+        bandPts(full.map(function (q) { return { k: q.k, o: pit.side * (WHi(q.k) * KF + 0.006 * sc(q.k)) }; }), function (k) { return Math.max(0.5 / UU, 0.0015 * sc(k), WHi(k) * 0.11); }, R.M1);
+        var gb = full.map(function (q) { return ptx(q.k, gOff(q.k, 0.004)); }), gt = full.map(function (q) { return ptx(q.k, gOff(q.k, 0.02)); }).reverse();
         poly(gb.concat(gt), R.M1);
-        for (j = 0; j < full.length; j += gstep) line(ptx(full[j].k, pit.side * (dp2 + w * 0.5 + 0.004)), ptx(full[j].k, pit.side * (dp2 + w * 0.5 + 0.02)), R.G, Math.max(1, 0.0016 * UU));
+        ctx.lineCap = 'butt';
+        for (j = 0; j < full.length; j += gstep) line(ptx(full[j].k, gOff(full[j].k, 0.004)), ptx(full[j].k, gOff(full[j].k, 0.02)), R.G, Math.max(1, 0.0016 * UU * sc(full[j].k)));
         ctx.lineCap = 'round';
       }
     }
@@ -574,9 +606,8 @@
     /* ---- tape graduations (zero at the start line, like the hook end): minor / mid / major ticks on the outer shoulder, off-grid diamonds ---- */
     var tSide = -A.orient, tStep = Math.max(1, Math.round(0.0085 / ds)), nT = Math.floor(n / tStep), sl0 = A.S[0] ? A.S[0].s + Math.round((A.S[0].e - A.S[0].s) * 0.62) : 0;
     [[1.27, 0.55], [1.05, 0.75], [0.62, 1]].forEach(function (g, gi) {
-      ctx.beginPath();
-      for (var m2 = 0; m2 < nT; m2++) { var gr = m2 % 10 === 0 ? 2 : m2 % 5 === 0 ? 1 : 0; if (gr !== gi) continue; var kq = sl0 + m2 * tStep, a = ptx(kq, tSide * WHi(kq) * g[0]), b = ptx(kq, tSide * WHi(kq) * KF * 0.985); ctx.moveTo(X(a[0]), Y(a[1])); ctx.lineTo(X(b[0]), Y(b[1])); }
-      ctx.strokeStyle = gi === 2 ? (lum(hexRgb(R.A)) > 128 ? R.dark : R.light) : R.A; ctx.lineCap = 'butt'; ctx.lineWidth = Math.max(1, Math.max(0.0011, w * 0.07) * UU * g[1]); ctx.stroke();
+      ctx.strokeStyle = gi === 2 ? (lum(hexRgb(R.A)) > 128 ? R.dark : R.light) : R.A; ctx.lineCap = 'butt';
+      for (var m2 = 0; m2 < nT; m2++) { var gr = m2 % 10 === 0 ? 2 : m2 % 5 === 0 ? 1 : 0; if (gr !== gi) continue; var kq = sl0 + m2 * tStep, a = ptx(kq, tSide * WHi(kq) * g[0]), b = ptx(kq, tSide * WHi(kq) * KF * 0.985); ctx.beginPath(); ctx.moveTo(X(a[0]), Y(a[1])); ctx.lineTo(X(b[0]), Y(b[1])); ctx.lineWidth = Math.max(1, Math.max(0.0011, w * 0.07) * sc(kq) * UU * g[1]); ctx.stroke(); }
     });
     for (var m3 = 7; m3 < nT; m3 += 12) { var kd2 = sl0 + m3 * tStep, cD = ptx(kd2, tSide * WHi(kd2) * (1 + KF) / 2), rD = WHi(kd2) * (KF - 1) * 0.42, tx2 = A.tx[((kd2 % n) + n) % n], ty2 = A.ty[((kd2 % n) + n) % n];
       poly([[cD[0] + tx2 * rD, cD[1] + ty2 * rD], [cD[0] - ty2 * rD * 0.8, cD[1] + tx2 * rD * 0.8], [cD[0] - tx2 * rD, cD[1] - ty2 * rD], [cD[0] + ty2 * rD * 0.8, cD[1] - tx2 * rD * 0.8]], R.A); }
@@ -588,13 +619,13 @@
     var banks = A.C.slice().sort(function (a, b) { return a.rmin - b.rmin; }).slice(0, tpl.bankTop || 0);
     if (fid === 'coastal-banking') banks = A.C.slice().sort(function (a, b) { return Math.abs(b.turn) - Math.abs(a.turn); }).slice(0, 2);
     if (fid === 'snail-switchback') banks = A.C.slice().sort(function (a, b) { return b.rmin - a.rmin; }).slice(0, 1);
-    banks.forEach(function (cr) { var stp = Math.max(1, Math.round(0.0075 / ds)); ctx.beginPath(); for (var k = cr.s; k <= cr.e; k += stp) { var a = ptx(k, -WHi(k) * 0.92), b = ptx(k, WHi(k) * 0.92); ctx.moveTo(X(a[0]), Y(a[1])); ctx.lineTo(X(b[0]), Y(b[1])); } ctx.strokeStyle = R.T1 === R.A ? R.M2 : R.T1; ctx.lineWidth = Math.max(1, Math.max(0.0018, w * 0.1) * UU); ctx.stroke(); });
+    banks.forEach(function (cr) { var stp = Math.max(1, Math.round(0.0075 / ds)); ctx.strokeStyle = R.T1 === R.A ? R.M2 : R.T1; for (var k = cr.s; k <= cr.e; k += Math.max(1, Math.round(0.0075 * sc(k) / ds))) { var a = ptx(k, -WHi(k) * 0.92), b = ptx(k, WHi(k) * 0.92); ctx.beginPath(); ctx.moveTo(X(a[0]), Y(a[1])); ctx.lineTo(X(b[0]), Y(b[1])); ctx.lineWidth = Math.max(1, Math.max(0.0018, w * 0.1) * sc(k) * UU); ctx.stroke(); } });
 
     /* ---- kerbs ---- */
     var kl = Math.max(0.009, w * 0.62), kOut = 1 + shF * 0.45 + 0.5;
     function kerb(i0, i1, side, cols) {
-      var step = Math.max(1, kl / ds);
-      for (var q = i0; q < i1; q += step) { var e = Math.min(i1, Math.round(q + step)); strip(Math.round(q), e, 1, kOut, cols[(Math.floor((q - i0) / step) % 2 + 2) % 2], side); }
+      var q = i0, cnt = 0, step, e;
+      while (q < i1) { step = Math.max(1, kl * sc(Math.round(q)) / ds); e = Math.min(i1, Math.round(q + step)); if (e <= Math.round(q)) e = Math.round(q) + 1; strip(Math.round(q), e, 1, kOut, cols[cnt % 2], side); q += step; cnt++; }
     }
     A.C.forEach(function (cr) {
       var span = cr.e - cr.s, ka = Math.max(Math.round(span * 0.35), Math.round(0.015 / ds));
@@ -604,43 +635,45 @@
     /* ---- DRS zones, start line, grid ---- */
     var nd = Math.min(A.S.length, 1 + (rng() < 0.6 ? 1 : 0) + (rng() < 0.25 ? 1 : 0)); if (nd < 1) nd = 1;
     for (j = 0; j < Math.min(nd, A.S.length); j++) {
-      var zs = A.S[j], side2 = pit && j === 0 ? -pit.side : -A.orient, dash = Math.max(2, Math.round(0.012 / ds));
-      for (var k = zs.s + Math.round((zs.e - zs.s) * 0.12); k < zs.e - (zs.e - zs.s) * 0.12; k += dash * 2) line(ptx(k, side2 * (w * KF + Math.max(0.008, w * 0.55))), ptx(k + dash, side2 * (w * KF + Math.max(0.008, w * 0.55))), R.L[0], Math.max(1, Math.max(0.0035, w * 0.26) * UU));
-      var dk0 = zs.s + Math.round((zs.e - zs.s) * 0.08); line(ptx(dk0, side2 * (w * KF + 0.003)), ptx(dk0, side2 * (w * KF + Math.max(0.02, w * 1.1))), R.L[0], Math.max(1, Math.max(0.003, w * 0.22) * UU));
+      var zs = A.S[j], side2 = pit && j === 0 ? -pit.side : -A.orient, dash = 2;
+      for (var k = zs.s + Math.round((zs.e - zs.s) * 0.12); k < zs.e - (zs.e - zs.s) * 0.12; k += dash * 2) { dash = Math.max(2, Math.round(0.012 * sc(k) / ds)); var so2 = side2 * (WHi(k) * KF + Math.max(0.008 * sc(k), WHi(k) * 0.55)); line(ptx(k, so2), ptx(k + dash, so2), R.L[0], Math.max(1, Math.max(0.0035, w * 0.26) * sc(k) * UU)); }
+      var dk0 = zs.s + Math.round((zs.e - zs.s) * 0.08); line(ptx(dk0, side2 * (WHi(dk0) * KF + 0.003 * sc(dk0))), ptx(dk0, side2 * (WHi(dk0) * KF + Math.max(0.02 * sc(dk0), WHi(dk0) * 1.1))), R.L[0], Math.max(1, Math.max(0.003, w * 0.22) * sc(dk0) * UU));
     }
-    var sl = ms.s + Math.round(mlen * 0.62), nsq = 5, sq = 2 * w * (1 + shF * 0.45) / nsq, rows = 3, slotC = lum(hexRgb(R.A)) > 128 ? R.dark : R.light;
+    var sl = ms.s + Math.round(mlen * 0.62), wS = WHi(sl), sS = sc(sl), nsq = 5, sq = 2 * wS * (1 + shF * 0.45) / nsq, rows = 3, slotC = lum(hexRgb(R.A)) > 128 ? R.dark : R.light;
     for (var rI = 0; rI < rows; rI++) for (var cI = 0; cI < nsq; cI++) {
-      var kk = sl + Math.round(rI * sq / ds), o0 = -w * (1 + shF * 0.45) + cI * sq, q1 = ptx(kk, o0), q2 = ptx(kk, o0 + sq), q3 = ptx(kk + Math.max(1, Math.round(sq / ds)), o0 + sq), q4 = ptx(kk + Math.max(1, Math.round(sq / ds)), o0);
+      var kk = sl + Math.round(rI * sq / ds), o0 = -wS * (1 + shF * 0.45) + cI * sq, q1 = ptx(kk, o0), q2 = ptx(kk, o0 + sq), q3 = ptx(kk + Math.max(1, Math.round(sq / ds)), o0 + sq), q4 = ptx(kk + Math.max(1, Math.round(sq / ds)), o0);
       poly([q1, q2, q3, q4], (rI + cI) % 2 ? R.dark : R.light);
     }
     // start / finish gantry: a bold bar across the full track, past both shoulders
-    (function () { var kb = sl - Math.max(1, Math.round(0.003 / ds)), ext = w * KF + Math.max(0.012, w * 0.6), lwB = Math.max(2, Math.max(0.0045, w * 0.3) * UU);
+    (function () { var kb = sl - Math.max(1, Math.round(0.003 / ds)), ext = wS * KF + Math.max(0.012 * sS, wS * 0.6), lwB = Math.max(2, Math.max(0.0045 * sS, wS * 0.3) * UU);
       ctx.lineCap = 'butt'; line(ptx(kb, -ext), ptx(kb, ext), slotC === R.light ? R.dark : R.light, lwB * 1.9); line(ptx(kb, -ext), ptx(kb, ext), slotC, lwB); ctx.lineCap = 'round'; })();
     // tape hook at the zero end: a tab with two rivets on the graduated side of the start line
     (function () { var kh = sl - Math.max(1, Math.round(0.003 / ds)), o0 = tSide * WHi(kh) * KF, o1 = tSide * (WHi(kh) * KF + Math.max(0.008, WHi(kh) * 0.55)), dl = Math.max(2, Math.round(Math.max(0.007, WHi(kh) * 0.5) / ds));
       poly([ptx(kh - dl, o0), ptx(kh - dl, o1), ptx(kh + 1, o1), ptx(kh + 1, o0)], R.KB[1]);
       [0.3, 0.7].forEach(function (f) { var pr = ptx(kh - Math.round(dl * 0.5), o0 + (o1 - o0) * f); disc(pr[0], pr[1], Math.max(0.0014, WHi(kh) * 0.1), R.A); }); })();
     var slots = 10 + 2 * rng.int(0, 5), gs = Math.max(1, Math.round(0.0105 / ds));
-    for (j = 0; j < slots; j++) { var kq = sl - Math.round(0.012 / ds) - j * gs, lat = (j % 2 ? 1 : -1) * w * 0.45; line(ptx(kq, lat - w * 0.32), ptx(kq, lat + w * 0.32), slotC, Math.max(1, 0.0022 * UU)); line(ptx(kq, lat - w * 0.32), ptx(kq - Math.round(0.004 / ds), lat - w * 0.32), slotC, Math.max(1, 0.0022 * UU)); }
+    var kqs = sl - Math.round(0.012 * sS / ds);
+    for (j = 0; j < slots; j++) { var wq = WHi(kqs), lat = (j % 2 ? 1 : -1) * wq * 0.45, sq2 = sc(kqs), lwq = Math.max(1, 0.0022 * UU * sq2); line(ptx(kqs, lat - wq * 0.32), ptx(kqs, lat + wq * 0.32), slotC, lwq); line(ptx(kqs, lat - wq * 0.32), ptx(kqs - Math.round(0.004 * sq2 / ds), lat - wq * 0.32), slotC, lwq); kqs -= Math.max(1, Math.round(0.0105 * sq2 / ds)); }
     /* ---- telemetry racing line ---- */
     var off = new Float64Array(n);
     for (i = 0; i < n; i++) off[i] = WHi(i) * 0.62 * Math.tanh(0.09 * (1.8 * A.km[i] - 0.8 * A.kw[i]));
     function rline(i0, i1) {
-      var cur = -1; ctx.lineWidth = Math.max(1, Math.max(0.0034, w * 0.3) * UU); ctx.lineCap = 'round';
-      for (var k = i0; k <= i1; k++) { var ii = ((k % n) + n) % n, cl = A.spd[ii];
-        if (cl !== cur) { if (cur >= 0) { var pz = ptx(ii, off[ii]); ctx.lineTo(X(pz[0]), Y(pz[1])); ctx.strokeStyle = R.L[[0, 2, 1][cur]]; ctx.stroke(); } ctx.beginPath(); var p0 = ptx(ii, off[ii]); ctx.moveTo(X(p0[0]), Y(p0[1])); cur = cl; }
-        else { var p1 = ptx(ii, off[ii]); ctx.lineTo(X(p1[0]), Y(p1[1])); } }
-      if (cur >= 0) { ctx.strokeStyle = R.L[[0, 2, 1][cur]]; ctx.stroke(); }
+      var a0 = i0, cur = A.spd[((i0 % n) + n) % n], k, ii;
+      function hk(z) { return Math.max(0.5 / UU, 0.0017 * sc(z), WHi(z) * 0.15); }
+      function emit(s0, e0, cl) {
+        var L1 = [], L0 = [], z, col = R.L[[0, 2, 1][cl]];
+        for (z = s0; z <= e0; z++) { ii = ((z % n) + n) % n; L1.push(ptx(ii, off[ii] + hk(ii))); L0.push(ptx(ii, off[ii] - hk(ii))); }
+        poly(L1.concat(L0.reverse()), col);
+        [s0, e0].forEach(function (z2) { var i3 = ((z2 % n) + n) % n, pp = ptx(i3, off[i3]); disc(pp[0], pp[1], hk(i3), col); });
+      }
+      for (k = i0 + 1; k <= i1; k++) { ii = ((k % n) + n) % n; var cl = A.spd[ii]; if (cl !== cur) { emit(a0, k, cur); a0 = k; cur = cl; } }
+      emit(a0, i1, cur);
     }
     rline(0, n);
     /* ---- over / under bridge ---- */
-    if (tpl.cross && c.cp) {
-      var best = [], cp = c.cp;
-      for (i = 0; i < n; i++) { var d2 = Math.hypot(P[i][0] - cp[0], P[i][1] - cp[1]); best.push(d2); }
-      var i1b = 0; for (i = 1; i < n; i++) if (best[i] < best[i1b]) i1b = i;
-      var i2b = -1; for (i = 0; i < n; i++) { var dd = Math.min(Math.abs(i - i1b), n - Math.abs(i - i1b)); if (dd > n * 0.1 && (i2b < 0 || best[i] < best[i2b])) i2b = i; }
-      var over = rng() < 0.5 ? i1b : i2b, hl = Math.round((w * 5.5 + 0.03) / ds);
-      ctx.save(); ctx.translate(0.007 * UU, 0.009 * UU); trackPath(over - hl, over + hl); ctx.strokeStyle = R.dark === R.A ? R.T1 : R.dark; ctx.lineCap = 'butt'; ctx.lineWidth = 2 * (w * KF + 0.006) * UU; ctx.stroke(); ctx.restore();
+    if (tpl.cross && c.cp && overI >= 0) {
+      var over = overI >= 0 ? overI : 0, hl = Math.round((WHi(over) * 7 + 0.03) / ds); // painter's order: the higher crossing section is repainted last
+      ctx.fillStyle = R.dark === R.A ? R.T1 : R.dark; shadowStrip(over - hl, over + hl, KF, 1, 0);
       ribbon(over - hl, over + hl, false, 'butt'); rline(over - hl, over + hl);
       [-1, 1].forEach(function (sd) { ctx.beginPath(); for (var k = over - hl; k <= over + hl; k++) { var p = ptx(k, sd * (WHi(k) * KF + 0.003)); ctx[k === over - hl ? 'moveTo' : 'lineTo'](X(p[0]), Y(p[1])); } ctx.strokeStyle = R.A; ctx.lineCap = 'butt'; ctx.lineWidth = Math.max(1.5, 0.004 * UU); ctx.stroke(); });
       [over - hl, over + hl].forEach(function (k) { line(ptx(k, -(WHi(k) * KF + 0.005)), ptx(k, WHi(k) * KF + 0.005), R.A, Math.max(1.5, 0.004 * UU)); });
@@ -648,12 +681,11 @@
     }
     /* ---- sector ticks & corner pips ---- */
     var secC = R.SEC;
-    for (j = 0; j < 3; j++) { var ks2 = sl + Math.round(n * j / 3); if (j) line(ptx(ks2, -(WHi(ks2) * KF + Math.max(0.016, w * 0.9))), ptx(ks2, WHi(ks2) * KF + Math.max(0.016, w * 0.9)), R.A === R.light && ed === 'blueprint' ? R.light : R.A, Math.max(1.5, 0.0045 * UU));
-      for (var dI = 0; dI <= j; dI++) disc(ptx(ks2 + Math.round((0.012 + dI * 0.009) / ds), -A.orient * (WHi(ks2) * KF + Math.max(0.022, w * 1.1)))[0], ptx(ks2 + Math.round((0.012 + dI * 0.009) / ds), -A.orient * (WHi(ks2) * KF + Math.max(0.022, w * 1.1)))[1], 0.0035, secC[j]); }
-    A.C.forEach(function (cr) { var dep = WHi(cr.a) * KF + Math.max(0.012, w * 0.7); var p = ptx(cr.a, -cr.sg * dep); disc(p[0], p[1], 0.0042, R.A); disc(p[0], p[1], 0.0018, R.E); });
+    for (j = 0; j < 3; j++) { var ks2 = sl + Math.round(n * j / 3); if (j) line(ptx(ks2, -(WHi(ks2) * KF + Math.max(0.016 * sc(ks2), WHi(ks2) * 0.9))), ptx(ks2, WHi(ks2) * KF + Math.max(0.016 * sc(ks2), WHi(ks2) * 0.9)), R.A === R.light && ed === 'blueprint' ? R.light : R.A, Math.max(1.5, 0.0045 * UU * sc(ks2)));
+      for (var dI = 0; dI <= j; dI++) disc(ptx(ks2 + Math.round((0.012 + dI * 0.009) * sc(ks2) / ds), -A.orient * (WHi(ks2) * KF + Math.max(0.022 * sc(ks2), WHi(ks2) * 1.1)))[0], ptx(ks2 + Math.round((0.012 + dI * 0.009) * sc(ks2) / ds), -A.orient * (WHi(ks2) * KF + Math.max(0.022 * sc(ks2), WHi(ks2) * 1.1)))[1], 0.0035 * sc(ks2), secC[j]); }
+    A.C.forEach(function (cr) { var dep = WHi(cr.a) * KF + Math.max(0.012 * sc(cr.a), WHi(cr.a) * 0.7); var p = ptx(cr.a, -cr.sg * dep); disc(p[0], p[1], 0.0042 * sc(cr.a), R.A); disc(p[0], p[1], 0.0018 * sc(cr.a), R.E); });
     /* ---- apex markers on the racing line ---- */
-    var apR = Math.max(0.0035, w * 0.32);
-    A.C.forEach(function (cr) { var p = ptx(cr.a, off[((cr.a % n) + n) % n]); disc(p[0], p[1], apR, R.A); disc(p[0], p[1], apR * 0.55, R.KB[0] === R.A ? R.KB[1] : R.KB[0]); });
+    A.C.forEach(function (cr) { var apR = Math.max(0.0035 * sc(cr.a), WHi(cr.a) * 0.32), p = ptx(cr.a, off[((cr.a % n) + n) % n]); disc(p[0], p[1], apR, R.A); disc(p[0], p[1], apR * 0.55, R.KB[0] === R.A ? R.KB[1] : R.KB[0]); });
     /* ---- numbered corners (T1, T2 ...) in race order from the start line, placed only where they fit ---- */
     var ordered = A.C.slice().sort(function (a, b) { return ((a.a - sl) % n + n) % n - ((b.a - sl) % n + n) % n; }).slice(0, 24);
     if (ordered.length > 10) { var keepL = ordered.slice(1).sort(function (a, b) { return Math.abs(b.turn) - Math.abs(a.turn); }).slice(0, 8); keepL.push(ordered[0]); ordered.forEach(function (cr, q) { cr.num = q + 1; }); ordered = ordered.filter(function (cr) { return keepL.indexOf(cr) >= 0; }); }
@@ -661,7 +693,8 @@
     var fsP = clamp(0.021 + w * 0.25, 0.021, 0.03), placed = [], labTxt = lum(hexRgb(R.A)) > 128 ? R.dark : R.light;
     ctx.font = '700 ' + Math.max(6, Math.round(fsP * UU)) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ordered.forEach(function (cr, q) {
-      var txt = 'T' + cr.num, tw2 = ctx.measureText(txt).width / UU + fsP * 0.55, th2 = fsP * 1.15, base = WHi(cr.a) * (1 + shF * 0.45 + 0.5) + 0.006;
+      var fsq = fsP * sc(cr.a); ctx.font = '700 ' + Math.max(6, Math.round(fsq * UU)) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
+      var txt = 'T' + cr.num, tw2 = ctx.measureText(txt).width / UU + fsq * 0.55, th2 = fsq * 1.15, base = WHi(cr.a) * (1 + shF * 0.45 + 0.5) + 0.006;
       var cands = [-cr.sg, cr.sg], ok = null;
       for (var ci = 0; ci < 2 && !ok; ci++) for (var ex2 = 0; ex2 < 3 && !ok; ex2++) {
         var dd = base + th2 * 0.75 + ex2 * th2 * 0.6, p = ptx(cr.a, cands[ci] * dd), x0 = p[0] - tw2 / 2, y0 = p[1] - th2 / 2;
@@ -696,7 +729,8 @@
     var km = fam.km[0] + (fam.km[1] - fam.km[0]) * ((c.L * 997.13) % 1);
     var turns = A.C.length, drs = Math.max(1, Math.min(nd, A.S.length || 1));
     var tn = c.ten || { T: 2, so: 0.9 }, tN = tn.T, som = 1.8 + (tn.so - 0.45) / 0.95 * 2.5;
-    var tele = km.toFixed(2) + ' km · ' + turns + ' Turns · Tension ' + tN.toFixed(1) + ' N · Standout ' + som.toFixed(1) + ' m';
+    var hmn = 1, hmx = 0; for (i = 0; i < n; i++) { if (ELH[i] < hmn) hmn = ELH[i]; if (ELH[i] > hmx) hmx = ELH[i]; } var rise = Math.round(4 + (hmx - hmn) * 85);
+    var tele = km.toFixed(2) + ' km · ' + turns + ' Turns · Tension ' + tN.toFixed(1) + ' N · Standout ' + som.toFixed(1) + ' m · Rise ' + rise + ' m';
     var edName = ed === 'paper' ? 'Paddock Paper' : ed === 'blueprint' ? 'Blueprint Plate' : 'Chroma Circuit';
     return { pattern: fam.name, paletteName: paletteName, coloursUsed: palette.slice(), form: tele, audit: c.audit === 'fallback' ? 'fallback' : 0,
       traitList: [{ name: 'Family', value: fam.name }, { name: 'Palette', value: paletteName }, { name: 'Edition', value: edName }, { name: 'Telemetry', value: tele }] };
