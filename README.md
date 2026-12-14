@@ -13,7 +13,7 @@ js/universal/rng.js         seeded RNG + 128-bit internal seed generation
 js/universal/zip.js         vanilla ZIP writer (stored entries)
 js/universal/app.js         universal system: generate / export / batch / dedupe / traits
 js/palettes/registry.js     palette-set registry
-js/palettes/<set>.js        one module per palette set (17 sets, 408 palettes)
+js/palettes/<set>.js        one module per palette set (18 sets, 428 palettes)
 js/engines/<engine>.js      one module per engine — pure art logic only
 INVENTORY.md                per-file extraction inventory + palette-set audit
 inventory-parts/            per-engine inventory fragments
@@ -292,19 +292,19 @@ documented grain/post effects):
 ## Universal system behaviour
 
 - **Fully random** outputs, no generation controls. Only choices: engine
-  (or Random), palette set (or Fully Random — All Palettes Combined, 408),
+  (or Random), palette set (or Fully Random — All Palettes Combined, 428),
   aspect ratio, Generate, single export, batch export.
 - **Aspect ratios**: 1:1, 16:9, 9:16, 4:3, 3:4, 7:5, 5:7. Applies to
   preview, single export and batch. Changing the ratio re-renders the
   current artwork (same seed/engine/palette) at the new aspect. Every
   engine adapts layout counts/spacing/extent to width/height (see
   INVENTORY.md per engine) — no stretched or cropped square compositions.
-- **Palette sets (17 sets, 408 palettes)**: A30 OG (30), A30 VIB (30),
+- **Palette sets (18 sets, 428 palettes)**: A30 OG (30), A30 VIB (30),
   Quiet Linen (20), Thermal Spa (20), Moss & Clay (20), Acid Arcade (20),
   VHS Fever (20), Risograph Zine (20), Oddball Diner (20), Abyssal
   Biolume (20), NBA Teams (30), NHL Teams (32), MLB Teams (30),
   NFL Teams (32), Premier League (20), EFL Championship (24),
-  F1 Teams (20, added 13 Dec 2026) — every palette has 5 colours.
+  F1 Teams (20, added 13 Dec 2026), Tool Brands (20, added 14 Dec 2026) — every palette has 5 colours.
   On 13 Dec 2026 the six generated A30 DNA sets (Muted Earth, Pastel
   Wash, Jewel Deep, Desert Light, Ocean Drift, Ink Bloom) were replaced
   by the 8 hand-curated quirky original sets above (calm, misty, earthy,
@@ -350,8 +350,8 @@ documented grain/post effects):
   instead of a random batch, generates exactly one artwork for every
   palette in the selected set, in set order — NHL Teams = 32 outputs, one
   per team, no more no less; a 25 set = 25; NBA Teams = 30; Premier
-  League = 20; MLB Teams = 30; NFL Teams = 32; EFL Championship = 24;
-  Fully Random Combined = 408, each palette exactly once.
+  League = 20; MLB Teams = 30; NFL Teams = 32; EFL Championship = 24; Tool Brands = 20;
+  Fully Random Combined = 428, each palette exactly once.
   The count is locked to the set size (batch-size input disabled, count
   shown on the button). Engine/aspect follow the selectors (Random engine
   = random per output); everything else is random per output. Dedupe
@@ -2435,3 +2435,7 @@ ratios. `tools/family-export-check.js` expects 43 engines / 565 families and exp
 
 Updated 14 Dec 2026: with TAUT (12 families) added, the shell has 43 engines and 565 families; every engine has at least 12.
 Updated 14 Dec 2026 (later): TAUT gains five coverage levels after RINGERS (Whisper, Sparse, Balanced, Dense, Saturated); the Coverage trait replaces Hardware.
+
+## Tool Brands palette set (14 Dec 2026)
+
+New palette set `tool-brands` (js/palettes/tool-brands.js), 20 palettes x 5 colours: Milwaukee Tool, Snap-on, Stanley Tools, DeWalt, Makita, Bosch Professional, Hilti, Festool, Ryobi, Black+Decker, Metabo, Craftsman, Ridgid, Fluke, Mac Tools, Matco Tools, Wiha, Fein, Leatherman and HiKOKI. Hexes come from each brand's own site stylesheet, Brandfetch and brand-guideline colour pages; every colour's source is in inventory-parts/tool-brands.md. Snap-on, Fein and HiKOKI have only 3 verified colours, so 2 slots are tints or shades of the brand's own colour, flagged in the file. Each palette has 5 distinct colours (minimum RGB distance 53.5) and a dark/light pair with at least 8.3:1 contrast. Registry: 18 sets / 428 palettes. No engine files were changed.

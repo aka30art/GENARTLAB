@@ -2999,7 +2999,7 @@ Registry: 14 sets / 322 palettes. Engine files unchanged (41 engines / 541 famil
 Total 168 team palettes. Each palette: primary, secondary, accent/trim, dark
 anchor, light neutral; 5 unique #RRGGBB; pairwise RGB distance >= 35;
 dark/light contrast >= 7; official colours verbatim, derived tints/shades
-flagged inline. Registry: 17 sets / 408 palettes (incl. F1 Teams 20 and the 8 quirky sets), 0 duplicate names.
+flagged inline. Registry: 17 sets / 408 palettes (incl. F1 Teams 20 and the 8 quirky sets), 0 duplicate names (18 sets / 428 palettes since Tool Brands was added on 14 Dec 2026).
 
 APEX follow-ups (13 Dec 2026): circuits only, with all geographic scenery and runoff removed (PR #44); then a seeded, varied track thickness from about 0.6% to 6% of the short side, bold widths favoured and clamped to each shape's clearance, with kerbs, racing line, pit lane and markings scaled to the width. See inventory-parts/apex.md.
 
@@ -3012,3 +3012,10 @@ APEX follow-up (14 Dec 2026, user request): circuits fill the frame, more race d
 APEX follow-up (14 Dec 2026, user request): tape-measure tension laws shape the circuits (standout folds, spring tension, coils, twist / flip, graduations); Telemetry carries Tension and Standout. See inventory-parts/apex.md.
 
 TAUT was added as engine #43 (14 Dec 2026, user request: tape measures threading between and around bolts and nuts), 12 families; the lab now has 43 engines and 565 families. See inventory-parts/taut.md. Later on 14 Dec 2026 TAUT gained five coverage levels after a study of RINGERS (Whisper 5.2 %, Sparse 8.9 %, Balanced 12.9 %, Dense 19.4 %, Saturated 29.6 % measured coverage; options.forceCoverage), the Coverage trait replacing Hardware, and a blade/ground contrast rule.
+
+## Tool Brands palette set (14 Dec 2026)
+
+Added `js/palettes/tool-brands.js` (id `tool-brands`, 20 palettes x 5 colours), loaded after efl-championship.js. Registry: 18 sets / 428 palettes. Engines unchanged (43 engines / 565 families).
+Brands: Milwaukee Tool, Snap-on, Stanley Tools, DeWalt, Makita, Bosch Professional, Hilti, Festool, Ryobi, Black+Decker, Metabo, Craftsman, Ridgid, Fluke, Mac Tools, Matco Tools, Wiha, Fein, Leatherman, HiKOKI.
+Sources, in order of preference: (1) the brand's own site stylesheet; (2) Brandfetch; (3) a brand-guideline colour page (Makita). Per-colour sources, the derived slots (Snap-on 2, Black+Decker 1, Craftsman 1, Fein 2, HiKOKI 2) and the brands left out as unverified are in inventory-parts/tool-brands.md.
+Checks: 5 unique valid #RRGGBB per palette, minimum RGB distance 53.5, dark/light contrast at least 8.3:1, and no palette name repeated across sets.
