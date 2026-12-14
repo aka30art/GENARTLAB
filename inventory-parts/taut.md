@@ -39,6 +39,31 @@ fasteners from above on top so blades read as wrapping their shanks (hex-head bo
 marks; round-head bolts with slot, cross or hex socket and a highlight; hex nuts with thread rings; a giant nut), colour key,
 ±2-level mono print grain.
 
+## Coverage levels (after RINGERS, added 14 Dec 2026)
+Study: Dmitri Cherniak's RINGERS (Art Blocks Curated, 31 Jan 2021, 1,000 works) asks how many ways a string can wrap a set of
+pegs; peg count, scale, arrangement, wrap direction and colour vary, and "dense grids and spare outlines belong to the same
+system" (dmitricherniak.com/works/ringers). A string can wrap just two pegs; unused pegs stay visible; palettes are mostly
+black and white with rare colour; the object sits centred in open ground. TAUT borrows that range: the same family laws run at
+five seeded coverage levels (weights 16 / 20 / 26 / 22 / 16 %), or one can be forced with `options.forceCoverage`
+(id, name or 1–5).
+
+| Level [id] | What survives | Frame | Measured coverage* |
+|---|---|---|---|
+| Whisper [whisper] | one tape (two for the paired families: Radial Star, Cross Lacing, Cross-Hatch Weave, Tug-of-War) wrapping 2–4 fasteners, no spare hardware | object scaled whole into 58–68 % of the canvas, centred or on a third (45 %), large open ground | 5.2 % (2.3–6.8) |
+| Sparse [sparse] | two tapes, 3–6 fasteners each, 1–3 unused fasteners nearest the wrap (the RINGERS empty pegs) | 72–80 %, centred or on a third | 8.9 % (4.9–14.1) |
+| Balanced [balanced] | about half the tapes, ~70 % of each route, 3–6 unused fasteners | 84–90 %, centred | 12.9 % (8.7–20.2) |
+| Dense [dense] | ~80 % of the tapes on full routes, all the family's hardware, 1–3 stray fasteners | 90–96 % | 19.4 % (12.3–27.3) |
+| Saturated [saturated] | the full family tangle edge to edge, plus 5–9 stray fasteners | full canvas (no rescale) | 29.6 % (21.5–37.5) |
+
+*Mean share of pixels that differ from the ground in a flat-ground pass (tapes, cases, hardware and their shadows; the ground
+pattern, colour key and grain excluded), 6 renders per family per level; the range is the 12 family means.
+
+How it works: the family layout is built in full, then pruned (which tapes survive follows the family: hub families keep
+the hub end of each route, Cross-Hatch keeps one horizontal and one vertical lane so they still cross, Parallel Loom keeps
+adjacent lanes, Case Tangle and Buckled Cascade pick at random, the lone Whisper wrap is the richest of a few candidates),
+then the surviving object (paths, cases and fasteners) is measured and scaled whole into its frame, so belt tangents stay
+exact; widths, radii, standout and twist lengths scale with it. Every family keeps its threading law at every level.
+
 ## Families (12)
 | Family [id] | Composition / threading law |
 |---|---|
@@ -56,12 +81,18 @@ marks; round-head bolts with slot, cross or hex socket and a highlight; hex nuts
 | Tug-of-War [tug-of-war] | two cases facing each other from opposite ends, blades taut through guide bolts and both hooked on the same centre bolt; sometimes two pairs |
 
 ## Traits (4)
-Family · Palette · Composition (Pegboard Wall / Cutting Mat / Drafting Grid / Flat Field) · Hardware (e.g.
-`3 Tapes · 11 Bolts · 7 Nuts`; bolts are hex-head and round-head, nuts include the giant nut; washers are not counted).
+Family · Palette · Composition (Pegboard Wall / Cutting Mat / Drafting Grid / Flat Field) · Coverage (level plus the hardware
+count, e.g. `Whisper · 1 Tape · 3 Bolts · 1 Nut`; bolts are hex-head and round-head, nuts include the giant nut;
+washers are not counted). The former Hardware trait is folded into Coverage: the counts follow from the level, so one trait
+carries both, and Composition (the ground) stays as an independent axis.
+
+Colour roles (14 Dec 2026): the ground is now chosen among colours at least 70 (weighted RGB distance) from the blade colour,
+or the furthest one, so pale blades no longer fade into pale grounds.
 
 ## Verification
-`NODE_PATH=<puppeteer-core> node tools/taut-check.js --sheet taut-sheet.png` (headless Chrome): all engines (43) generate
-with no page/console errors; 12 families × 7 aspect ratios × 3 palettes (252) + 200 random renders: 0 unpainted pixels,
-4 traits (Composition and Hardware formats checked), exact determinism, every palette colour within distance 10,
-forcePattern honoured; 4K timing (≤ 1.0 s); true-aspect contact sheet. `tools/family-export-check.js` expects 43 engines /
-565 families and exports 12 PNGs in 12 palettes for TAUT.
+`NODE_PATH=<puppeteer-core> node tools/taut-check.js --sheet taut-coverage-sheet.png` (headless Chrome): all engines (43)
+generate with no page/console errors; 12 families × 5 coverage levels × 7 aspect ratios (420) + 200 random renders: 0 unpainted
+pixels, 4 traits (Composition and Coverage formats checked), exact determinism, every palette colour within distance 10,
+forcePattern and forceCoverage honoured; measured coverage must rise level by level (means at least 3 points apart, every family
+rising); 4K timing at Saturated and Whisper (≤ 1.0 s); contact sheet of 12 families × 5 levels at 1:1 plus a row of the other
+ratios. `tools/family-export-check.js` expects 43 engines / 565 families and exports 12 PNGs in 12 palettes for TAUT.

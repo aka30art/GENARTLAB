@@ -44,7 +44,7 @@
     while (cols.length < 5) cols.push(cols[cols.length % Math.max(1, cols.length)] || { hex: '#000000', rgb: [0, 0, 0], l: 0 });
     var byL = cols.slice().sort(function (a, b) { return a.l - b.l; }), K = byL[0], rest = cols.filter(function (c) { return c !== K; });
     var B = rest.slice().sort(function (a, b) { return (sat(b.rgb) * 0.8 + b.l / 255 * 0.6 + cdist(b.rgb, K.rgb) / 255 * 0.5) - (sat(a.rgb) * 0.8 + a.l / 255 * 0.6 + cdist(a.rgb, K.rgb) / 255 * 0.5); })[0];
-    var r2 = rest.filter(function (c) { return c !== B; }), G = r2[Math.floor(rng() * r2.length)], r3 = r2.filter(function (c) { return c !== G; });
+    var r2 = rest.filter(function (c) { return c !== B; }), G = (function () { var u = rng(), ok = r2.filter(function (c) { return cdist(c.rgb, B.rgb) >= 70; }); if (!ok.length) ok = [r2.slice().sort(function (a, b) { return cdist(b.rgb, B.rgb) - cdist(a.rgb, B.rgb); })[0]]; return ok[Math.floor(u * ok.length)]; })(), r3 = r2.filter(function (c) { return c !== G; });
     var C = r3.slice().sort(function (a, b) { return cdist(b.rgb, G.rgb) - cdist(a.rgb, G.rgb); })[0], M = r3.filter(function (c) { return c !== C; })[0] || C;
     var light = byL[byL.length - 1];
     return { G: G.hex, B: B.hex, C: C.hex, M: M.hex, K: K.hex, light: light.hex, cols: byL, gDark: G.l < 110, onB: lum(hexRgb(B.hex)) > 100 ? K.hex : light.hex };
@@ -230,6 +230,67 @@
     return { F: F, TP: TP };
   }
 
+  /* ---------- coverage levels (after RINGERS: the same system from a lone wrap in open ground to a full tangle) ---------- */
+  var COVERAGE = [
+    { id: 'whisper', name: 'Whisper', fit: [0.58, 0.68] },
+    { id: 'sparse', name: 'Sparse', fit: [0.72, 0.8] },
+    { id: 'balanced', name: 'Balanced', fit: [0.84, 0.9] },
+    { id: 'dense', name: 'Dense', fit: [0.9, 0.96] },
+    { id: 'saturated', name: 'Saturated', fit: null }
+  ], COV_W = [0.16, 0.2, 0.26, 0.22, 0.16];
+  var PAIRED = { 'lacing': 1, 'cross-hatch': 1, 'tug-of-war': 1, 'star-hub': 1 }, SUFFIX = { 'star-hub': 1, 'tug-of-war': 1 }, SHUFFLE = { 'case-tangle': 1, 'buckled-cascade': 1 };
+  function cover(fid, LY, rng, PW, PH, lv) {
+    var F = LY.F, TP = LY.TP, n = TP.length, nT, order = [], i, k, pair = !!PAIRED[fid];
+    // 1. which tapes survive: one lone wrap (two for the paired families) up to every tape
+    if (lv === 0) nT = pair ? 2 : 1; else if (lv === 1) nT = 2; else if (lv === 2) nT = Math.max(pair ? 2 : 1, Math.round(n * 0.5)); else if (lv === 3) nT = Math.max(2, Math.round(n * 0.8)); else nT = n;
+    nT = Math.min(n, nT);
+    for (i = 0; i < n; i++) order.push(i);
+    if (fid === 'star-hub') { order = []; for (i = 0; i < nT; i++) order.push(Math.floor(i * n / nT)); }
+    else if (fid === 'cross-hatch') { var hs = order.filter(function (t) { return /^hx/.test(TP[t].z); }), vs = order.filter(function (t) { return TP[t].z === 'vx'; }); order = []; for (i = 0; i < Math.max(hs.length, vs.length); i++) { if (i < hs.length) order.push(hs[i]); if (i < vs.length) order.push(vs[i]); } }
+    else if (fid === 'parallel-loom' && lv < 4) { var st0 = Math.floor(rng() * (n - nT + 1)); order = order.map(function (t) { return (t + st0) % n; }); } // adjacent lanes stay together
+    else if (SHUFFLE[fid] && lv < 4) for (i = n - 1; i > 0; i--) { k = Math.floor(rng() * (i + 1)); var tq = order[i]; order[i] = order[k]; order[k] = tq; }
+    if (lv === 0 && !pair && n > 1) { var top = order.slice(0, Math.min(3, n)).sort(function (a, b) { return TP[b].nodes.length - TP[a].nodes.length; })[0]; order.splice(order.indexOf(top), 1); order.unshift(top); } // the lone wrap is the richest of a few candidates
+    var TP2 = order.slice(0, nT).sort(function (a, b) { return a - b; }).map(function (t) {
+      // 2. how many fasteners each kept tape wraps (prefix from the case; hub families keep the hub end)
+      var tp = TP[t], m = tp.nodes.length, c = lv === 0 ? (pair ? 2 : rng.int(2, 4)) : lv === 1 ? (pair ? 3 : rng.int(3, 6)) : lv === 2 ? Math.max(2, Math.ceil(m * 0.7)) : m;
+      if (c < m) { tp.nodes = SUFFIX[fid] ? tp.nodes.slice(m - c) : tp.nodes.slice(0, c); if (tp.spiral) tp.spiral.s = tp.nodes[tp.nodes.length - 1].s; }
+      return tp;
+    });
+    // 3. unused pegs: a few spare fasteners nearest the wrap stay, like RINGERS' empty pegs
+    var used = {}, ux = 0, uy = 0, un = 0;
+    TP2.forEach(function (tp) { tp.nodes.forEach(function (nd) { used[nd.f] = 1; }); });
+    for (k in used) { ux += F[k].x; uy += F[k].y; un++; } ux /= un || 1; uy /= un || 1;
+    var spare = F.map(function (f, fi) { return fi; }).filter(function (fi) { return !used[fi]; }).sort(function (a, b) { return Math.hypot(F[a].x - ux, F[a].y - uy) - Math.hypot(F[b].x - ux, F[b].y - uy); });
+    var nU = lv === 0 ? 0 : lv === 1 ? rng.int(1, 3) : lv === 2 ? rng.int(3, 6) : spare.length;
+    spare.slice(0, nU).forEach(function (fi) { used[fi] = 1; });
+    var map = {}, F2 = [];
+    F.forEach(function (f, fi) { if (used[fi]) { map[fi] = F2.length; F2.push(f); } });
+    TP2.forEach(function (tp) { tp.nodes = tp.nodes.map(function (nd) { var o = {}; for (var kk in nd) o[kk] = nd[kk]; o.f = map[nd.f]; return o; }); });
+    // 4. compose: fit the surviving object into a frame of the canvas (centred, or on a third), scaling it whole so the belt geometry stays exact
+    var fS = 1, L = COVERAGE[lv];
+    if (L.fit) {
+      var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      var ext = function (x, y, r) { x0 = Math.min(x0, x - r); y0 = Math.min(y0, y - r); x1 = Math.max(x1, x + r); y1 = Math.max(y1, y + r); };
+      F2.forEach(function (f) { ext(f.x, f.y, f.kind === 'giant' ? f.rc * 1.15 : f.rc * 1.6 + 0.012); });
+      TP2.forEach(function (tp) { var pth = buildPath(tp, F2, 0.01); for (var q = 0; q < pth.X.length; q++) ext(pth.X[q], pth.Y[q], tp.w * 1.6); ext(tp.mx, tp.my, tp.cs * 1.35); });
+      var bw = x1 - x0, bh = y1 - y0, ft = rng.range(L.fit[0], L.fit[1]), land = PW >= PH;
+      fS = clamp(Math.min(ft * PW / bw, ft * PH / bh), 0.3, lv === 0 ? 2.4 : 1.8);
+      var cx = PW / 2, cy = PH / 2, bcx = (x0 + x1) / 2, bcy = (y0 + y1) / 2;
+      if (lv <= 1 && rng() < 0.45) { var sh = (rng() < 0.5 ? -1 : 1) * Math.max(PW, PH) / 6, room = (land ? PW - bw * fS : PH - bh * fS) / 2 - 0.05; if (room > 0) { sh = clamp(sh, -room, room); if (land) cx += sh; else cy += sh; } }
+      F2.forEach(function (f) { f.x = cx + (f.x - bcx) * fS; f.y = cy + (f.y - bcy) * fS; f.rc *= fS; });
+      TP2.forEach(function (tp) { tp.mx = cx + (tp.mx - bcx) * fS; tp.my = cy + (tp.my - bcy) * fS; tp.w *= fS; tp.cs *= fS; tp.nodes.forEach(function (nd) { if (nd.extra) nd.extra *= fS; }); if (tp.spiral) { tp.spiral.r0 *= fS; tp.spiral.r1 *= fS; } });
+    }
+    // 5. stray hardware thickens the denser levels
+    var nS = lv === 3 ? rng.int(1, 3) : lv === 4 ? rng.int(5, 9) : 0, tries = 0;
+    while (nS > 0 && tries++ < 600) {
+      var sx = rng.range(0.07, PW - 0.07), sy = rng.range(0.07, PH - 0.07), ok = true;
+      for (k = 0; k < F2.length && ok; k++) if (Math.hypot(F2[k].x - sx, F2[k].y - sy) < 0.12 + F2[k].rc) ok = false;
+      for (k = 0; k < TP2.length && ok; k++) if (Math.hypot(TP2[k].mx - sx, TP2[k].my - sy) < TP2[k].cs * 1.3 + 0.04) ok = false;
+      if (ok) { var qk = rng(); F2.push({ x: sx, y: sy, kind: qk < 0.4 ? 'hex' : qk < 0.7 ? 'nut' : 'round', rc: rng.range(0.016, 0.03), ang: rng() * TAU, deco: rng.int(0, 2) }); nS--; }
+    }
+    return { F: F2, TP: TP2, fS: fS };
+  }
+
   /* ---------- drawing helpers ---------- */
   function hexPath(ctx, x, y, r, a) { ctx.beginPath(); for (var k = 0; k < 6; k++) { var t = a + k * PI / 3; ctx[k ? 'lineTo' : 'moveTo'](x + r * Math.cos(t), y + r * Math.sin(t)); } ctx.closePath(); }
   function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
@@ -241,7 +302,10 @@
     if (options.forcePattern) for (i = 0; i < FAMILIES.length; i++) if (FAMILIES[i].id === options.forcePattern) fam = FAMILIES[i];
     var famPick = FAMILIES[Math.floor(rng() * FAMILIES.length)]; if (!fam) fam = famPick;
     var R = roles(palette, rng), PW = W / S, PH = H / S, comp = ['Pegboard Wall', 'Cutting Mat', 'Drafting Grid', 'Flat Field'][Math.floor(rng() * 4)];
-    var LY = layout(fam.id, rng, PW, PH), F = LY.F, TP = LY.TP, ds = 0.0035;
+    var lvPick = (function (u) { for (var q = 0, acc = 0; q < 5; q++) { acc += COV_W[q]; if (u < acc) return q; } return 4; })(rng()), lv = -1, fcv = options.forceCoverage;
+    if (fcv != null) for (i = 0; i < COVERAGE.length; i++) if (COVERAGE[i].id === String(fcv).toLowerCase() || COVERAGE[i].name === fcv || fcv === i + 1 || fcv === String(i + 1)) lv = i;
+    if (lv < 0) lv = lvPick;
+    var LY = cover(fam.id, layout(fam.id, rng, PW, PH), rng, PW, PH, lv), F = LY.F, TP = LY.TP, fS = LY.fS, ds = 0.0035;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     function X(v) { return v * S; }
     /* ---- ground ---- */
@@ -255,10 +319,11 @@
       ctx.globalAlpha = 1;
     } else { ctx.beginPath(); ctx.arc(X(PW * rng.range(0.2, 0.8)), X(PH * rng.range(0.2, 0.8)), S * rng.range(0.35, 0.6), 0, TAU); ctx.globalAlpha = 0.1; ctx.fillStyle = gInk; ctx.fill(); ctx.globalAlpha = 1; }
 
+    if (options.flatGround) { ctx.globalAlpha = 1; ctx.fillStyle = R.G; ctx.fillRect(0, 0, W, H); } // measurement aid: plain ground, same random stream
     /* ---- build blade paths and the tension laws ---- */
     var tapes = [], chunks = [];
     TP.forEach(function (tp, ti) {
-      var pth = buildPath(tp, F, ds), n = pth.X.length, Xs = pth.X, Ys = pth.Y, so = rng.range(fam.so[0], fam.so[1]), wf = new Float64Array(n).fill(1), face = new Uint8Array(n), creases = [];
+      var pth = buildPath(tp, F, ds), n = pth.X.length, Xs = pth.X, Ys = pth.Y, so = rng.range(fam.so[0], fam.so[1]) * fS, wf = new Float64Array(n).fill(1), face = new Uint8Array(n), creases = [];
       // slack bow (tension released): straight runs sag sideways like a loose blade
       if (tp.slack) pth.lines.forEach(function (ln) { var A = Math.min(0.06, ln.L * 0.08) * (rng() < 0.5 ? 1 : -1), dx = Xs[ln.i1] - Xs[ln.i0], dy = Ys[ln.i1] - Ys[ln.i0], L = Math.hypot(dx, dy) || 1; for (var q = ln.i0 + 1; q < ln.i1; q++) { var t = (q - ln.i0) / (ln.i1 - ln.i0), o = A * Math.sin(PI * t); Xs[q] += -dy / L * o; Ys[q] += dx / L * o; } });
       // standout law: an unsupported run longer than the standout buckles into a sharp V fold (re-measured from each fold)
@@ -271,7 +336,7 @@
         }
       });
       // twist / flip law: the blade turns edge-on (|cos| width) and shows its plain back after each half twist
-      var ntw = rng.int(fam.tw[0], fam.tw[1]), longL = pth.lines.filter(function (ln) { return ln.L > 0.22; });
+      var ntw = rng.int(fam.tw[0], fam.tw[1]), longL = pth.lines.filter(function (ln) { return ln.L > 0.22 * fS; });
       var sites = [];
       for (k = 0; k < ntw && longL.length; k++) { var ln = longL[Math.floor(rng() * longL.length)], c2 = ln.i0 + Math.round((ln.i1 - ln.i0) * rng.range(0.25, 0.75)), ok = true; creases.concat(sites).forEach(function (cc) { if (Math.abs(cc - c2) < tp.w * 8 / ds) ok = false; }); if (ok) sites.push(c2); }
       sites.sort(function (a, b) { return a - b; });
@@ -395,14 +460,16 @@
     });
 
     /* ---- colour key (every palette colour present) ---- */
+    if (!options.flatGround) {
     var kc = R.cols, swW = S * 0.026, swH = Math.max(3, S * 0.011), kx = W - S * 0.03 - swW * kc.length, ky = H - S * 0.03 - swH;
     kc.forEach(function (c, q) { ctx.fillStyle = c.hex; ctx.fillRect(Math.round(kx + q * swW), Math.round(ky), Math.ceil(swW), Math.round(swH)); });
     ctx.strokeStyle = R.K; ctx.lineWidth = Math.max(1, S * 0.0012); ctx.strokeRect(Math.round(kx) - 0.5, Math.round(ky) - 0.5, Math.round(swW * kc.length) + 1, Math.round(swH) + 1);
+    }
     ctx.restore();
-    grain(ctx, W, H, Math.floor(rng() * 256), Math.floor(rng() * 256));
-    var hw3 = TP.length + ' Tape' + (TP.length > 1 ? 's' : '') + ' · ' + nb + ' Bolt' + (nb === 1 ? '' : 's') + ' · ' + nn + ' Nut' + (nn === 1 ? '' : 's');
-    return { pattern: fam.name, paletteName: paletteName, coloursUsed: palette.slice(), form: comp + ' · ' + hw3,
-      traitList: [{ name: 'Family', value: fam.name }, { name: 'Palette', value: paletteName }, { name: 'Composition', value: comp }, { name: 'Hardware', value: hw3 }] };
+    if (!options.flatGround) grain(ctx, W, H, Math.floor(rng() * 256), Math.floor(rng() * 256));
+    var cov = COVERAGE[lv].name + ' · ' + TP.length + ' Tape' + (TP.length > 1 ? 's' : '') + ' · ' + nb + ' Bolt' + (nb === 1 ? '' : 's') + ' · ' + nn + ' Nut' + (nn === 1 ? '' : 's');
+    return { pattern: fam.name, paletteName: paletteName, coloursUsed: palette.slice(), form: comp + ' · ' + cov, coverage: COVERAGE[lv].id, coverageScale: fS, ground: R.G,
+      traitList: [{ name: 'Family', value: fam.name }, { name: 'Palette', value: paletteName }, { name: 'Composition', value: comp }, { name: 'Coverage', value: cov }] };
   }
 
   window.GenesisEngines = window.GenesisEngines || {};
@@ -410,6 +477,7 @@
     id: 'taut', name: 'TAUT',
     patterns: FAMILIES.map(function (f) { return f.name; }),
     families: FAMILIES.map(function (x) { return { id: x.id, name: x.name }; }),
+    coverages: COVERAGE.map(function (x) { return { id: x.id, name: x.name }; }),
     supportsExternalPalette: true,
     render: render
   };
