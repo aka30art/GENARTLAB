@@ -72,6 +72,11 @@ genuinely changes an engine's identity.
 | F1 circuit study (13 Dec 2026, user request) | apex | Canvas 2D filleted-polygon / spline circuits fitted per aspect and clearance-validated, circuits only on the plain edition ground with the FIA coordinate grid (no scenery; scenery and runoff removed 13 Dec 2026), infield silhouette tint + hatch, elevation drop shadow, multi-layer asphalt ribbon with sector-coloured shoulders and seeded varied thickness (about 0.9-6% of the short side, bold favoured, clearance-clamped), two-tone kerbs, numbered corners (T1..Tn), apex markers, seeded warp for per-seed variety, tape-measure tension laws (standout folds, spring tension tightening corners, Archimedean double-spiral coils, blade twist / flip, tape graduations + hook), pit lane + garages, checkered line + grid, lap-simulated telemetry racing line, sector / DRS / corner ticks, over/under bridge (Figure-Eight); Blueprint / Paddock / Chroma editions, colour key, ±2-level mono grain, 12 families | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Edition, Telemetry |
 | Stadium study (13 Dec 2026, user request; reworked to aerial views, then sculptural stadiums, then one centred stadium inspired by real built stadiums, 13 Dec 2026) | tribuna | Canvas 2D top-down view of exactly one whole stadium centred on the canvas, no surroundings: forms based on real stadiums (quarry stands, helix ramp towers, arch over bowl, woven lattice, cushion skin, sail shell, saddle velodrome, tent canopy, petal roof, ring canopy, silver dome, wavy canopy) with offset tier bands of varied thickness, seat rows, roofs, pitch markings, brutalist flat shadows; Bauhaus colour field, blueprint grid or board-marked concrete behind; print grain | Original engine, no source file | Yes (added 13 Dec 2026) | Family, Palette, Composition, Capacity |
 | Tape-measure study (14 Dec 2026, user request) | taut | Canvas 2D tape measures threading bolts and nuts: exact belt paths (signed-radius common tangents + arcs) from cases at the edges round fasteners to riveted hooks; standout buckling folds, twist / flip to the plain back, slack bows and retraction coils; curved blade with cm ticks, numbers, metre boxes and 48.74 cm diamonds; family over / under laws; cases with clip, lock and coil badge; hex / round-head bolts, nuts, giant nut, washers from above; Pegboard / Cutting Mat / Drafting Grid / Flat Field grounds, colour key, ±2-level mono grain, 12 families | Original engine, no source file | Yes (added 14 Dec 2026) | Family, Palette, Composition, Hardware; five seeded coverage levels after RINGERS (Whisper → Saturated, forceCoverage) |
+| Museum-five study (15 Dec 2026, user request: analyse all engines, create 5 new distinctive gallery/museum engines) | chladni | Canvas 2D cymatic nodal sand: real plate-mode maths (square/rectangular cos modes, circular Bessel-like rings/sectors, degenerate-pair union), thousands of grains rejection-sampled onto nodal lines, antinode phase tints, physical plate with screws/clamps, bow/drive point, engraved mode label, colour key, ±2 grain, 12 families | Original engine, no source file | Yes (added 15 Dec 2026) | Family, Palette, Ground, Mode |
+| Museum-five study (15 Dec 2026) | tracery | Canvas 2D Gothic stained glass: true two-centred pointed arches, tangent foil rings, lancets with colonnettes, flamboyant mouchettes, plate tracery, cloister arcade, mirrored balanced glass colouring, lead lines, stone wall, colour key, ±2 grain, 12 families | Original engine, no source file | Yes (added 15 Dec 2026) | Family, Palette, Ground, Lights |
+| Museum-five study (15 Dec 2026) | diatoma | Canvas 2D microscopy specimen plate: centric/pennate/radiolarian frustules with exact symmetry, ribs, counted areolae pores, spines, satellite specimens, reticle, scale bar, caption plaque, colour key, ±2 grain, 12 families | Original engine, no source file | Yes (added 15 Dec 2026) | Family, Palette, Ground, Specimen |
+| Museum-five study (15 Dec 2026) | crease | Canvas 2D origami crease systems: Miura, waterbomb, Yoshimura, twist folds, herringbone/diamond tessellations, crane base, hyperbolic paraboloid; facets tile exactly (shared vertices, clipped at sheet edge), mountain solid / valley dashed, adjacency-graph colouring, colour key, ±2 grain, 12 families | Original engine, no source file | Yes (added 15 Dec 2026) | Family, Palette, Paper, Folds |
+| Museum-five study (15 Dec 2026) | quasicrystal | Canvas 2D exact aperiodic tiling: Robinson-triangle subdivision at φ (Penrose kite & dart / rhombus classes, decagonal rosette, inflation I–III, cartwheel, sun & star, Ammann bars, diffraction spots at exact vertices), colour key, ±2 grain, 12 families | Original engine, no source file | Yes (added 15 Dec 2026) | Family, Palette, Ground, Order |
 | LAMELLA × FINITE INFINITY fusion (12 Dec 2026) | apeiron | Canvas 2D ImageData strips, analytic signed-distance lamina rasteriser (half-planes + round + hole), float additive light + bloom + auto-exposure + filmic shoulder + grain, 12 recursion families | Original engine, no source file | Yes (added 12 Dec 2026) | Family, Palette, Dispersion, Depth |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
@@ -2779,6 +2784,11 @@ then overridden only when a family is forced).
 | horiza | 12 | Solar Horizon, Woodland Pines, Twin Monoliths, Coastal Mirror, Dune Strata, Eclipse Shrine, Bridge & Moon, Lighthouse Beacon, Twin-Moon Range, Mesa Notch Sunrise, Rice Terraces, Sailboat Mirror |
 | apex | 12 | Temple of Speed, Figure-Eight Crossover, Harbour Street, Elevation Rollercoaster, High-Speed Esses, Stadium Bowl, Desert Technical, Coastal Banking, Technical Ribbon, Island Parkland, Snail & Switchback, Historic Grand Ring |
 | tribuna | 12 | Quarry Stands, Helix Towers, Arch Crown, Woven Nest, Cushion Skin, Sail Shell, Saddle Velodrome, Tent Canopy, Petal Aperture, Ring Canopy, Silver Dome, Canopy Cloud |
+| chladni | 12 | Square Plate, Circular Plate, Twin Modes, Bowed Edge, Centre Drive, Corner Drive, Rectangular Plate, Degenerate Pair, High Mode, Low Mode, Sand Drift, Silent Node |
+| tracery | 12 | Great Rose, Lancet Pair, Triple Lancet, Oculus, Flamboyant, Plate Tracery, Wheel Window, Apse Lights, Cloister Arcade, Tympanum, Seven Sisters, Broken Arch |
+| diatoma | 12 | Centric Disc, Pennate Valve, Radiolarian, Chain Colony, Triangle Form, Crescent Form, Spined Sphere, Sieve Plate, Girdle View, Twin Valves, Star Colony, Fossil Bed |
+| crease | 12 | Miura Fold, Waterbomb Base, Yoshimura Buckling, Twist Fold, Herringbone Tessellation, Diamond Tessellation, Pleat Fan, Crane Base, Hyperbolic Paraboloid, Square Twist, Mountain Valley, Unfolded Crane |
+| quasicrystal | 12 | Penrose Kite & Dart, Rhombus P3, Decagonal Rosette, Inflation I, Inflation II, Inflation III, Cartwheel, Sun & Star, Ammann Bars, Diffraction, Fivefold Field, Golden Gnomon |
 
 Forcing details for the 12 engines that did not have it: VIRELITH (mode),
 COOL SHIT GEN (layout), GRIDS (composition), RESONANCE (base-layer layout; the
@@ -3019,3 +3029,26 @@ Added `js/palettes/tool-brands.js` (id `tool-brands`, 20 palettes x 5 colours), 
 Brands: Milwaukee Tool, Snap-on, Stanley Tools, DeWalt, Makita, Bosch Professional, Hilti, Festool, Ryobi, Black+Decker, Metabo, Craftsman, Ridgid, Fluke, Mac Tools, Matco Tools, Wiha, Fein, Leatherman, HiKOKI.
 Sources, in order of preference: (1) the brand's own site stylesheet; (2) Brandfetch; (3) a brand-guideline colour page (Makita). Per-colour sources, the derived slots (Snap-on 2, Black+Decker 1, Craftsman 1, Fein 2, HiKOKI 2) and the brands left out as unverified are in inventory-parts/tool-brands.md.
 Checks: 5 unique valid #RRGGBB per palette, minimum RGB distance 53.5, dark/light contrast at least 8.3:1, and no palette name repeated across sets.
+
+## Museum five (15 Dec 2026, user request)
+
+User: "analyse and study all the engines and create ultimately the best gallery museum level of
+algorithmic generative art. Create 5 new very distinctive engines." Study of the 43 loaded engines
+(565 families; 49 engine files incl. 5 discarded unloaded gallery attempts + the lines-and-circles
+fragment; registry 18 sets / 428 palettes): crowded territories are flow ribbons/currents, Bauhaus
+flat discs/capsules/slabs, optical fields/illusions, tracks/weave/chains/knots, orbits/celestial
+plates, grids/subdivision/polyomino tilings, transport plans, and monumental poster panels. Genuine
+gaps chosen, one system each: CHLADNI (acoustic nodal geometry), TRACERY (Gothic architectural
+geometry), DIATOMA (biological morphogenesis / microscopy), CREASE (paper engineering / flat-foldable
+crease systems), QUASICRYSTAL (exact aperiodic order). Each has 12 families (the lab minimum),
+exactly 4 real traits, all 5 palette colours in the artwork, seeded rng only, 7 aspect ratios,
+printer's colour key and ±2 mono grain. Engines #44–#48; the lab now has 48 engines and 625
+families. See inventory-parts/chladni.md, tracery.md, diatoma.md, crease.md, quasicrystal.md and
+tools/museum-five-check.js. Verification (15 Dec 2026, headless Chrome, real page): 48 engines /
+625 families / 18 sets / 428 palettes, 0 page errors, all 48 engines generate through the shell;
+new five: 1,320 matrix renders (12 families x 3 palettes x 3 ratios x 2 seeds + remaining ratios)
+painted, deterministic, seeds differ, all 5 colours in pixels, 4 traits, forcePattern honoured;
+1,000-seed distribution per engine (family min/max 59–74 / 95–110); 4K timing 273–700 ms square,
+155–323 ms landscape; dedupe simulation 1,000,000 / 0; contact sheet read visually (60 family tiles
++ 6 existing-engine comparison tiles, all distinctive at thumbnail). Not pushed at time of writing —
+push needs the user's explicit go-ahead.
