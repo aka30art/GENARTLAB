@@ -1,21 +1,27 @@
 // CREASE — origami crease patterns and folded-paper tessellations, GENARTLAB engine (15 Dec 2026).
 //
-// Paper engineering as picture: exact flat-foldable crease systems drawn as monumental sheets on a
-// seeded ground (Studio Paper / Obsidian / Chroma Field), with a drop shadow, printer's crop marks
-// and a colour key in the margin. Facets tile exactly (shared vertices, clipped cleanly at the sheet
-// edge) and are flat-filled from all five palette colours: each facet carries a preferred tone from
-// its fold orientation against a seeded light direction, then a greedy pass over the facet adjacency
-// graph guarantees neighbouring facets differ and keeps every colour prominent by area. Mountain
-// creases are solid, valley creases dashed, the sheet boundary bold; a few fold-direction ticks,
-// subtle paper speckle and ±2-level mono print grain finish the sheet.
+// Paper engineering as picture: exact flat-foldable crease systems filling the whole canvas
+// edge-to-edge at every aspect ratio — no margin, no letterbox, no inset sheet. Tessellations are
+// phase-offset so facets are clipped mid-facet at every frame edge; the monumental single-sheet
+// families (crane base, square twist, unfolded crane) keep their square, scaled just past the
+// short edge, and a pleated field of expanding, slowly twisting square rings carries the crease
+// pattern out to the remaining frame. The seeded paper stock (Studio Paper / Obsidian / Chroma
+// Field) sets the speckle and shading depth. Facets tile exactly (shared vertices, clipped at the
+// frame) and are flat-filled from all five palette colours with a light-direction gradient for
+// fold depth: each facet carries a preferred tone from its fold orientation, then a greedy pass
+// over the facet adjacency graph guarantees neighbouring facets differ and keeps every colour
+// prominent by area. Mountain creases are solid and heavier, valley creases dashed and lighter,
+// structural creases boldest; a few fold-direction ticks, paper speckle, a tiny printer's colour
+// key overlaid on the artwork and ±2-level mono print grain finish the print.
 //
 // Families: Miura Fold (parallelogram zigzag grid), Waterbomb Base (square grid, diagonal facets),
 // Yoshimura Buckling (diamond buckling triangulation), Twist Fold (grid of twist units), Herringbone
 // Tessellation (chevron pleat columns), Diamond Tessellation (harlequin diamonds split by a fold),
-// Pleat Fan (radiating pleats with arc boundaries), Crane Base (bird-base crease pattern, one sheet),
-// Hyperbolic Paraboloid (concentric curved creases with twisted radial pleats), Square Twist (one
-// monumental twist), Mountain Valley (the M/V assignment itself is the picture: motif rings),
-// Unfolded Crane (seeded bilaterally-symmetric complex crease pattern on one square sheet).
+// Pleat Fan (radiating pleats with arc boundaries), Crane Base (bird-base crease pattern, monumental
+// square in a pleat field), Hyperbolic Paraboloid (concentric curved creases with twisted radial
+// pleats), Square Twist (one monumental twist in a pleat field), Mountain Valley (the M/V assignment
+// itself is the picture: motif rings), Unfolded Crane (seeded bilaterally-symmetric complex crease
+// pattern, monumental square in a pleat field).
 // Traits (exactly 4): Family, Palette, Paper, Folds (real facet / mountain / valley counts).
 (function () {
   'use strict';
@@ -135,26 +141,58 @@
     return pts;
   }
 
+  /* square ring: subdiv points per side, rotated about the centre */
+  function squareRing(cx, cy, h, rot, sub) {
+    var pts = [], c = Math.cos(rot), sn = Math.sin(rot);
+    for (var side = 0; side < 4; side++) for (var q = 0; q < sub; q++) {
+      var t = -1 + 2 * q / sub, lx, ly;
+      if (side === 0) { lx = t * h; ly = -h; } else if (side === 1) { lx = h; ly = t * h; }
+      else if (side === 2) { lx = -t * h; ly = h; } else { lx = -h; ly = -t * h; }
+      pts.push([cx + lx * c - ly * sn, cy + lx * sn + ly * c]);
+    }
+    return pts;
+  }
+  /* pleated surround field: expanding square rings, slowly twisting, triangulated exactly
+     between rings and clipped at the frame, so a monumental square sheet fills any aspect.
+     The first ring is the sheet boundary itself (subdiv matches its boundary vertices, so
+     adjacency colouring holds across the seam); later rings subdivide finer. */
+  function pleatSurround(B, cx, cy, h0, sub, rng, pw, ph, tBase) {
+    var maxH = Math.hypot(pw, ph) / 2 * 1.06;
+    var twist = (rng() < 0.5 ? -1 : 1) * rng.range(0.05, 0.09);
+    var h = h0, rot = 0, ring = 0, prev = squareRing(cx, cy, h, 0, sub);
+    B.polyCrease(prev, 'M', true);
+    while (h < maxH && ring < 8) {
+      var hNext = h * 1.2; rot += twist; ring++;
+      var next = squareRing(cx, cy, hNext, rot, Math.max(sub, 10));
+      annulus(B, cx, cy, next, prev, tBase + ring * 2, ring % 2 ? 0.58 : 0.42);
+      B.polyCrease(next, ring % 2 ? 'V' : 'M', true);
+      prev = next; h = hNext;
+    }
+  }
+
   /* ---------- family builders ---------- */
   function build(fid, B, rng, S) {
     var sh = B.sheet, px = sh.x, py = sh.y, pw = sh.w, ph = sh.h;
+    var mono = 1 + 0.35 * (Math.max(pw, ph) / S - 1); // monumental squares grow with aspect, cropped by the short axis
     var i, j, k;
     function counts(target) { return [Math.max(2, Math.round(pw / (target * S))), Math.max(2, Math.round(ph / (target * S)))]; }
 
     if (fid === 'miura-fold') {
       var c = counts(rng.range(0.10, 0.12)), nx = c[0], ny = c[1], cw = pw / nx, ch = ph / ny, shift = cw * rng.range(0.36, 0.46);
-      function V(ii, jj) { return [px + ii * cw + (jj % 2 ? shift : 0) - shift / 2, py + jj * ch]; }
-      for (j = 0; j < ny; j++) for (i = -1; i < nx; i++) {
+      var ox = -rng() * cw, oy = -rng() * ch;
+      function V(ii, jj) { return [px + ox + ii * cw + (jj % 2 ? shift : 0) - shift / 2, py + oy + jj * ch]; }
+      for (j = -1; j <= ny; j++) for (i = -1; i <= nx; i++) {
         B.facet([V(i, j), V(i + 1, j), V(i + 1, j + 1), V(i, j + 1)], 2 * i + 3 * j, j % 2 ? 0.78 : 0.3);
       }
-      for (j = 0; j <= ny; j++) for (i = -1; i < nx; i++) B.crease(V(i, j), V(i + 1, j), j % 2 ? 'V' : 'M');
-      for (j = 0; j < ny; j++) for (i = -1; i <= nx; i++) B.crease(V(i, j), V(i, j + 1), (i + j) % 2 ? 'M' : 'V');
+      for (j = -1; j <= ny + 1; j++) for (i = -1; i <= nx; i++) B.crease(V(i, j), V(i + 1, j), j % 2 ? 'V' : 'M');
+      for (j = -1; j <= ny; j++) for (i = -1; i <= nx + 1; i++) B.crease(V(i, j), V(i, j + 1), (i + j) % 2 ? 'M' : 'V');
 
     } else if (fid === 'waterbomb-base') {
       var c2 = counts(rng.range(0.135, 0.16)), nx2 = c2[0], ny2 = c2[1], cw2 = pw / nx2, ch2 = ph / ny2;
-      function G(ii, jj) { return [px + ii * cw2, py + jj * ch2]; }
-      for (j = 0; j < ny2; j++) for (i = 0; i < nx2; i++) {
-        var tl = G(i, j), tr = G(i + 1, j), br = G(i + 1, j + 1), bl = G(i, j + 1), ctr = [px + (i + 0.5) * cw2, py + (j + 0.5) * ch2];
+      var ox2 = -rng() * cw2, oy2 = -rng() * ch2;
+      function G(ii, jj) { return [px + ox2 + ii * cw2, py + oy2 + jj * ch2]; }
+      for (j = -1; j <= ny2; j++) for (i = -1; i <= nx2; i++) {
+        var tl = G(i, j), tr = G(i + 1, j), br = G(i + 1, j + 1), bl = G(i, j + 1), ctr = [px + ox2 + (i + 0.5) * cw2, py + oy2 + (j + 0.5) * ch2];
         if ((i + j) % 2 === 0) {
           B.facet([tl, tr, ctr], 2 * i + 3 * j, 0.85); B.facet([tr, br, ctr], 2 * i + 3 * j + 1, 0.45);
           B.facet([br, bl, ctr], 2 * i + 3 * j + 2, 0.2); B.facet([bl, tl, ctr], 2 * i + 3 * j + 3, 0.6);
@@ -167,14 +205,14 @@
           B.crease(tr, bl, 'M');
         }
       }
-      for (j = 0; j <= ny2; j++) for (i = 0; i < nx2; i++) B.crease(G(i, j), G(i + 1, j), j % 2 ? 'M' : 'V');
-      for (i = 0; i <= nx2; i++) for (j = 0; j < ny2; j++) B.crease(G(i, j), G(i, j + 1), i % 2 ? 'V' : 'M');
+      for (j = -1; j <= ny2 + 1; j++) for (i = -1; i <= nx2; i++) B.crease(G(i, j), G(i + 1, j), j % 2 ? 'M' : 'V');
+      for (i = -1; i <= nx2 + 1; i++) for (j = -1; j <= ny2; j++) B.crease(G(i, j), G(i, j + 1), i % 2 ? 'V' : 'M');
 
     } else if (fid === 'yoshimura-buckling') {
       var nx3 = Math.max(3, Math.round(pw / (rng.range(0.15, 0.175) * S))), ny3 = Math.max(3, Math.round(ph / (rng.range(0.095, 0.115) * S)));
-      var cw3 = pw / nx3, ch3 = ph / ny3;
-      function Y(ii, jj) { return [px + ii * cw3 + (jj % 2 ? cw3 / 2 : 0) - cw3 / 4, py + jj * ch3]; }
-      for (j = 0; j < ny3; j++) for (i = -1; i < nx3; i++) {
+      var cw3 = pw / nx3, ch3 = ph / ny3, ox3 = -rng() * cw3, oy3 = -rng() * ch3;
+      function Y(ii, jj) { return [px + ox3 + ii * cw3 + (jj % 2 ? cw3 / 2 : 0) - cw3 / 4, py + oy3 + jj * ch3]; }
+      for (j = -1; j <= ny3; j++) for (i = -1; i <= nx3; i++) {
         var t0 = Y(i, j), t1 = Y(i + 1, j), b0 = Y(i, j + 1), b1 = Y(i + 1, j + 1);
         if (j % 2 === 0) { // bottom row shifted right: split t1-b0
           B.facet([t0, t1, b0], 2 * i + 3 * j, 0.82); B.facet([t1, b1, b0], 2 * i + 3 * j + 2, 0.28);
@@ -185,13 +223,13 @@
         }
         B.crease(t0, b0, 'V'); B.crease(t1, b1, 'V');
       }
-      for (j = 0; j <= ny3; j++) for (i = -1; i < nx3; i++) B.crease(Y(i, j), Y(i + 1, j), j % 2 ? 'V' : 'M');
+      for (j = -1; j <= ny3 + 1; j++) for (i = -1; i <= nx3; i++) B.crease(Y(i, j), Y(i + 1, j), j % 2 ? 'V' : 'M');
 
     } else if (fid === 'twist-fold') {
       var nx4 = Math.max(1, Math.round(pw / (0.34 * S))), ny4 = Math.max(1, Math.round(ph / (0.34 * S)));
-      var uw = pw / nx4, uh = ph / ny4, alpha = rng.range(0.3, 0.44);
-      for (j = 0; j < ny4; j++) for (i = 0; i < nx4; i++) {
-        var ux = px + i * uw, uy = py + j * uh, cx = ux + uw / 2, cy = uy + uh / 2;
+      var uw = pw / nx4, uh = ph / ny4, alpha = rng.range(0.3, 0.44), ox4 = -rng() * uw, oy4 = -rng() * uh;
+      for (j = -1; j <= ny4; j++) for (i = -1; i <= nx4; i++) {
+        var ux = px + ox4 + i * uw, uy = py + oy4 + j * uh, cx = ux + uw / 2, cy = uy + uh / 2;
         var outer = [[ux, uy], [cx, uy], [ux + uw, uy], [ux + uw, cy], [ux + uw, uy + uh], [cx, uy + uh], [ux, uy + uh], [ux, cy]];
         var rot = ((i + j) % 2 ? -alpha : alpha) + PI / 4;
         var inner = ringPts(cx, cy, Math.min(uw, uh) * 0.34, rot, false);
@@ -203,19 +241,21 @@
 
     } else if (fid === 'herringbone-tessellation') {
       var c5 = counts(rng.range(0.105, 0.12)), nx5 = c5[0], ny5 = c5[1], cw5 = pw / nx5, ch5 = ph / ny5, d5 = cw5 * 0.42;
-      function Hb(ii, jj) { return [px + ii * cw5 + (jj % 2 ? (ii % 2 ? d5 : -d5) : 0), py + jj * ch5]; }
-      for (j = 0; j < ny5; j++) for (i = -1; i < nx5 + 1; i++) {
+      var ox5 = -rng() * cw5, oy5 = -rng() * ch5;
+      function Hb(ii, jj) { return [px + ox5 + ii * cw5 + (jj % 2 ? (ii % 2 ? d5 : -d5) : 0), py + oy5 + jj * ch5]; }
+      for (j = -1; j <= ny5; j++) for (i = -1; i < nx5 + 1; i++) {
         var a = Hb(i, j), b = Hb(i + 1, j), cc = Hb(i + 1, j + 1), dd = Hb(i, j + 1);
         B.facet([a, b, cc, dd], 2 * i + 3 * j + 1, i % 2 ? 0.8 : 0.3);
         B.crease(a, dd, i % 2 ? 'M' : 'V'); B.crease(b, cc, (i + 1) % 2 ? 'M' : 'V');
       }
-      for (j = 0; j <= ny5; j++) for (i = -1; i < nx5 + 1; i++) B.crease(Hb(i, j), Hb(i + 1, j), j % 2 ? 'V' : 'M');
+      for (j = -1; j <= ny5 + 1; j++) for (i = -1; i < nx5 + 1; i++) B.crease(Hb(i, j), Hb(i + 1, j), j % 2 ? 'V' : 'M');
 
     } else if (fid === 'diamond-tessellation') {
       var nx6 = Math.max(3, Math.round(pw / (rng.range(0.16, 0.19) * S))), dw = pw / nx6;
       var ny6 = Math.max(3, Math.round(ph / (0.115 * S))), dh = 2 * ph / ny6;
-      for (j = 0; j <= ny6; j++) for (i = -1; i <= nx6; i++) {
-        var cx6 = px + i * dw + (j % 2 ? dw / 2 : 0), cy6 = py + j * dh / 2;
+      var ox6 = -rng() * dw, oy6 = -rng() * dh / 2;
+      for (j = -1; j <= ny6 + 1; j++) for (i = -2; i <= nx6 + 1; i++) {
+        var cx6 = px + ox6 + i * dw + (j % 2 ? dw / 2 : 0), cy6 = py + oy6 + j * dh / 2;
         var L = [cx6 - dw / 2, cy6], R = [cx6 + dw / 2, cy6], T = [cx6, cy6 - dh / 2], Bt = [cx6, cy6 + dh / 2];
         B.facet([L, T, R], 2 * i + 3 * j, 0.84); B.facet([L, R, Bt], 2 * i + 3 * j + 2, 0.26);
         B.crease(L, T, 'M'); B.crease(T, R, 'M'); B.crease(R, Bt, 'M'); B.crease(Bt, L, 'M');
@@ -232,7 +272,8 @@
       var a0 = Math.min.apply(null, angs), a1 = Math.max.apply(null, angs);
       if (a1 - a0 > PI) { a0 = -PI; a1 = 0; } // safety, fan modes keep span < PI
       var Rmax = Math.max.apply(null, corners.map(function (p) { return Math.hypot(p[0] - fc[0], p[1] - fc[1]); })) * 1.02;
-      var nSec = Math.max(14, Math.round((a1 - a0) / 0.085)), nRing = rng.int(5, 7), r0 = 0.055 * S;
+      var nSec = Math.max(14, Math.round((a1 - a0) / 0.08));
+      var nRing = clamp(Math.round(Rmax / (0.17 * S)) + Math.floor(rng() * 3) - 1, 6, 12), r0 = 0.055 * S;
       function FP(r, a) { return [fc[0] + r * Math.cos(a), fc[1] + r * Math.sin(a)]; }
       function rad(rr) { return r0 + (Rmax - r0) * Math.pow(rr / nRing, 0.92); }
       for (var ring = 0; ring < nRing; ring++) for (var sec = 0; sec < nSec; sec++) {
@@ -251,7 +292,7 @@
       B.polyCrease(hub, 'M', false);
 
     } else if (fid === 'crane-base') {
-      var half = pw / 2, cx7 = px + half, cy7 = py + half;
+      var half = 0.53 * S * mono, cx7 = px + pw / 2, cy7 = py + ph / 2;
       var O = [0, 0], Q = [0.5, 0], A = [1, 0], Rr = [1, 0.5], Bb = [1, 1], Pp = [0.5, 0.5], Ss = [0.739, 0.306];
       var kk = 0.55;
       function sc(p) { return [p[0] * kk, p[1] * kk]; }
@@ -289,11 +330,13 @@
         }
       });
 
+      pleatSurround(B, cx7, cy7, half, 4, rng, pw, ph, 1);
+
     } else if (fid === 'hyperbolic-paraboloid') {
       var cx8 = px + pw / 2 + rng.range(-0.05, 0.05) * S, cy8 = py + ph / 2 + rng.range(-0.05, 0.05) * S;
       var corners8 = [[px, py], [px + pw, py], [px + pw, py + ph], [px, py + ph]];
       var R8 = Math.max.apply(null, corners8.map(function (p) { return Math.hypot(p[0] - cx8, p[1] - cy8); })) * 1.02;
-      var nSec8 = rng.int(36, 44), nRing8 = rng.int(7, 9), r08 = 0.045 * S, twist = rng.range(0.04, 0.09) * (rng() < 0.5 ? 1 : -1), aOff = rng() * TAU;
+      var nSec8 = rng.int(36, 44), nRing8 = rng.int(8, 10), r08 = 0.045 * S, twist = rng.range(0.04, 0.09) * (rng() < 0.5 ? 1 : -1), aOff = rng() * TAU;
       function HP(r, a) { return [cx8 + r * Math.cos(a), cy8 + r * Math.sin(a)]; }
       function rad8(rr) { return r08 + (R8 - r08) * Math.pow(rr / nRing8, 0.9); }
       for (var ring8 = 0; ring8 < nRing8; ring8++) for (var sec8 = 0; sec8 < nSec8; sec8++) {
@@ -313,15 +356,17 @@
 
     } else if (fid === 'square-twist') {
       var cx9 = px + pw / 2, cy9 = py + ph / 2, alpha9 = rng.range(0.28, 0.4) * (rng() < 0.5 ? 1 : -1);
-      var outer9 = [[px, py], [cx9, py], [px + pw, py], [px + pw, cy9], [px + pw, py + ph], [cx9, py + ph], [px, py + ph], [px, cy9]];
-      var ringA = ringPts(cx9, cy9, pw * 0.43, PI / 4 + alpha9 * 0.55, true);
-      var inner9 = ringPts(cx9, cy9, pw * 0.30, PI / 4 + alpha9, false);
+      var half9 = 0.51 * S * mono;
+      var outer9 = squareRing(cx9, cy9, half9, 0, 4);
+      var ringA = ringPts(cx9, cy9, S * 0.43 * mono, PI / 4 + alpha9 * 0.55, true);
+      var inner9 = ringPts(cx9, cy9, S * 0.30 * mono, PI / 4 + alpha9, false);
       annulus(B, cx9, cy9, outer9, ringA, 0, 0.4);
       annulus(B, cx9, cy9, ringA, inner9, 2, 0.55);
-      B.facet(inner9, B.accent - B.phase, 0.92);
+      for (k = 0; k < 4; k++) B.facet([inner9[k], inner9[(k + 1) % 4], [cx9, cy9]], B.accent - B.phase + k, k % 2 ? 0.62 : 0.92);
       B.crease(inner9[0], inner9[2], 'V'); B.crease(inner9[1], inner9[3], 'V');
-      B.polyCrease(inner9, 'M', true);
-      B.polyCrease(ringA, 'V', true);
+      B.boldLine(inner9, 'M', true);
+      B.boldLine(ringA, 'V', true);
+      pleatSurround(B, cx9, cy9, half9, 4, rng, pw, ph, 3);
 
     } else if (fid === 'mountain-valley') {
       var c10 = counts(rng.range(0.12, 0.135)), nx10 = c10[0], ny10 = c10[1], cw10 = pw / nx10, ch10 = ph / ny10;
@@ -334,10 +379,11 @@
         return Math.min(Math.abs(dx), Math.abs(dy)) + Math.max(Math.abs(dx), Math.abs(dy)) * 0.35; // cross
       }
       function band(x, y) { return Math.floor(dist(x, y) / 0.2) % 2; }
-      function G10(ii, jj) { return [px + ii * cw10, py + jj * ch10]; }
-      for (j = 0; j < ny10; j++) for (i = 0; i < nx10; i++) {
+      var ox10 = -rng() * cw10, oy10 = -rng() * ch10;
+      function G10(ii, jj) { return [px + ox10 + ii * cw10, py + oy10 + jj * ch10]; }
+      for (j = -1; j <= ny10; j++) for (i = -1; i <= nx10; i++) {
         var tl = G10(i, j), tr = G10(i + 1, j), br = G10(i + 1, j + 1), bl = G10(i, j + 1);
-        var ctr = [px + (i + 0.5) * cw10, py + (j + 0.5) * ch10];
+        var ctr = [px + ox10 + (i + 0.5) * cw10, py + oy10 + (j + 0.5) * ch10];
         var bd = band(ctr[0], ctr[1]), par = (i + j) % 2;
         var tris = [[tl, tr, ctr], [tr, br, ctr], [br, bl, ctr], [bl, tl, ctr]];
         for (k = 0; k < 4; k++) {
@@ -349,12 +395,12 @@
         B.crease(tl, ctr, bd ? 'V' : 'M'); B.crease(tr, ctr, bd ? 'V' : 'M');
         B.crease(br, ctr, bd ? 'V' : 'M'); B.crease(bl, ctr, bd ? 'V' : 'M');
       }
-      for (j = 0; j <= ny10; j++) for (i = 0; i < nx10; i++) {
-        var mx = px + (i + 0.5) * cw10, my = py + j * ch10;
+      for (j = -1; j <= ny10 + 1; j++) for (i = -1; i <= nx10; i++) {
+        var mx = px + ox10 + (i + 0.5) * cw10, my = py + oy10 + j * ch10;
         B.crease(G10(i, j), G10(i + 1, j), band(mx, my) ? 'M' : 'V');
       }
-      for (i = 0; i <= nx10; i++) for (j = 0; j < ny10; j++) {
-        var mx2 = px + i * cw10, my2 = py + (j + 0.5) * ch10;
+      for (i = -1; i <= nx10 + 1; i++) for (j = -1; j <= ny10; j++) {
+        var mx2 = px + ox10 + i * cw10, my2 = py + oy10 + (j + 0.5) * ch10;
         B.crease(G10(i, j), G10(i, j + 1), band(mx2, my2) ? 'M' : 'V');
       }
       // bold motif outlines over the field: the assignment made monumental
@@ -374,7 +420,8 @@
       });
 
     } else { // unfolded-crane: seeded bilaterally symmetric complex crease pattern
-      var n = rng.int(5, 7), cell = pw / n;
+      var n = rng.int(5, 7), half11 = 0.53 * S * mono, side11 = 2 * half11, cell = side11 / n;
+      var x0 = px + pw / 2 - half11, y0 = py + ph / 2 - half11;
       var jit = {};
       function JP(ii, jj) {
         var mi = Math.min(ii, n - ii), key = mi + ',' + jj;
@@ -383,7 +430,7 @@
           jit[key] = edge ? [0, 0] : [rng.range(-0.16, 0.16) * cell, rng.range(-0.16, 0.16) * cell];
         }
         var sgn = ii > n / 2 ? -1 : 1;
-        return [px + ii * cell + sgn * jit[key][0], py + jj * cell + jit[key][1]];
+        return [x0 + ii * cell + sgn * jit[key][0], y0 + jj * cell + jit[key][1]];
       }
       var diag = {};
       for (j = 0; j < n; j++) for (i = 0; i < n; i++) {
@@ -402,28 +449,29 @@
         }
       }
       for (j = 0; j <= n; j++) for (i = 0; i < n; i++) {
-        var mx3 = Math.abs(px + (i + 0.5) * cell - (px + pw / 2));
+        var mx3 = Math.abs(x0 + (i + 0.5) * cell - (x0 + half11));
         B.crease(JP(i, j), JP(i + 1, j), (Math.round(mx3 / cell * 2) + j) % 2 ? 'V' : 'M');
       }
       for (i = 0; i <= n; i++) for (j = 0; j < n; j++) {
-        var mx4 = Math.abs(px + i * cell - (px + pw / 2));
+        var mx4 = Math.abs(x0 + i * cell - (x0 + half11));
         B.crease(JP(i, j), JP(i, j + 1), (Math.round(mx4 / cell * 2) + j) % 2 ? 'M' : 'V');
       }
       // long structural creases of a complex model, symmetric set
-      var cx11 = px + pw / 2, cy11 = py + ph / 2, q1 = pw / 4;
+      var cx11 = x0 + half11, cy11 = y0 + half11, q1 = side11 / 4, x1 = x0 + side11, y1 = y0 + side11;
       var structural = [
-        [[px, py], [px + pw, py + ph]], [[px + pw, py], [px, py + ph]],
-        [[cx11, py], [cx11, py + ph]], [[px, cy11], [px + pw, cy11]],
-        [[cx11, py], [px + pw, cy11]], [[px + pw, cy11], [cx11, py + ph]],
-        [[cx11, py + ph], [px, cy11]], [[px, cy11], [cx11, py]],
-        [[px, py], [cx11 + q1, cy11]], [[px + pw, py], [cx11 - q1, cy11]],
-        [[px, py + ph], [cx11 + q1, cy11]], [[px + pw, py + ph], [cx11 - q1, cy11]],
-        [[px + q1, py], [cx11, cy11]], [[px + pw - q1, py], [cx11, cy11]],
-        [[px + q1, py + ph], [cx11, cy11]], [[px + pw - q1, py + ph], [cx11, cy11]]
+        [[x0, y0], [x1, y1]], [[x1, y0], [x0, y1]],
+        [[cx11, y0], [cx11, y1]], [[x0, cy11], [x1, cy11]],
+        [[cx11, y0], [x1, cy11]], [[x1, cy11], [cx11, y1]],
+        [[cx11, y1], [x0, cy11]], [[x0, cy11], [cx11, y0]],
+        [[x0, y0], [cx11 + q1, cy11]], [[x1, y0], [cx11 - q1, cy11]],
+        [[x0, y1], [cx11 + q1, cy11]], [[x1, y1], [cx11 - q1, cy11]],
+        [[x0 + q1, y0], [cx11, cy11]], [[x1 - q1, y0], [cx11, cy11]],
+        [[x0 + q1, y1], [cx11, cy11]], [[x1 - q1, y1], [cx11, cy11]]
       ];
       structural.forEach(function (sg, idx) { B.boldLine(sg, idx % 3 === 2 ? 'V' : 'M', false); });
-      var dia11 = [[cx11, py + q1 * 0.7], [cx11 + q1 * 0.7, cy11], [cx11, py + ph - q1 * 0.7], [cx11 - q1 * 0.7, cy11]];
+      var dia11 = [[cx11, y0 + q1 * 0.7], [cx11 + q1 * 0.7, cy11], [cx11, y1 - q1 * 0.7], [cx11 - q1 * 0.7, cy11]];
       B.boldLine(dia11, 'M', true);
+      pleatSurround(B, cx11, cy11, half11, n, rng, pw, ph, 2);
     }
   }
 
@@ -491,23 +539,15 @@
     var accentRank = byL.indexOf(accentCol);
     var ink = byL[0].hex, paperLight = byL[4].hex;
 
-    // seeded ground: Studio Paper / Obsidian / Chroma Field
-    var gPick = rng(), groundCol, paperName;
-    if (gPick < 0.45) { groundCol = byL[4]; paperName = 'Studio Paper'; }
-    else if (gPick < 0.75) { groundCol = byL[0]; paperName = 'Obsidian'; }
-    else { groundCol = accentCol; paperName = 'Chroma Field'; }
+    // seeded paper stock: Studio Paper / Obsidian / Chroma Field — sets speckle + shading depth
+    var gPick = rng(), groundCol, paperName, shadeDepth, speckMul;
+    if (gPick < 0.45) { groundCol = byL[4]; paperName = 'Studio Paper'; shadeDepth = 1.0; speckMul = 0.85; }
+    else if (gPick < 0.75) { groundCol = byL[0]; paperName = 'Obsidian'; shadeDepth = 1.18; speckMul = 1.3; }
+    else { groundCol = accentCol; paperName = 'Chroma Field'; shadeDepth = 0.92; speckMul = 1.05; }
     var ground = groundCol.hex;
-    var onGround = groundCol.l > 120 ? ink : paperLight;
 
     var phase = rng.int(0, 4), lightAng = rng() * TAU;
-    var single = (fam.id === 'crane-base' || fam.id === 'square-twist' || fam.id === 'unfolded-crane');
-    var m = 0.05 * S, sheet;
-    if (single) {
-      var side = 0.9 * S;
-      sheet = { x: (W - side) / 2, y: (H - side) / 2, w: side, h: side };
-    } else {
-      sheet = { x: m, y: m, w: W - 2 * m, h: H - 2 * m };
-    }
+    var sheet = { x: 0, y: 0, w: W, h: H }; // the sheet is the whole frame, edge-to-edge
 
     var B = new Builder(sheet, phase, accentRank);
     B.noAccent = (fam.id === 'crane-base' || fam.id === 'unfolded-crane' || fam.id === 'mountain-valley');
@@ -517,42 +557,50 @@
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
 
-    /* ground */
-    ctx.fillStyle = ground; ctx.fillRect(0, 0, W, H);
+    /* ink grout under the facets: antialiased seams read as crease shadow, never as gaps */
+    ctx.fillStyle = ink; ctx.fillRect(0, 0, W, H);
 
-    /* sheet drop shadow (flat alpha layers) */
-    ctx.fillStyle = '#000000';
-    ctx.globalAlpha = 0.16; ctx.fillRect(sheet.x + S * 0.016, sheet.y + S * 0.022, sheet.w, sheet.h);
-    ctx.globalAlpha = 0.2; ctx.fillRect(sheet.x + S * 0.008, sheet.y + S * 0.011, sheet.w, sheet.h);
-    ctx.globalAlpha = 1;
-
-    /* facets */
+    /* facets: flat palette fill, fold-state shade, then a light-direction gradient for depth */
+    var ldx = Math.cos(lightAng), ldy = Math.sin(lightAng);
+    var hiCol = 'rgba(' + byL[4].rgb.join(',') + ',0.10)', loCol = 'rgba(' + byL[0].rgb.join(',') + ',0.13)';
     B.facets.forEach(function (f) {
       if (f.area <= 1 || f.colour == null) return;
       ctx.beginPath();
       f.clip.forEach(function (p, q) { ctx[q ? 'lineTo' : 'moveTo'](p[0], p[1]); });
       ctx.closePath();
       ctx.fillStyle = byL[f.colour].hex; ctx.fill();
-      // fold shading overlay: facets turned from the light sit a touch darker
-      var shade = (0.5 - f.s) * 0.16;
+      // fold shading overlay: facets turned from the light sit darker
+      var shade = (0.5 - f.s) * 0.2 * shadeDepth;
       if (Math.abs(shade) > 0.012) {
-        ctx.globalAlpha = Math.abs(shade);
+        ctx.globalAlpha = Math.min(0.16, Math.abs(shade));
         ctx.fillStyle = shade > 0 ? ink : paperLight;
         ctx.fill(); ctx.globalAlpha = 1;
       }
+      // gradient across the facet along the light direction (transparent at its centre,
+      // so the pure palette colour still reads); skip slivers where it cannot show
+      var bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
+      f.clip.forEach(function (p) { if (p[0] < bx0) bx0 = p[0]; if (p[0] > bx1) bx1 = p[0]; if (p[1] < by0) by0 = p[1]; if (p[1] > by1) by1 = p[1]; });
+      var fr = Math.hypot(bx1 - bx0, by1 - by0) / 2;
+      if (fr > S * 0.012) {
+        var fcx = (bx0 + bx1) / 2, fcy = (by0 + by1) / 2;
+        var grad = ctx.createLinearGradient(fcx - ldx * fr, fcy - ldy * fr, fcx + ldx * fr, fcy + ldy * fr);
+        grad.addColorStop(0, hiCol); grad.addColorStop(0.5, 'rgba(0,0,0,0)'); grad.addColorStop(1, loCol);
+        ctx.globalAlpha = Math.min(1, shadeDepth);
+        ctx.fillStyle = grad; ctx.fill(); ctx.globalAlpha = 1;
+      }
     });
 
-    /* paper speckle inside the sheet */
-    ctx.save();
-    ctx.beginPath(); ctx.rect(sheet.x, sheet.y, sheet.w, sheet.h); ctx.clip();
-    var nSpeck = 1100;
+    /* paper speckle across the whole frame; stock sets density and fibre colour */
+    var nSpeck = Math.min(2600, Math.round(1100 * speckMul * (W * H) / (S * S)));
     for (i = 0; i < nSpeck; i++) {
-      var sx = sheet.x + rng() * sheet.w, sy = sheet.y + rng() * sheet.h, sr = S * rng.range(0.0007, 0.0017);
-      ctx.globalAlpha = rng.range(0.03, 0.08);
-      ctx.fillStyle = rng() < 0.6 ? ink : paperLight;
+      var sx = rng() * W, sy = rng() * H, sr = S * rng.range(0.0007, 0.0017);
+      ctx.globalAlpha = rng.range(0.03, 0.09);
+      ctx.fillStyle = paperName === 'Obsidian' ? (rng() < 0.75 ? paperLight : ink)
+        : paperName === 'Chroma Field' ? (rng() < 0.5 ? accentCol.hex : ink)
+        : (rng() < 0.6 ? ink : paperLight);
       ctx.beginPath(); ctx.arc(sx, sy, sr, 0, TAU); ctx.fill();
     }
-    ctx.restore(); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 1;
 
     /* creases: valley dashed under mountain solid, each with a pale halo */
     var clipped = [];
@@ -568,16 +616,16 @@
     function strokeCreases(type, bold) {
       var list = clipped.filter(function (c) { return c.type === type; });
       if (!list.length) return;
-      var wLine = Math.max(1, S * (type === 'M' ? 0.0034 : 0.0027) * (bold ? 1.7 : 1));
+      var wLine = Math.max(1, S * (type === 'M' ? 0.0038 : 0.0026) * (bold ? 1.7 : 1));
       // halo
       ctx.beginPath();
       list.forEach(function (c) { ctx.moveTo(c.a[0], c.a[1]); ctx.lineTo(c.b[0], c.b[1]); });
-      ctx.strokeStyle = paperLight; ctx.globalAlpha = 0.32; ctx.lineWidth = wLine * 2.1;
+      ctx.strokeStyle = paperLight; ctx.globalAlpha = 0.3; ctx.lineWidth = wLine * 2.2;
       ctx.setLineDash(type === 'V' ? [S * 0.016, S * 0.011] : []);
       ctx.stroke();
       ctx.beginPath();
       list.forEach(function (c) { ctx.moveTo(c.a[0], c.a[1]); ctx.lineTo(c.b[0], c.b[1]); });
-      ctx.strokeStyle = ink; ctx.globalAlpha = type === 'M' ? 0.92 : 0.8; ctx.lineWidth = wLine;
+      ctx.strokeStyle = ink; ctx.globalAlpha = type === 'M' ? 0.94 : 0.78; ctx.lineWidth = wLine;
       ctx.stroke();
       ctx.setLineDash([]); ctx.globalAlpha = 1;
     }
@@ -592,12 +640,12 @@
       ctx.beginPath(); ctx.rect(sheet.x, sheet.y, sheet.w, sheet.h); ctx.clip();
       ctx.beginPath();
       pts.forEach(function (p, q) { ctx[q ? 'lineTo' : 'moveTo'](p[0], p[1]); });
-      ctx.strokeStyle = paperLight; ctx.globalAlpha = 0.35; ctx.lineWidth = Math.max(1.5, S * 0.011);
+      ctx.strokeStyle = paperLight; ctx.globalAlpha = 0.32; ctx.lineWidth = Math.max(1.5, S * 0.012);
       ctx.setLineDash(bl.type === 'V' ? [S * 0.02, S * 0.013] : []);
       ctx.stroke();
       ctx.beginPath();
       pts.forEach(function (p, q) { ctx[q ? 'lineTo' : 'moveTo'](p[0], p[1]); });
-      ctx.strokeStyle = ink; ctx.globalAlpha = 0.95; ctx.lineWidth = Math.max(1.2, S * 0.0072);
+      ctx.strokeStyle = ink; ctx.globalAlpha = 0.95; ctx.lineWidth = Math.max(1.2, S * 0.0078);
       ctx.stroke();
       ctx.restore(); ctx.setLineDash([]); ctx.globalAlpha = 1;
     });
@@ -619,38 +667,16 @@
       ctx.fillStyle = ink; ctx.globalAlpha = 0.85; ctx.fill(); ctx.globalAlpha = 1;
     }
 
-    /* sheet boundary, bold */
-    ctx.strokeStyle = paperLight; ctx.globalAlpha = 0.4; ctx.lineWidth = Math.max(1.5, S * 0.011);
-    ctx.strokeRect(sheet.x, sheet.y, sheet.w, sheet.h);
-    ctx.strokeStyle = ink; ctx.globalAlpha = 0.96; ctx.lineWidth = Math.max(1.5, S * 0.0058);
-    ctx.strokeRect(sheet.x, sheet.y, sheet.w, sheet.h);
+    /* printer's colour key: small overlay on the artwork, bottom-right */
+    var swW = S * 0.026, swH = Math.max(3, S * 0.015);
+    var kx = W - S * 0.018 - swW * 5, ky = H - S * 0.018 - swH;
+    ctx.fillStyle = ink; ctx.globalAlpha = 0.28;
+    ctx.fillRect(Math.round(kx) + S * 0.004, Math.round(ky) + S * 0.005, Math.round(swW * 5), Math.round(swH));
     ctx.globalAlpha = 1;
-
-    /* printer's crop marks in the margin */
-    ctx.strokeStyle = onGround; ctx.globalAlpha = 0.55; ctx.lineWidth = Math.max(1, S * 0.0016);
-    var cmOff = S * 0.016, cmLen = S * 0.028;
-    [[sheet.x, sheet.y, -1, -1], [sheet.x + sheet.w, sheet.y, 1, -1], [sheet.x, sheet.y + sheet.h, -1, 1], [sheet.x + sheet.w, sheet.y + sheet.h, 1, 1]].forEach(function (c) {
-      ctx.beginPath();
-      ctx.moveTo(c[0] + c[2] * cmOff, c[1]); ctx.lineTo(c[0] + c[2] * (cmOff + cmLen), c[1]);
-      ctx.moveTo(c[0], c[1] + c[3] * cmOff); ctx.lineTo(c[0], c[1] + c[3] * (cmOff + cmLen));
-      ctx.stroke();
-    });
-    ctx.globalAlpha = 1;
-
-    /* printer's colour key strip in the bottom margin + registration mark */
-    var swW = S * 0.03, swH = Math.max(3, S * 0.013);
-    var kx = W - m - swW * 5, ky = H - m + (m - swH) / 2;
-    if (ky + swH > H - 2) ky = H - swH - S * 0.012;
     byL.forEach(function (c, q) { ctx.fillStyle = c.hex; ctx.fillRect(Math.round(kx + q * swW), Math.round(ky), Math.ceil(swW), Math.round(swH)); });
-    ctx.strokeStyle = onGround; ctx.lineWidth = Math.max(1, S * 0.0012);
+    ctx.strokeStyle = ink; ctx.globalAlpha = 0.85; ctx.lineWidth = Math.max(1, S * 0.0016);
     ctx.strokeRect(Math.round(kx) - 0.5, Math.round(ky) - 0.5, Math.round(swW * 5) + 1, Math.round(swH) + 1);
-    var regX = kx - S * 0.028, regY = ky + swH / 2, regR = S * 0.009;
-    ctx.globalAlpha = 0.7;
-    ctx.beginPath(); ctx.arc(regX, regY, regR, 0, TAU); ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(regX - regR * 1.5, regY); ctx.lineTo(regX + regR * 1.5, regY);
-    ctx.moveTo(regX, regY - regR * 1.5); ctx.lineTo(regX, regY + regR * 1.5);
-    ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 1;
 
     ctx.restore();
     grain(ctx, W, H, Math.floor(rng() * 256), Math.floor(rng() * 256));

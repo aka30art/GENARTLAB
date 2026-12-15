@@ -8,9 +8,13 @@
 // on a shared sill with colonnettes, capitals and a tracery head of foils in the stone field.
 // Glass is coloured from all five palette colours in mirrored, balanced assignment (never noise),
 // with dark lead lines, seeded speckle/streaks and a brighter centre in every pane. Stone is a
-// palette colour with block joints; the window sits in a coursed stone wall over a sill.
-// Grounds: Paper Wall / Obsidian Wall / Chroma Wall. Printer's colour key strip in the bottom
-// margin, ±2-level mono print grain. Traits (exactly 4): Family, Palette, Ground, Lights
+// palette colour with block joints. FULL-CANVAS composition: the window wall is photographed
+// close and cropped by the frame on every side — arches, roses and lancets run off the edges,
+// spandrels are filled with diamond-quarrel glass, the surrounding wall is diaper-patterned
+// coursed stone, and there is no margin, sill ledge or letterbox at any aspect ratio.
+// Grounds: Paper Wall / Obsidian Wall / Chroma Wall. Printer's colour key as a small overlay
+// on the artwork in the bottom corner, ±2-level mono print grain. Traits (exactly 4):
+// Family, Palette, Ground, Lights
 // (real counts, e.g. "12 Foils · 3 Lancets").
 (function () {
   'use strict';
@@ -175,21 +179,68 @@
     // block joints inside a clipped rect (stone courses on plates / wall)
     function joints(x, y, w, h, courseH, alpha, ink, rs) {
       var r2 = rs || rng, row = 0;
-      ctx.strokeStyle = ink; ctx.lineWidth = Math.max(1, S * 0.0016);
+      ctx.strokeStyle = ink; ctx.lineWidth = Math.max(1, S * 0.0026);
       for (var yy = y; yy < y + h; yy += courseH, row++) {
         ctx.globalAlpha = alpha; ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + w, yy); ctx.stroke();
         var bw = courseH * 2.1, off = (row % 2) * bw * 0.5;
         ctx.beginPath();
         for (var xx = x - off; xx < x + w; xx += bw) { ctx.moveTo(xx, yy); ctx.lineTo(xx, Math.min(yy + courseH, y + h)); }
         ctx.stroke();
-        // per-block tone variation
+        // per-block ashlar tone variation (strong enough to read as coursed stone, not flat ground)
         for (xx = x - off; xx < x + w; xx += bw) {
-          var v = r2(); if (v < 0.45) continue;
-          ctx.globalAlpha = 0.015 + (v - 0.45) * 0.045; ctx.fillStyle = r2() < 0.5 ? '#ffffff' : '#000000';
+          var v = r2(); if (v < 0.18) continue;
+          ctx.globalAlpha = 0.035 + (v - 0.18) * 0.11; ctx.fillStyle = r2() < 0.5 ? '#ffffff' : '#000000';
           ctx.fillRect(xx, yy, bw, Math.min(courseH, y + h - yy));
         }
       }
       ctx.globalAlpha = 1;
+    }
+
+    /* ---- diamond-quarrel glass field: fills spandrels / plate fields edge to edge ----
+       Batched by colour (5 fills + 1 lead pass), mirrored assignment, muted over stone so the
+       tracery in front still leads. Caller clips to the field shape. */
+    function quarrelField(x, y, w, h, idx0, alpha, rs) {
+      var dw = S * 0.042, dh = dw * 1.55;
+      var colsN = Math.ceil(w / dw) + 2, rowsN = Math.ceil(2 * h / dh) + 2, list = [], r, c;
+      for (r = 0; r < rowsN; r++) for (c = -colsN; c <= colsN; c++) {
+        var qx = x + w / 2 + c * dw + (r % 2 ? dw / 2 : 0), qy = y + h - r * dh * 0.5;
+        if (qx < x - dw || qx > x + w + dw || qy < y - dh) continue;
+        list.push([qx, qy, idx0 + Math.abs(c) + r]);
+      }
+      function qp(q) { ctx.moveTo(q[0], q[1] - dh / 2); ctx.lineTo(q[0] + dw / 2, q[1]); ctx.lineTo(q[0], q[1] + dh / 2); ctx.lineTo(q[0] - dw / 2, q[1]); ctx.closePath(); }
+      ctx.globalAlpha = alpha;
+      for (var cyc = 0; cyc < 5; cyc++) {
+        ctx.beginPath();
+        list.forEach(function (q) { if (((q[2] % 5) + 5) % 5 === cyc) qp(q); });
+        ctx.fillStyle = paneCol(cyc); ctx.fill();
+      }
+      ctx.globalAlpha = alpha * 0.85;
+      ctx.beginPath(); list.forEach(qp);
+      ctx.strokeStyle = lead; ctx.lineWidth = leadW * 0.9; ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    /* ---- diaper work on the surrounding wall: small glass diamonds in the stone courses,
+       so corner triangles are patterned wall, never flat ground. Drawn before the window. ---- */
+    function diaperWall(alpha) {
+      var step = S * 0.088, r = S * 0.017, row = 0, list = [];
+      for (var y = step * 0.5; y < H + step; y += step, row++)
+        for (var x = step * 0.5 + (row % 2 ? step / 2 : 0); x < W + step; x += step)
+          list.push([x, y, Math.abs(Math.round((x - W / 2) / step)) + row]);
+      ctx.globalAlpha = alpha || 0.42;
+      for (var cyc = 0; cyc < 5; cyc++) {
+        ctx.beginPath();
+        list.forEach(function (q) {
+          if (((q[2] % 5) + 5) % 5 !== cyc) return;
+          ctx.moveTo(q[0], q[1] - r); ctx.lineTo(q[0] + r * 0.72, q[1]); ctx.lineTo(q[0], q[1] + r); ctx.lineTo(q[0] - r * 0.72, q[1]); ctx.closePath();
+        });
+        ctx.fillStyle = paneCol(cyc); ctx.fill();
+      }
+      ctx.globalAlpha = (alpha || 0.42) * 0.95; ctx.strokeStyle = lead; ctx.lineWidth = Math.max(1, leadW * 0.75);
+      ctx.beginPath();
+      list.forEach(function (q) {
+        ctx.moveTo(q[0], q[1] - r); ctx.lineTo(q[0] + r * 0.72, q[1]); ctx.lineTo(q[0], q[1] + r); ctx.lineTo(q[0] - r * 0.72, q[1]); ctx.closePath();
+      });
+      ctx.stroke(); ctx.globalAlpha = 1;
     }
 
     /* ---- foil: glass circle in a stone ring, inner ring + centre, optional petal heart ---- */
@@ -340,14 +391,17 @@
           ctx.globalAlpha = 1;
         }
       } else {
-        var rows = Math.max(3, Math.round(hgt / (S * 0.11))), rowH = (g.bottomY - g.springY) / Math.max(1, rows - 1);
-        var colN = style === 'grid' ? 2 : (w > S * 0.24 ? 2 : 1), r2, c2;
+        var paneT = S * 0.105;
+        var colN = clamp(Math.round(w / (S * 0.085)), 1, 4); if (style === 'grid') colN = Math.min(4, colN + 1);
+        var rows = clamp(Math.round((g.bottomY - g.springY) / paneT) + 1, 4, 24);
+        var rowH = (g.bottomY - g.springY) / Math.max(1, rows - 1), r2, c2;
         // head pane above the springing
         pane(function () { rectPath(ctx, g.x0 - 2, g.apexY - 2, w + 4, g.rise + 4); }, idx + 3, g.cx, g.apexY + g.rise * 0.55, w * 0.4, [g.x0, g.apexY, w, g.rise], rs);
         for (r2 = 0; r2 < rows - 1; r2++) for (c2 = 0; c2 < colN; c2++) {
           var px = g.x0 + c2 * w / colN, py = g.springY + r2 * rowH;
           (function (px, py, c2, r2) {
-            pane(function () { rectPath(ctx, px, py, w / colN, rowH + 1); }, idx + r2 + (colN > 1 ? Math.abs(c2 * 2 - 1) : 0),
+            var mc = opts.mirror ? colN - 1 - c2 : c2;
+            pane(function () { rectPath(ctx, px, py, w / colN, rowH + 1); }, idx + r2 + mc * 2,
               px + w / colN / 2, py + rowH / 2, Math.min(w / colN, rowH) * 0.55, [px, py, w / colN, rowH], rs);
           })(px, py, c2, r2);
         }
@@ -358,7 +412,7 @@
       }
       ctx.restore();
       if (opts.headFoil !== false && style !== 'diamonds') {
-        var fr = Math.min(g.a * 0.54, g.rise * 0.36);
+        var fr = Math.min(g.a * 0.62, g.rise * 0.44, S * 0.115);
         if (fr > S * 0.02) foilHeart(g.cx, g.apexY + g.rise * 0.52, fr, idx + 1, opts.rngSrc);
       }
       // stone frame: jambs + arch, then hood mould with label stops
@@ -397,7 +451,7 @@
         geoms.push(archGeom(lx0, lx0 + lw, apexY + lift, bottomY, kL));
       }
       geoms.forEach(function (g, q) {
-        drawLancet(g, (opts.idx0 || 0) + mirrorIdx(q, n), { style: opts.style, headFoil: opts.headFoil, hood: opts.hood, frameT: opts.frameT });
+        drawLancet(g, (opts.idx0 || 0) + mirrorIdx(q, n), { style: opts.style, headFoil: opts.headFoil, hood: opts.hood, frameT: opts.frameT, mirror: q > (n - 1) / 2 });
       });
       for (q = 0; q < n - 1; q++) colonnette(x0 + (q + 1) * lw + q * mull + mull / 2, geoms[q].springY, bottomY, mull * 0.92);
       return geoms;
@@ -408,7 +462,7 @@
       for (q = 0; q < geoms.length - 1; q++) {
         var gx = (geoms[q].x1 + geoms[q + 1].x0) / 2;
         var gy = Math.min(geoms[q].apexY, geoms[q + 1].apexY) + geoms[q].rise * 0.34;
-        var r = Math.min((geoms[q + 1].x0 - geoms[q].x1) * 0.5 + geoms[q].a * 0.34, geoms[q].rise * 0.3, S * 0.042);
+        var r = Math.min((geoms[q + 1].x0 - geoms[q].x1) * 0.5 + geoms[q].a * 0.4, geoms[q].rise * 0.36, S * 0.055);
         var gapHalf = gx - (geoms[q].cx + archHalfAt(geoms[q], gy)); // tangent to the sub-arch curve
         if (gapHalf > 0) r = Math.min(r, gapHalf * 0.96);
         if (field) { var half = archHalfAt(field, gy - r); if (Math.abs(gx - field.cx) + r > half) r = Math.max(0, half - Math.abs(gx - field.cx)); }
@@ -423,8 +477,9 @@
     }
 
     /* ---- panel furniture ---- */
-    var M = S * 0.05, P = { x: M, y: S * 0.045, w: W - M * 2, h: H - S * 0.045 - S * 0.12 };
-    var sillY = P.y + P.h;
+    var BLEED = S * 0.035;
+    var M = -BLEED, P = { x: -BLEED, y: -BLEED, w: W + BLEED * 2, h: H + BLEED * 2 };
+    var sillY = P.y + P.h; // below the bottom edge: lights are cropped by the frame, no sill band
     function archPanel(cx, w, y, h, kMax, rs) {
       var aP = w / 2, riseT = clamp(h * 0.72, aP * 1.02, aP * Math.sqrt(1 + 2 * kMax));
       var k = Math.max(0.04, (Math.pow(riseT / aP, 2) - 1) / 2);
@@ -435,7 +490,8 @@
       var inner = insetArch(outer, stoneT * 1.25);
       stoneFill(function () { archPath(ctx, inner); }, 0.13);
       ctx.save(); archPath(ctx, inner); ctx.clip();
-      joints(inner.x0, inner.apexY, inner.x1 - inner.x0, h, S * 0.085, 0.1, jointInk, rs); ctx.restore();
+      quarrelField(inner.x0, inner.apexY, inner.x1 - inner.x0, h, 1, 0.5, rs);
+      joints(inner.x0, inner.apexY, inner.x1 - inner.x0, h, S * 0.085, 0.08, jointInk, rs); ctx.restore();
       stoneStroke(function () { archPath(ctx, outer); }, stoneT * 0.75);
       var hood = archGeom(outer.x0 - stoneT * 0.9, outer.x1 + stoneT * 0.9, outer.apexY - stoneT * 1.1, outer.bottomY, k);
       stoneStroke(function () { archHeadPath(ctx, hood); }, stoneT * 0.5);
@@ -444,33 +500,34 @@
       });
       return inner;
     }
-    function platePanel(x, y, w, h) {
+    function platePanel(x, y, w, h, solid) {
       stoneFill(function () { rectPath(ctx, x, y, w, h); }, 0.05);
       ctx.save(); rectPath(ctx, x, y, w, h); ctx.clip();
-      joints(x, y, w, h, S * 0.085, 0.15, jointInk); ctx.restore();
-      stoneStroke(function () { rectPath(ctx, x + stoneT * 0.45, y + stoneT * 0.45, w - stoneT * 0.9, h - stoneT * 0.9); }, stoneT * 0.9);
-      ctx.globalAlpha = 0.35; ctx.strokeStyle = lead; ctx.lineWidth = Math.max(1, leadW * 0.8);
-      ctx.strokeRect(x + stoneT * 1.15, y + stoneT * 1.15, w - stoneT * 2.3, h - stoneT * 2.3); ctx.globalAlpha = 1;
-      return { x: x + stoneT * 1.5, y: y + stoneT * 1.5, w: w - stoneT * 3, h: h - stoneT * 3 };
+      if (!solid) quarrelField(x, y, w, h, 2, 0.5);
+      joints(x, y, w, h, S * 0.085, solid ? 0.2 : 0.09, jointInk); ctx.restore();
+      // no inset frame line: the plate itself is cropped by the canvas edges
+      return { x: x + stoneT * 0.7, y: y + stoneT * 0.7, w: w - stoneT * 1.4, h: h - stoneT * 1.4 };
     }
     function flankLights(mainCx, mainW) {
-      var side = (mainCx - mainW / 2) - M;
-      if (side < S * 0.19) { // buttress pilasters instead
+      var side = (mainCx - mainW / 2) - M; // from main jamb to beyond the canvas edge
+      if (side < S * 0.15) { // buttress pilasters instead, cropped by the edge
         [-1, 1].forEach(function (sgn) {
-          var bx = mainCx + sgn * (mainW / 2 + stoneT * 1.7);
-          if (bx < M * 0.5 || bx > W - M * 0.5) return;
-          stoneFill(function () { rectPath(ctx, bx - stoneT * 0.85, P.y + P.h * 0.16, stoneT * 1.7, P.h * 0.84); }, 0.18);
-          stoneFill(function () { rectPath(ctx, bx - stoneT * 1.15, P.y + P.h * 0.16, stoneT * 2.3, stoneT * 0.9); }, 0.26);
-          ctx.globalAlpha = 0.18; ctx.fillStyle = '#ffffff'; ctx.fillRect(bx - stoneT * 0.85, P.y + P.h * 0.16, stoneT * 0.35, P.h * 0.84); ctx.globalAlpha = 1;
+          var bx = mainCx + sgn * (mainW / 2 + stoneT * 1.5);
+          if (bx < -stoneT || bx > W + stoneT) return;
+          stoneFill(function () { rectPath(ctx, bx - stoneT * 0.9, P.y, stoneT * 1.8, P.h); }, 0.18);
+          ctx.globalAlpha = 0.18; ctx.fillStyle = '#ffffff'; ctx.fillRect(bx - stoneT * 0.9, P.y, stoneT * 0.35, P.h); ctx.globalAlpha = 1;
+          ctx.save(); rectPath(ctx, bx - stoneT * 0.9, P.y, stoneT * 1.8, P.h); ctx.clip();
+          joints(bx - stoneT * 0.9, P.y, stoneT * 1.8, P.h, S * 0.085, 0.22, jointInk); ctx.restore();
         });
         return;
       }
-      var fw = Math.min(side * 0.74, S * 0.25), fh = P.h * 0.8, fy = sillY - fh;
+      // flanking lights fill the whole side field: full height, outer jamb off-canvas
+      var fw = side + BLEED, fh = P.h, fy = P.y;
       [-1, 1].forEach(function (sgn) {
         var fcx = mainCx + sgn * (mainW / 2 + side / 2);
         var inner = archPanel(fcx, fw, fy, fh, 0.8);
-        var g = archGeom(inner.x0 + stoneT * 0.45, inner.x1 - stoneT * 0.45, inner.apexY + inner.rise * 0.16, inner.bottomY - stoneT * 0.4, 0.9);
-        drawLancet(g, 1, { style: 'bands', hood: false });
+        var g = archGeom(inner.x0 + stoneT * 0.45, inner.x1 - stoneT * 0.45, inner.apexY + inner.rise * 0.14, inner.bottomY - stoneT * 0.4, 0.9);
+        drawLancet(g, 1, { style: 'bands', hood: false, mirror: sgn > 0 });
       });
     }
     function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : word === 'Arch' ? 'es' : 's'); }
@@ -478,15 +535,16 @@
     /* ---- wall ---- */
     ctx.fillStyle = wall; ctx.fillRect(0, 0, W, H);
     if (groundName === 'Chroma Wall') { ctx.globalAlpha = 0.22; ctx.fillStyle = darkest.hex; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
-    joints(0, 0, W, H, S * 0.09, groundName === 'Paper Wall' ? 0.16 : 0.2, jointInk);
+    joints(0, 0, W, H, S * 0.09, groundName === 'Paper Wall' ? 0.2 : 0.24, jointInk);
+    diaperWall();
 
     var lightsTrait = '', q;
     var cx = W / 2;
 
     if (fam.id === 'great-rose') {
-      var archW = Math.min(P.w, P.h * 1.04);
+      var archW = Math.min(P.w, P.h * 1.3);
       var inner = archPanel(cx, archW, P.y, P.h, 0.55);
-      var R = Math.min(inner.a * 0.97, P.h * 0.4);
+      var R = Math.min(inner.a * 1.0, P.h * 0.45);
       var cy = inner.apexY + R + stoneT * 0.4;
       var nF = R > S * 0.37 ? (rng() < 0.5 ? 12 : 16) : (rng() < 0.5 ? 8 : 12);
       drawRose(cx, cy, R, nF, 0);
@@ -496,8 +554,8 @@
         var gs = lancetRow(inner.x0 + stoneT, inner.x1 - stoneT, cy + R + S * 0.03, sillY - stoneT * 0.4, nL, { idx0: 1 });
         headFoils(gs, null, 1, false);
       } else {
-        [-0.66, 0, 0.66].forEach(function (f) { // roundel gallery under the rose
-          foil(cx + f * inner.a, sillY - S * 0.082, Math.min(S * 0.04, inner.a * 0.15), 3, { ringT: stoneT * 0.65 });
+        [-0.78, 0.78].forEach(function (f, fi) { // corner roundels under the rose
+          foil(cx + f * inner.a, H - S * 0.062, Math.min(S * 0.05, inner.a * 0.15), 3 + fi * 2, { ringT: stoneT * 0.65 });
         });
         flankLights(cx, archW);
       }
@@ -505,7 +563,7 @@
     }
     else if (fam.id === 'lancet-pair' || fam.id === 'triple-lancet' || fam.id === 'flamboyant') {
       var n = fam.id === 'lancet-pair' ? 2 : 3;
-      var aw = Math.min(P.w, P.h * (fam.id === 'lancet-pair' ? 1.16 : fam.id === 'triple-lancet' ? 1.3 : 1.32));
+      var aw = Math.min(P.w, P.h * (fam.id === 'lancet-pair' ? 1.42 : fam.id === 'triple-lancet' ? 1.58 : 1.6));
       var inn = archPanel(cx, aw, P.y, P.h, 0.5);
       var headFrac = fam.id === 'flamboyant' ? 0.62 : 0.54;
       var apexY = Math.min(inn.apexY + inn.rise * headFrac, sillY - P.h * 0.46);
@@ -513,18 +571,20 @@
       if (fam.id === 'flamboyant') {
         var baseY = apexY + geoms[0].rise * 0.3, headTop = inn.apexY + stoneT * 1.2, len = baseY - headTop;
         // central soufflet + mirrored mouchettes leaning outward, small foils between
-        pane(function () { petalPath(ctx, cx, baseY, -PI / 2, 0, len, Math.min(inn.a * 0.17, len * 0.3), 0, 0.8); }, 2, cx, baseY - len / 2, len * 0.4);
-        stoneStroke(function () { petalPath(ctx, cx, baseY, -PI / 2, 0, len, Math.min(inn.a * 0.17, len * 0.3), 0, 0.8); }, stoneT * 0.6);
+        pane(function () { petalPath(ctx, cx, baseY, -PI / 2, 0, len, Math.min(inn.a * 0.2, len * 0.34), 0, 0.8); }, 2, cx, baseY - len / 2, len * 0.4);
+        stoneStroke(function () { petalPath(ctx, cx, baseY, -PI / 2, 0, len, Math.min(inn.a * 0.2, len * 0.34), 0, 0.8); }, stoneT * 0.6);
+        pane(function () { petalPath(ctx, cx, baseY - len * 0.1, -PI / 2, 0, len * 0.72, Math.min(inn.a * 0.11, len * 0.19), 0, 0.8); }, 4, cx, baseY - len * 0.46, len * 0.3);
         [-1, 1].forEach(function (sgn) {
           [0.4, 0.68].forEach(function (f, fi) {
             var mx = cx + sgn * inn.a * f, mLen = len * (fi ? 0.52 : 0.86), mBase = baseY - len * (fi ? 0.3 : 0.02);
-            var hw2 = Math.min(inn.a * 0.14, mLen * 0.28), lean = sgn * mLen * 0.2;
+            var hw2 = Math.min(inn.a * 0.17, mLen * 0.32), lean = sgn * mLen * 0.2;
             var room = archHalfAt(inn, mBase - mLen * 0.45) - Math.abs(mx - cx) - stoneT * 0.8;
             if (hw2 + Math.abs(lean) > room) { var sc = Math.max(0.25, room / (hw2 + Math.abs(lean))); hw2 *= sc; lean *= sc; }
             pane(function () { petalPath(ctx, mx, mBase, -PI / 2, 0, mLen, hw2, lean, 0.62); }, fi + 1, mx + lean * 0.5, mBase - mLen / 2, mLen * 0.38);
             stoneStroke(function () { petalPath(ctx, mx, mBase, -PI / 2, 0, mLen, hw2, lean, 0.62); }, stoneT * 0.55);
+            pane(function () { petalPath(ctx, mx, mBase - mLen * 0.1, -PI / 2, 0, mLen * 0.68, hw2 * 0.52, lean * 0.72, 0.62); }, fi + 3, mx + lean * 0.42, mBase - mLen * 0.44, mLen * 0.26);
           });
-          var fr2 = Math.min(inn.a * 0.11, len * 0.2);
+          var fr2 = Math.min(inn.a * 0.13, len * 0.24);
           foil(cx + sgn * inn.a * 0.6, baseY - len * 0.52, fr2, 4, { ringT: stoneT * 0.6 });
         });
         counts.lights += 5;
@@ -544,8 +604,8 @@
     else if (fam.id === 'oculus' || fam.id === 'wheel-window') {
       var plate = platePanel(P.x, P.y, P.w, P.h);
       var tall = P.h > P.w * 1.28;
-      var Rr = tall ? P.w * 0.42 : Math.min(P.w, P.h) * 0.435;
-      var ccy = tall ? P.y + Rr + S * 0.055 : P.y + P.h / 2;
+      var Rr = tall ? P.w * 0.53 : Math.min(P.w, P.h) * 0.545; // oversized: cropped by the frame
+      var ccy = tall ? P.y + Rr * 0.97 : P.y + P.h / 2;
       if (fam.id === 'wheel-window') drawWheel(cx, ccy, Rr, [8, 10, 12][Math.floor(rng() * 3)], 0);
       else {
         // oculus: thick stone ring, tangent foils, great quatrefoil heart, no petal ring
@@ -568,19 +628,21 @@
         stoneStroke(function () { circlePath(ctx, cx, ccy, Rr - t / 2); }, t);
       }
       // corner foils punched in the plate, kept clear of the circle
-      [[plate.x + S * 0.062, plate.y + S * 0.062], [plate.x + plate.w - S * 0.062, plate.y + S * 0.062],
-       [plate.x + S * 0.062, plate.y + plate.h - S * 0.062], [plate.x + plate.w - S * 0.062, plate.y + plate.h - S * 0.062]].forEach(function (pt, ci) {
-        var d = Math.hypot(pt[0] - cx, pt[1] - ccy), cr = Math.min(S * 0.042, d - Rr - stoneT * 1.4);
-        if (cr > S * 0.02) foil(pt[0], pt[1], cr, ci % 2 + 1, { ringT: stoneT * 0.6 });
+      [[S * 0.055, S * 0.055], [W - S * 0.055, S * 0.055],
+       [S * 0.055, H - S * 0.055], [W - S * 0.055, H - S * 0.055]].forEach(function (pt, ci) {
+        var d = Math.hypot(pt[0] - cx, pt[1] - ccy), cr = Math.min(S * 0.058, d - Rr - stoneT * 1.1);
+        if (cr > S * 0.02) foil(pt[0], pt[1], cr, ci % 2 + 1, { ringT: stoneT * 0.65 });
       });
       if (tall) {
-        var gs2 = lancetRow(plate.x + stoneT, plate.x + plate.w - stoneT, ccy + Rr + S * 0.04, sillY - stoneT * 1.6, 2, { idx0: 1 });
+        var gs2 = lancetRow(plate.x - stoneT, plate.x + plate.w + stoneT, ccy + Rr + S * 0.03, sillY - stoneT * 0.4, 2, { idx0: 1 });
         headFoils(gs2, null, 1, false);
-      } else if (P.w > P.h * 1.45) {
+      } else if (P.w > P.h * 1.3) {
         [-1, 1].forEach(function (sgn) {
-          var fx = cx + sgn * (Rr + (P.w / 2 - Rr) * 0.52);
-          var fr3 = Math.min(S * 0.055, (P.w / 2 - Rr) * 0.34);
-          if (fr3 > S * 0.024) { foil(fx, ccy - P.h * 0.22, fr3, 2, { ringT: stoneT * 0.65 }); foil(fx, ccy + P.h * 0.22, fr3, 4, { ringT: stoneT * 0.65 }); }
+          var fx = cx + sgn * (Rr + (P.w / 2 - Rr) * 0.55);
+          var fr3 = Math.min(S * 0.075, (P.w / 2 - Rr) * 0.42);
+          if (fr3 > S * 0.024) [-0.3, 0, 0.3].forEach(function (fy, fi) {
+            foil(fx, ccy + P.h * fy, fr3, 2 + fi, { ringT: stoneT * 0.65 });
+          });
         });
       }
       lightsTrait = fam.id === 'wheel-window'
@@ -588,24 +650,25 @@
         : plural(counts.foils, 'Foil') + ' · ' + plural(counts.lancets + 1, 'Light');
     }
     else if (fam.id === 'plate-tracery') {
-      var pl = platePanel(P.x, P.y, P.w, P.h);
+      var pl = platePanel(P.x, P.y, P.w, P.h, true);
       ctx.save(); rectPath(ctx, P.x, P.y, P.w, P.h); ctx.clip();
-      joints(P.x, P.y, P.w, P.h, S * 0.07, 0.1, jointInk); ctx.restore(); // heavier plate coursing
-      var lw2 = Math.min(P.w * 0.27, S * 0.34), gap = Math.min(P.w * 0.14, S * 0.2);
-      var apexP = P.y + P.h * 0.36;
+      joints(P.x, P.y, P.w, P.h, S * 0.07, 0.1, jointInk); diaperWall(0.3); ctx.restore(); // heavier plate coursing + diaper work
+      var wide = P.w > P.h * 1.15;
+      var lw2 = P.w * (wide ? 0.42 : 0.4), gap = P.w * (wide ? 0.1 : 0.13);
+      var apexP = P.y + P.h * (wide ? 0.2 : 0.34);
       [-1, 1].forEach(function (sgn) {
         var gx0 = cx + sgn * gap / 2 + (sgn < 0 ? -lw2 : 0);
-        var g = archGeom(gx0, gx0 + lw2, apexP, sillY - stoneT * 1.7, 0.85);
+        var g = archGeom(gx0, gx0 + lw2, apexP, sillY - stoneT * 0.4, 0.85);
         drawLancet(g, sgn < 0 ? 0 : 0, { style: 'diamonds', hood: false, frameT: stoneT * 1.5 });
       });
-      colonnette(cx, apexP + lw2 * 0.85, sillY - stoneT * 1.7, gap * 0.55);
-      var rTop = Math.min(P.w * 0.155, P.h * 0.16, S * 0.17);
-      foil(cx, P.y + rTop + S * 0.05, rTop, 2, { ringT: stoneT * 1.25, petals: 8 });
+      colonnette(cx, apexP + lw2 * 0.85, sillY - stoneT * 0.4, gap * 0.55);
+      var rTop = wide ? Math.min(P.w * 0.115, P.h * 0.32) : Math.min(P.w * 0.19, P.h * 0.19, S * 0.21);
+      foil(cx, P.y + rTop * (wide ? 0.82 : 0.92), rTop, 2, { ringT: stoneT * 1.25, petals: 8 });
       [-1, 1].forEach(function (sgn) {
-        var tx = cx + sgn * (gap / 2 + lw2 / 2), tr = Math.min(S * 0.04, P.w * 0.05);
-        foilHeart(tx, P.y + S * 0.075, tr, 3);
-        var sr = Math.min(S * 0.032, P.w * 0.04);
-        foil(cx + sgn * (P.w / 2 - S * 0.075), P.y + P.h * 0.42, sr, 4, { ringT: stoneT * 0.6 });
+        var tx = cx + sgn * (gap / 2 + lw2 / 2), tr = Math.min(S * 0.055, P.w * 0.065);
+        foilHeart(tx, S * 0.07, tr, 3);
+        var sr = Math.min(S * 0.045, P.w * 0.055);
+        foil(cx + sgn * (P.w / 2 - S * 0.01), P.y + P.h * 0.42, sr, 4, { ringT: stoneT * 0.6 });
       });
       lightsTrait = plural(counts.foils + 2, 'Foil') + ' · ' + plural(counts.lancets, 'Lancet');
     }
@@ -613,8 +676,8 @@
       var pl2 = platePanel(P.x, P.y, P.w, P.h);
       var nn = fam.id === 'seven-sisters' ? 7 : (P.w / P.h > 1.22 ? 7 : 5);
       var grad = fam.id === 'apse-lights' ? P.h * 0.038 : 0;
-      var apexA = pl2.y + S * 0.055 + (nn - 1) / 2 * grad;
-      var gsA = lancetRow(pl2.x + stoneT * 0.6, pl2.x + pl2.w - stoneT * 0.6, apexA, sillY - stoneT * 1.6, nn,
+      var apexA = pl2.y + S * 0.02 + (nn - 1) / 2 * grad;
+      var gsA = lancetRow(pl2.x - stoneT, pl2.x + pl2.w + stoneT, apexA, sillY - stoneT * 0.4, nn,
         { idx0: 0, graduate: grad, mullion: stoneT * (nn === 7 ? 1.15 : 1.5), style: fam.id === 'seven-sisters' && glazing === 'grid' ? 'bands' : glazing });
       headFoils(gsA, null, 0, false);
       lightsTrait = plural(counts.lancets, 'Lancet') + ' · ' + plural(counts.foils, 'Foil');
@@ -628,7 +691,7 @@
         if (row > 0) { // stone string course between tiers
           stoneFill(function () { rectPath(ctx, pl3.x - stoneT, ry - stoneT * 0.55, pl3.w + stoneT * 2, stoneT * 1.1); }, 0.2);
         }
-        var gsC = lancetRow(pl3.x + stoneT * 0.6, pl3.x + pl3.w - stoneT * 0.6, ry + bandH, ry + cellH - stoneT * 0.7, colsN,
+        var gsC = lancetRow(pl3.x - stoneT, pl3.x + pl3.w + stoneT, ry + bandH, ry + cellH - stoneT * 0.4, colsN,
           { idx0: row, style: 'bands', hood: false, frameT: stoneT * 0.75, mullion: stoneT * 1.35, k: 0.55 });
         // small foils in the spandrel band between arch heads
         for (q = 0; q < gsC.length - 1; q++) {
@@ -639,7 +702,7 @@
       lightsTrait = plural(counts.lancets, 'Arch') + ' · ' + plural(rowsN, 'Tier');
     }
     else if (fam.id === 'tympanum') {
-      var R2 = Math.min(P.w / 2, P.h * 0.47), cy2 = P.y + R2, t2 = Math.max(S * 0.02, R2 * 0.055), Rin2 = R2 - t2;
+      var R2 = Math.min(P.w * 0.57, P.h * 0.52), cy2 = P.y + R2 * 0.96, t2 = Math.max(S * 0.02, R2 * 0.055), Rin2 = R2 - t2;
       stoneFill(function () { ctx.beginPath(); ctx.arc(cx, cy2, R2, PI, TAU); ctx.closePath(); }, 0.06);
       var nFo2 = rng() < 0.5 ? 7 : 9, sinH2 = Math.sin(PI / (2 * nFo2));
       var Rc2 = Rin2 / (1 + sinH2), rf2 = Rin2 * sinH2 / (1 + sinH2), innerE2 = Rc2 - rf2, hub2 = innerE2 * 0.58;
@@ -681,23 +744,23 @@
       }
       stoneStroke(function () { ctx.beginPath(); ctx.arc(cx, cy2, R2 - t2 / 2, PI, TAU); }, t2);
       // lintel with a row of small roundels, then twin door lights
-      var lintelH = S * 0.052;
-      stoneFill(function () { rectPath(ctx, cx - R2, cy2, R2 * 2, lintelH); }, 0.14);
-      ctx.save(); rectPath(ctx, cx - R2, cy2, R2 * 2, lintelH); ctx.clip();
-      joints(cx - R2, cy2, R2 * 2, lintelH, lintelH, 0.22, jointInk); ctx.restore();
-      var nRound = Math.max(5, Math.round(R2 * 2 / (S * 0.11)));
+      var lintelH = S * 0.055, lintelW = Math.max(R2 * 2, P.w);
+      stoneFill(function () { rectPath(ctx, cx - lintelW / 2, cy2, lintelW, lintelH); }, 0.14);
+      ctx.save(); rectPath(ctx, cx - lintelW / 2, cy2, lintelW, lintelH); ctx.clip();
+      joints(cx - lintelW / 2, cy2, lintelW, lintelH, lintelH, 0.22, jointInk); ctx.restore();
+      var nRound = Math.max(5, Math.round(lintelW / (S * 0.11)));
       for (q = 0; q < nRound; q++) {
-        var rx = cx - R2 + (q + 0.5) * R2 * 2 / nRound;
+        var rx = cx - lintelW / 2 + (q + 0.5) * lintelW / nRound;
         pane(function () { circlePath(ctx, rx, cy2 + lintelH / 2, lintelH * 0.3); }, mirrorIdx(q, nRound) + 1, rx, cy2 + lintelH / 2, lintelH * 0.3);
       }
-      var doorW = R2 * 0.78, doorApex = cy2 + lintelH + S * 0.025;
+      var doorW = R2 * 2 > P.w * 0.82 ? P.w * 0.46 : R2 * 0.82, doorApex = cy2 + lintelH + S * 0.02;
       var gsD = lancetRow(cx - doorW - stoneT * 0.8, cx + doorW + stoneT * 0.8, doorApex, sillY - stoneT * 0.4, 2, { idx0: 0, style: 'diamonds', k: 0.7 });
       headFoils(gsD, null, 0, false);
       flankLights(cx, R2 * 2);
       lightsTrait = plural(counts.foils, 'Foil') + ' · ' + plural(counts.lancets, 'Lancet');
     }
     else { // broken-arch: one great light, right half slipped along a seeded crack
-      var bw3 = Math.min(P.w, P.h * 0.94);
+      var bw3 = Math.min(P.w, P.h * 1.28);
       var seed = Math.floor(rng() * 1e9);
       var crack = [], nSeg = 9, wander = 0;
       for (q = 0; q <= nSeg; q++) {
@@ -724,18 +787,19 @@
       crack.forEach(function (pt) { ctx.lineTo(pt[0], pt[1]); });
       ctx.lineTo(W + 4, H + 4); ctx.closePath(); ctx.clip(); ctx.translate(slipX, slipY); scene(mulberry(seed)); ctx.restore();
       counts = savedCounts; counts.lancets = 1; counts.foils = 3;
+      flankLights(cx, bw3); counts.lancets = 1; counts.foils = 3;
       // the crack itself, and a missing pane where the glass has gone
       ctx.strokeStyle = lead; ctx.lineWidth = leadW * 1.7; ctx.beginPath();
       crack.forEach(function (pt, ci) { ctx[ci ? 'lineTo' : 'moveTo'](pt[0] + slipX / 2, pt[1]); }); ctx.stroke();
       ctx.globalAlpha = 0.32; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1, leadW * 0.7); ctx.beginPath();
       crack.forEach(function (pt, ci) { ctx[ci ? 'lineTo' : 'moveTo'](pt[0] + slipX / 2 + leadW * 1.6, pt[1]); }); ctx.stroke(); ctx.globalAlpha = 1;
-      var holeC = crack[4], holeR = S * 0.055, hole = [];
+      var holeC = crack[4], holeR = S * 0.04, hole = [];
       for (q = 0; q < 9; q++) { var ha = q * TAU / 9, hr = holeR * rng.range(0.55, 1.15); hole.push([holeC[0] + Math.cos(ha) * hr, holeC[1] + Math.sin(ha) * hr * 1.25]); }
       ctx.beginPath(); hole.forEach(function (pt, ci) { ctx[ci ? 'lineTo' : 'moveTo'](pt[0], pt[1]); }); ctx.closePath();
       ctx.fillStyle = darkest.hex; ctx.fill(); ctx.strokeStyle = lead; ctx.lineWidth = leadW * 1.4; ctx.stroke();
       // fallen shards and stone on the sill
       for (q = 0; q < 5; q++) {
-        var sx = cx + rng.range(-bw3 * 0.3, bw3 * 0.34), sy = sillY - rng.range(S * 0.008, S * 0.02), ss = S * rng.range(0.02, 0.04), sa = rng() * TAU;
+        var sx = cx + rng.range(-bw3 * 0.3, bw3 * 0.34), sy = H - rng.range(S * 0.012, S * 0.035), ss = S * rng.range(0.02, 0.04), sa = rng() * TAU;
         ctx.beginPath();
         for (var v = 0; v < 3; v++) { var va = sa + v * TAU / 3; ctx[v ? 'lineTo' : 'moveTo'](sx + Math.cos(va) * ss, sy + Math.sin(va) * ss * 0.45); }
         ctx.closePath(); ctx.fillStyle = q < 3 ? paneCol(q + 1) : stone; ctx.fill(); ctx.strokeStyle = lead; ctx.lineWidth = leadW; ctx.stroke();
@@ -743,19 +807,14 @@
       lightsTrait = '1 Lancet · Fractured';
     }
 
-    /* ---- sill ledge ---- */
-    ctx.globalAlpha = 0.22; ctx.fillStyle = '#000000'; ctx.fillRect(P.x - S * 0.02, sillY + S * 0.03, P.w + S * 0.04, S * 0.014); ctx.globalAlpha = 1;
-    stoneFill(function () { rectPath(ctx, P.x - S * 0.025, sillY, P.w + S * 0.05, S * 0.03); }, 0.1);
-    ctx.globalAlpha = 0.35; ctx.fillStyle = '#ffffff'; ctx.fillRect(P.x - S * 0.025, sillY, P.w + S * 0.05, Math.max(1, S * 0.004)); ctx.globalAlpha = 1;
-    ctx.strokeStyle = lead; ctx.lineWidth = Math.max(1, leadW * 0.8);
-    ctx.strokeRect(P.x - S * 0.025, sillY, P.w + S * 0.05, S * 0.03);
-
-    /* ---- printer's colour key strip + registration mark in the bottom margin ---- */
-    var swW = S * 0.034, swH = S * 0.017, kx = M, ky = H - S * 0.052;
+    /* ---- printer's colour key + registration mark: small overlay ON the artwork ---- */
+    var swW = S * 0.03, swH = S * 0.015, kx = S * 0.014, ky = H - S * 0.032;
+    ctx.globalAlpha = 0.55; ctx.fillStyle = darkest.hex;
+    ctx.fillRect(kx - S * 0.006, ky - S * 0.006, swW * 5 + S * 0.012, swH + S * 0.012); ctx.globalAlpha = 1;
     palette.forEach(function (hex, ci) { ctx.fillStyle = hex; ctx.fillRect(Math.round(kx + ci * swW), Math.round(ky), Math.ceil(swW), Math.round(swH)); });
     ctx.strokeStyle = jointInk; ctx.lineWidth = Math.max(1, S * 0.0014);
     ctx.strokeRect(Math.round(kx) - 0.5, Math.round(ky) - 0.5, Math.round(swW * 5) + 1, Math.round(swH) + 1);
-    var rgx = W - M - S * 0.014, rgy = ky + swH / 2, rgr = S * 0.011;
+    var rgx = W - S * 0.028, rgy = ky + swH / 2, rgr = S * 0.011;
     ctx.beginPath(); ctx.arc(rgx, rgy, rgr, 0, TAU); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(rgx - rgr * 1.5, rgy); ctx.lineTo(rgx + rgr * 1.5, rgy);
     ctx.moveTo(rgx, rgy - rgr * 1.5); ctx.lineTo(rgx, rgy + rgr * 1.5); ctx.stroke();

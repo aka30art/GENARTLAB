@@ -1,13 +1,17 @@
 // DIATOMA — microscopy specimen plates of diatoms and radiolaria, GENARTLAB engine (15 Dec 2026).
 //
-// Biological morphogenesis / natural-history engraving: a monumental hero frustule centred on a specimen plate —
-// centric discs with exact radial ribs, concentric rings and areolae (pore) rows; pennate valves with a central
-// raphe, nodules and transverse striae; radiolarian lattice shells with radial beams; triangle, crescent and star
-// forms; chain colonies with setae; girdle (side) views; twin valves; sieve plates of hexagonal areolae; spined
-// spheres; and fossil beds of smaller specimens in sediment strata. Fine engraved detail (hairline ribs, stippled
-// pores, hatch relief on one side), satellite specimens at the corners for scale, and plate furniture: double plate
-// border with corner diamonds and index ticks, a microscope reticle ring, scale bar, plate caption and a printer's
-// colour key in the bottom margin. Grounds are seeded Paper Plate / Obsidian Field / Chroma Field. Colour roles
+// Biological morphogenesis / natural-history engraving, full-canvas: the specimen plate is the whole frame —
+// a monumental hero frustule scaled up and cropped by the edges, over a worked engraved field (sediment strata,
+// diagonal hatch, areolae pore dots, expanded microscope reticle rings and crosshair) that reaches every edge,
+// with smaller satellite specimens cropped at the corners and long-edge midpoints. Centric discs with exact radial
+// ribs, concentric rings and areolae (pore) rows; pennate valves (hero flanked by two cropped valves) with a
+// central raphe, nodules and transverse striae; radiolarian lattice shells with radial beams; triangle, crescent
+// and star forms; chain colonies with setae; girdle (side) views; twin valves; sieve plates of hexagonal areolae;
+// spined spheres; and fossil beds of specimens cropped by the frame in sediment strata. Fine engraved detail
+// (hairline ribs, stippled pores, hatch relief on one side) and plate furniture as an overlay on the artwork:
+// ruler index ticks flush to all four edges, corner diamonds, and a bottom-edge caption plaque, scale bar and
+// printer's colour key — no margin frame, no reserved bands. Grounds are seeded Paper Plate / Obsidian Field /
+// Chroma Field. Colour roles
 // (ground, ink, shell, pore accent, rim accent) are assigned so all five palette colours carry real area, and
 // accent assignment follows the organism's symmetry (rotational sectors, mirrored striae, palindromic chain cells).
 // ±2-level mono print grain. Traits (exactly 4): Family, Palette, Ground, Specimen (counted ribs / pores / spines).
@@ -437,8 +441,8 @@
     centres.forEach(function (c) {
       [-1, 1].forEach(function (sx) { [-1, 1].forEach(function (sy) {
         var bx = c.x + sx * cellW * 0.42, by = c.y + sy * cellH * 0.46;
-        var ex = bx + sx * 0.035, ey = by + sy * 0.15;
-        setae.push([bx, by, ex, ey]); tips.push([ex, ey, 0.0038]);
+        var ex = bx + sx * 0.045, ey = by + sy * cellH * 0.36;
+        setae.push([bx, by, ex, ey]); tips.push([ex, ey, 0.0048]);
       }); });
     });
     segStroke(D, setae, r.Ink, 0.0018, 0.8);
@@ -460,9 +464,9 @@
       for (j = 0; j < 5; j++) {
         var sx2 = -w * 0.32 + w * 0.16 * j;
         striae.push([sx2, -h * 0.44, sx2, h * 0.44]);
-        [-0.4, -0.27, -0.135, 0, 0.135, 0.27, 0.4].forEach(function (f) { pore(D, dots, sx2 + w * 0.08, h * f, 0.0046); });
+        [-0.4, -0.27, -0.135, 0, 0.135, 0.27, 0.4].forEach(function (f) { pore(D, dots, sx2 + w * 0.08, h * f, 0.0058); });
       }
-      segStroke(D, striae, r.Ink, 0.001, 0.45);
+      segStroke(D, striae, r.Ink, 0.0012, 0.58);
       dotFill(D, dots, rim === r.B ? r.A : r.B);
       diamond(D, 0, 0, 0.012, rim);
       rrectPath(ctx, -w / 2, -h / 2, w, h, cr); ctx.strokeStyle = r.Ink; ctx.lineWidth = lw(D, 0.0026); ctx.stroke();
@@ -493,8 +497,10 @@
     // valve bands top/bottom, girdle bands between
     ctx.fillStyle = r.B; ctx.fillRect(-len / 2, -h / 2 - 0.02, len, h * 0.17); ctx.fillRect(-len / 2, h * 0.33, len, h * 0.19);
     ctx.globalAlpha = 0.55; ctx.fillStyle = r.A; ctx.fillRect(-len / 2, -h * 0.11, len, h * 0.22); ctx.globalAlpha = 1;
-    var bandLines = [];
+    var bandLines = [], fineLines = [];
     [-0.33, -0.11, 0.11, 0.33].forEach(function (f) { bandLines.push([-len / 2, h * f, len / 2, h * f]); });
+    [-0.44, -0.22, 0, 0.22, 0.44].forEach(function (f) { fineLines.push([-len / 2, h * f, len / 2, h * f]); });
+    segStroke(D, fineLines, r.Ink, 0.0011, 0.35);
     segStroke(D, bandLines, r.Ink, 0.0016, 0.75);
     // vertical ribs, symmetric about the centre, every fourth stronger
     var ribSegs = [], strongSegs = [], dotsA = [], dotsB = [];
@@ -502,17 +508,20 @@
       var x = -len * 0.47 + len * 0.94 * i / (ribs - 1);
       (i % 4 === 0 ? strongSegs : ribSegs).push([x, -h * 0.52, x, h * 0.52]);
       var rank = Math.round(Math.abs(i - (ribs - 1) / 2));
-      [-0.415, -0.3, -0.165, 0, 0.165, 0.3, 0.415].forEach(function (f) {
-        pore(D, rank % 4 === 0 ? dotsB : dotsA, x + len * 0.47 / ribs, h * f, 0.0048);
+      [-0.465, -0.415, -0.3, -0.165, 0, 0.165, 0.3, 0.415, 0.465].forEach(function (f) {
+        pore(D, rank % 4 === 0 ? dotsB : dotsA, x + len * 0.47 / ribs, h * f, 0.006);
       });
     }
-    segStroke(D, ribSegs, r.Ink, 0.001, 0.5);
-    segStroke(D, strongSegs, r.Ink, 0.0018, 0.8);
+    segStroke(D, ribSegs, r.Ink, 0.0013, 0.62);
+    segStroke(D, strongSegs, r.Ink, 0.0022, 0.9);
     dotFill(D, dotsA, r.A); dotFill(D, dotsB, r.B);
-    // hatch relief in the lower valve band
+    // hatch relief in both valve bands, mirrored
     var hatch = [];
-    for (var hx = -len / 2; hx < len / 2; hx += 0.02) hatch.push([hx, h * 0.36, hx + h * 0.14, h * 0.52]);
-    segStroke(D, hatch, r.Ink, 0.001, 0.16);
+    for (var hx = -len / 2; hx < len / 2; hx += 0.02) {
+      hatch.push([hx, h * 0.36, hx + h * 0.14, h * 0.52]);
+      hatch.push([hx, -h * 0.36, hx + h * 0.14, -h * 0.52]);
+    }
+    segStroke(D, hatch, r.Ink, 0.0012, 0.22);
     ctx.restore();
     // end caps + central nodules
     [-1, 1].forEach(function (sd) {
@@ -531,57 +540,61 @@
       drawPennate(D, cellLen, cellWid, { striaePos: 13, detail: false, swap: i % 2 === 1 });
       ctx.restore();
     }
-    fillCircle(D, 0, 0, 0.085, r.B); ring(D, 0, 0, 0.085, r.Ink, 0.0024, 0.9);
+    var hub = cellLen * 0.2;
+    fillCircle(D, 0, 0, hub, r.B); ring(D, 0, 0, hub, r.Ink, 0.0024, 0.9);
     var dots = [];
-    for (i = 0; i < cells; i++) { var th = rot + (i + 0.5) / cells * TAU; pore(D, dots, Math.cos(th) * 0.058, Math.sin(th) * 0.058, 0.006); }
+    for (i = 0; i < cells; i++) { var th = rot + (i + 0.5) / cells * TAU; pore(D, dots, Math.cos(th) * hub * 0.68, Math.sin(th) * hub * 0.68, 0.007); }
     dotFill(D, dots, r.A);
-    fillCircle(D, 0, 0, 0.032, r.A); ring(D, 0, 0, 0.032, r.Ink, 0.0014, 0.85);
+    fillCircle(D, 0, 0, hub * 0.38, r.A); ring(D, 0, 0, hub * 0.38, r.Ink, 0.0014, 0.85);
   }
 
   /* ---------- fossil bed: smaller specimens in sediment strata, Poisson-ish placement ---------- */
   function drawFossilBed(D, rng) {
     var ctx = D.ctx, r = D.R, PW = D.PW, PH = D.PH, i;
-    // sediment strata: wavy bands across the plate
-    var bandH = 0.105, bi = 0;
-    for (var y0 = 0.02; y0 < PH; y0 += bandH, bi++) {
+    // sediment strata: wavy bands across the whole frame
+    var bandH = 0.13, bi = 0;
+    for (var y0 = -bandH; y0 < PH + bandH; y0 += bandH, bi++) {
       ctx.beginPath(); ctx.moveTo(0, y0 * D.S);
-      for (var x = 0; x <= PW; x += 0.06) ctx.lineTo(x * D.S, (y0 + Math.sin(x * 4.1 + bi * 1.7) * 0.008) * D.S);
+      for (var x = 0; x <= PW + 0.06; x += 0.06) ctx.lineTo(x * D.S, (y0 + Math.sin(x * 4.1 + bi * 1.7) * 0.01) * D.S);
       ctx.lineTo(PW * D.S, (y0 + bandH) * D.S); ctx.lineTo(0, (y0 + bandH) * D.S); ctx.closePath();
-      ctx.globalAlpha = bi % 2 ? 0.095 : 0.06; ctx.fillStyle = bi % 3 === 0 ? r.A : bi % 3 === 1 ? r.Ink : r.B; ctx.fill();
+      ctx.globalAlpha = bi % 2 ? 0.15 : 0.09; ctx.fillStyle = bi % 3 === 0 ? r.A : bi % 3 === 1 ? r.Ink : r.B; ctx.fill();
     }
     ctx.globalAlpha = 1;
-    // placement: one larger specimen near the centre, the rest kept apart by a minimum distance
-    var target = PW > 1.3 || PH > 1.3 ? 12 : 10, placed = [], tries = 0;
-    placed.push({ x: PW / 2 + rng.range(-0.06, 0.06), y: PH / 2 + rng.range(-0.05, 0.05), rad: 0.155 });
-    while (placed.length < target && tries++ < 1400) {
-      var rad = rng.range(0.07, 0.13), cx = rng.range(0.1 + rad * 0.6, PW - 0.1 - rad * 0.6), cy = rng.range(0.09 + rad * 0.6, PH - 0.11 - rad * 0.6), ok = true;
-      for (i = 0; i < placed.length && ok; i++) if (Math.hypot(placed[i].x - cx, placed[i].y - cy) < (placed[i].rad + rad) * 1.25) ok = false;
-      if (ok) placed.push({ x: cx, y: cy, rad: rad });
+    // jittered grid of specimens filling the frame; edge and corner specimens are cropped by it.
+    // One larger specimen near the centre. Slight overlaps read as a fossil bed, drawn in grid order.
+    var cols = Math.max(3, Math.round(PW / 0.36)), rows = Math.max(3, Math.round(PH / 0.36));
+    var placed = [], ci = Math.floor(cols / 2), ri = Math.floor(rows / 2);
+    for (var gy = 0; gy < rows; gy++) for (var gx = 0; gx < cols; gx++) {
+      var centre = gx === ci && gy === ri;
+      placed.push({
+        x: (gx + 0.5) * PW / cols + rng.range(-0.045, 0.045),
+        y: (gy + 0.5) * PH / rows + rng.range(-0.045, 0.045),
+        rad: centre ? rng.range(0.19, 0.215) : rng.range(0.135, 0.185), centre: centre
+      });
     }
     var kinds = ['centric', 'pennate', 'triangle', 'centric', 'pennate', 'crescent', 'centric', 'triangle', 'pennate', 'centric', 'pennate', 'triangle'];
+    var k0 = Math.floor(rng() * kinds.length);
     placed.forEach(function (p, idx) {
-      var kind = kinds[idx % kinds.length], ang = rng.range(0, TAU), swap = idx % 2 === 1;
-      if (kind === 'centric') place(D, p.x, p.y, 0, function () { drawCentric(D, p.rad, { ribs: 28, rows: 6, detail: false, swap: swap, spines: idx === 0 ? 14 : 0, spineLen: p.rad * 0.12 }); });
-      else if (kind === 'pennate') place(D, p.x, p.y, ang, function () { drawPennate(D, p.rad * 2.2, p.rad * 0.95, { striaePos: 18, detail: false, swap: swap }); });
+      var kind = p.centre ? 'centric' : kinds[(k0 + idx) % kinds.length], ang = rng.range(0, TAU), swap = idx % 2 === 1;
+      if (kind === 'centric') place(D, p.x, p.y, 0, function () { drawCentric(D, p.rad, { ribs: 28, rows: 6, detail: false, swap: swap, spines: p.centre ? 14 : 0, spineLen: p.rad * 0.12 }); });
+      else if (kind === 'pennate') place(D, p.x, p.y, ang, function () { drawPennate(D, p.rad * 2.3, p.rad * 1.0, { striaePos: 18, detail: false, swap: swap }); });
       else if (kind === 'triangle') place(D, p.x, p.y, ang, function () { drawTriangle(D, p.rad, { ribs: 27, detail: false, swap: swap }); });
-      else place(D, p.x, p.y, ang, function () { drawCrescent(D, p.rad, { ribs: 21, detail: false, swap: swap }); });
+      else place(D, p.x, p.y, ang, function () { drawCrescent(D, p.rad * 1.1, { ribs: 21, detail: false, swap: swap }); });
     });
-    // shell fragments: arc shards with rib ticks, kept clear of the specimens
+    // shell fragments: arc shards with rib ticks, anywhere including cropped at the edges
     D.counting = false;
-    var frags = 0; tries = 0;
-    while (frags < 5 && tries++ < 300) {
-      var fx = rng.range(0.09, PW - 0.09), fy = rng.range(0.09, PH - 0.12), fr2 = rng.range(0.035, 0.06), ok2 = true;
-      for (i = 0; i < placed.length && ok2; i++) if (Math.hypot(placed[i].x - fx, placed[i].y - fy) < placed[i].rad + fr2 + 0.03) ok2 = false;
-      if (!ok2) continue;
+    for (var frags = 0; frags < 9; frags++) {
+      var fx = rng.range(0, PW), fy = rng.range(0, PH), fr2 = rng.range(0.04, 0.075);
       var a0 = rng.range(0, TAU), sweep = rng.range(1.4, 2.4);
-      place(D, fx, fy, 0, function () {
-        ctx.beginPath(); ctx.arc(0, 0, fr2, a0, a0 + sweep);
-        ctx.globalAlpha = 0.9; ctx.strokeStyle = frags % 2 ? r.A : r.B; ctx.lineWidth = 0.009; ctx.stroke(); ctx.globalAlpha = 1;
-        var ticks = [];
-        for (var k = 0; k <= 6; k++) { var th = a0 + sweep * k / 6; ticks.push([Math.cos(th) * (fr2 - 0.008), Math.sin(th) * (fr2 - 0.008), Math.cos(th) * (fr2 + 0.008), Math.sin(th) * (fr2 + 0.008)]); }
-        segStroke(D, ticks, r.Ink, 0.0012, 0.7);
-      });
-      frags++;
+      (function (fx, fy, fr2, a0, sweep, frags) {
+        place(D, fx, fy, 0, function () {
+          ctx.beginPath(); ctx.arc(0, 0, fr2, a0, a0 + sweep);
+          ctx.globalAlpha = 0.9; ctx.strokeStyle = frags % 2 ? r.A : r.B; ctx.lineWidth = 0.011; ctx.stroke(); ctx.globalAlpha = 1;
+          var ticks = [];
+          for (var k = 0; k <= 6; k++) { var th = a0 + sweep * k / 6; ticks.push([Math.cos(th) * (fr2 - 0.01), Math.sin(th) * (fr2 - 0.01), Math.cos(th) * (fr2 + 0.01), Math.sin(th) * (fr2 + 0.01)]); }
+          segStroke(D, ticks, r.Ink, 0.0014, 0.7);
+        });
+      })(fx, fy, fr2, a0, sweep, frags);
     }
     D.counting = true;
     return placed.length;
@@ -591,88 +604,120 @@
   function drawGround(D, rng) {
     var ctx = D.ctx, r = D.R, W = D.W, H = D.H, S = D.S, PW = D.PW, PH = D.PH, i;
     ctx.fillStyle = r.G; ctx.fillRect(0, 0, W, H);
-    if (r.mode === 'Paper Plate') { // faint ruled plate paper
-      ctx.beginPath();
-      for (var y = 0.055; y < PH; y += 0.055) { ctx.moveTo(0, y * S); ctx.lineTo(W, y * S); }
-      ctx.globalAlpha = 0.05; ctx.strokeStyle = r.Ink; ctx.lineWidth = Math.max(1, S * 0.001); ctx.stroke(); ctx.globalAlpha = 1;
-    } else if (r.mode === 'Chroma Field') { // broad tonal rings behind the specimen
-      for (var f = 0.2; f < 0.85; f += 0.09) { ctx.beginPath(); ctx.arc(W / 2, H / 2, S * f, 0, TAU); ctx.globalAlpha = 0.055; ctx.strokeStyle = r.Ink; ctx.lineWidth = S * 0.02; ctx.stroke(); }
+    // sediment strata: tonal bands running the full width, edge to edge
+    var bandH = 0.115, bi = 0, sAlpha = r.mode === 'Obsidian Field' ? 0.16 : 0.11;
+    for (var y0 = -bandH; y0 < PH + bandH; y0 += bandH, bi++) {
+      ctx.beginPath(); ctx.moveTo(0, y0 * S);
+      for (var x = 0; x <= PW + 0.06; x += 0.06) ctx.lineTo(x * S, (y0 + Math.sin(x * 4.1 + bi * 1.7) * 0.009) * S);
+      ctx.lineTo(W, (y0 + bandH) * S); ctx.lineTo(0, (y0 + bandH) * S); ctx.closePath();
+      ctx.globalAlpha = bi % 2 ? sAlpha : sAlpha * 0.55;
+      ctx.fillStyle = bi % 3 === 0 ? r.A : bi % 3 === 1 ? r.Ink : r.B; ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (r.mode === 'Chroma Field') { // broad tonal rings behind the specimen, past the frame
+      for (var f = 0.2; f < 1.1; f += 0.09) { ctx.beginPath(); ctx.arc(W / 2, H / 2, S * f, 0, TAU); ctx.globalAlpha = 0.055; ctx.strokeStyle = r.Ink; ctx.lineWidth = S * 0.02; ctx.stroke(); }
       ctx.globalAlpha = 1;
     }
+    // engraved diagonal hatch over the whole plate, corner to corner
+    ctx.beginPath();
+    for (var d = -PH; d < PW; d += 0.045) { ctx.moveTo(d * S, 0); ctx.lineTo((d + PH) * S, H); }
+    ctx.globalAlpha = r.mode === 'Paper Plate' ? 0.17 : 0.22; ctx.strokeStyle = r.Ink;
+    ctx.lineWidth = Math.max(1, S * 0.0042); ctx.stroke(); ctx.globalAlpha = 1;
+    // areolae pore-dot field on an offset grid, reaching every edge
+    var dotsA = [], dotsB = [], row = 0;
+    for (var gy = 0.045; gy < PH; gy += 0.09, row++)
+      for (var gx = 0.045 + (row % 2 ? 0.045 : 0); gx < PW; gx += 0.09)
+        (row % 2 ? dotsB : dotsA).push([gx, gy, 0.0062]);
+    place(D, 0, 0, 0, function () { dotFill(D, dotsA, r.A, 0.38); dotFill(D, dotsB, r.B, 0.38); });
     // sediment / dust stipple
     var stip = [[], [], []];
-    for (i = 0; i < 460; i++) stip[i % 3].push([rng() * PW, rng() * PH, rng.range(0.0011, 0.0027)]);
+    for (i = 0; i < 700; i++) stip[i % 3].push([rng() * PW, rng() * PH, rng.range(0.0011, 0.0027)]);
     place(D, 0, 0, 0, function () {
-      dotFill(D, stip[0], r.Ink, r.mode === 'Obsidian Field' ? 0.3 : 0.09);
-      dotFill(D, stip[1], r.A, 0.12); dotFill(D, stip[2], r.B, 0.1);
+      dotFill(D, stip[0], r.Ink, r.mode === 'Obsidian Field' ? 0.3 : 0.12);
+      dotFill(D, stip[1], r.A, 0.16); dotFill(D, stip[2], r.B, 0.14);
     });
-    // microscope reticle: ring, ticks, crosshair hairlines (hero covers the centre)
-    var cx = PW / 2, cy = PH / 2;
+    // microscope reticle: concentric rings expanding past the frame, degree ticks, full crosshair
+    var cx = PW / 2, cy = PH / 2, diag = Math.hypot(PW, PH) / 2;
     place(D, cx, cy, 0, function () {
-      ring(D, 0, 0, 0.468, r.Ink, 0.0014, 0.3);
-      ring(D, 0, 0, 0.45, r.Ink, 0.0009, 0.16);
+      for (var rr = 0.18; rr < diag + 0.09; rr += 0.09) ring(D, 0, 0, rr, r.Ink, 0.0016, 0.17);
       var ticks = [];
-      for (i = 0; i < 72; i++) { var th = i / 72 * TAU, l = i % 18 === 0 ? 0.02 : i % 6 === 0 ? 0.013 : 0.007; ticks.push([Math.cos(th) * (0.468 - l), Math.sin(th) * (0.468 - l), Math.cos(th) * 0.468, Math.sin(th) * 0.468]); }
-      segStroke(D, ticks, r.Ink, 0.0011, 0.35);
+      for (i = 0; i < 72; i++) { var th = i / 72 * TAU, l = i % 18 === 0 ? 0.03 : i % 6 === 0 ? 0.02 : 0.011; ticks.push([Math.cos(th) * (0.63 - l), Math.sin(th) * (0.63 - l), Math.cos(th) * 0.63, Math.sin(th) * 0.63]); }
+      segStroke(D, ticks, r.Ink, 0.0014, 0.32);
     });
     ctx.beginPath();
-    ctx.moveTo(0.04 * S, cy * S); ctx.lineTo(W - 0.04 * S, cy * S);
-    ctx.moveTo(cx * S, 0.04 * S); ctx.lineTo(cx * S, H - 0.04 * S);
-    ctx.globalAlpha = 0.08; ctx.strokeStyle = r.Ink; ctx.lineWidth = Math.max(1, S * 0.001); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.moveTo(0, cy * S); ctx.lineTo(W, cy * S);
+    ctx.moveTo(cx * S, 0); ctx.lineTo(cx * S, H);
+    ctx.globalAlpha = 0.16; ctx.strokeStyle = r.Ink; ctx.lineWidth = Math.max(1, S * 0.0018); ctx.stroke(); ctx.globalAlpha = 1;
   }
 
   function drawFurniture(D, palette, rng) {
     var ctx = D.ctx, r = D.R, W = D.W, H = D.H, S = D.S, i;
-    // double plate border + corner diamonds + index ticks
-    ctx.globalAlpha = 0.55; ctx.strokeStyle = r.Ink; ctx.lineWidth = Math.max(1, S * 0.0016);
-    ctx.strokeRect(0.028 * S, 0.028 * S, W - 0.056 * S, H - 0.056 * S);
-    ctx.globalAlpha = 0.28; ctx.lineWidth = Math.max(1, S * 0.001);
-    ctx.strokeRect(0.037 * S, 0.037 * S, W - 0.074 * S, H - 0.074 * S);
-    ctx.globalAlpha = 1;
-    [[0.028, 0.028, r.A], [1, 0.028, r.B], [0.028, 1, r.B], [1, 1, r.A]].forEach(function (c) {
-      var x = c[0] === 1 ? W - 0.028 * S : c[0] * S, y = c[1] === 1 ? H - 0.028 * S : c[1] * S, d = 0.009 * S;
-      ctx.beginPath(); ctx.moveTo(x, y - d); ctx.lineTo(x + d * 0.72, y); ctx.lineTo(x, y + d); ctx.lineTo(x - d * 0.72, y); ctx.closePath();
-      ctx.fillStyle = c[2]; ctx.fill(); ctx.strokeStyle = r.Ink; ctx.lineWidth = Math.max(1, S * 0.001); ctx.stroke();
-    });
+    // microscope-stage ruler ticks flush to all four edges, over the artwork
     ctx.beginPath();
-    for (var x = 0.09; x * S < W - 0.05 * S; x += 0.05) { var l = Math.round(x / 0.05) % 5 === 0 ? 0.016 : 0.009; ctx.moveTo(x * S, 0.028 * S); ctx.lineTo(x * S, (0.028 + l) * S); }
-    for (var y = 0.09; y * S < H - 0.05 * S; y += 0.05) { var l2 = Math.round(y / 0.05) % 5 === 0 ? 0.016 : 0.009; ctx.moveTo(0.028 * S, y * S); ctx.lineTo((0.028 + l2) * S, y * S); }
-    ctx.globalAlpha = 0.45; ctx.strokeStyle = r.Ink; ctx.lineWidth = Math.max(1, S * 0.001); ctx.stroke(); ctx.globalAlpha = 1;
-    // scale bar (bottom-left margin) with ticks and label
-    var sbx = 0.045 * S, sby = H - 0.036 * S, sbw = 0.15 * S, sbh = Math.max(3, S * 0.008);
+    for (var x = 0.025; x * S < W; x += 0.05) {
+      var l = Math.round(x / 0.05) % 5 === 0 ? 0.062 : 0.04;
+      ctx.moveTo(x * S, 0); ctx.lineTo(x * S, l * S);
+      ctx.moveTo(x * S, H); ctx.lineTo(x * S, H - l * S);
+    }
+    for (var y = 0.025; y * S < H; y += 0.05) {
+      var l2 = Math.round(y / 0.05) % 5 === 0 ? 0.062 : 0.04;
+      ctx.moveTo(0, y * S); ctx.lineTo(l2 * S, y * S);
+      ctx.moveTo(W, y * S); ctx.lineTo(W - l2 * S, y * S);
+    }
+    ctx.globalAlpha = 0.5; ctx.strokeStyle = r.Ink; ctx.lineWidth = Math.max(1, S * 0.0035); ctx.stroke(); ctx.globalAlpha = 1;
+    // corner diamonds sitting on the frame corners
+    [[0.02, 0.02, r.A], [1, 0.02, r.B], [0.02, 1, r.B], [1, 1, r.A]].forEach(function (c) {
+      var x = c[0] === 1 ? W - 0.02 * S : c[0] * S, y = c[1] === 1 ? H - 0.02 * S : c[1] * S, d = 0.011 * S;
+      ctx.beginPath(); ctx.moveTo(x, y - d); ctx.lineTo(x + d * 0.72, y); ctx.lineTo(x, y + d); ctx.lineTo(x - d * 0.72, y); ctx.closePath();
+      ctx.fillStyle = c[2]; ctx.fill(); ctx.strokeStyle = r.Ink; ctx.lineWidth = Math.max(1, S * 0.0012); ctx.stroke();
+    });
+    // bottom-edge overlay plaque: scale bar left, caption centre, printer's key right — flush to the edge
+    var plH = 0.042 * S;
+    ctx.globalAlpha = 0.88; ctx.fillStyle = r.G; ctx.fillRect(0, H - plH, W, plH); ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.moveTo(0, H - plH); ctx.lineTo(W, H - plH);
+    ctx.globalAlpha = 0.65; ctx.strokeStyle = r.Ink; ctx.lineWidth = Math.max(1, S * 0.0018); ctx.stroke(); ctx.globalAlpha = 1;
+    var sbx = 0.022 * S, sby = H - 0.016 * S, sbw = 0.15 * S, sbh = Math.max(3, S * 0.009);
     for (i = 0; i < 5; i++) { ctx.fillStyle = i % 2 ? r.A : r.Ink; ctx.fillRect(sbx + sbw * i / 5, sby, sbw / 5, sbh); }
     ctx.strokeStyle = r.Ink; ctx.lineWidth = Math.max(1, S * 0.001); ctx.strokeRect(sbx, sby, sbw, sbh);
     ctx.beginPath();
-    for (i = 0; i <= 10; i++) { ctx.moveTo(sbx + sbw * i / 10, sby - (i % 5 === 0 ? 0.009 : 0.005) * S); ctx.lineTo(sbx + sbw * i / 10, sby); }
+    for (i = 0; i <= 10; i++) { ctx.moveTo(sbx + sbw * i / 10, sby - (i % 5 === 0 ? 0.008 : 0.0045) * S); ctx.lineTo(sbx + sbw * i / 10, sby); }
     ctx.globalAlpha = 0.7; ctx.stroke(); ctx.globalAlpha = 1;
     ctx.font = '600 ' + Math.max(9, Math.round(S * 0.0145)) + 'px Georgia, "Times New Roman", serif';
     ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillStyle = r.Ink;
-    ctx.fillText('10 \u00b5m', sbx, sby - 0.012 * S);
-    // plate caption (bottom centre)
+    ctx.fillText('10 \u00b5m', sbx, sby - 0.009 * S);
     var roman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][Math.floor(rng() * 12)];
     var fig = 1 + Math.floor(rng() * 24), mag = [200, 400, 600, 1000][Math.floor(rng() * 4)];
-    ctx.font = '600 ' + Math.max(10, Math.round(S * 0.0165)) + 'px Georgia, "Times New Roman", serif';
+    ctx.font = '600 ' + Math.max(10, Math.round(S * 0.017)) + 'px Georgia, "Times New Roman", serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    var cap = 'PL. ' + roman + '  \u00b7  FIG. ' + fig + '  \u00b7  \u00d7' + mag, capW = ctx.measureText(cap).width;
-    ctx.globalAlpha = 0.85; ctx.fillStyle = r.G;
-    ctx.fillRect(W / 2 - capW / 2 - S * 0.012, H - 0.032 * S - S * 0.013, capW + S * 0.024, S * 0.026);
-    ctx.globalAlpha = 1; ctx.fillStyle = r.Ink;
-    ctx.fillText(cap, W / 2, H - 0.032 * S);
-    // printer's colour key (bottom-right margin): every palette colour, in palette order
-    var swW = S * 0.03, swH = Math.max(4, S * 0.013), kx = W - 0.045 * S - swW * palette.length, ky = H - 0.039 * S;
+    ctx.fillText('PL. ' + roman + '  \u00b7  FIG. ' + fig + '  \u00b7  \u00d7' + mag, W / 2, H - plH / 2);
+    var swW = S * 0.03, swH = Math.max(4, S * 0.015), kx = W - 0.022 * S - swW * palette.length, ky = H - plH / 2 - swH / 2;
     palette.forEach(function (c, q) { ctx.fillStyle = c; ctx.fillRect(Math.round(kx + q * swW), Math.round(ky), Math.ceil(swW), Math.round(swH)); });
     ctx.strokeStyle = r.Ink; ctx.lineWidth = Math.max(1, S * 0.0012);
     ctx.strokeRect(Math.round(kx) - 0.5, Math.round(ky) - 0.5, Math.round(swW * palette.length) + 1, Math.round(swH) + 1);
   }
 
-  function satellites(D, rng) {
-    var PW = D.PW, PH = D.PH, extra = clamp((Math.max(PW, PH) - 1) * 0.12, 0, 0.05), diag = rng() < 0.5;
-    var ix = 0.105 + (PW >= PH ? extra : 0), iy = 0.105 + (PH > PW ? extra : 0);
-    var pos = diag ? [[ix, iy], [PW - ix, PH - iy]] : [[PW - ix, iy], [ix, PH - iy]];
+  /* smaller specimens cropped by the frame: four corners, plus the long-edge midpoints when asked.
+     Drawn under the hero, so the hero overlaps their inner edges; never counted in the Specimen trait. */
+  function fieldSpecimens(D, rng, withMid) {
+    var PW = D.PW, PH = D.PH, land = PW >= PH, k0 = Math.floor(rng() * 4);
+    var kinds = ['centric', 'pennate', 'triangle', 'crescent'];
     D.counting = false;
-    place(D, pos[0][0], pos[0][1], 0, function () { drawCentric(D, 0.056, { ribs: 24, rows: 5, detail: false }); });
-    var ang = Math.atan2(pos[1][1] - PH / 2, pos[1][0] - PW / 2);
-    place(D, pos[1][0], pos[1][1], ang, function () { drawPennate(D, 0.155, 0.056, { striaePos: 16, detail: false, swap: true }); });
+    function one(x, y, rad, kind, swap) {
+      var ang = Math.atan2(y - PH / 2, x - PW / 2);
+      if (kind === 'centric') place(D, x, y, 0, function () { drawCentric(D, rad, { ribs: 24, rows: 5, detail: false, swap: swap, spines: 12, spineLen: rad * 0.14 }); });
+      else if (kind === 'pennate') place(D, x, y, ang, function () { drawPennate(D, rad * 2.3, rad * 0.95, { striaePos: 16, detail: false, swap: swap }); });
+      else if (kind === 'triangle') place(D, x, y, ang, function () { drawTriangle(D, rad, { ribs: 27, detail: false, swap: swap }); });
+      else place(D, x, y, ang + PI, function () { drawCrescent(D, rad * 1.15, { ribs: 21, detail: false, swap: swap }); });
+    }
+    [[0, 0], [PW, 0], [PW, PH], [0, PH]].forEach(function (c, idx) {
+      one(c[0], c[1], rng.range(0.115, 0.145), kinds[(k0 + idx) % 4], idx % 2 === 1);
+    });
+    if (withMid) {
+      var mids = land ? [[0, PH / 2], [PW, PH / 2]] : [[PW / 2, 0], [PW / 2, PH]];
+      mids.forEach(function (c, idx) {
+        one(c[0], c[1], rng.range(0.16, 0.2), idx ? 'pennate' : 'centric', idx === 1);
+      });
+    }
     D.counting = true;
   }
 
@@ -690,36 +735,52 @@
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     drawGround(D, rng);
-    var withSatellites = true;
+    // field specimens under the hero: corners always, long-edge midpoints too except where the
+    // hero itself runs cropped along the long axis (pennate flankers, chain, girdle) or is the field (fossil)
+    var fieldMode = fam.id === 'fossil-bed' ? 'none'
+      : (fam.id === 'pennate-valve' || fam.id === 'chain-colony' || fam.id === 'girdle-view') ? 'corners' : 'mid';
+    if (fieldMode !== 'none') fieldSpecimens(D, rng, fieldMode === 'mid');
 
     if (fam.id === 'centric-disc') {
-      var Rc = rng.range(0.395, 0.415), ribsC = rng.pick([36, 40, 44, 48, 52, 56, 60]);
+      var Rc = rng.range(0.575, 0.605), ribsC = rng.pick([36, 40, 44, 48, 52, 56, 60]);
       place(D, cx, cy, rng.range(0, TAU), function () { drawCentric(D, Rc, { ribs: ribsC, rows: 11, spines: ribsC / 2, spineLen: Rc * rng.range(0.07, 0.1) }); });
       D.specText = function () { return ribsC + ' Ribs · ' + fmt(D.pores) + ' Pores · ' + (ribsC / 2) + ' Processes'; };
     } else if (fam.id === 'pennate-valve') {
-      var lenP = Math.min(longDim * 0.9, 1.42), widP = clamp(lenP * rng.range(0.3, 0.36), 0.28, 0.42), posP = rng.pick([36, 40, 44, 48]);
-      var striaeP = 0;
-      place(D, cx, cy, axis + rng.range(-0.07, 0.07), function () { striaeP = drawPennate(D, lenP, widP, { striaePos: posP }); });
+      var lenP = longDim * rng.range(1.04, 1.1), widP = rng.range(0.4, 0.46), posP = Math.round(rng.pick([36, 40, 44, 48]) * clamp(lenP, 1, 1.55));
+      var striaeP = 0, tiltP = rng.range(-0.05, 0.05);
+      // flanking valves first (not counted), cropped by the short-axis edges
+      D.counting = false;
+      [-1, 1].forEach(function (sd) {
+        var off = sd * rng.range(0.37, 0.4), along = -sd * rng.range(0.04, 0.1);
+        place(D, cx + (land ? along : off), cy + (land ? off : along), axis + tiltP + sd * 0.035, function () {
+          drawPennate(D, longDim * 0.98, rng.range(0.29, 0.33), { striaePos: 24, detail: false, swap: sd > 0 });
+        });
+      });
+      D.counting = true;
+      place(D, cx, cy, axis + tiltP, function () { striaeP = drawPennate(D, lenP, widP, { striaePos: posP }); });
       D.specText = function () { return striaeP + ' Striae · ' + fmt(D.pores) + ' Pores'; };
     } else if (fam.id === 'radiolarian') {
-      var Rr = rng.range(0.362, 0.376), beams = rng.pick([16, 20, 24]), spinesR = rng.pick([24, 30, 36]);
+      var Rr = rng.range(0.495, 0.515), beams = rng.pick([16, 20, 24]), spinesR = rng.pick([24, 30, 36]);
       place(D, cx, cy, rng.range(0, TAU), function () { drawRadiolarian(D, Rr, { beams: beams, spines: spinesR }); });
       D.specText = function () { return beams + ' Beams · 3 Shells · ' + fmt(D.pores) + ' Pores'; };
     } else if (fam.id === 'chain-colony') {
-      withSatellites = false;
-      var lenCh = Math.min(longDim * 0.88, 1.5), nCh = clamp(Math.round(lenCh / 0.19), 5, 9), cellH = rng.range(0.42, 0.48), bend = rng.range(0.02, 0.045) * (rng() < 0.5 ? 1 : -1), setae = 0;
+      var lenCh = longDim * rng.range(1.05, 1.12), nCh = clamp(Math.round(lenCh / 0.19), 5, 11), cellH = rng.range(0.62, 0.68), bend = rng.range(0.02, 0.045) * (rng() < 0.5 ? 1 : -1), setae = 0;
       place(D, cx, cy, axis, function () { setae = drawChain(D, lenCh, cellH, nCh, bend); });
       D.specText = function () { return nCh + ' Cells · ' + setae + ' Setae · ' + fmt(D.pores) + ' Pores'; };
     } else if (fam.id === 'triangle-form') {
-      var Rt = rng.range(0.4, 0.42), ribsT = rng.pick([36, 45, 54, 63]);
+      var Rt = rng.range(0.545, 0.575), ribsT = rng.pick([36, 45, 54, 63]);
       place(D, cx, cy + 0.012, rng.pick([0, TAU / 3, 2 * TAU / 3]) + rng.range(-0.05, 0.05), function () { drawTriangle(D, Rt, { ribs: ribsT }); });
       D.specText = function () { return ribsT + ' Ribs · ' + fmt(D.pores) + ' Pores · 3 Corner Processes'; };
     } else if (fam.id === 'crescent-form') {
-      var Rcr = rng.range(0.42, 0.435), ribsCr = rng.pick([33, 37, 41]);
-      place(D, cx - (land ? Rcr * 0.22 : 0), cy - (land ? 0 : Rcr * 0.22), land ? 0 : PI / 2, function () { drawCrescent(D, Rcr, { ribs: ribsCr }); });
+      var Rcr = rng.range(0.6, 0.63), ribsCr = rng.pick([33, 37, 41]);
+      place(D, cx + (land ? Rcr * 0.2 : 0), cy + (land ? 0 : Rcr * 0.2), land ? 0 : PI / 2, function () { drawCrescent(D, Rcr, { ribs: ribsCr }); });
+      // smaller companion crescent nested in the hollow, same orientation, accents swapped (not counted)
+      D.counting = false;
+      place(D, cx + (land ? 0.24 : 0), cy + (land ? 0 : 0.24), land ? 0 : PI / 2, function () { drawCrescent(D, Rcr * 0.55, { ribs: 25, detail: false, swap: true }); });
+      D.counting = true;
       D.specText = function () { return ribsCr + ' Ribs · ' + fmt(D.pores) + ' Pores'; };
     } else if (fam.id === 'spined-sphere') {
-      var Rs = rng.range(0.312, 0.33), ribsS = rng.pick([36, 40, 44, 48]), spinesS = rng.pick([24, 28, 32, 36]), spineLen = rng.range(0.105, 0.125);
+      var Rs = rng.range(0.43, 0.45), ribsS = rng.pick([36, 40, 44, 48]), spinesS = rng.pick([24, 28, 32, 36]), spineLen = rng.range(0.15, 0.17);
       place(D, cx, cy, rng.range(0, TAU), function () {
         // long barbed spines behind a centric shell
         var tips = [], barbs = [];
@@ -741,40 +802,35 @@
       });
       D.specText = function () { return spinesS + ' Spines · ' + ribsS + ' Ribs · ' + fmt(D.pores) + ' Pores'; };
     } else if (fam.id === 'sieve-plate') {
-      var Rsv = rng.range(0.415, 0.43), ribsSv = rng.pick([20, 24, 28]), hexR = rng.range(0.017, 0.02), areolae = 0;
+      var Rsv = rng.range(0.565, 0.595), ribsSv = rng.pick([20, 24, 28]), hexR = rng.range(0.021, 0.024), areolae = 0;
       place(D, cx, cy, rng.range(0, TAU), function () { areolae = drawSieve(D, Rsv, { ribs: ribsSv, hexR: hexR }); });
       D.specText = function () { return fmt(areolae) + ' Areolae · ' + ribsSv + ' Ribs'; };
     } else if (fam.id === 'girdle-view') {
-      withSatellites = false;
-      var lenG = Math.min(longDim * 0.9, 1.45), hG = rng.range(0.56, 0.62), ribsG = rng.pick([44, 52, 60, 68]);
+      var lenG = longDim * rng.range(1.05, 1.1), hG = rng.range(0.86, 0.91), ribsG = Math.round(rng.pick([44, 52, 60, 68]) * clamp(lenG, 0.95, 1.6));
       place(D, cx, cy, axis, function () { drawGirdle(D, lenG, hG, ribsG); });
       D.specText = function () { return ribsG + ' Ribs · 5 Bands · ' + fmt(D.pores) + ' Pores'; };
     } else if (fam.id === 'twin-valves') {
-      withSatellites = false;
-      var Rtw = rng.range(0.26, 0.275), ribsTw = rng.pick([36, 40, 44]);
-      place(D, cx, cy, axis + (land ? -0.16 : 0.16), function () {
+      var Rtw = rng.range(0.42, 0.46), ribsTw = rng.pick([36, 40, 44]), offTw = longDim * 0.31;
+      place(D, cx, cy, axis + (land ? -0.13 : 0.13), function () {
         // girdle connectors between the separated valves
         var conn = [];
         [-0.62, -0.25, 0.25, 0.62].forEach(function (f) {
-          conn.push([-0.155, f * Rtw * 1.35, 0.155, -f * Rtw * 1.35]);
+          conn.push([-offTw, f * Rtw * 1.35, offTw, -f * Rtw * 1.35]);
         });
         ctx.save(); ctx.setLineDash([0.012, 0.009]); segStroke(D, conn, R.Ink, 0.0016, 0.55); ctx.restore();
-        ctx.save(); ctx.translate(-0.155, 0.05); drawCentric(D, Rtw, { ribs: ribsTw, rows: 9, swap: true, spines: ribsTw / 2, spineLen: Rtw * 0.08 }); ctx.restore();
-        ctx.save(); ctx.translate(0.155, -0.05); drawCentric(D, Rtw, { ribs: ribsTw, rows: 9, spines: ribsTw / 2, spineLen: Rtw * 0.08 }); ctx.restore();
+        ctx.save(); ctx.translate(-offTw, 0.06); drawCentric(D, Rtw, { ribs: ribsTw, rows: 9, swap: true, spines: ribsTw / 2, spineLen: Rtw * 0.08 }); ctx.restore();
+        ctx.save(); ctx.translate(offTw, -0.06); drawCentric(D, Rtw, { ribs: ribsTw, rows: 9, spines: ribsTw / 2, spineLen: Rtw * 0.08 }); ctx.restore();
       });
       D.specText = function () { return '2 Valves · ' + (ribsTw * 2) + ' Ribs · ' + fmt(D.pores) + ' Pores'; };
     } else if (fam.id === 'star-colony') {
-      withSatellites = false;
-      var cells = rng.pick([10, 12, 14]), cellLen = rng.range(0.42, 0.445), cellWid = rng.range(0.082, 0.094);
+      var cells = rng.pick([10, 12, 14]), cellLen = rng.range(0.575, 0.615), cellWid = rng.range(0.105, 0.12);
       place(D, cx, cy, 0, function () { drawStar(D, cells, cellLen, cellWid, rng.range(0, TAU)); });
       D.specText = function () { return cells + ' Cells · ' + fmt(D.pores) + ' Pores'; };
     } else { // fossil-bed
-      withSatellites = false;
       var specimens = drawFossilBed(D, rng);
       D.specText = function () { return specimens + ' Specimens · ' + fmt(D.pores) + ' Pores'; };
     }
 
-    if (withSatellites) satellites(D, rng);
     drawFurniture(D, palette, rng);
     ctx.restore();
     grain(ctx, W, H, Math.floor(rng() * 256), Math.floor(rng() * 256));
