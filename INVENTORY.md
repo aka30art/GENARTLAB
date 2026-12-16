@@ -77,6 +77,7 @@ genuinely changes an engine's identity.
 | Museum-five study (15 Dec 2026) | diatoma | Canvas 2D microscopy specimen plate: centric/pennate/radiolarian frustules with exact symmetry, ribs, counted areolae pores, spines, satellite specimens, reticle, scale bar, caption plaque, colour key, ±2 grain, 12 families | Original engine, no source file | Yes (added 15 Dec 2026) | Family, Palette, Ground, Specimen |
 | Museum-five study (15 Dec 2026) | crease | Canvas 2D origami crease systems: Miura, waterbomb, Yoshimura, twist folds, herringbone/diamond tessellations, crane base, hyperbolic paraboloid; facets tile exactly (shared vertices, clipped at sheet edge), mountain solid / valley dashed, adjacency-graph colouring, colour key, ±2 grain, 12 families | Original engine, no source file | Yes (added 15 Dec 2026) | Family, Palette, Paper, Folds |
 | Museum-five study (15 Dec 2026) | quasicrystal | Canvas 2D exact aperiodic tiling: Robinson-triangle subdivision at φ (Penrose kite & dart / rhombus classes, decagonal rosette, inflation I–III, cartwheel, sun & star, Ammann bars, diffraction spots at exact vertices), colour key, ±2 grain, 12 families | Original engine, no source file | Yes (added 15 Dec 2026) | Family, Palette, Ground, Order |
+| User reference image + "Suburban" direction (16 Dec 2026) | suburban | Canvas 2D flat aerial interchange over a parcelled suburb: broad pale dual carriageways and tapering slip ramps with soft level shadows and dashed lane markings over housing plots/rooftops, cul-de-sac loops, allotments, pitch, parks/ponds, warehouse roofs and striped fields; seeded season, rare Rush Hour, colour key, ±2 grain, 12 families | Original engine, no source file | Yes (added 16 Dec 2026) | Family, Palette, Season, Suburb |
 | LAMELLA × FINITE INFINITY fusion (12 Dec 2026) | apeiron | Canvas 2D ImageData strips, analytic signed-distance lamina rasteriser (half-planes + round + hole), float additive light + bloom + auto-exposure + filmic shoulder + grain, 12 recursion families | Original engine, no source file | Yes (added 12 Dec 2026) | Family, Palette, Dispersion, Depth |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
@@ -3052,3 +3053,23 @@ painted, deterministic, seeds differ, all 5 colours in pixels, 4 traits, forcePa
 155–323 ms landscape; dedupe simulation 1,000,000 / 0; contact sheet read visually (60 family tiles
 + 6 existing-engine comparison tiles, all distinctive at thumbnail). Not pushed at time of writing —
 push needs the user's explicit go-ahead.
+
+## SUBURBAN (16 Dec 2026, user reference image)
+
+User supplied a flat vector aerial interchange reference and said "Create an engine with this
+as reference", then one word of direction: "Suburban". SUBURBAN is engine #49: broad pale dual
+carriageways and tapering slip ramps (soft shadows by level, dashed lane markings, tiny
+vehicles, rare Rush Hour ~5%) over a parcelled suburb — housing plots and rooftops with
+driveways and gardens, cul-de-sac loop streets, allotments, sports pitch, parks with ponds,
+warehouse roofs, woodland and striped fields — always filling the whole canvas at every aspect
+ratio. Distinct from FLYOVER (engineering plan) and CROSSROADS (city street plan): the suburb
+is co-equal subject, no engineering furniture, cropped aerial picture. 12 families, exactly 4
+real traits (Family, Palette, Season, Suburb counts), all 5 palette colours in the artwork,
+seeded rng only. The lab now has 49 engines and 637 families. See inventory-parts/suburban.md
+and tools/suburban-check.js. Verification (16 Dec 2026, headless Chrome, real page): 49 engines
+/ 637 families / 18 sets / 428 palettes, 0 page errors, all 49 engines generate through the
+shell; 504 matrix renders (12 families x 3 palettes x 7 ratios x 2 seeds) painted,
+deterministic, seeds differ, all 5 colours, 4 traits, forcePattern honoured, edge coverage
+worst 17.7% / median min-edge 68.8%; 1,000-seed distribution min/max 73/102; 4K timing
+235-490 ms; dedupe simulation 1,000,000 / 0; contact sheet + singles read visually against the
+reference. Not pushed at time of writing — push needs the user's explicit go-ahead.
