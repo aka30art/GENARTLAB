@@ -9,8 +9,10 @@
 // allotments, a sports pitch, small parks with ponds, warehouse roofs and striped
 // fields, all parcelled by service roads and cropped by the frame. Over it, dual
 // carriageways and slip ramps sweep as broad filled pale ribbons (not line diagrams),
-// layered over/under with consistent soft shadows, ramps tapering into the mainline
-// they join — nothing ends in mid-air — dashed lane markings following the curves,
+// layered over/under with consistent soft shadows, ramps full-width in the same deck
+// fill as the carriageway they join, round caps buried inside it so a merge reads as
+// one continuous road (no pointed tip, no seam — user fix, 16 Dec 2026), dashed lane
+// markings following the curves,
 // and tiny vehicles as accents (rare Rush Hour state, ~5%, multiplies traffic).
 //
 // Distinct from FLYOVER (civil-engineering plan: barriers, gantries, gores, deck
@@ -142,7 +144,7 @@
     var ink = byL[0].hex, fieldB = byL[1].hex, fieldA = byL[2].hex, soilPure = byL[3].hex, deck = byL[4].hex;
     var soil = mixHex(soilPure, deck, 0.3); // calmed service-road / soil tone
     var accent = accentCol.hex;
-    var deckLow = mixHex(deck, soilPure, 0.24), soilDeep = mixHex(soilPure, fieldA, 0.35);
+    var soilDeep = mixHex(soilPure, fieldA, 0.35);
     var garden = mixHex(fieldA, soil, 0.18), gardenDeep = mixHex(fieldB, soil, 0.12);
     var dashCol = (byL[4].l - byL[2].l > 42) ? fieldA : fieldB;
     var roofCols = [ink, fieldB, accent, mixHex(fieldB, ink, 0.45), mixHex(accent, ink, 0.3)];
@@ -365,14 +367,13 @@
     function road(pts, w, z, opts) {
       opts = opts || {};
       roads.push({ pts: pts, w: w, z: z, lanes: opts.lanes == null ? 2 : opts.lanes,
-                   taper: !!opts.taper, closed: !!opts.closed, veh: opts.veh == null ? 3 : opts.veh,
-                   low: !!opts.low });
+                   merge: !!opts.merge, closed: !!opts.closed, veh: opts.veh == null ? 3 : opts.veh });
     }
-    function dual(pts, z, veh) {
-      road(offsetPts(pts, 0.064), 0.09, z, { veh: veh == null ? 4 : veh });
-      road(offsetPts(pts, -0.064), 0.09, z, { veh: veh == null ? 4 : veh });
+    function dual(pts, z, veh, merge) { // merge: an end joins another carriageway in-frame
+      road(offsetPts(pts, 0.064), 0.09, z, { veh: veh == null ? 4 : veh, merge: !!merge });
+      road(offsetPts(pts, -0.064), 0.09, z, { veh: veh == null ? 4 : veh, merge: !!merge });
     }
-    function ramp(pts, z) { road(pts, 0.058, z, { lanes: 1, taper: true, veh: 1, low: true }); }
+    function ramp(pts, z) { road(pts, 0.058, z, { lanes: 1, merge: true, veh: 1 }); }
     function T(pts) { return pts.map(function (p) { return [cx0 + flipX * p[0], cy0 + flipY * p[1]]; }); }
     function rot90(pts, k) {
       return pts.map(function (p) {
@@ -402,7 +403,7 @@
       for (var q3 = 0; q3 < 4; q3++) ramp(T(catmull(rot90(turb, q3), 8)), q3 % 2 ? 4 : 1);
     } else if (fam.id === 'trumpet-junction') {
       dual(T(segPts([-E, 0.22], [E, 0.22], 8)), 2);
-      dual(T(segPts([0.08, -E], [0.08, 0.22], 10)), 1, 3);
+      dual(T(segPts([0.08, -E], [0.08, 0.22], 10)), 1, 3, true);
       var tloop = [[-0.3, 0.284], [-0.05, 0.284], [0.16, 0.34], [0.24, 0.52], [0.12, 0.68], [-0.08, 0.66], [-0.16, 0.5], [-0.1, 0.34], [0.016, 0.1], [0.016, -0.15]];
       ramp(T(catmull(tloop, 7)), 3);
       ramp(T(catmull([[0.144, -0.5], [0.144, -0.2], [0.3, 0.02], [0.55, 0.16], [0.85, 0.156], [1.15, 0.156]], 8)), 3);
@@ -413,29 +414,29 @@
       ramp(T(catmull([[-0.75, -0.2], [-0.45, -0.14], [-0.2, 0.08], [0.05, 0.3], [0.4, 0.36]], 8)), 3);
       ramp(T(catmull([[0.75, 0.3], [0.45, 0.34], [0.2, 0.1], [-0.05, -0.16], [-0.4, -0.26]], 8)), 1);
       ramp(T(catmull([[-0.15, -0.24], [0.1, -0.2], [0.32, 0.02], [0.55, 0.28], [0.85, 0.3]], 8)), 3);
-      road(T(bezPts([0.18, -E], [0.1, -0.3], [0.3, 0.3], [0.22, E], 32)), 0.062, 4, { lanes: 2, veh: 2, low: true });
+      road(T(bezPts([0.18, -E], [0.1, -0.3], [0.3, 0.3], [0.22, E], 32)), 0.062, 4, { lanes: 2, veh: 2 });
     } else if (fam.id === 'diagonal-sweep') {
       dual(T(bezPts([-0.25, -E], [0.05, -0.45], [0.42, 0.25], [0.72, E], 44)), 3, 5);
-      ramp(T(bezPts([-E, -0.52], [-0.2, -0.5], [0.28, -0.28], [0.52, 0.18], 36)), 2);
+      ramp(T(bezPts([-E, -0.52], [-0.2, -0.5], [0.24, -0.3], [0.44, 0.18], 36)), 2);
       ramp(T(catmull([[0.95, -E], [0.8, -0.55], [0.62, -0.12], [0.58, 0.35], [0.66, 0.8]], 9)), 4);
       ramp(T(catmull([[-0.12, -0.62], [0.12, -0.5], [0.34, -0.2], [0.44, 0.22], [0.5, 0.7]], 9)), 1);
-      road(T(segPts([-E, -0.58], [E, -0.58], 8)), 0.07, 1, { lanes: 2, veh: 2, low: true });
+      road(T(segPts([-E, -0.58], [E, -0.58], 8)), 0.07, 1, { lanes: 2, veh: 2 });
     } else if (fam.id === 'ring-road') {
       road(T(arcPts(0, 0, 0.54, 0, TAU, 72)), 0.095, 3, { lanes: 2, veh: 6, closed: true });
-      road(T(arcPts(0, 0, 0.415, 0, TAU, 64)), 0.05, 2, { lanes: 1, veh: 2, closed: true, low: true });
+      road(T(arcPts(0, 0, 0.415, 0, TAU, 64)), 0.05, 2, { lanes: 1, veh: 2, closed: true });
       [0.35, 2.2, 3.6, 5.3].forEach(function (a, idx) {
-        var p0 = [Math.cos(a) * 0.5, Math.sin(a) * 0.5], p1 = [Math.cos(a) * E, Math.sin(a) * E];
-        dual(T(segPts(p0, p1, 10)), idx % 2 ? 1 : 4, 3);
+        var p0 = [Math.cos(a) * 0.56, Math.sin(a) * 0.56], p1 = [Math.cos(a) * E, Math.sin(a) * E];
+        dual(T(segPts(p0, p1, 10)), idx % 2 ? 1 : 4, 3, true);
       });
     } else if (fam.id === 'dual-carriageway') {
       dual(T(catmull([[-E, 0.42], [-0.55, 0.18], [-0.1, -0.08], [0.4, -0.3], [E, -0.44]], 12)), 2, 5);
-      road(T(bezPts([-0.42, -E], [-0.36, -0.3], [-0.5, 0.3], [-0.44, E], 32)), 0.06, 4, { lanes: 2, veh: 2, low: true });
-      road(T(bezPts([0.46, -E], [0.4, -0.3], [0.56, 0.3], [0.5, E], 32)), 0.06, 4, { lanes: 2, veh: 2, low: true });
-      ramp(T(catmull([[-0.44, 0.42], [-0.3, 0.3], [-0.08, 0.14], [0.18, -0.02], [0.42, -0.14]], 8)), 3);
+      road(T(bezPts([-0.42, -E], [-0.36, -0.3], [-0.5, 0.3], [-0.44, E], 32)), 0.06, 4, { lanes: 2, veh: 2 });
+      road(T(bezPts([0.46, -E], [0.4, -0.3], [0.56, 0.3], [0.5, E], 32)), 0.06, 4, { lanes: 2, veh: 2 });
+      ramp(T(catmull([[-0.44, 0.42], [-0.3, 0.3], [-0.08, 0.12], [0.16, -0.06], [0.42, -0.24]], 8)), 3);
       ramp(T(catmull([[0.5, -0.52], [0.34, -0.42], [0.08, -0.26], [-0.2, -0.08], [-0.44, 0.04]], 8)), 1);
     } else if (fam.id === 'bypass-curve') {
       dual(T(arcPts(0.15, 1.05, 1.28, -PI * 0.86, -PI * 0.14, 56)), 3, 5);
-      road(T(segPts([-E, 0.34], [E, 0.34], 8)), 0.062, 1, { lanes: 2, veh: 2, low: true });
+      road(T(segPts([-E, 0.34], [E, 0.34], 8)), 0.062, 1, { lanes: 2, veh: 2 });
       ramp(T(catmull([[-0.72, 0.32], [-0.54, 0.14], [-0.4, -0.04], [-0.3, -0.15]], 8)), 4);
       ramp(T(catmull([[0.78, 0.32], [0.66, 0.12], [0.58, -0.05], [0.55, -0.17]], 8)), 4);
       ramp(T(catmull([[-0.05, -0.21], [0.0, -0.02], [0.05, 0.16], [0.08, 0.34]], 8)), 2);
@@ -444,29 +445,29 @@
       dual(T(bezPts([E, -0.72], [0.45, -0.55], [0.3, -0.05], [0.42, E], 44)), 2, 4);
       ramp(T(catmull([[0.2, -E], [0.34, -0.6], [0.6, -0.3], [0.92, -0.18], [E, -0.16]], 9)), 5);
       ramp(T(catmull([[-E, -0.62], [-0.3, -0.6], [0.25, -0.42], [0.62, -0.05], [0.8, 0.45], [0.86, E]], 9)), 1);
-      ramp(T(catmull([[0.05, -E], [0.22, -0.55], [0.5, -0.22], [0.72, 0.18], [0.78, 0.62]], 9)), 4);
-      road(T(segPts([-E, -0.66], [E, -0.66], 8)), 0.068, 1, { lanes: 2, veh: 2, low: true });
+      ramp(T(catmull([[0.05, -E], [0.22, -0.55], [0.48, -0.22], [0.66, 0.2], [0.69, 0.62]], 9)), 4);
+      road(T(segPts([-E, -0.66], [E, -0.66], 8)), 0.068, 1, { lanes: 2, veh: 2 });
     } else if (fam.id === 'river-crossing') {
       river = T(catmull([[-0.55, -E], [-0.38, -0.5], [-0.52, 0], [-0.36, 0.5], [-0.48, E]], 12));
       dual(T(bezPts([-E, -0.12], [-0.4, -0.05], [0.4, 0.12], [E, 0.05], 40)), 4, 5);
       dual(T(segPts([0.34, -E], [0.34, E], 8)), 2, 4);
       ramp(T(catmull([[0.28, -0.55], [0.3, -0.3], [0.45, -0.08], [0.7, 0.02], [1.0, 0.03]], 8)), 3);
       ramp(T(catmull([[0.4, 0.62], [0.42, 0.36], [0.58, 0.16], [0.85, 0.08]], 8)), 1);
-      var loop2 = [[0.05, 0.03], [0.24, 0.05], [0.36, 0.2], [0.3, 0.38], [0.14, 0.42], [0.05, 0.3], [0.05, 0.16]];
+      var loop2 = [[0.05, 0.03], [0.24, 0.05], [0.36, 0.2], [0.3, 0.38], [0.14, 0.42], [0.05, 0.3], [0.05, 0.05]];
       ramp(T(catmull(loop2, 7)), 3);
     } else { // estate-loop
       dual(T(segPts([-E, -0.395], [E, -0.395], 8)), 3, 5);
       var loopPts = [];
       for (i = 0; i <= 64; i++) { var a2 = i / 64 * TAU; loopPts.push([Math.cos(a2) * 0.56, 0.2 + Math.sin(a2) * 0.34]); }
-      road(T(loopPts), 0.062, 2, { lanes: 2, veh: 3, closed: true, low: true });
-      ramp(T(catmull([[-0.62, -0.335], [-0.5, -0.2], [-0.42, -0.05], [-0.4, 0.08]], 8)), 4);
-      ramp(T(catmull([[0.66, -0.455], [0.54, -0.31], [0.46, -0.14], [0.44, 0.02]], 8)), 1);
+      road(T(loopPts), 0.062, 2, { lanes: 2, veh: 3, closed: true });
+      ramp(T(catmull([[-0.62, -0.331], [-0.58, -0.18], [-0.55, -0.02], [-0.541, 0.112]], 8)), 4);
+      ramp(T(catmull([[0.66, -0.459], [0.6, -0.3], [0.56, -0.12], [0.541, 0.112]], 8)), 1);
       // cul-de-sac spurs off the distributor loop, ending in turning bulbs
       [[-0.56, 0.2, -0.88, 0.2], [0.56, 0.2, 0.88, 0.2], [-0.28, 0.5, -0.34, 0.82], [0.3, 0.5, 0.38, 0.82], [0, 0.54, 0, 0.86]].forEach(function (sp) {
-        road(T(segPts([sp[0], sp[1]], [sp[2], sp[3]], 6)), 0.046, 1, { lanes: 1, veh: 0, low: true });
+        road(T(segPts([sp[0], sp[1]], [sp[2], sp[3]], 6)), 0.046, 1, { lanes: 1, veh: 0, merge: true });
         ctx.globalAlpha = 0.2; ctx.fillStyle = ink;
         ctx.beginPath(); ctx.arc(cx0 + flipX * sp[2] + 0.01, cy0 + flipY * sp[3] + 0.014, 0.052, 0, TAU); ctx.fill();
-        ctx.globalAlpha = 1; ctx.fillStyle = deckLow;
+        ctx.globalAlpha = 1; ctx.fillStyle = deck;
         ctx.beginPath(); ctx.arc(cx0 + flipX * sp[2], cy0 + flipY * sp[3], 0.052, 0, TAU); ctx.fill();
       });
     }
@@ -491,23 +492,44 @@
       if (closed) ctx.closePath();
       ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
     }
-    function taperW(rd, f) { // width profile: ramps taper into the carriageway they join
-      if (!rd.taper) return rd.w;
-      var e = Math.min(f, 1 - f) / 0.16;
-      e = clamp(e, 0, 1); e = e * e * (3 - 2 * e);
-      return rd.w * (0.34 + 0.66 * e);
-    }
-    function strokeTapered(rd, col, alpha, shift, wMul) {
-      var pts = rd.pts, n = pts.length;
-      ctx.globalAlpha = alpha; ctx.strokeStyle = col;
-      for (var k = 0; k + 1 < n; k++) {
-        ctx.lineWidth = taperW(rd, (k + 0.5) / (n - 1)) * (wMul || 1);
-        ctx.beginPath();
-        ctx.moveTo(pts[k][0] + (shift ? shift[0] : 0), pts[k][1] + (shift ? shift[1] : 0));
-        ctx.lineTo(pts[k + 1][0] + (shift ? shift[0] : 0), pts[k + 1][1] + (shift ? shift[1] : 0));
-        ctx.stroke();
+    // Merge construction (user fix, 16 Dec 2026): a ramp is drawn full-width in the
+    // same deck fill as every carriageway, as ONE stroke, so its round cap sits
+    // buried inside the road it joins and the merge reads as one continuous road —
+    // no pointed tapered tip, no seam, no end cap. (The first version tapered ramps
+    // to 34% width in a darker fill, stroked segment by segment: pointed tongues
+    // lying across the carriageway, and shadow alpha stacking at every segment joint
+    // into dotted blobs.) Shadows are single filled ribbons whose width narrows
+    // below deck width near the ends, so the shadow slips under the deck at a merge
+    // instead of outlining the cap; edge lines are trimmed back from both ends so
+    // they terminate cleanly before the merge zone.
+    function trimPts(pts, d0, d1) { // sub-polyline between arc-length distances d0..len-d1
+      var total = pathLen(pts), out = [], acc = 0, i, l, t;
+      if (total <= d0 + d1 + 0.02) return pts;
+      for (i = 1; i < pts.length; i++) {
+        l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+        var a0 = acc, a1 = acc + l; acc = a1;
+        if (a1 < d0 || a0 > total - d1) continue;
+        var s0 = Math.max(a0, d0), s1 = Math.min(a1, total - d1);
+        if (!out.length) { t = l ? (s0 - a0) / l : 0; out.push([pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t]); }
+        t = l ? (s1 - a0) / l : 0; out.push([pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t]);
       }
-      ctx.globalAlpha = 1;
+      return out.length > 1 ? out : pts;
+    }
+    function shadowRibbon(rd, wMul, alpha, shift) {
+      var pts = rd.pts, n = pts.length, total = pathLen(pts), acc = 0, left = [], right = [], i;
+      for (i = 0; i < n; i++) {
+        if (i) acc += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+        var e = clamp(Math.min(acc, total - acc) / 0.14, 0, 1); e = e * e * (3 - 2 * e);
+        var half = rd.w * (0.3 + (wMul / 2 - 0.3) * e);
+        var a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+        var dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+        left.push([pts[i][0] - dy / l * half + shift[0] * e, pts[i][1] + dx / l * half + shift[1] * e]);
+        right.push([pts[i][0] + dy / l * half + shift[0] * e, pts[i][1] - dx / l * half + shift[1] * e]);
+      }
+      ctx.globalAlpha = alpha; ctx.fillStyle = ink; ctx.beginPath();
+      left.forEach(function (p, q) { ctx[q ? 'lineTo' : 'moveTo'](p[0], p[1]); });
+      for (i = n - 1; i >= 0; i--) ctx.lineTo(right[i][0], right[i][1]);
+      ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
     }
     var vehCols = [accent, ink, fieldB, mixHex(accent, ink, 0.4), fieldA];
     var firstVeh = true;
@@ -515,7 +537,7 @@
       var n = Math.round(rd.veh * (rush ? 4 : 1) * rng.range(0.7, 1.3));
       for (var k = 0; k < n; k++) {
         var f = rng.range(0.04, 0.96);
-        if (rd.taper && (f < 0.14 || f > 0.86)) continue;
+        if (rd.merge && (f < 0.14 || f > 0.86)) continue;
         var at = pointAt(rd.pts, f);
         if (Math.abs(at.x) > ex || Math.abs(at.y) > ey) continue;
         var laneOff = rd.lanes > 1 ? (rng() < 0.5 ? -1 : 1) * rd.w * 0.24 : rng.range(-0.08, 0.08) * rd.w;
@@ -535,19 +557,19 @@
     roads.sort(function (a, b) { return a.z - b.z; });
     roads.forEach(function (rd) {
       var sh1 = [0.01 + rd.z * 0.006, 0.015 + rd.z * 0.009];
-      if (rd.taper) {
-        strokeTapered(rd, ink, 0.1, [sh1[0] * 1.9, sh1[1] * 1.9], 1.14);
-        strokeTapered(rd, ink, 0.2, sh1, 1.03);
-        strokeTapered(rd, rd.low ? deckLow : deck, 1, null, 1);
+      if (rd.merge) {
+        shadowRibbon(rd, 1.14, 0.09, [sh1[0] * 1.9, sh1[1] * 1.9]);
+        shadowRibbon(rd, 1.03, 0.2, sh1);
       } else {
         strokePath(rd.pts, rd.w * 1.14, ink, 0.09, null, [sh1[0] * 1.9, sh1[1] * 1.9], rd.closed);
         strokePath(rd.pts, rd.w * 1.03, ink, 0.2, null, sh1, rd.closed);
-        strokePath(rd.pts, rd.w, rd.low ? deckLow : deck, 1, null, null, rd.closed);
       }
-      // edge lines
+      strokePath(rd.pts, rd.w, deck, 1, null, null, rd.closed);
+      // edge lines (trimmed back from a ramp's merge zones)
       var eo = rd.w / 2 - 0.007;
-      strokePath(offsetPts(rd.pts, eo, rd.closed), 0.0045, fieldA, 0.55, null, null, rd.closed);
-      strokePath(offsetPts(rd.pts, -eo, rd.closed), 0.0045, fieldA, 0.55, null, null, rd.closed);
+      var ePts = rd.merge ? trimPts(rd.pts, 0.11, 0.11) : rd.pts;
+      strokePath(offsetPts(ePts, eo, rd.closed), 0.0045, fieldA, 0.55, null, null, rd.closed);
+      strokePath(offsetPts(ePts, -eo, rd.closed), 0.0045, fieldA, 0.55, null, null, rd.closed);
       // dashed lane markings following the curve
       if (rd.lanes > 1) strokePath(rd.pts, 0.0055, dashCol, 0.85, [0.034, 0.028], null, rd.closed);
       drawVehicles(rd);

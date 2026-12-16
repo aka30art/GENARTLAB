@@ -12,8 +12,8 @@ loop streets with houses facing the loop, allotments, a sports pitch, small park
 warehouse roofs, woodland and striped fields, parcelled by service roads with dashed centre
 lines and cropped by the frame. Over it, dual carriageways and slip ramps sweep as broad
 filled pale ribbons, layered over/under by level with consistent soft shadows (offset and
-softness scale with level), ramps tapering into the carriageway they join — nothing ends in
-mid-air — dashed lane markings and edge lines following the curves, tiny vehicles as accents.
+softness scale with level), ramps full-width in the same deck fill as the carriageway they join, caps buried
+inside it so merges read as one continuous road — nothing ends in mid-air — dashed lane markings and edge lines following the curves, tiny vehicles as accents.
 Seeded season (Spring / Summer / Autumn / Winter) shifts tree and parcel tones; a rare Rush
 Hour state (~5%) multiplies traffic. Printer's colour key overlaid bottom-right, ±2-level
 mono print grain (bounded strips).
@@ -31,7 +31,15 @@ Uniform scale from the short edge in a seeded rotated frame (cover extents compu
 rotation), circles true, nothing stretched. Carriageways are sampled centrelines (straights,
 cubic beziers, circular arcs, Catmull-Rom through waypoints with tangent phantom points)
 stroked at constant width; dual carriageways are exact normal offsets of one centreline.
-Ramps taper at both ends (smoothstep width profile) into the deck they join. Parcel types are
+Merge construction (fixed 16 Dec 2026 after the user's phone screenshots circled pointed
+ramp tips): ramps are stroked full-width, single-path, in the same deck fill as every
+carriageway, endpoints on the target lane centreline so the round cap is buried inside
+it; ramp shadows are single filled ribbons narrowing below deck width with offset fading
+to zero at the ends (no dotted segment-joint shadow blobs, no cap outline); edge lines
+trim back 0.11 units from merge zones. Same treatment for ring-road spokes, the trumpet
+stem and estate cul-de-sac spurs. Five endpoints that genuinely stopped short (Diagonal
+Sweep, Dual Carriageway, Spaghetti Corner, River Crossing loop, Estate Loop ramps) were
+moved onto their target carriageway/loop. Parcel types are
 dealt from a shuffled repeating bag so every render mixes housing, fields and civic parcels;
 land bias per family (Estate Loop / Ring Road housing-heavy, Bypass Curve / River Crossing
 field-heavy).
@@ -71,7 +79,7 @@ edge coverage (non-modal % in outer 2% band) worst 17.7% / median min-edge 68.8%
 4% pass line; 1,000-seed distribution family min/max 73/102, seasons spread with Rush Hour
 ~3.6% of the sample; 4K timing 235–490 ms; dedupe simulation 1,000,000 specs / 0 duplicates.
 Contact sheet (12 families + FLYOVER/CROSSROADS/APEX/TRAKTA comparison row) and single renders
-read visually against the reference: same flat aerial read, ramps connect and taper, shadows
+read visually against the reference: same flat aerial read, ramps connect, shadows
 consistent, distinct from the transport engines. `node --check` clean; seeded rng only, no
 `Math.random`; bounded ops, no offscreens, no full-frame ImageData. Not pushed at time of
 writing — push needs the user's explicit go-ahead.
