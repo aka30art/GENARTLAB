@@ -19,7 +19,7 @@ INVENTORY.md                per-file extraction inventory + palette-set audit
 inventory-parts/            per-engine inventory fragments
 ```
 
-Engines loaded by the shell (53; ALLUVION and APEIRON added 12 Dec 2026, KAPSULA, VELUM, TRAKTA, CIRCUITA, WEFT, CATENA, TOTEMA, RONDA, SERPENTA, SPANDRA, MONOLITA, PERSPEKT, TROMINA, HORIZA, APEX and TRIBUNA added 13 Dec 2026, TAUT added 14 Dec 2026, CHLADNI, TRACERY, DIATOMA, CREASE and QUASICRYSTAL added 15 Dec 2026, SUBURBAN added 16 Dec 2026, SPHERA, PHOSPHOR, TUNNEL and OVERPRINT added 17 Dec 2026): Virelith, Generative Geometric Art
+Engines loaded by the shell (54; ALLUVION and APEIRON added 12 Dec 2026, KAPSULA, VELUM, TRAKTA, CIRCUITA, WEFT, CATENA, TOTEMA, RONDA, SERPENTA, SPANDRA, MONOLITA, PERSPEKT, TROMINA, HORIZA, APEX and TRIBUNA added 13 Dec 2026, TAUT added 14 Dec 2026, CHLADNI, TRACERY, DIATOMA, CREASE and QUASICRYSTAL added 15 Dec 2026, SUBURBAN added 16 Dec 2026, SPHERA, PHOSPHOR, TUNNEL, OVERPRINT and CHAINLIFT added 17 Dec 2026): Virelith, Generative Geometric Art
 (Cool_shit_Gen), Vortex Lines, SPECTRA, GRIDS, RESONANCE, Finite Infinity, Grid Signal, AIRFIELD,
 MONOLITH, Genesis, plus five engines REBUILT
 ENTIRELY 6 Dec 2026 from the user's reference list — Fidenza (Tyler
@@ -254,6 +254,7 @@ Collections do not all share the same traits. Each engine reports exactly
 | PHOSPHOR | Family | Palette | Phase | Strands |
 | TUNNEL | Family | Palette | Focus | Bands |
 | OVERPRINT | Family | Palette | Occluder | Construction |
+| CHAINLIFT | Family | Palette | Fleet | Load |
 
 Traits are shown under the artwork (labels change per engine), in gallery
 captions, and in batch ZIPs. Batch `traits.json` entries are
@@ -2470,3 +2471,44 @@ and repainted last over the underpass with its own shadow (painter's order by he
 overlapping, so there is nothing to reorder). The PR #51 tape-measure laws (standout folds, tension, coils, twist) and the varied
 thickness are unchanged and layered under the scaling. Telemetry gains the elevation range: e.g. `5.41 km · 16 Turns · Tension 3.2 N · Standout 2.4 m · Rise 38 m` (Rise = height range, 4–89 m).
 Traits stay at 4. tools/apex-check.js checks the Rise format.
+
+## CHAINLIFT engine (17 Dec 2026, user request)
+
+User: "Try come up with highly sophisticated engine based of skip hire
+company" (reference world: a Middlesbrough/Teesside skip-hire firm — yellow
+skips, chain-lift truck carrying six stacked skips, 2-12 yard skips, RoRo
+containers, own waste transfer yard, same-day delivery). CHAINLIFT (engine
+#54, `js/engines/chainlift.js`, id `chainlift`) is an original engine
+inspired by the industry, not the company: no name, logo, phone number,
+branding or copied imagery/text — signage is abstract plates only. Ground-
+level poster scenes of a working yard: trapezoidal ribbed skips with lifting
+lugs and heaped loads (rubble/timber/soil/green/mixed/aggregate/scrap),
+chain-lift trucks whose link chains land exactly on the lugs (nested stack
+of six, delivery lowering behind the truck, suspended lift), RoRo containers
+on tilted hooklift subframes, sorting bays, transfer shed with conveyor,
+excavator and wheel loader, weighbridge with kiosk/barrier, fencing,
+hoarding, light masts and an industrial skyline; one family is a top-down
+Aerial Yard Plan. Layered depth, one consistent light, posterised sky
+strata, slab-concrete ground; rare Golden Hour (~6%). Skip colour is the
+palette's most saturated usable colour (fleet colour), never fixed yellow.
+Distinct from SUBURBAN (aerial suburb), COLUMN CITY/MONOLITH (abstract
+columns), TRIBUNA (stadium) and APEX (circuit) — nothing else in the lab
+draws vehicles, plant or containers. 12 families: Yard Stacks, Chain-Lift
+Delivery, Six-Skip Load, RoRo Exchange, Sorting Bays, Transfer Station,
+Builders Row, Size Lineup (2-12 yard progression), Excavator Loading,
+Weighbridge Queue, Dawn Shift, Aerial Yard Plan. Traits: Family, Palette,
+Fleet (counted skips/trucks/machines), Load (dominant material + mean
+fullness, Golden Hour appended). See inventory-parts/chainlift.md.
+
+Verification (`tools/chainlift-check.js`, headless Chrome, real page):
+54 engines / 697 families / 20 sets / 478 palettes, 0 page errors, all 54
+engines generate through the shell; CHAINLIFT 504 matrix renders (12
+families x 3 palettes x 7 ratios x 2 seeds) painted, deterministic, seeds
+differ, all 5 colours, 4 traits, forcePattern honoured, edge coverage worst
+6.9% / median min-edge 38% against the 4% pass line; 1,000-seed distribution
+family min/max 71/93, Golden Hour 64/1000; 4K timing 184-478 ms; dedupe
+simulation 1,000,000 specs / 0 duplicates; contact sheet (12 families +
+SUBURBAN/COLUMN CITY/MONOLITH/TRIBUNA/APEX comparison row) and singles
+across A30 OG/VIB, NHL, F1, Blue & White, Blue & Yellow, Quiet Linen and
+Tool Brands read visually over several iterations. Not pushed at time of
+writing — push needs the user's explicit go-ahead.
