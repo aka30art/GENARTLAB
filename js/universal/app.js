@@ -232,7 +232,7 @@
   // Custom pop-up list (native <select> cannot show swatches): every
   // palette in the selected set by name with its 5-colour strip, grouped
   // by set when "All Palettes Combined" is selected, plus a search filter
-  // (428 rows in combined mode). First row is always "Random palette".
+  // (453 rows in combined mode). First row is always "Random palette".
   function swatchStrip(colours) {
     var strip = document.createElement('span');
     strip.className = 'pick-swatches';

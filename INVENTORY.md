@@ -1622,7 +1622,7 @@ Custom pop-up list next to the palette-set selector (native select cannot
 show swatches): "Random palette" (default, fully-random behaviour
 unchanged) plus every palette in the selected set by name with its
 5-colour swatch strip, grouped by set and searchable in Fully Random —
-All Palettes Combined mode (428). Picking a palette locks Generate and
+All Palettes Combined mode (453 since Blue & White was added on 17 Dec 2026; 428 before). Picking a palette locks Generate and
 Random batch to exactly that palette (picking also generates one artwork
 immediately); full-set and one-per-family batches force their own
 palettes per item and are unaffected. Changing palette set resets the
@@ -3178,3 +3178,17 @@ and singles read visually against the eight references over several
 iterations (accent-first palette roles, full-canvas scaling, split-disc
 rings, wireframe echoes, sphere meridians, double-arm spiral). Not pushed at
 time of writing — push needs the user's explicit go-ahead.
+
+## Blue & White palette set (17 Dec 2026, user request)
+
+User: "Can you add some Palette set based around blue and white". Original
+hand-curated set `js/palettes/blue-and-white.js` (id `blue-and-white`),
+25 palettes x 5 colours, loaded after abyssal-biolume.js. Every colour
+stays in the blue/white family (whites, ice, sky, cobalt, ink navy, pale
+grey-blue); dark-ground and light-ground palettes both present; L* spread
+67.9-92.3 per palette. Distinctiveness audit vs the previous 428: 0 exact
+duplicates, 0 near-duplicates (closest mean best-match CIEDE2000 3.24),
+closest within-set pair 2.15, 0 repeated HEX, 0 duplicate names. Palette
+list and audit detail: inventory-parts/blue-and-white.md. Registry:
+19 sets / 453 palettes; Fully Random Combined = 453; full-set batch for
+Blue & White = 25. Engines unchanged (53 engines / 685 families).

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Specific-palette picker verification (17 Dec 2026).
 // Usage (repo root): NODE_PATH=/tmp/pptr/node_modules node tools/palette-picker-check.js [--shot out.png]
-// Checks: shell loads 53 engines / 685 families / 18 sets / 428 palettes, no page errors;
-// picker lists Random + every palette in the selected set (A30 OG 30, NHL 32, combined 428
-// grouped by 18 sets, search filter works); default is Random palette; picking a palette locks
+// Checks: shell loads 53 engines / 685 families / 19 sets / 453 palettes, no page errors;
+// picker lists Random + every palette in the selected set (A30 OG 30, NHL 32, combined 453
+// grouped by 19 sets, search filter works); default is Random palette; picking a palette locks
 // Generate (trait + swatches exact, repeated generates stay locked, artworks still differ) and
 // Random batch (all items that palette in traits.json); full-set batch still cycles every
 // palette exactly once and one-per-family still uses distinct palettes despite a lock; changing
@@ -48,7 +48,7 @@ const SHOT = opt('shot', null);
       note: document.getElementById('paletteNote').textContent
     }));
     console.log('engines', info.engines, '· families', info.families, '· sets', info.sets, '· palettes', info.palettes, '· page errors', errs.length);
-    ok(info.engines === 53 && info.families === 685 && info.sets === 18 && info.palettes === 428, 'shell counts 53/685/18/428');
+    ok(info.engines === 53 && info.families === 685 && info.sets === 19 && info.palettes === 453, 'shell counts 53/685/19/453');
     ok(info.label === 'Random palette', 'fresh load defaults to Random palette');
     ok(/Random palette/.test(info.note), 'note states random mode');
 
@@ -64,11 +64,11 @@ const SHOT = opt('shot', null);
     }));
 
     // Counts per set.
-    for (const [setId, n] of [['a30-og', 30], ['nhl-teams', 32], ['__all__', 428]]) {
+    for (const [setId, n] of [['a30-og', 30], ['nhl-teams', 32], ['__all__', 453]]) {
       await page.select('#paletteSet', setId);
       const s = await pickerState();
       ok(s.rows === n + 1, setId + ' picker rows = Random + ' + n + ' (got ' + s.rows + ')');
-      if (setId === '__all__') ok(s.groups === 18, 'combined picker grouped by 18 sets (got ' + s.groups + ')');
+      if (setId === '__all__') ok(s.groups === 19, 'combined picker grouped by 19 sets (got ' + s.groups + ')');
     }
     // Names match registry exactly for A30 OG.
     await page.select('#paletteSet', 'a30-og');

@@ -13,7 +13,7 @@ js/universal/rng.js         seeded RNG + 128-bit internal seed generation
 js/universal/zip.js         vanilla ZIP writer (stored entries)
 js/universal/app.js         universal system: generate / export / batch / dedupe / traits
 js/palettes/registry.js     palette-set registry
-js/palettes/<set>.js        one module per palette set (18 sets, 428 palettes)
+js/palettes/<set>.js        one module per palette set (19 sets, 453 palettes)
 js/engines/<engine>.js      one module per engine — pure art logic only
 INVENTORY.md                per-file extraction inventory + palette-set audit
 inventory-parts/            per-engine inventory fragments
@@ -302,7 +302,7 @@ documented grain/post effects):
 ## Universal system behaviour
 
 - **Fully random** outputs by default, no generation controls. Only choices: engine
-  (or Random), palette set (or Fully Random — All Palettes Combined, 428),
+  (or Random), palette set (or Fully Random — All Palettes Combined, 453),
   specific palette (optional lock from the picker next to the palette set —
   every palette in the set listed by name with its 5-colour swatches;
   default "Random palette" = a fresh palette from the set every generation;
@@ -315,7 +315,7 @@ documented grain/post effects):
   current artwork (same seed/engine/palette) at the new aspect. Every
   engine adapts layout counts/spacing/extent to width/height (see
   INVENTORY.md per engine) — no stretched or cropped square compositions.
-- **Palette sets (18 sets, 428 palettes)**: A30 OG (30), A30 VIB (30),
+- **Palette sets (19 sets, 453 palettes)**: A30 OG (30), A30 VIB (30), Blue & White (25, added 17 Dec 2026),
   Quiet Linen (20), Thermal Spa (20), Moss & Clay (20), Acid Arcade (20),
   VHS Fever (20), Risograph Zine (20), Oddball Diner (20), Abyssal
   Biolume (20), NBA Teams (30), NHL Teams (32), MLB Teams (30),
@@ -367,7 +367,7 @@ documented grain/post effects):
   palette in the selected set, in set order — NHL Teams = 32 outputs, one
   per team, no more no less; a 25 set = 25; NBA Teams = 30; Premier
   League = 20; MLB Teams = 30; NFL Teams = 32; EFL Championship = 24; Tool Brands = 20;
-  Fully Random Combined = 428, each palette exactly once.
+  Fully Random Combined = 453, each palette exactly once.
   The count is locked to the set size (batch-size input disabled, count
   shown on the button). Engine/aspect follow the selectors (Random engine
   = random per output); everything else is random per output. Dedupe
