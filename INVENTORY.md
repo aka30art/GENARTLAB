@@ -80,6 +80,7 @@ genuinely changes an engine's identity.
 | User reference image + "Suburban" direction (16 Dec 2026) | suburban | Canvas 2D flat aerial interchange over a parcelled suburb: broad pale dual carriageways and full-width slip ramps merging seamlessly with soft level shadows and dashed lane markings over housing plots/rooftops, cul-de-sac loops, allotments, pitch, parks/ponds, warehouse roofs and striped fields; seeded season, rare Rush Hour, colour key, ±2 grain, 12 families | Original engine, no source file | Yes (added 16 Dec 2026) | Family, Palette, Season, Suburb |
 | User reference image, op-art sphere grid (17 Dec 2026) | sphera | Canvas 2D tangent sphere field: offset concentric crescent arcs internally tangent at the highlight pole, chromatic luminance sequence, lens-eye stack along the light axis, saturated crescent rim, star gaps, smooth seeded light-direction fields (wave/radial/vortex/checker...), rare Inverted, colour key, ±2 grain, 12 families | Original engine, no source file | Yes (added 17 Dec 2026) | Family, Palette, Light, Spheres |
 | Threads reference @maxdrekker "Automatic" (17 Dec 2026, user approved) | phosphor | Canvas 2D dotted point-cloud parametric forms (orb ellipses, lemniscate bow-tie, stacked rings, harmonograph, spirograph, torus knot...) resampled by arc length, RGB-style channel split from palette mids + lightest convergence core/bloom, LED dot matrix, frozen morph phase per seed, rare Convergence, colour key, ±2 grain, 12 families | Original engine, no source file | Yes (added 17 Dec 2026) | Family, Palette, Phase, Strands |
+| User reference images, op-art concentric offset contours (17 Dec 2026) | tunnel | Canvas 2D single eccentric contour tunnel: nested outlines of one shape (ellipse, pentagon-house, rounded square, capsule, triangle, hexagon, arch, teardrop, diamond, twin/spiral/corner focus) shrunk geometrically about an eccentric focus, near-black bands, thin light lines, saturated core at the focus, fifth colour as ring band + rim, echo contours through the ground to the edges, rare Negative, colour key, ±2 grain, 12 families | Original engine, no source file | Yes (added 17 Dec 2026) | Family, Palette, Focus, Bands |
 | LAMELLA × FINITE INFINITY fusion (12 Dec 2026) | apeiron | Canvas 2D ImageData strips, analytic signed-distance lamina rasteriser (half-planes + round + hole), float additive light + bloom + auto-exposure + filmic shoulder + grain, 12 recursion families | Original engine, no source file | Yes (added 12 Dec 2026) | Family, Palette, Dispersion, Depth |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
@@ -3104,3 +3105,31 @@ worst 5.2% / median 26.1%; 1,000-seed distributions SPHERA 74/95, PHOSPHOR 72/93
 timing SPHERA 359-583 ms, PHOSPHOR 255-493 ms; dedupe simulations 1,000,000 / 0 each;
 contact sheets + singles read visually against the references over several iterations.
 Not pushed at time of writing — push needs the user's explicit go-ahead.
+
+TUNNEL (engine #52) added 17 Dec 2026 from the user's four reference images
+(op-art concentric offset contours: ellipse, pentagon-house, rounded square and
+capsule forms, black bands, thin white lines, saturated core at an eccentric
+focus, flat saturated ground). One form built from nested outlines of the same
+shape shrunk geometrically about the focus, so bands compress on the focus side
+and the poster reads as a tunnel; disc-core families blend innermost contours
+into a true circle at the focus. Bands are the darkest palette colour darkened
+toward black (pure darkest as innermost band), lightest = lines, most saturated
+mid = ground, most contrasting remaining mid = core, last mid = ring band +
+outer rim, so all 5 colours are in the artwork. Echo contours ripple through
+the ground to the frame edges. Rare Negative (~5%): light bands, dark lines and
+ground. Distinct from RETINAL/GENESIS/SPHERA/RONDA/ORBITAL — a single eccentric
+contour tunnel, not a field or grid (see inventory-parts/tunnel.md). Always
+fills the whole canvas at every aspect ratio, 12 families, exactly 4 real
+traits, seeded rng only. The lab now has 52 engines and 673 families.
+Verification (17 Dec 2026, headless Chrome, real page, tools/tunnel-check.js):
+52 engines / 673 families / 18 sets / 428 palettes, 0 page errors, all 52
+engines generate through the shell; TUNNEL 504 matrix renders (12 families x
+3 palettes x 7 ratios x 2 seeds) painted, deterministic, seeds differ, all 5
+colours, 4 traits, forcePattern honoured, edge coverage worst 4.7% / median
+min-edge 24.8% against the 4% pass line; 1,000-seed distribution family
+min/max 70/105, Negative 45/1000; 4K timing 240-445 ms; dedupe simulation
+1,000,000 specs / 0 duplicates; contact sheet (12 families +
+RETINAL/GENESIS/SPHERA/RONDA comparison row) and singles read visually against
+the four references over several iterations (capsule boundary, core size and
+colour roles, directional extents, echo contours, band density). Not pushed at
+time of writing — push needs the user's explicit go-ahead.

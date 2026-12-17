@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // SPHERA verification (17 Dec 2026): op-art tangent sphere-grid engine.
 // Usage (repo root): NODE_PATH=/tmp/pptr/node_modules node tools/sphera-check.js [--sheet out.png] [--singles dir]
-// Checks: shell loads 51 engines / 661 families / 18 palette sets / 428 palettes with no page
+// Checks: shell loads 52 engines / 673 families / 18 palette sets / 428 palettes with no page
 // errors; SPHERA 12 families x 3 palettes (A30 OG, A30 VIB, NHL) x 7 ratios x 2 seeds painted,
 // deterministic, seeds differ, all 5 palette colours in pixels, exactly 4 traits, forcePattern
 // honoured, edge coverage (non-modal % in outer 2% band >= 4% on every edge — always fill whole
-// canvas); 1,000-seed family distribution; regression generate of all 51 engines through the
+// canvas); 1,000-seed family distribution; regression generate of all 52 engines through the
 // shell; 4K timing; dedupe simulation 1,000,000 specs / 0 duplicates; optional contact sheet
 // (12 families + RETINAL/RONDA/LUNAR GRID/ORBITAL comparison row) and single renders.
 'use strict';
@@ -41,8 +41,8 @@ const EDGE_MIN = 4;
       palettes: window.GenesisAllPalettes().length
     }));
     console.log('engines', info.engines.length, '· families', info.families, '· palette sets', info.sets, '· palettes', info.palettes, '· page errors', errs.length);
-    if (info.engines.length !== 51) fails.push('expected 50 engines, found ' + info.engines.length);
-    if (info.families !== 661) fails.push('expected 649 families, found ' + info.families);
+    if (info.engines.length !== 52) fails.push('expected 50 engines, found ' + info.engines.length);
+    if (info.families !== 673) fails.push('expected 649 families, found ' + info.families);
     if (info.sets !== 18 || info.palettes !== 428) fails.push('expected 18 sets / 428 palettes, found ' + info.sets + ' / ' + info.palettes);
     if (!info.engines.includes('sphera')) fails.push('sphera not registered');
     errs.forEach(e => fails.push(e));
