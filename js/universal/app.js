@@ -1,6 +1,8 @@
 // GENARTLAB universal shell: one generating system for every extracted engine.
-// Fully random generation (no generation controls). The only choices are
-// engine, palette set, aspect ratio, Generate, single export and batch export.
+// Fully random generation by default (no generation controls). The only
+// choices are engine, palette set, specific palette (optional lock; default
+// "Random palette" = a fresh palette from the set every generation),
+// aspect ratio, Generate, single export and batch export.
 // External palettes are applied universally to ALL engines; every artwork
 // uses ALL colours in its palette (engines guarantee this; shell verifies
 // via the coloursUsed metadata they return).
@@ -9,6 +11,11 @@
   var engines = window.GenesisEngines || {};
   var engineIds = Object.keys(engines);
   var current = null; // {engineId, seed, palette, paletteName, setName, meta}
+  // Specific-palette lock: {setId, name} or null = "Random palette"
+  // (the fully-random default). When set, Generate and Random batch use
+  // exactly this palette; full-set / one-per-family batches force their
+  // own palettes per item and are unaffected.
+  var lockedPalette = null;
   var gallery = [];
   var duplicatesPrevented = 0;
   // Memory discipline (iOS Safari): a 4096x4096 canvas is exactly the
@@ -96,6 +103,7 @@
       var state = {
         engine: $('engine') ? $('engine').value : null,
         paletteSet: $('paletteSet') ? $('paletteSet').value : null,
+        palette: lockedPalette,
         aspect: chosenAspect(),
         batchMode: $('batchMode') ? $('batchMode').value : null,
         batchSize: $('batchSize') ? $('batchSize').value : null,
@@ -133,7 +141,21 @@
       return { name: p.name, colours: p.colours, setId: set.id, setName: set.name };
     });
   }
+  // The locked palette resolved against the current pool, or null when
+  // unlocked / no longer in the pool (e.g. after a set change).
+  function lockedPaletteEntry() {
+    if (!lockedPalette) return null;
+    var pool = palettePool();
+    for (var i = 0; i < pool.length; i++) {
+      if (pool[i].setId === lockedPalette.setId && pool[i].name === lockedPalette.name) {
+        return pool[i];
+      }
+    }
+    return null;
+  }
   function chosenPalette() {
+    var locked = lockedPaletteEntry();
+    if (locked) return locked;
     var pool = palettePool();
     // Fully random palette within the chosen set (crypto-grade pick).
     var idx = Math.floor((crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296) * pool.length);
@@ -206,6 +228,155 @@
       ' more distinct palettes are drawn from the other sets (marked in traits).';
     return txt;
   }
+  // --- specific-palette picker -----------------------------------------
+  // Custom pop-up list (native <select> cannot show swatches): every
+  // palette in the selected set by name with its 5-colour strip, grouped
+  // by set when "All Palettes Combined" is selected, plus a search filter
+  // (428 rows in combined mode). First row is always "Random palette".
+  function swatchStrip(colours) {
+    var strip = document.createElement('span');
+    strip.className = 'pick-swatches';
+    strip.setAttribute('aria-hidden', 'true');
+    colours.forEach(function (c) {
+      var s = document.createElement('span');
+      s.style.background = c;
+      strip.appendChild(s);
+    });
+    return strip;
+  }
+  function paletteOptionRow(entry) {
+    // entry null = the "Random palette" row.
+    var row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'palette-option';
+    row.setAttribute('role', 'option');
+    var selected = entry
+      ? !!(lockedPalette && lockedPalette.setId === entry.setId && lockedPalette.name === entry.name)
+      : !lockedPalette;
+    if (selected) row.classList.add('selected');
+    row.setAttribute('aria-selected', selected ? 'true' : 'false');
+    if (entry) {
+      row.dataset.setId = entry.setId;
+      row.dataset.name = entry.name;
+      row.appendChild(swatchStrip(entry.colours));
+    }
+    var label = document.createElement('span');
+    label.className = 'pal-name';
+    label.textContent = entry ? entry.name : 'Random palette';
+    var sub = document.createElement('span');
+    sub.className = 'pal-set';
+    sub.textContent = entry
+      ? ($('paletteSet').value === '__all__' ? entry.setName : entry.colours.join(' '))
+      : 'A new palette from the set every generation';
+    label.appendChild(sub);
+    row.appendChild(label);
+    if (selected) {
+      var check = document.createElement('span');
+      check.className = 'pal-check';
+      check.textContent = '\u2713';
+      row.appendChild(check);
+    }
+    row.addEventListener('click', function () {
+      closePalettePanel();
+      if (!entry) {
+        lockedPalette = null;
+        updatePalettePickUI();
+        saveState();
+        return;
+      }
+      lockedPalette = { setId: entry.setId, name: entry.name };
+      updatePalettePickUI();
+      saveState();
+      // Picking a palette shows it straight away.
+      try {
+        var spec = freshSpec();
+        showSpec(spec); addToGallery(spec);
+      } catch (err) {
+        showProgress('Generate failed: ' + (err && err.message ? err.message : err));
+      }
+    });
+    return row;
+  }
+  function buildPalettePicker() {
+    var list = $('paletteList');
+    if (!list) return;
+    list.innerHTML = '';
+    list.appendChild(paletteOptionRow(null));
+    var pool = palettePool();
+    var lastSet = null;
+    pool.forEach(function (entry) {
+      if ($('paletteSet').value === '__all__' && entry.setId !== lastSet) {
+        lastSet = entry.setId;
+        var head = document.createElement('div');
+        head.className = 'palette-group';
+        head.dataset.setId = entry.setId;
+        head.textContent = entry.setName;
+        list.appendChild(head);
+      }
+      list.appendChild(paletteOptionRow(entry));
+    });
+    filterPaletteList();
+  }
+  function filterPaletteList() {
+    var q = ($('paletteSearch') ? $('paletteSearch').value : '').trim().toLowerCase();
+    var rows = $('paletteList').querySelectorAll('.palette-option');
+    var visibleBySet = {};
+    rows.forEach(function (row) {
+      var show = !q || row.textContent.toLowerCase().indexOf(q) !== -1;
+      row.style.display = show ? '' : 'none';
+      if (show && row.dataset.setId) visibleBySet[row.dataset.setId] = true;
+    });
+    $('paletteList').querySelectorAll('.palette-group').forEach(function (head) {
+      head.style.display = visibleBySet[head.dataset.setId] ? '' : 'none';
+    });
+  }
+  function updatePaletteNote() {
+    var note = $('paletteNote');
+    if (!note) return;
+    var locked = lockedPaletteEntry();
+    if (locked) {
+      note.textContent = 'Palette locked: ' + locked.name + ' (' + locked.setName + '). ' +
+        'Generate and Random batch use only this palette.' +
+        (fullSetMode() || familiesMode()
+          ? ' This batch mode still cycles palettes as described below.'
+          : '');
+    } else {
+      note.textContent = 'Random palette: a new palette from the selected set every generation.';
+    }
+  }
+  function updatePalettePickUI() {
+    var locked = lockedPaletteEntry();
+    if (lockedPalette && !locked) lockedPalette = null; // stale lock
+    $('palettePickLabel').textContent = locked ? locked.name : 'Random palette';
+    var strip = $('palettePickSwatches');
+    strip.innerHTML = '';
+    if (locked) {
+      locked.colours.forEach(function (c) {
+        var s = document.createElement('span');
+        s.style.background = c;
+        strip.appendChild(s);
+      });
+    }
+    buildPalettePicker();
+    updatePaletteNote();
+  }
+  function closePalettePanel() {
+    $('palettePanel').hidden = true;
+    $('palettePick').setAttribute('aria-expanded', 'false');
+  }
+  function togglePalettePanel() {
+    var panel = $('palettePanel');
+    if (panel.hidden) {
+      buildPalettePicker();
+      panel.hidden = false;
+      $('palettePick').setAttribute('aria-expanded', 'true');
+      var sel = panel.querySelector('.palette-option.selected');
+      if (sel) sel.scrollIntoView({ block: 'center' });
+    } else {
+      closePalettePanel();
+    }
+  }
+
   // Full-set mode locks the count to the selected set size (NHL Teams = 32,
   // one output per team/palette, no more no less) and shows it on the button.
   function updateBatchModeUI() {
@@ -229,6 +400,7 @@
       sizeEl.disabled = false;
       btn.textContent = 'Download Batch ZIP (4K)';
     }
+    updatePaletteNote();
   }
   function chosenEngineId() {
     var sel = $('engine').value;
@@ -424,7 +596,7 @@
   }
 
   function setBusy(busy) {
-    ['generate', 'downloadSingle', 'downloadBatch', 'engine', 'paletteSet', 'aspectRatio', 'batchSize', 'batchMode']
+    ['generate', 'downloadSingle', 'downloadBatch', 'engine', 'paletteSet', 'palettePick', 'aspectRatio', 'batchSize', 'batchMode']
       .forEach(function (id) { $(id).disabled = busy; });
     if (!busy) updateBatchModeUI(); // re-lock count in full-set mode
   }
@@ -464,9 +636,35 @@
       }
       var savedSize = parseInt(saved.batchSize, 10);
       if (savedSize >= 1 && savedSize <= 1000) $('batchSize').value = savedSize;
+      if (saved.palette && typeof saved.palette.setId === 'string' &&
+          typeof saved.palette.name === 'string') {
+        lockedPalette = { setId: saved.palette.setId, name: saved.palette.name };
+      }
     }
+    // Drops a restored lock that is not in the restored set's pool.
+    updatePalettePickUI();
 
-    palSel.addEventListener('change', function () { updateBatchModeUI(); saveState(); });
+    $('palettePick').addEventListener('click', togglePalettePanel);
+    $('paletteSearch').addEventListener('input', filterPaletteList);
+    document.addEventListener('click', function (ev) {
+      if (!$('palettePanel').hidden &&
+          !$('palettePanel').contains(ev.target) &&
+          !$('palettePick').contains(ev.target)) {
+        closePalettePanel();
+      }
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && !$('palettePanel').hidden) closePalettePanel();
+    });
+    // Changing set resets the palette choice to Random (clearer than
+    // silently keeping a same-named palette from another set).
+    palSel.addEventListener('change', function () {
+      lockedPalette = null;
+      $('paletteSearch').value = '';
+      closePalettePanel();
+      updatePalettePickUI();
+      updateBatchModeUI(); saveState();
+    });
     $('batchMode').addEventListener('change', function () { updateBatchModeUI(); saveState(); });
     engineSel.addEventListener('change', function () { updateBatchModeUI(); saveState(); });
     $('batchSize').addEventListener('change', saveState);

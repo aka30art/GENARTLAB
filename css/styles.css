@@ -27,3 +27,38 @@ progress { width: 100%; height: 14px; }
 .gallery-item { min-width: 0; }
 .gallery-caption { color: #aaa; font-size: 11px; line-height: 1.45; margin-top: 5px; word-break: break-word; }
 .note { color: #888; font-size: 13px; line-height: 1.5; }
+/* Specific-palette picker: button with swatch strip + pop-up list.
+   Native <select> cannot show colour swatches, so the list is custom. */
+.palette-picker { flex: 1 1 230px; min-width: 0; }
+#palettePick { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; }
+#palettePickLabel { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick-swatches { display: inline-flex; flex: none; border-radius: 4px; overflow: hidden; border: 1px solid #444; }
+.pick-swatches:empty { display: none; }
+.pick-swatches span { width: 16px; height: 22px; display: block; }
+#paletteNote { margin: -6px 0 0; }
+#palettePanel {
+  position: fixed; z-index: 50; top: 7vh; left: 50%; transform: translateX(-50%);
+  width: min(540px, calc(100vw - 24px)); max-height: 82vh;
+  display: flex; flex-direction: column;
+  background: #1b1b1b; border: 1px solid #444; border-radius: 12px;
+  box-shadow: 0 18px 50px rgba(0,0,0,.65); padding: 10px;
+}
+#palettePanel[hidden] { display: none; }
+#paletteSearch {
+  font-size: 16px; padding: 12px 14px; border-radius: 8px; border: 1px solid #444;
+  background: #222; color: #eee; min-height: 48px; width: 100%; margin-bottom: 8px;
+}
+#paletteList { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.palette-group { color: #999; font-size: 12px; text-transform: uppercase;
+  letter-spacing: .08em; margin: 14px 4px 6px; }
+.palette-option {
+  width: 100%; display: flex; align-items: center; gap: 12px; text-align: left;
+  background: transparent; border: 1px solid transparent; color: #eee; font-weight: 400;
+  padding: 10px; min-height: 52px; border-radius: 8px;
+}
+.palette-option:hover, .palette-option:focus-visible { background: #262626; border-color: #444; }
+.palette-option.selected { background: #2b2b2b; border-color: #e8491d; }
+.palette-option .pick-swatches span { width: 22px; height: 26px; }
+.palette-option .pal-name { flex: 1; min-width: 0; }
+.palette-option .pal-set { color: #999; font-size: 12px; display: block; }
+.palette-option .pal-check { color: #e8491d; font-weight: 700; flex: none; }

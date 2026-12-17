@@ -17,9 +17,23 @@
   <div class="controls">
     <select id="engine" aria-label="Engine"></select>
     <select id="paletteSet" aria-label="Palette set"></select>
+    <div class="palette-picker">
+      <button id="palettePick" type="button" class="secondary" aria-haspopup="listbox"
+              aria-expanded="false" aria-label="Palette">
+        <span id="palettePickSwatches" class="pick-swatches" aria-hidden="true"></span>
+        <span id="palettePickLabel">Random palette</span>
+        <span aria-hidden="true">&#9662;</span>
+      </button>
+      <div id="palettePanel" hidden>
+        <input id="paletteSearch" type="search" placeholder="Search palettes&hellip;"
+               aria-label="Search palettes" autocomplete="off">
+        <div id="paletteList" role="listbox" aria-label="Palettes"></div>
+      </div>
+    </div>
     <select id="aspectRatio" aria-label="Aspect ratio"></select>
     <button id="generate">Generate</button>
   </div>
+  <p id="paletteNote" class="note" aria-live="polite"></p>
 
   <!-- Trait labels are per-engine: each collection defines its own 4 traits. -->
   <div class="traits">
@@ -54,7 +68,10 @@
      “One per family — each in a different palette” exports one artwork for every family (individual type of
      output) of the chosen engine — e.g. LAMELLA = 20 forms, FLYOVER = 6 typologies — each rendered in a
      different, non-repeating palette (drawn from the chosen set; if the set is smaller than the family count,
-     the rest come from the other sets). With “Random engine” it uses the engine currently on screen.</p>
+     the rest come from the other sets). With “Random engine” it uses the engine currently on screen.
+     Picking a specific palette (next to the palette set) locks Generate and “Random batch” to that
+     palette until you choose “Random palette” again; the full-set and one-per-family batches still
+     cycle palettes exactly as described above.</p>
 
   <div id="gallery"></div>
 </main>

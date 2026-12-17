@@ -1615,6 +1615,22 @@ ZIP with 4K PNGs + traits.json/csv, same as batch. Verified through the
 real app.js with a stub DOM (32/25/282 exact, ZIP CRC-valid, traits
 parse) — see README.md verification.
 
+## Specific-palette picker (added 17 Dec 2026)
+
+User request: "I want option to pick specific palette from the sets".
+Custom pop-up list next to the palette-set selector (native select cannot
+show swatches): "Random palette" (default, fully-random behaviour
+unchanged) plus every palette in the selected set by name with its
+5-colour swatch strip, grouped by set and searchable in Fully Random —
+All Palettes Combined mode (428). Picking a palette locks Generate and
+Random batch to exactly that palette (picking also generates one artwork
+immediately); full-set and one-per-family batches force their own
+palettes per item and are unaffected. Changing palette set resets the
+choice to Random. The lock persists in localStorage with the other
+selector state and is restored on load (dropped if not in the restored
+set's pool). Palette trait/fingerprint/traits.json/csv flow through the
+existing spec unchanged. Verified by tools/palette-picker-check.js.
+
 ## Download / memory fix (6 Dec 2026)
 
 iOS reset-on-download fix: pooled/released canvases (one work, one

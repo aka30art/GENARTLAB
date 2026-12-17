@@ -301,8 +301,14 @@ documented grain/post effects):
 
 ## Universal system behaviour
 
-- **Fully random** outputs, no generation controls. Only choices: engine
+- **Fully random** outputs by default, no generation controls. Only choices: engine
   (or Random), palette set (or Fully Random — All Palettes Combined, 428),
+  specific palette (optional lock from the picker next to the palette set —
+  every palette in the set listed by name with its 5-colour swatches;
+  default "Random palette" = a fresh palette from the set every generation;
+  a locked palette applies to Generate and Random batch, while the
+  full-set and one-per-family batches still cycle palettes; changing set
+  resets the choice to Random; the choice persists across reloads),
   aspect ratio, Generate, single export, batch export.
 - **Aspect ratios**: 1:1, 16:9, 9:16, 4:3, 3:4, 7:5, 5:7. Applies to
   preview, single export and batch. Changing the ratio re-renders the
