@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // SUBURBAN verification (16 Dec 2026): flat aerial interchange-over-suburb engine.
 // Usage (repo root): NODE_PATH=/tmp/pptr/node_modules node tools/suburban-check.js [--sheet out.png] [--singles dir]
-// Checks: shell loads 52 engines / 673 families / 18 palette sets / 428 palettes with no page
+// Checks: shell loads 53 engines / 685 families / 18 palette sets / 428 palettes with no page
 // errors; SUBURBAN 12 families x 3 palettes (A30 OG, A30 VIB, NHL) x 7 ratios x 2 seeds painted,
 // deterministic, seeds differ, all 5 palette colours in pixels, exactly 4 traits, forcePattern
 // honoured, edge coverage (non-modal % in outer 2% band >= 4% on every edge — always fill whole
-// canvas); 1,000-seed family distribution; regression generate of all 52 engines through the
+// canvas); 1,000-seed family distribution; regression generate of all 53 engines through the
 // shell; 4K timing; dedupe simulation 1,000,000 specs / 0 duplicates; optional contact sheet
 // (12 families + FLYOVER/CROSSROADS comparison row) and single renders.
 'use strict';
@@ -41,8 +41,8 @@ const EDGE_MIN = 4;
       palettes: window.GenesisAllPalettes().length
     }));
     console.log('engines', info.engines.length, '· families', info.families, '· palette sets', info.sets, '· palettes', info.palettes, '· page errors', errs.length);
-    if (info.engines.length !== 52) fails.push('expected 52 engines, found ' + info.engines.length);
-    if (info.families !== 673) fails.push('expected 673 families, found ' + info.families);
+    if (info.engines.length !== 53) fails.push('expected 53 engines, found ' + info.engines.length);
+    if (info.families !== 685) fails.push('expected 685 families, found ' + info.families);
     if (info.sets !== 18 || info.palettes !== 428) fails.push('expected 18 sets / 428 palettes, found ' + info.sets + ' / ' + info.palettes);
     if (!info.engines.includes('suburban')) fails.push('suburban not registered');
     errs.forEach(e => fails.push(e));

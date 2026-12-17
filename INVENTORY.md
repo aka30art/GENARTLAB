@@ -81,6 +81,7 @@ genuinely changes an engine's identity.
 | User reference image, op-art sphere grid (17 Dec 2026) | sphera | Canvas 2D tangent sphere field: offset concentric crescent arcs internally tangent at the highlight pole, chromatic luminance sequence, lens-eye stack along the light axis, saturated crescent rim, star gaps, smooth seeded light-direction fields (wave/radial/vortex/checker...), rare Inverted, colour key, ±2 grain, 12 families | Original engine, no source file | Yes (added 17 Dec 2026) | Family, Palette, Light, Spheres |
 | Threads reference @maxdrekker "Automatic" (17 Dec 2026, user approved) | phosphor | Canvas 2D dotted point-cloud parametric forms (orb ellipses, lemniscate bow-tie, stacked rings, harmonograph, spirograph, torus knot...) resampled by arc length, RGB-style channel split from palette mids + lightest convergence core/bloom, LED dot matrix, frozen morph phase per seed, rare Convergence, colour key, ±2 grain, 12 families | Original engine, no source file | Yes (added 17 Dec 2026) | Family, Palette, Phase, Strands |
 | User reference images, op-art concentric offset contours (17 Dec 2026) | tunnel | Canvas 2D single eccentric contour tunnel: nested outlines of one shape (ellipse, pentagon-house, rounded square, capsule, triangle, hexagon, arch, teardrop, diamond, twin/spiral/corner focus) shrunk geometrically about an eccentric focus, near-black bands, thin light lines, saturated core at the focus, fifth colour as ring band + rim, echo contours through the ground to the edges, rare Negative, colour key, ±2 grain, 12 families | Original engine, no source file | Yes (added 17 Dec 2026) | Family, Palette, Focus, Bands |
+| User reference images, risograph overprint posters (17 Dec 2026) | overprint | Canvas 2D overprint intersection: white line/dot construction (offset capsule contours, dotted morph, contour square, wireframe polyhedron, dotted sphere, radial spokes, split disc, line ring, halftone wave, concentric arcs, grid lattice, spiral) replayed in accent clipped to a dark occluder shape so the accent is exactly the overlap, fifth-colour misregistration ghost, rare Misprint, colour key, riso grain, 12 families | Original engine, no source file | Yes (added 17 Dec 2026) | Family, Palette, Occluder, Construction |
 | LAMELLA × FINITE INFINITY fusion (12 Dec 2026) | apeiron | Canvas 2D ImageData strips, analytic signed-distance lamina rasteriser (half-planes + round + hole), float additive light + bloom + auto-exposure + filmic shoulder + grain, 12 recursion families | Original engine, no source file | Yes (added 12 Dec 2026) | Family, Palette, Dispersion, Depth |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
@@ -3132,4 +3133,32 @@ min/max 70/105, Negative 45/1000; 4K timing 240-445 ms; dedupe simulation
 RETINAL/GENESIS/SPHERA/RONDA comparison row) and singles read visually against
 the four references over several iterations (capsule boundary, core size and
 colour roles, directional extents, echo contours, band density). Not pushed at
+time of writing — push needs the user's explicit go-ahead.
+
+OVERPRINT (engine #53) added 17 Dec 2026 from the user's eight reference
+posters (risograph overprint series: flat ground, white line/dot construction,
+dark occluder shape, saturated accent exactly where they overlap). The
+construction is replayable: drawn in the lightest colour, occluder filled
+dark, then the same construction replayed in the accent clipped to the
+occluder path, so the accent is the exact geometric intersection. Fifth
+colour as a misregistration ghost; rare Misprint (~5%) throws the ghost and
+accent off-register. Palette roles: most saturated mid = accent, most
+blue-leaning remaining mid = ground, lightest = construction, darkest =
+occluder, last mid = ghost, so all 5 colours are in the artwork. Distinct
+from TUNNEL/SPHERA/PHOSPHOR/SPECTRA — overprint intersection logic, not a
+field, tunnel or optics simulation (see inventory-parts/overprint.md).
+Always fills the whole canvas at every aspect ratio, 12 families, exactly 4
+real traits, seeded rng only. The lab now has 53 engines and 685 families.
+Verification (17 Dec 2026, headless Chrome, real page,
+tools/overprint-check.js): 53 engines / 685 families / 18 sets / 428
+palettes, 0 page errors, all 53 engines generate through the shell;
+OVERPRINT 504 matrix renders (12 families x 3 palettes x 7 ratios x 2 seeds)
+painted, deterministic, seeds differ, all 5 colours, 4 traits, forcePattern
+honoured, edge coverage worst 4.1% / median min-edge 34.9% against the 4%
+pass line; 1,000-seed distribution family min/max 69/94, Misprint 55/1000;
+4K timing 263-567 ms; dedupe simulation 1,000,000 specs / 0 duplicates;
+contact sheet (12 families + TUNNEL/SPHERA/PHOSPHOR/SPECTRA comparison row)
+and singles read visually against the eight references over several
+iterations (accent-first palette roles, full-canvas scaling, split-disc
+rings, wireframe echoes, sphere meridians, double-arm spiral). Not pushed at
 time of writing — push needs the user's explicit go-ahead.
