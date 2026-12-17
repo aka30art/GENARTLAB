@@ -78,6 +78,8 @@ genuinely changes an engine's identity.
 | Museum-five study (15 Dec 2026) | crease | Canvas 2D origami crease systems: Miura, waterbomb, Yoshimura, twist folds, herringbone/diamond tessellations, crane base, hyperbolic paraboloid; facets tile exactly (shared vertices, clipped at sheet edge), mountain solid / valley dashed, adjacency-graph colouring, colour key, ±2 grain, 12 families | Original engine, no source file | Yes (added 15 Dec 2026) | Family, Palette, Paper, Folds |
 | Museum-five study (15 Dec 2026) | quasicrystal | Canvas 2D exact aperiodic tiling: Robinson-triangle subdivision at φ (Penrose kite & dart / rhombus classes, decagonal rosette, inflation I–III, cartwheel, sun & star, Ammann bars, diffraction spots at exact vertices), colour key, ±2 grain, 12 families | Original engine, no source file | Yes (added 15 Dec 2026) | Family, Palette, Ground, Order |
 | User reference image + "Suburban" direction (16 Dec 2026) | suburban | Canvas 2D flat aerial interchange over a parcelled suburb: broad pale dual carriageways and full-width slip ramps merging seamlessly with soft level shadows and dashed lane markings over housing plots/rooftops, cul-de-sac loops, allotments, pitch, parks/ponds, warehouse roofs and striped fields; seeded season, rare Rush Hour, colour key, ±2 grain, 12 families | Original engine, no source file | Yes (added 16 Dec 2026) | Family, Palette, Season, Suburb |
+| User reference image, op-art sphere grid (17 Dec 2026) | sphera | Canvas 2D tangent sphere field: offset concentric crescent arcs internally tangent at the highlight pole, chromatic luminance sequence, lens-eye stack along the light axis, saturated crescent rim, star gaps, smooth seeded light-direction fields (wave/radial/vortex/checker...), rare Inverted, colour key, ±2 grain, 12 families | Original engine, no source file | Yes (added 17 Dec 2026) | Family, Palette, Light, Spheres |
+| Threads reference @maxdrekker "Automatic" (17 Dec 2026, user approved) | phosphor | Canvas 2D dotted point-cloud parametric forms (orb ellipses, lemniscate bow-tie, stacked rings, harmonograph, spirograph, torus knot...) resampled by arc length, RGB-style channel split from palette mids + lightest convergence core/bloom, LED dot matrix, frozen morph phase per seed, rare Convergence, colour key, ±2 grain, 12 families | Original engine, no source file | Yes (added 17 Dec 2026) | Family, Palette, Phase, Strands |
 | LAMELLA × FINITE INFINITY fusion (12 Dec 2026) | apeiron | Canvas 2D ImageData strips, analytic signed-distance lamina rasteriser (half-planes + round + hole), float additive light + bloom + auto-exposure + filmic shoulder + grain, 12 recursion families | Original engine, no source file | Yes (added 12 Dec 2026) | Family, Palette, Dispersion, Depth |
 
 **One source file is a fragment, not an engine.** `Lines_and_circles.html`
@@ -3073,3 +3075,32 @@ deterministic, seeds differ, all 5 colours, 4 traits, forcePattern honoured, edg
 worst 17.7% / median min-edge 68.8%; 1,000-seed distribution min/max 73/102; 4K timing
 235-490 ms; dedupe simulation 1,000,000 / 0; contact sheet + singles read visually against the
 reference. Not pushed at time of writing — push needs the user's explicit go-ahead.
+
+## SPHERA + PHOSPHOR (17 Dec 2026, user reference images)
+
+SPHERA (engine #50) from the user's op-art sphere-grid reference image (sent with no text):
+tangent spheres on a dark ground with four-point star gaps, each sphere a stack of offset
+concentric crescent arcs internally tangent at the highlight pole in a chromatic luminance
+sequence, lens-eye stack along the light axis, saturated crescent rim, half-discs cropped
+by the frame, highlight direction a smooth seeded field (wave/radial/vortex/checker...)
+rolling through the grid, rare Inverted (~5%). Distinct from RETINAL/GENESIS/SPECTRA/
+VELUM/RONDA/ORBITAL/LUNAR GRID (see inventory-parts/sphera.md). PHOSPHOR (engine #51) from
+the Threads reference (@maxdrekker "Automatic", user approved building from it): dotted
+point-cloud parametric forms — orb ellipses, lemniscate bow-tie, stacked rings, diagonal
+loops, harmonograph, spirograph, torus knot, saddle web, Lissajous cage, wave lattice,
+rose orbit, helix cylinder — each output one frozen morph phase, strands split into three
+hue-ordered palette channel dot copies plus lightest convergence core/bloom over an LED
+dot matrix on a near-black ground, rare Convergence (~5%). Distinct from RESONANCE/
+VORTEX LINES/SPECTRA/TENSIONWORK/APEIRON (see inventory-parts/phosphor.md). Both always
+fill the whole canvas at every aspect ratio, 12 families each, exactly 4 real traits, all
+5 palette colours in the artwork, seeded rng only. The lab now has 51 engines and 661
+families. See inventory-parts/sphera.md, inventory-parts/phosphor.md,
+tools/sphera-check.js and tools/phosphor-check.js. Verification (17 Dec 2026, headless
+Chrome, real page): 51 engines / 661 families / 18 sets / 428 palettes, 0 page errors, all
+51 engines generate through the shell; each new engine 504 matrix renders (12 families x
+3 palettes x 7 ratios x 2 seeds) painted, deterministic, seeds differ, all 5 colours,
+4 traits, forcePattern honoured; SPHERA edge coverage worst 11.8% / median 48%, PHOSPHOR
+worst 5.2% / median 26.1%; 1,000-seed distributions SPHERA 74/95, PHOSPHOR 72/93; 4K
+timing SPHERA 359-583 ms, PHOSPHOR 255-493 ms; dedupe simulations 1,000,000 / 0 each;
+contact sheets + singles read visually against the references over several iterations.
+Not pushed at time of writing — push needs the user's explicit go-ahead.

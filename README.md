@@ -19,7 +19,7 @@ INVENTORY.md                per-file extraction inventory + palette-set audit
 inventory-parts/            per-engine inventory fragments
 ```
 
-Engines loaded by the shell (49; ALLUVION and APEIRON added 12 Dec 2026, KAPSULA, VELUM, TRAKTA, CIRCUITA, WEFT, CATENA, TOTEMA, RONDA, SERPENTA, SPANDRA, MONOLITA, PERSPEKT, TROMINA, HORIZA, APEX and TRIBUNA added 13 Dec 2026, TAUT added 14 Dec 2026, CHLADNI, TRACERY, DIATOMA, CREASE and QUASICRYSTAL added 15 Dec 2026, SUBURBAN added 16 Dec 2026): Virelith, Generative Geometric Art
+Engines loaded by the shell (51; ALLUVION and APEIRON added 12 Dec 2026, KAPSULA, VELUM, TRAKTA, CIRCUITA, WEFT, CATENA, TOTEMA, RONDA, SERPENTA, SPANDRA, MONOLITA, PERSPEKT, TROMINA, HORIZA, APEX and TRIBUNA added 13 Dec 2026, TAUT added 14 Dec 2026, CHLADNI, TRACERY, DIATOMA, CREASE and QUASICRYSTAL added 15 Dec 2026, SUBURBAN added 16 Dec 2026, SPHERA and PHOSPHOR added 17 Dec 2026): Virelith, Generative Geometric Art
 (Cool_shit_Gen), Vortex Lines, SPECTRA, GRIDS, RESONANCE, Finite Infinity, Grid Signal, AIRFIELD,
 MONOLITH, Genesis, plus five engines REBUILT
 ENTIRELY 6 Dec 2026 from the user's reference list — Fidenza (Tyler
@@ -250,6 +250,8 @@ Collections do not all share the same traits. Each engine reports exactly
 | CREASE | Family | Palette | Paper | Folds |
 | QUASICRYSTAL | Family | Palette | Ground | Order |
 | SUBURBAN | Family | Palette | Season | Suburb |
+| SPHERA | Family | Palette | Light | Spheres |
+| PHOSPHOR | Family | Palette | Phase | Strands |
 
 Traits are shown under the artwork (labels change per engine), in gallery
 captions, and in batch ZIPs. Batch `traits.json` entries are
