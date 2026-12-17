@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Blue & White palette set verification (17 Dec 2026).
 // Usage (repo root): NODE_PATH=/tmp/pptr/node_modules node tools/blue-and-white-check.js
-// Checks: shell loads 53 engines / 685 families / 19 sets / 453 palettes, no page errors;
+// Checks: shell loads 53 engines / 685 families / 20 sets / 478 palettes, no page errors;
 // Blue & White in selector, picker lists Random + 25 with swatches, locking works,
-// full-set batch count locks to 25, combined picker = Random + 453 grouped by 19 sets,
+// full-set batch count locks to 25, combined picker = Random + 478 grouped by 20 sets,
 // all 53 engines generate with a Blue & White palette (trait check).
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -41,7 +41,7 @@ const ROOT = path.resolve(__dirname, '..');
         .find(t => t.startsWith('blue-and-white'))
     }));
     console.log(info);
-    ok(info.engines === 53 && info.families === 685 && info.sets === 19 && info.palettes === 453, 'shell counts 53/685/19/453');
+    ok(info.engines === 53 && info.families === 685 && info.sets === 20 && info.palettes === 478, 'shell counts 53/685/20/478');
     ok(info.bw === 25, 'Blue & White has 25 palettes');
     ok(!!info.option, 'Blue & White in selector: ' + info.option);
 
@@ -77,7 +77,7 @@ const ROOT = path.resolve(__dirname, '..');
     await page.select('#paletteSet', '__all__');
     s = await page.evaluate(() => ({ rows: document.querySelectorAll('#paletteList .palette-option').length,
       groups: document.querySelectorAll('#paletteList .palette-group').length }));
-    ok(s.rows === 454 && s.groups === 19, 'combined picker Random+453 grouped by 19 (rows=' + s.rows + ' groups=' + s.groups + ')');
+    ok(s.rows === 479 && s.groups === 20, 'combined picker Random+478 grouped by 20 (rows=' + s.rows + ' groups=' + s.groups + ')');
 
     // All 53 engines generate with Blue & White (random palette in set).
     await page.select('#paletteSet', 'blue-and-white');

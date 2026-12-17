@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Museum-five verification (15 Dec 2026): CHLADNI, TRACERY, DIATOMA, CREASE, QUASICRYSTAL.
 // Usage (repo root): NODE_PATH=/tmp/pptr/node_modules node tools/museum-five-check.js [--sheet out.png]
-// Checks: shell loads 53 engines / 685 families / 19 palette sets / 453 palettes with no page errors;
+// Checks: shell loads 53 engines / 685 families / 20 palette sets / 478 palettes with no page errors;
 // each new engine: 12 families x 3 palettes (A30 OG, A30 VIB, NHL) x 3 ratios x 2 seeds painted,
 // deterministic, seeds differ, all 5 palette colours in pixels, exactly 4 traits, forcePattern honoured;
 // every family x all 7 ratios; 1,000-seed family distribution per engine; regression generate of all
@@ -44,7 +44,7 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     console.log('engines', info.engines.length, '· families', info.families, '· palette sets', info.sets, '· palettes', info.palettes, '· page errors', errs.length);
     if (info.engines.length !== 53) fails.push('expected 53 engines, found ' + info.engines.length);
     if (info.families !== 685) fails.push('expected 685 families, found ' + info.families);
-    if (info.sets !== 19 || info.palettes !== 453) fails.push('expected 19 sets / 453 palettes, found ' + info.sets + ' / ' + info.palettes);
+    if (info.sets !== 20 || info.palettes !== 478) fails.push('expected 20 sets / 478 palettes, found ' + info.sets + ' / ' + info.palettes);
     NEW.forEach(id => { if (!info.engines.includes(id)) fails.push(id + ' not registered'); });
     errs.forEach(e => fails.push(e));
 

@@ -13,7 +13,7 @@ js/universal/rng.js         seeded RNG + 128-bit internal seed generation
 js/universal/zip.js         vanilla ZIP writer (stored entries)
 js/universal/app.js         universal system: generate / export / batch / dedupe / traits
 js/palettes/registry.js     palette-set registry
-js/palettes/<set>.js        one module per palette set (19 sets, 453 palettes)
+js/palettes/<set>.js        one module per palette set (20 sets, 478 palettes)
 js/engines/<engine>.js      one module per engine — pure art logic only
 INVENTORY.md                per-file extraction inventory + palette-set audit
 inventory-parts/            per-engine inventory fragments
@@ -315,7 +315,8 @@ documented grain/post effects):
   current artwork (same seed/engine/palette) at the new aspect. Every
   engine adapts layout counts/spacing/extent to width/height (see
   INVENTORY.md per engine) — no stretched or cropped square compositions.
-- **Palette sets (19 sets, 453 palettes)**: A30 OG (30), A30 VIB (30), Blue & White (25, added 17 Dec 2026),
+- **Palette sets (20 sets, 478 palettes)**: A30 OG (30), A30 VIB (30), Blue & White (25, added 17 Dec 2026),
+  Blue & Yellow (25, added 17 Dec 2026, equally distributed: 2 blues + 2 yellows + 1 neutral bridge per palette),
   Quiet Linen (20), Thermal Spa (20), Moss & Clay (20), Acid Arcade (20),
   VHS Fever (20), Risograph Zine (20), Oddball Diner (20), Abyssal
   Biolume (20), NBA Teams (30), NHL Teams (32), MLB Teams (30),

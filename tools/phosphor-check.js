@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // PHOSPHOR verification (17 Dec 2026): dotted RGB-split parametric oscilloscope engine.
 // Usage (repo root): NODE_PATH=/tmp/pptr/node_modules node tools/phosphor-check.js [--sheet out.png] [--singles dir]
-// Checks: shell loads 53 engines / 685 families / 19 palette sets / 453 palettes with no page
+// Checks: shell loads 53 engines / 685 families / 20 palette sets / 478 palettes with no page
 // errors; PHOSPHOR 12 families x 3 palettes (A30 OG, A30 VIB, NHL) x 7 ratios x 2 seeds painted,
 // deterministic, seeds differ, all 5 palette colours in pixels, exactly 4 traits, forcePattern
 // honoured, edge coverage (non-modal % in outer 2% band >= 4% on every edge — always fill whole
@@ -43,7 +43,7 @@ const EDGE_MIN = 4;
     console.log('engines', info.engines.length, '· families', info.families, '· palette sets', info.sets, '· palettes', info.palettes, '· page errors', errs.length);
     if (info.engines.length !== 53) fails.push('expected 53 engines, found ' + info.engines.length);
     if (info.families !== 685) fails.push('expected 685 families, found ' + info.families);
-    if (info.sets !== 19 || info.palettes !== 453) fails.push('expected 19 sets / 453 palettes, found ' + info.sets + ' / ' + info.palettes);
+    if (info.sets !== 20 || info.palettes !== 478) fails.push('expected 20 sets / 478 palettes, found ' + info.sets + ' / ' + info.palettes);
     if (!info.engines.includes('phosphor')) fails.push('phosphor not registered');
     errs.forEach(e => fails.push(e));
 
@@ -161,7 +161,7 @@ const EDGE_MIN = 4;
     const seen = new Set(); let dup = 0;
     for (let i = 0; i < 1000000; i++) {
       const seed = crypto.createHash('sha256').update('phosphor-spec-' + i).digest('hex').slice(0, 32);
-      const fp = 'phosphor|Palette ' + (i % 453) + '|' + seed + '|' + R[i % 7][0];
+      const fp = 'phosphor|Palette ' + (i % 478) + '|' + seed + '|' + R[i % 7][0];
       if (seen.has(fp)) dup++; else seen.add(fp);
     }
     console.log('dedupe simulation 1,000,000 specs /', dup, 'duplicates');

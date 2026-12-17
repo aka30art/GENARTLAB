@@ -1622,7 +1622,7 @@ Custom pop-up list next to the palette-set selector (native select cannot
 show swatches): "Random palette" (default, fully-random behaviour
 unchanged) plus every palette in the selected set by name with its
 5-colour swatch strip, grouped by set and searchable in Fully Random —
-All Palettes Combined mode (453 since Blue & White was added on 17 Dec 2026; 428 before). Picking a palette locks Generate and
+All Palettes Combined mode (478 since Blue & Yellow was added on 17 Dec 2026; 453 after Blue & White, 428 before). Picking a palette locks Generate and
 Random batch to exactly that palette (picking also generates one artwork
 immediately); full-set and one-per-family batches force their own
 palettes per item and are unaffected. Changing palette set resets the
@@ -3192,3 +3192,17 @@ closest within-set pair 2.15, 0 repeated HEX, 0 duplicate names. Palette
 list and audit detail: inventory-parts/blue-and-white.md. Registry:
 19 sets / 453 palettes; Fully Random Combined = 453; full-set batch for
 Blue & White = 25. Engines unchanged (53 engines / 685 families).
+
+## Blue & Yellow palette set (17 Dec 2026, user request)
+
+User: "Add Blue and yellow. Equally distributed". Original hand-curated set
+`js/palettes/blue-and-yellow.js` (id `blue-and-yellow`), 25 palettes x 5 colours,
+loaded after blue-and-white.js. Equal-distribution scheme: every palette is exactly
+2 blues + 2 yellows + 1 neutral bridge (cream/ivory/warm grey), set totals 50 blues,
+50 yellows, 25 bridges — neither hue dominates. Dark-ground and light-ground palettes
+both present; L* spread 51.1-87.8 per palette. Distinctiveness audit vs the previous
+453: 0 exact duplicates, 0 near-duplicates (closest mean best-match CIEDE2000 6.97),
+closest within-set pair 2.51, 0 repeated HEX, 0 duplicate names. Palette list and
+audit detail: inventory-parts/blue-and-yellow.md. Registry: 20 sets / 478 palettes;
+Fully Random Combined = 478; full-set batch for Blue & Yellow = 25. Engines unchanged
+(53 engines / 685 families).
