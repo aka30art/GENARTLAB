@@ -24,7 +24,7 @@
 // the disc reads as re-coloured field. Element outlines (grout) use the
 // background colour.
 //
-// Aspect handling: frame margin is 4.5% of the short edge; the field fills
+// Aspect handling: full-bleed field overscans every edge (18 Dec retrofit); colour-block ground + printer's key; the field fills
 // the remaining W x H rect. The disc stays a true circle — its diameter is
 // Disc % of the SHORT field edge — and its centre is a fraction of each
 // axis. Pattern element size is set from the short edge / density and
@@ -1056,7 +1056,7 @@
       }
 
       var shortEdge = Math.min(width, height);
-      var m = shortEdge * 0.045;
+      var m = -shortEdge * 0.07; // full-bleed retrofit: field overscans every edge
       var F = { x: m, y: m, w: width - 2 * m, h: height - 2 * m };
       F.short = Math.min(F.w, F.h);
       var d = {
@@ -1066,10 +1066,36 @@
       };
 
       ctx.fillStyle = P.bg; ctx.fillRect(0, 0, width, height);
+      // Full-bleed ground: two opposite colour blocks in the field colours
+      // farthest from the ground, behind the pattern (sparse optical
+      // families still reach every edge; field families paint over them).
+      (function () {
+        var bgL = lumOf(P.bg);
+        var ranked = P.field.slice().sort(function (x, y) {
+          return Math.abs(lumOf(y) - bgL) - Math.abs(lumOf(x) - bgL);
+        });
+        var gbw = Math.max(width * 0.34, shortEdge * 0.46);
+        var gbh = Math.max(height * 0.34, shortEdge * 0.40);
+        ctx.fillStyle = ranked[0];
+        if (prm.twistDir < 0) ctx.fillRect(0, height - gbh, gbw, gbh); else ctx.fillRect(0, 0, gbw, gbh);
+        ctx.fillStyle = ranked[1] || ranked[0];
+        if (prm.twistDir < 0) ctx.fillRect(width - gbw, 0, gbw, gbh); else ctx.fillRect(width - gbw, height - gbh, gbw, gbh);
+      })();
       ctx.save();
       ctx.beginPath(); ctx.rect(F.x, F.y, F.w, F.h); ctx.clip();
       DRAW[mode.id](ctx, F, P, shortEdge, rng, d, prm);
       ctx.restore();
+      // Printer's colour key (lab standard): every palette colour exact.
+      (function () {
+        var sw = Math.max(3, Math.round(shortEdge * 0.016)), gap = Math.max(2, Math.round(shortEdge * 0.008));
+        var bo = Math.max(1, Math.round(shortEdge * 0.002));
+        var kx = width - palette.length * (sw + gap) - Math.round(shortEdge * 0.02);
+        var ky = height - sw - Math.round(shortEdge * 0.035);
+        palette.forEach(function (c, idx) {
+          ctx.fillStyle = P.field[0]; ctx.fillRect(kx + idx * (sw + gap) - bo, ky - bo, sw + 2 * bo, sw + 2 * bo);
+          ctx.fillStyle = c; ctx.fillRect(kx + idx * (sw + gap), ky, sw, sw);
+        });
+      })();
 
       return {
         pattern: mode.name,

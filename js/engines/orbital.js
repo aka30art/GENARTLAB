@@ -507,15 +507,15 @@
       }
       /* celestial graticule: parallels + meridians about an off-frame pole */
       var pa = rng.range(0, TAU), px0 = W / 2 + Math.cos(pa) * L * 0.75, py0 = H / 2 + Math.sin(pa) * L * 0.75;
-      ctx.strokeStyle = alpha(ink, 0.13); ctx.lineWidth = lw * 0.8;
-      for (var gp = 1; gp <= 22; gp++) { ctx.beginPath(); ctx.arc(px0, py0, gp * L * 0.075, 0, TAU); ctx.stroke(); }
-      for (var gm = 0; gm < 36; gm++) { var ga = gm * TAU / 36; ctx.beginPath(); ctx.moveTo(px0, py0); ctx.lineTo(px0 + Math.cos(ga) * L * 3, py0 + Math.sin(ga) * L * 3); ctx.stroke(); }
+      ctx.strokeStyle = alpha(ink, 0.21); ctx.lineWidth = Math.max(0.65, lw * 0.85);
+      for (var gp = 1; gp <= 36; gp++) { ctx.beginPath(); ctx.arc(px0, py0, gp * L * 0.046, 0, TAU); ctx.stroke(); }
+      for (var gm = 0; gm < 48; gm++) { var ga = gm * TAU / 48; ctx.beginPath(); ctx.moveTo(px0, py0); ctx.lineTo(px0 + Math.cos(ga) * L * 3, py0 + Math.sin(ga) * L * 3); ctx.stroke(); }
       /* star field: magnitude classes */
       var nStars = Math.round(W * H / (S * S) * 1100);
       for (var sf = 0; sf < nStars; sf++) {
         var sx = rng() * W, sy = rng() * H, mag = rng() * rng() * rng();
         ctx.fillStyle = alpha(sf % 23 === 0 ? accent : (sf % 31 === 0 ? secs[0] : ink), 0.3 + 0.6 * mag + 0.1);
-        ctx.beginPath(); ctx.arc(sx, sy, S * 0.00045 * (0.6 + mag * 3.2), 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(sx, sy, Math.max(0.55, S * 0.001 * (0.6 + mag * 3.2)), 0, TAU); ctx.fill();
         if (mag > 0.5) { ctx.strokeStyle = alpha(ink, 0.45); ctx.lineWidth = lw * 0.6; ctx.beginPath(); ctx.arc(sx, sy, S * 0.0045 * (0.6 + mag), 0, TAU); ctx.stroke(); }
       }
       /* grain */
@@ -833,7 +833,7 @@
       ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
 
       /* chart frame: border, edge ticks, corner registration marks */
-      var m0 = S * 0.026;
+      var m0 = S * 0.016;
       ctx.strokeStyle = alpha(ink, 0.8); ctx.lineWidth = lw;
       ctx.strokeRect(m0, m0, W - 2 * m0, H - 2 * m0);
       ctx.strokeStyle = alpha(ink, 0.5); ctx.lineWidth = lw * 0.7; ctx.strokeRect(m0 * 1.35, m0 * 1.35, W - 2.7 * m0, H - 2.7 * m0);

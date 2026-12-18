@@ -5,9 +5,10 @@
 // pole, mutually tangent disc clusters (solved circle-circle tangency), exact external-tangent hulls,
 // one-sided tangent wedges, concave fillet bridges, extruded flat cylinders and long cast shadows,
 // half-moon / crescent / gibbous terminator slices (circle + ellipse arcs) and eclipse clips, kissing
-// disc grids. No gradients, blur, shadows, 3D shading or text. A monumental poster panel (~86-88% of
-// the short edge) sits in a ground-colour margin; a printer's colour key (every ink) sits in the
-// bottom margin and a +/-2-level mono print grain is applied, so every palette colour stays present.
+// disc grids. No gradients, blur, shadows, 3D shading or text. Edge-to-edge retrofit
+// (18 Dec 2026): no plate margin; discs bleed to all canvas edges over a colour-blocked
+// ground (base + two opposite corner blocks). A printer's colour key (every ink) is inset
+// at bottom-right and a +/-2-level mono print grain is applied, so every colour stays present.
 //
 // Families (12; forcePattern ids in brackets; families 8-12 added in the 12-family minimum upgrade):
 //   Bauhaus Eye [bauhaus-eye]     Tangent Lock [tangent-lock]   Cast Hull [cast-hull]
@@ -258,8 +259,11 @@
     return n;
   }
   function backdropSplit(g, C, rng, B, P0, land) {
-    var P1 = C.pick([P0]), f = rng.range(0.5, 0.64);
-    if (land) g.rect(B.x, Math.round(B.y + B.h * f), B.w, B.h, P1); else g.rect(Math.round(B.x + B.w * f), B.y, B.w, B.h, P1);
+    // offset checker cross: P1 in opposite quadrants, so every edge varies
+    var P1 = C.pick([P0].concat(C._gf || [])), fx = rng.range(0.42, 0.62), fy = rng.range(0.42, 0.62);
+    var sx = Math.round(B.x + B.w * fx), sy = Math.round(B.y + B.h * fy);
+    g.rect(sx, B.y, B.x + B.w - sx, sy - B.y, P1);
+    g.rect(B.x, sy, sx - B.x, B.y + B.h - sy, P1);
     return P1;
   }
   function frame(ctx, B, rot) {
@@ -268,6 +272,28 @@
     return rot ? { w: B.h, h: B.w } : { w: B.w, h: B.h };
   }
   function joinName(gap) { return gap ? 'Hairline' : 'Flush'; }
+
+
+  /* Edge-to-edge ground (18 Dec 2026 retrofit): base colour plus two opposite
+     corner colour-blocks, so the ground itself varies along every canvas edge
+     and the motif bleeds over it. Block colours are the palette inks with the
+     strongest contrast to the base (deterministic); flip/size are seeded. */
+  function groundField(g, C, rng, B, P0) {
+    g.rect(B.x, B.y, B.w, B.h, P0);
+    var p0 = hexRgb(P0);
+    var pool = C.cols.filter(function (c) { return c.hex !== P0; })
+      .sort(function (a, b) { return cdist(b.rgb, p0) - cdist(a.rgb, p0); });
+    if (!pool.length) return;
+    var A = pool[0], Bc = pool[0], bs = -1;
+    pool.forEach(function (c) {
+      var s = Math.min(cdist(c.rgb, p0), cdist(c.rgb, A.rgb));
+      if (s > bs) { bs = s; Bc = c; }
+    });
+    C._gf = [A.hex, Bc.hex]; // backdrop picks exclude these so a backdrop can never merge with a ground block at an edge
+    var flip = rng() < 0.5, bw = B.w * rng.range(0.3, 0.44), bh = B.h * rng.range(0.3, 0.44);
+    if (flip) { g.rect(B.x, B.y, bw, bh, A.hex); g.rect(B.x + B.w - bw, B.y + B.h - bh, bw, bh, Bc.hex); }
+    else { g.rect(B.x + B.w - bw, B.y, bw, bh, A.hex); g.rect(B.x, B.y + B.h - bh, bw, bh, Bc.hex); }
+  }
 
   /* ================= families ================= */
 
@@ -282,7 +308,7 @@
     }
   }
   function famEye(g, C, rng, B, S, hair) {
-    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var P0 = C.pick([C.G]); groundField(g, C, rng, B, P0);
     var land = B.w >= B.h, L = land ? B.w : B.h, Sh = land ? B.h : B.w, ratio = L / Sh;
     var n = clamp(Math.round(ratio + rng.range(-0.35, 0.35)), 1, 3);
     if (n === 1 && ratio > 1.15 && rng() < 0.4) n = 2;
@@ -307,7 +333,7 @@
     return { D: D, radii: radii };
   }
   function famLock(g, C, rng, B, S, hair) {
-    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var P0 = C.pick([C.G]); groundField(g, C, rng, B, P0);
     var land = B.w >= B.h, n = rng.int(3, 9), best = null, bc = -1, t, i;
     for (t = 0; t < 4; t++) {
       var L = lockCluster(rng, n, land), D = L.D;
@@ -340,7 +366,7 @@
 
   // 3. Cast Hull: discs linked by exact external-tangent hulls, wedges, fillet bridges, cylinders, long shadows
   function famHull(g, C, rng, B, S, hair) {
-    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var P0 = C.pick([C.G]); groundField(g, C, rng, B, P0);
     var land = B.w >= B.h, ratio = Math.max(B.w, B.h) / Math.min(B.w, B.h), n = clamp(Math.round(2 + ratio * rng.range(0.6, 1.4)), 2, 5);
     var shadow = pickA(rng, ['Long Shadow', 'Cylinder', 'Long Shadow', 'Flat']), sa = pickA(rng, [PI / 4, 3 * PI / 4]) + (land ? 0 : 0);
     var best = null, bc = -1, t, i;
@@ -363,7 +389,7 @@
     fitDiscs(best, B, 0.9);
     var D2 = best.filter(function (d) { return !d.ghost; }), Sh = Math.min(B.w, B.h), far = (B.w + B.h) * 2;
     var split = rng() < 0.45, P1 = split ? backdropSplit(g, C, rng, B, P0, land) : P0;
-    var SH = C.pick([P0, P1]);
+    var SH = C.pick([P0, P1].concat(C._gf || [])); // shadow must not merge with a ground block at an edge
     if (shadow === 'Long Shadow') D2.forEach(function (d) { g.hull(d.x, d.y, d.r, d.x + Math.cos(sa) * far, d.y + Math.sin(sa) * far, d.r, SH); });
     var links = {}, linkCol = C.pick([P0, P1, SH]);
     for (i = 0; i + 1 < D2.length; i++) {
@@ -388,11 +414,11 @@
 
   // 4. Solar Stack: spine of graduated tangent discs, bowls and domes with kissing flank half-discs
   function famStack(g, C, rng, B, S, hair) {
-    var P0 = C.pick([C.G]), ctx = g.ctx; g.rect(B.x, B.y, B.w, B.h, P0);
+    var P0 = C.pick([C.G]), ctx = g.ctx; groundField(g, C, rng, B, P0);
     var rot = B.w > B.h * 1.02, F = frame(ctx, B, rot);
     ctx.beginPath(); ctx.rect(0, 0, F.w, F.h); ctx.clip();
     var horizon = rng() < 0.6, P1 = P0;
-    if (horizon) { P1 = C.pick([P0]); g.rect(0, Math.round(F.h * rng.range(0.55, 0.72)), F.w, F.h, P1); }
+    if (horizon) { P1 = C.pick([P0].concat(C._gf || [])); g.rect(Math.round(F.w * 0.3), Math.round(F.h * rng.range(0.55, 0.72)), F.w, F.h, P1); }
     var gap = rng() < 0.5 ? 0 : Math.max(2, Math.round(S * 0.007));
     var profile = pickA(rng, ['Ascending', 'Waisted', 'Pulse', 'Ascending']), rho = rng.range(0.84, 0.94), wcap = rng.range(0.5, 0.66), items, k, n, i, sum, dmax;
     var TY = ['disc', 'disc', 'bowl', 'dome', 'disc', 'cradle'];
@@ -442,7 +468,7 @@
       if (rf < F.w * 0.06) return;
       var sides = side === 'Paired' ? [0, 1] : [j % 2];
       sides.forEach(function (s) {
-        var ly = s ? lastR : lastL, lr = s ? lastRR : lastLR, r2 = Math.min(rf, Math.abs(f.y - ly) - lr - Math.max(gap, hair * 2), F.h * 0.5);
+        var ly = s ? lastR : lastL, lr = s ? lastRR : lastLR, r2 = Math.min(rf, (Math.abs(f.y - ly) - lr) * 0.72, F.h * 0.3); // capped + spaced so ground reads between flank arcs at the edge
         if (r2 < F.w * 0.06) return;
         fc = C.pick(ex.concat([fc]));
         g.half(s ? F.w : 0, f.y, r2, s ? HP : -HP, fc);
@@ -457,7 +483,7 @@
 
   // 5. Lunar Phases: terminator / eclipse sequences in grids, rows and kissing orbit rings
   function famLunar(g, C, rng, B, S, hair) {
-    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var P0 = C.pick([C.G]); groundField(g, C, rng, B, P0);
     var land = B.w >= B.h, L = land ? B.w : B.h, Sh = land ? B.h : B.w, ratio = L / Sh;
     var style = rng() < 0.6 ? 'terminator' : 'eclipse', M = C.pick([P0]), Dk = C.pick([P0, M], { allowGround: true });
     var lay = ratio < 1.3 && rng() < 0.45 ? 'Orbit Ring' : 'Grid', cnt = 0, i, desc;
@@ -475,10 +501,10 @@
       var cols = land ? nl : ns, rows = land ? ns : nl, xs = [], ys = [];
       for (i = 0; i <= cols; i++) xs.push(Math.round(B.x + i * B.w / cols));
       for (i = 0; i <= rows; i++) ys.push(Math.round(B.y + i * B.h / rows));
-      var bgMode = pickA(rng, ['Checker', 'Bands', 'Plain']), P1 = C.pick([P0, M]), fill = rng() < 0.5 ? 1 : rng.range(0.78, 0.9), total = cols * rows, cyc = rng() < 0.5 ? 1 : 0.5;
+      var bgMode = pickA(rng, ['Checker', 'Bands', 'Plain']), P1 = C.pick([P0, M].concat(C._gf || [])), fill = rng() < 0.5 ? 1 : rng.range(0.78, 0.9), total = cols * rows, cyc = rng() < 0.5 ? 1 : 0.5;
       for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
         var idx = land ? r * cols + c : c * rows + r, bgc = bgMode === 'Checker' ? ((r + c) % 2 ? P1 : P0) : bgMode === 'Bands' ? ((land ? r : c) % 2 ? P1 : P0) : P0;
-        g.rect(xs[c], ys[r], xs[c + 1] - xs[c], ys[r + 1] - ys[r], bgc);
+        if (bgc !== P0) { var cg2 = Math.min(xs[c + 1] - xs[c], ys[r + 1] - ys[r]) * 0.07; g.rect(xs[c] + cg2, ys[r] + cg2, xs[c + 1] - xs[c] - 2 * cg2, ys[r + 1] - ys[r] - 2 * cg2, bgc); } // mosaic cells inset; base cells transparent, colour-blocked ground shows through
         var cw = xs[c + 1] - xs[c], ch = ys[r + 1] - ys[r], rad = Math.min(cw, ch) / 2 * fill - (fill === 1 ? 0 : 0);
         var mm = bgc === M ? C.pick([bgc, Dk]) : M, dd = bgc === Dk ? C.pick([bgc, mm], { allowGround: true }) : Dk;
         g.moon(xs[c] + cw / 2, ys[r] + ch / 2, rad, (idx + 0.5) / total * cyc + (cyc < 1 ? 0.25 : 0), mm, dd, style);
@@ -491,7 +517,7 @@
 
   // 6. Orbit Cluster: monumental primary + 3-7 externally tangent (or tethered) satellites of stepped radii
   function famOrbit(g, C, rng, B, S, hair) {
-    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var P0 = C.pick([C.G]); groundField(g, C, rng, B, P0);
     var land = B.w >= B.h, mode = rng() < 0.55 ? 'Kissing' : 'Tethered', ns = rng.int(3, 7), best = null, bc = -1, t, i;
     for (t = 0; t < 14; t++) {
       var r0 = rng.range(0.42, 0.7), rho = rng.range(0.66, 0.86), D = [{ x: 0, y: 0, r: 1, k: 'P' }], ang = rng.int(0, 23) * PI / 12, prev = null;
@@ -512,7 +538,7 @@
       if (cv > bc) { bc = cv; best = D; }
     }
     if (!best) best = [{ x: 0, y: 0, r: 1 }, { x: 1.5, y: 0, r: 0.5, tl: 0 }, { x: -1.4, y: 0, r: 0.4, tl: 0 }, { x: 0, y: 1.3, r: 0.3, tl: 0 }];
-    var sc = fitDiscs(best, B, 0.92), Sh = Math.min(B.w, B.h), gap = mode === 'Kissing' && rng() < 0.5 ? 0 : Math.max(2, Math.round(S * 0.006));
+    var sc = fitDiscs(best, B, 0.84), Sh = Math.min(B.w, B.h), gap = mode === 'Kissing' && rng() < 0.5 ? 0 : Math.max(2, Math.round(S * 0.006));
     var split = rng() < 0.5, P1 = split ? backdropSplit(g, C, rng, B, P0, land) : P0, ex = [P0, P1];
     var arcs = cornerArcs(g, C, rng, B, best, ex, Math.max(gap, hair * 2), Sh * 0.07, rng() < 0.5);
     var P = best[0], link = mode === 'Tethered' ? pickA(rng, ['Radial Bands', 'Hull Tubes']) : pickA(rng, ['Halo Band', 'Tangent Rays', 'Pure Kiss']), lc = C.pick(ex);
@@ -531,7 +557,7 @@
 
   // 7. Disc Matrix: full-panel modular grid of kissing Bauhaus discs
   function famMatrix(g, C, rng, B, S, hair) {
-    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var P0 = C.pick([C.G]); groundField(g, C, rng, B, P0);
     var land = B.w >= B.h, L = land ? B.w : B.h, Sh = land ? B.h : B.w, ns = rng.int(3, 6), nl = Math.max(ns, Math.round(ns * L / Sh));
     var cols = land ? nl : ns, rows = land ? ns : nl, xs = [], ys = [], i, r, c;
     for (i = 0; i <= cols; i++) xs.push(Math.round(B.x + i * B.w / cols));
@@ -539,7 +565,7 @@
     var rhythm = pickA(rng, ['Diagonal Wave', 'Checker', 'Row Cadence', 'Radial', 'Scatter']);
     var motifs = ['quartered', 'split', 'rings', 'eye', 'crescent'], M = [], nm = rng.int(2, 4);
     var pool = motifs.slice(); for (i = 0; i < nm; i++) M.push(pool.splice(rng.int(0, pool.length - 1), 1)[0]);
-    var P1 = C.pick([P0]), cellBg = pickA(rng, ['Plain', 'Checker', 'Quarter Fill']), gap = rng() < 0.6 ? 0 : Math.max(1, hair);
+    var P1 = C.pick([P0].concat(C._gf || [])), cellBg = pickA(rng, ['Plain', 'Checker', 'Quarter Fill']), gap = rng() < 0.6 ? 0 : Math.max(1, hair);
     var A = C.pick([P0, P1]), Bc = C.pick([P0, P1, A], { allowGround: true }), occ = {}, big = 0;
     if (cols >= 3 && rows >= 3 && rng() < 0.55) {
       var br = rng.int(0, rows - 2), bcI = rng.int(0, cols - 2); occ[br + ',' + bcI] = occ[(br + 1) + ',' + bcI] = occ[br + ',' + (bcI + 1)] = occ[(br + 1) + ',' + (bcI + 1)] = 1;
@@ -549,7 +575,7 @@
     for (r = 0; r < rows; r++) for (c = 0; c < cols; c++) {
       var x = xs[c], y = ys[r], w = xs[c + 1] - x, h = ys[r + 1] - y, chk = (r + c) % 2;
       var bg = cellBg === 'Checker' && chk ? P1 : P0;
-      g.rect(x, y, w, h, bg);
+      if (bg !== P0) g.rect(x, y, w, h, bg); // base cells transparent: colour-blocked ground shows through
       if (occ[r + ',' + c]) continue;
       var q = rhythm === 'Diagonal Wave' ? (r + c) : rhythm === 'Checker' ? chk : rhythm === 'Row Cadence' ? r : rhythm === 'Radial' ? Math.round(Math.hypot(c - ccx, r - ccy)) : rng.int(0, 7);
       var kind = M[q % M.length], rot = (rhythm === 'Scatter' ? rng.int(0, 3) : (r + c * 2) % 4) * HP + (rng() < 0.15 ? PI / 4 : 0);
@@ -563,7 +589,7 @@
     }
     if (big) {
       var bx0 = xs[big.c], by0 = ys[big.r], bw = xs[big.c + 2] - bx0, bh = ys[big.r + 2] - by0;
-      g.rect(bx0, by0, bw, bh, P0);
+      // hero eye sits directly on the colour-blocked ground
       nestedEye(g, C, rng, bx0 + bw / 2, by0 + bh / 2, Math.min(bw, bh) / 2 - gap / 2, rng.int(3, 5), 'Pole-Tangent', rng.int(0, 7) * PI / 4, [P0], 0);
     }
     return cols + '×' + rows + ' Kissing Grid · ' + rhythm + ' · ' + M.length + ' Motifs' + (big ? ' · Hero Eye' : '');
@@ -596,7 +622,7 @@
     g.disc(x, y, R * 0.11, H); g.disc(x, y, R * 0.045, C.pick([H], { allowGround: true }));
   }
   function famDial(g, C, rng, B, S, hair) {
-    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var P0 = C.pick([C.G]); groundField(g, C, rng, B, P0);
     var land = B.w >= B.h, L = land ? B.w : B.h, Sh = land ? B.h : B.w, ratio = L / Sh;
     var split = rng() < 0.5, P1 = split ? backdropSplit(g, C, rng, B, P0, land) : P0, ex = [P0, P1];
     var N = pickA(rng, [12, 24, 36, 48]), phase = rng.range(0.12, 0.4), pname = phase < 0.22 ? 'Crescent' : phase < 0.32 ? 'Half' : 'Gibbous', nd = 1, arcs = 0;
@@ -614,7 +640,7 @@
 
   // 9. Ring Braid — interlocking annuli in Olympic rows with strict alternating over/under knockouts
   function famBraid(g, C, rng, B, S, hair) {
-    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var P0 = C.pick([C.G]); groundField(g, C, rng, B, P0);
     var ctx = g.ctx, land = B.w >= B.h, F = frame(ctx, B, !land), L = F.w, Sh = F.h, i, j;
     var rows = L / Sh < 2.1 ? 2 : (rng() < 0.5 ? 2 : 1), n1 = clamp(Math.round(L / Sh * (rows === 2 ? 2.2 : 2.6) + rng.range(-0.4, 0.4)), 2, 6);
     if (rows === 2 && n1 < 2) n1 = 2;
@@ -664,7 +690,7 @@
     return { nb: nb, rays: rays };
   }
   function famSunburst(g, C, rng, B, S, hair) {
-    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var P0 = C.pick([C.G]); groundField(g, C, rng, B, P0);
     var land = B.w >= B.h, L = land ? B.w : B.h, Sh = land ? B.h : B.w, n = clamp(Math.round(L / Sh + rng.range(-0.2, 0.2)), 1, 3), i;
     var split = n === 1 && rng() < 0.5, P1 = split ? backdropSplit(g, C, rng, B, P0, land) : P0, ex = [P0, P1];
     var cell = L / n, R = Math.min(cell, Sh) / 2 * rng.range(0.9, 0.97), e = Math.max(hair * 1.5, R * rng.range(0.025, 0.045)), info, rays = 0, arcs = 0;
@@ -690,7 +716,7 @@
     return { nr: nr, segs: segs };
   }
   function famVault(g, C, rng, B, S, hair) {
-    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var P0 = C.pick([C.G]); groundField(g, C, rng, B, P0);
     var land = B.w >= B.h, L = land ? B.w : B.h, Sh = land ? B.h : B.w, ratio = L / Sh, info, segs = 0, nv = 1, arcs;
     var split = rng() < 0.45, P1 = split ? backdropSplit(g, C, rng, B, P0, land) : P0, ex = [P0, P1], D = [];
     if (ratio > 1.55) {
@@ -711,7 +737,7 @@
     return tr;
   }
   function famGears(g, C, rng, B, S, hair) {
-    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var P0 = C.pick([C.G]); groundField(g, C, rng, B, P0);
     var land = B.w >= B.h, L = land ? B.w : B.h, Sh = land ? B.h : B.w, ratio = L / Sh, i;
     var Ro = Sh * 0.47, lead = ratio > 1.3 ? Sh / 2 : L / 2, cx = land ? B.x + lead : B.x + B.w / 2, cy = land ? B.y + B.h / 2 : B.y + lead;
     var RC = C.pick([P0]), Ri = Ro * rng.range(0.8, 0.86), pitch = Ro * rng.range(0.1, 0.14);
@@ -804,15 +830,15 @@
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = C.G; ctx.fillRect(0, 0, W, H);
       var g = Prim(ctx), m = Math.round(S * rng.range(0.06, 0.072)), hair = Math.max(1, Math.round(S * 0.0045));
-      var Bx = { x: m, y: m, w: W - 2 * m, h: H - 2 * m };
+      var Bx = { x: 0, y: 0, w: W, h: H }; // edge-to-edge: artwork bleeds to all canvas edges (18 Dec 2026 retrofit)
       ctx.save(); ctx.beginPath(); ctx.rect(Bx.x, Bx.y, Bx.w, Bx.h); ctx.clip();
       var structure = IMPL[fam.id](g, C, rng, Bx, S, hair);
       ctx.restore();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       // printer's colour key: every ink as a tiny disc in the bottom margin, plus a hairline rule
-      var inks = C.inks.slice().sort(function (a, b) { return a.l - b.l; });
+      var inks = C.cols.slice().sort(function (a, b) { return a.l - b.l; }); // key lists every palette colour incl. ground (no margin to carry it now)
       var kr = Math.max(1.6, S * 0.0075), step = kr * 2.9;
-      var ky = H - m * 0.5, kx = W - m - kr;
+      var ky = H - S * 0.03, kx = W - S * 0.03 - kr;
       for (var i = inks.length - 1; i >= 0; i--) { g.disc(kx, ky, kr, inks[i].hex); kx -= step; }
       g.rect(kx - step * 0.3 - S * 0.04, ky - Math.max(0.5, S * 0.0009), S * 0.04, Math.max(1, S * 0.0018), C.K);
       ctx.restore();

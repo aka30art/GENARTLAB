@@ -31,7 +31,9 @@
 //      blurred into a tight bloom and a wide atmospheric haze.
 //   4. Filmic Highlight Shoulder — ACES-fit tone curve per channel, so
 //      dense overlaps roll smoothly to white-hot cores (no RGB clipping),
-//      then screened over a palette-tinted dark ground with a vignette.
+//      then screened over a palette-tinted dark ground with a vignette; full-bleed
+// retrofit 18 Dec: ambient corner light + spectral plinth (exact palette
+// segments) so light and every colour reach the edges.
 //   5. Analog Print Grain — seeded per-pixel grain + a resolution-
 //      independent fibre cloud + triangular dither (kills 8-bit banding).
 //
@@ -892,6 +894,40 @@
         if (transpose) ctx.putImageData(img, outRowBase, 0);
         else ctx.putImageData(img, 0, outRowBase);
       }
+
+      // Full-bleed retrofit: ambient corner light (two opposite corners,
+      // palette colours screened over the dark ground) so light reaches
+      // every edge, plus a spectral plinth — five exact palette segments
+      // along the bottom edge, the sculpture's lit base. The plinth also
+      // guarantees every palette colour is visibly present, matching
+      // coloursUsed.
+      (function () {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        var cols = palette.slice();
+        var cA = cols[1] || cols[0], cB = cols[cols.length - 1];
+        var rad = S * 0.85;
+        function glow(cx, cy, col) {
+          var gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+          gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.globalAlpha = 0.62; ctx.fillStyle = gr;
+          ctx.fillRect(Math.min(cx, W - rad), Math.min(cy, H - rad), rad, rad);
+          ctx.globalAlpha = 1;
+        }
+        if (flipRoll < 0.5) { glow(0, 0, cA); glow(W, H, cB); }
+        else { glow(W, 0, cA); glow(0, H, cB); }
+        ctx.restore();
+        var ph = Math.max(6, Math.round(S * 0.03));
+        var segW = W / cols.length;
+        // soft light spill above the plinth
+        var spill = ctx.createLinearGradient(0, H - ph * 4, 0, H - ph);
+        spill.addColorStop(0, 'rgba(0,0,0,0)'); spill.addColorStop(1, 'rgba(255,255,255,0.18)');
+        ctx.fillStyle = spill; ctx.fillRect(0, H - ph * 4, W, ph * 3);
+        cols.forEach(function (c, idx) {
+          ctx.fillStyle = c;
+          ctx.fillRect(Math.floor(idx * segW), H - ph, Math.ceil(segW), ph);
+        });
+      })();
 
       var nLam = descs.length;
       return {

@@ -73,7 +73,7 @@ window.GenesisEngines['virelith'] = {
   function makeTrees(count,maxSize,ground){
    const trees=[], tries=count*100; 
    for(let i=0;i<tries&&trees.length<count;i++){
-    let y=rr(35*S,H-35*S),x=rr(35*S,W-35*S);
+    let y=rr(-18*S,H+18*S),x=rr(-18*S,W+18*S);
     // Leave a loose, varied corridor; trees may sit beside or within the river's eventual route.
     const r=rr(4*S,(4+maxSize*5)*S);
     if(trees.every(t=>Math.hypot(t.x-x,t.y-y)>t.r+r+rr(3*S,13*S)))trees.push({x,y,r,seed:rng(),tone:pickCol(ground)});
@@ -150,11 +150,36 @@ const riverWidth=rr(24,76)*S, streamCount=scaled(Math.floor(rr(65,125))), meande
  const mode0=pick(FAMILY_IDS), mode=(options&&FAMILY_IDS.indexOf(options.forcePattern)>=0)?options.forcePattern:mode0, phase=rr(0,6.28), showContours=rng()<.72, showFilaments=rng()<.88;
  const isNewMode=NEW_MODES[mode]===1, lakeY=.4+.2*(phase/6.28), cataY=[.28+.05*Math.sin(phase),.55,.8-.04*Math.cos(phase)];
  usedColours.add(bg);usedColours.add(light);ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
- // Subtle watershed strata behind the river.
+ // Watershed strata: broad tilted geological bands bleed off every edge
+ // behind the river, so the land itself (not a flat ground) fills the frame.
+ // Each band is a wavy-edged terrace mixed from a land colour toward the
+ // ground; band width, tilt, phase and mix are seeded.
+ {
+  const tilt=rr(-.32,.32), bw=rr(64,110)*S, ph=rr(0,6.28), diag=Math.hypot(W,H);
+  const ux=Math.cos(tilt), uy=Math.sin(tilt), nx=-uy, ny=ux;
+  const mix=(hx,t)=>{const a=rgb(bg),b=rgb(hx);return 'rgb('+Math.round(a[0]+(b[0]-a[0])*t)+','+Math.round(a[1]+(b[1]-a[1])*t)+','+Math.round(a[2]+(b[2]-a[2])*t)+')';};
+  const nB=Math.ceil(diag/bw)+2;
+  for(let i=-1;i<nB;i++){
+   const d0=i*bw-diag/2, wob=rr(6,20)*S, wf=rr(.004,.009)/Math.max(S,.001);
+   const col=pickCol(land), t=rr(.3,.52);
+   ctx.beginPath();
+   for(let s=-diag/2;s<=diag/2;s+=Math.max(8*S,diag/48)){
+    const d=d0+Math.sin(s*wf+ph+i*1.7)*wob;
+    const x=W/2+ux*s+nx*d, y=H/2+uy*s+ny*d;
+    if(s===-diag/2)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+   }
+   for(let s=diag/2;s>=-diag/2;s-=Math.max(8*S,diag/48)){
+    const d=d0+bw+Math.sin(s*wf+ph+(i+1)*1.7)*wob;
+    ctx.lineTo(W/2+ux*s+nx*d,H/2+uy*s+ny*d);
+   }
+   ctx.closePath();ctx.fillStyle=mix(col,t);ctx.fill();
+  }
+ }
+ // Fine strata filaments over the terraces, running the full width.
  for(let i=0;i<scaled(235);i++){
-  const y=rr(0,H), x=rr(-100*S,W), len=rr(30,250)*S;
+  const y=rr(-20*S,H+20*S), x=rr(-100*S,W), len=rr(120,420)*S;
   ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x+len*.3,y+rr(-28,28)*S,x+len*.7,y+rr(-28,28)*S,x+len,y+rr(-12,12)*S);
-  ctx.strokeStyle=alpha(pickCol(land),rr(.025,.095));ctx.lineWidth=rr(.35,1.35)*S;ctx.stroke();
+  ctx.strokeStyle=alpha(pickCol(land),rr(.12,.3));ctx.lineWidth=Math.max(1,rr(.5,1.6)*S);ctx.stroke();
  }
  // No broad filled underlay: the river is defined by individual flow lines only.
  // This removes the oversized ribbon that ignored the tree-island and branching rules.
@@ -178,8 +203,8 @@ const riverWidth=rr(24,76)*S, streamCount=scaled(Math.floor(rr(65,125))), meande
  const obstacleGap=clearance+2;
  for(const t of trees){
    ctx.beginPath();ctx.arc(t.x,t.y,t.r+obstacleGap+1*S,0,Math.PI*2);
-   ctx.fillStyle=bg;ctx.fill();
-   ctx.strokeStyle=alpha(t.tone,.2);ctx.lineWidth=.8*S;ctx.stroke();
+   ctx.fillStyle=alpha(bg,.5);ctx.fill();
+   ctx.strokeStyle=alpha(t.tone,.35);ctx.lineWidth=.8*S;ctx.stroke();
  }
  // Water paths route around each tree's expanded collision disc.
  const cellSize=110*S, treeGrid=new Map();
@@ -275,7 +300,7 @@ const riverWidth=rr(24,76)*S, streamCount=scaled(Math.floor(rr(65,125))), meande
  for(let i=0;i<branchCount;i++){
   const y0=rr(0,H*.94), cx=centerAt(y0,phase,meander,mode), side=rng()<.5?-1:1;
   const bw0=rr(riverWidth*.35,riverWidth*2.4);
-  const x0=clamp(isNewMode?corridorX(y0,side*bw0/(riverWidth*2.7)):cx+side*bw0,8*S,W-8*S);
+  const x0=clamp(isNewMode?corridorX(y0,side*bw0/(riverWidth*2.7)):cx+side*bw0,-30*S,W+30*S);
   const pts=trace(x0,rr(.5,1.6)*S,rr(0,6.28));
   // Keep branch strokes local: fade their effective prominence through alpha rather than stopping the downstream path.
   ctx.beginPath();pts.forEach((p,j)=>{if(j===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)});
@@ -293,7 +318,7 @@ const riverWidth=rr(24,76)*S, streamCount=scaled(Math.floor(rr(65,125))), meande
     const x=x0+ex*Math.cos(rot)-ey*Math.sin(rot),y=y0+ex*Math.sin(rot)+ey*Math.cos(rot);
     if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
    }
-   ctx.strokeStyle=alpha(pickCol(land),rr(.055,.19));ctx.lineWidth=rr(.35,1.05)*S;ctx.stroke();
+   ctx.strokeStyle=alpha(pickCol(land),rr(.16,.34));ctx.lineWidth=Math.max(1,rr(.5,1.2)*S);ctx.stroke();
   }
   // Fine nested isobaths cluster around selected islands, like engraved elevation rings.
   for(const t of trees){
@@ -307,7 +332,7 @@ const riverWidth=rr(24,76)*S, streamCount=scaled(Math.floor(rr(65,125))), meande
      const x=t.x+ex*Math.cos(rot)-ey*Math.sin(rot), y=t.y+ex*Math.sin(rot)+ey*Math.cos(rot);
      if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
     }
-    ctx.strokeStyle=alpha(pickCol(land),rr(.035,.11));ctx.lineWidth=rr(.35,.7)*S;ctx.stroke();
+    ctx.strokeStyle=alpha(pickCol(land),rr(.12,.26));ctx.lineWidth=Math.max(1,rr(.5,.9)*S);ctx.stroke();
    }
   }
  }
@@ -387,7 +412,7 @@ const riverWidth=rr(24,76)*S, streamCount=scaled(Math.floor(rr(65,125))), meande
    if(nearbyTrees(x,y).some(t=>Math.hypot(x-t.x,y-t.y)<t.r+obstacleGap+2*S))continue;
    const pts=trace(x,.5*S,rr(0,6.28));
    ctx.beginPath();pts.forEach((p,j)=>{if(j===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)});
-   ctx.strokeStyle=alpha(pickCol(water),rr(.08,.22));ctx.lineWidth=.45*S;ctx.stroke();
+   ctx.strokeStyle=alpha(pickCol(water),rr(.16,.32));ctx.lineWidth=Math.max(1,.7*S);ctx.stroke();
   }
   // Short current curls add local turbulence. Each mark is clipped away from every tree-island.
   const eddies=scaled(Math.floor(45+detail*95));

@@ -4,10 +4,10 @@
 // SPANDRA are unchanged). Pure flat screenprint geometry on Canvas 2D: heavy monolith slabs snapped to integer
 // pixels with selectively rounded, pill, quarter-round or chamfered corners, separated by razor-uniform channels
 // (1.5–2.4% of the short edge) or tight masonry reveals, punched oculi, pill slots and arch cutouts, knockout
-// reveals where slabs cross, and fault-sliced strata. No gradients, blur, shadows, 3D shading or text. A
-// monumental poster panel (~85–88% of the short edge) sits in a ground-colour margin; a printer's colour key
-// (every ink) sits in the bottom margin and a +/-2-level mono print grain is applied, so every palette colour
-// stays present.
+// reveals where slabs cross, and fault-sliced strata. No gradients, blur, shadows, 3D shading or text.
+// 18 Dec 2026 full-canvas retrofit: the composition bleeds edge to edge — seeded Bauhaus sky fields and segmented
+// masonry plinths carry variation to every edge; the printer's colour key (every palette colour) overlays the
+// artwork bottom-right and a +/-2-level mono print grain is applied.
 //
 // Families (12; forcePattern ids in brackets; families 8-12 added in the 12-family minimum upgrade):
 //   Slab Grid [slab-grid]               Stepped Ziggurat [stepped-ziggurat]   Cantilever Towers [cantilever-towers]
@@ -185,6 +185,44 @@
     return { cols: cols, rows: rows, xs: xs, ys: ys, u: Math.min(B.w / cols, B.h / rows) };
   }
 
+  /* ---------- full-bleed field + plinth (18 Dec 2026 retrofit) ----------
+     Monument families stand on a sky field that bleeds to every edge: a seeded
+     Bauhaus backdrop (vertical slab, top-cropped disc, or stepped skyline blocks)
+     in a second ink behind the monument, and a segmented two-tone plinth whose
+     masonry blocks run the full width to the bottom edge. */
+  function skyField(g, C, rng, B, sky) {
+    g.rect(B.x, B.y, B.w, B.h, sky);
+    var tone = C.pick([sky]), tone2 = C.pick([sky, tone]), mode = pickA(rng, ['Slab', 'Disc', 'Steps']), mn = Math.min(B.w, B.h);
+    var left = rng() < 0.5;
+    if (mode === 'Slab') {
+      var w = B.w * rng.range(0.3, 0.52);
+      g.rect(left ? B.x : B.x + B.w - w, B.y, w, B.h, tone);
+    } else if (mode === 'Disc') {
+      var r = mn * rng.range(0.2, 0.3);
+      g.disc(B.x + B.w * (left ? rng.range(0.18, 0.4) : rng.range(0.6, 0.82)), B.y + r * rng.range(0.25, 0.5), r, tone);
+    } else {
+      var w1 = B.w * rng.range(0.42, 0.68);
+      g.rect(left ? B.x : B.x + B.w - w1, B.y, w1, B.h * rng.range(0.34, 0.55), tone);
+    }
+    // counterweight block on the opposite side, lower half: the field is a
+    // composed two-sided colour balance, so both side edges carry variation
+    var w2 = B.w * rng.range(0.24, 0.42), y2 = B.y + B.h * rng.range(0.46, 0.62);
+    g.rect(left ? B.x + B.w - w2 : B.x, y2, w2, B.y + B.h - y2, tone2);
+    return tone;
+  }
+  function plinth(g, C, rng, x, y, w, h, Pl, sky, ch, avoid) {
+    var alt = C.pick([Pl, sky, avoid]), n = rng.int(3, 6), wts = [], tot = 0, i, cx = x;
+    for (i = 0; i < n; i++) { wts.push(rng.range(0.6, 1.5)); tot += wts[i]; }
+    g.rect(x, y, w, h, sky);
+    for (i = 0; i < n; i++) {
+      var sw = i === n - 1 ? x + w - cx : Math.round(w * wts[i] / tot);
+      var col = i % 2 ? alt : Pl;
+      if ((i === 0 || i === n - 1) && col === avoid) col = col === Pl ? alt : Pl;
+      g.rect(cx + (i ? ch / 2 : 0), y, sw - (i ? ch / 2 : 0) - (i < n - 1 ? ch / 2 : 0), h, col);
+      cx += sw;
+    }
+  }
+
   /* ================= families ================= */
 
   // 1. Slab Grid — Müller-Brockmann module grid split BSP-style into heavy monolith slabs with uniform channels
@@ -234,7 +272,7 @@
   // 2. Stepped Ziggurat — terraced rounded tiers on a heavy plinth rising to a crown disc or keystone
   function famZiggurat(g, C, rng, B, S, K) {
     var ch = K.ch, rv = K.rv, land = B.w > B.h * 1.15, sky = g.bg, i;
-    g.rect(B.x, B.y, B.w, B.h, sky);
+    var tone = skyField(g, C, rng, B, sky);
     var T = land ? rng.int(3, 5) : rng.int(4, 6), sym = rng() < 0.65, side = rng() < 0.5 ? 0 : 1;
     var ph = Math.round(B.h * rng.range(0.07, 0.1)), crownH = Math.round(B.h * rng.range(0.2, 0.27));
     var Pl = C.pick([sky]), T1 = C.pick([sky, Pl]), T2 = C.pick([sky, T1]), St = C.pick([T1, T2]), Cr = C.pick([sky, T1]);
@@ -244,7 +282,7 @@
       var sr = Math.min(B.w, B.h) * rng.range(0.22, 0.34), Sun = C.pick([sky, Cr]);
       g.disc(side ? B.x + B.w * 0.22 : B.x + B.w * 0.78, B.y + crownH * 0.9, sr, Sun);
     }
-    g.rect(B.x, B.y + B.h - ph, B.w, ph, Pl);
+    plinth(g, C, rng, B.x, B.y + B.h - ph, B.w, ph, Pl, sky, ch, tone);
     var avail = B.h - ph - crownH, tot = 0, hs = [];
     for (i = 0; i < T; i++) { hs.push(Math.pow(q, i)); tot += hs[i]; }
     var y = B.y + B.h - ph, cx = B.x + B.w / 2, tiers = [], R = Math.round(Math.min(B.w, B.h) * rng.range(0.025, 0.05));
@@ -284,11 +322,11 @@
   // 3. Cantilever Towers — vertical piers bridged by cantilevered lintels with hanging counterweights
   function famCantilever(g, C, rng, B, S, K) {
     var ch = K.ch, sky = g.bg, land = B.w > B.h * 1.15, i;
-    g.rect(B.x, B.y, B.w, B.h, sky);
+    var tone = skyField(g, C, rng, B, sky);
     var N = land ? rng.int(3, 4) : rng.int(2, 3), ph = Math.round(B.h * rng.range(0.06, 0.09)), base = B.y + B.h - ph;
     var Pl = C.pick([sky]);
     if (rng() < 0.4 && C.inks.length >= 3) g.disc(B.x + B.w * rng.range(0.25, 0.75), B.y + B.h * 0.24, Math.min(B.w, B.h) * rng.range(0.16, 0.26), C.pick([sky, Pl]));
-    g.rect(B.x, base, B.w, ph, Pl);
+    plinth(g, C, rng, B.x, base, B.w, ph, Pl, sky, ch, tone);
     var pw = [], sum = 0;
     for (i = 0; i < N; i++) { pw.push(Math.round(B.w * rng.range(0.1, 0.16) * (land ? 0.9 : 1.3))); sum += pw[i]; }
     var free = B.w - sum, mg = free * rng.range(0.07, 0.13), gapT = (free - 2 * mg) / (N - 1), xs = [], x = B.x + mg;
@@ -392,24 +430,25 @@
 
   // 5. Cutout Stelae — standing (or reclining) stelae pierced with oculi, pill slots and window stacks
   function famStelae(g, C, rng, B, S, K) {
-    var rot = B.w > B.h * 1.3, F = frame(g, B, rot), ch = K.ch, sky = g.bg, i;
-    g.rect(F.x, F.y, F.w, F.h, sky);
-    var ar = F.w / F.h, n = Math.max(1, Math.min(5, Math.round(ar * rng.range(2.2, 3.6)))), spaced = rng() < 0.45;
+    var rot = B.w > B.h * 1.3, ch = K.ch, sky = g.bg, i;
+    var tone = skyField(g, C, rng, B, sky);
+    var F = frame(g, B, rot);
+    var ar = F.w / F.h, n = Math.max(rot ? 2 : 1, Math.min(5, Math.round(ar * rng.range(2.2, 3.6)))), spaced = rot || rng() < 0.45; // reclining: side gaps keep the field visible at the canvas top/bottom edges
     var gap = spaced ? Math.round(F.w * rng.range(0.035, 0.07)) : ch, side = spaced ? gap : 0;
     var ph = rot ? 0 : Math.round(F.h * rng.range(0.06, 0.09)), Pl = C.pick([sky]), base = F.y + F.h - ph - (ph ? ch : 0);
     var sun = spaced && C.inks.length >= 3 && rng() < 0.6;
-    if (sun) g.disc(F.x + F.w * rng.range(0.25, 0.75), F.y + F.h * 0.22, Math.min(F.w, F.h) * rng.range(0.18, 0.3), C.pick([sky, Pl]));
-    if (ph) g.rect(F.x, F.y + F.h - ph, F.w, ph, Pl);
+    if (sun) g.disc(F.x + F.w * rng.range(0.25, 0.75), F.y + F.h * 0.22, Math.min(F.w, F.h) * rng.range(0.18, 0.3), C.pick([sky, Pl, tone]));
+    if (ph) plinth(g, C, rng, F.x, F.y + F.h - ph, F.w, ph, Pl, sky, ch, tone);
     var wts = [], sum = 0;
     for (i = 0; i < n; i++) { wts.push(rng.range(0.7, 1.5)); sum += wts[i]; }
     var avail = F.w - (n - 1) * gap - 2 * side, x = F.x + side, hero = rng.int(0, n - 1), topKind = pickA(rng, ['Round Arch', 'Quarter', 'Chamfer']);
     var kinds = {}, prev = sky;
     for (i = 0; i < n; i++) {
-      var sw = Math.round(avail * wts[i] / sum), top = Math.round(i === hero ? F.y + F.h * rng.range(0, 0.05) : F.y + F.h * rng.range(0.06, 0.36)), sh = base - top;
+      var sw = Math.round(avail * wts[i] / sum), top = Math.round(i === hero ? F.y - F.h * 0.015 : F.y + F.h * rng.range(0.06, 0.36)), sh = base - top;
       if (i === n - 1) sw = F.x + F.w - side - Math.round(x);
-      var col = C.pick([sky, prev, Pl]); prev = col;
+      var col = C.pick([sky, prev, Pl, tone]); prev = col;
       var rr = topKind === 'Round Arch' ? [sw / 2, sw / 2, 0, 0] : topKind === 'Quarter' ? (i % 2 ? [sw * 0.92, 0, 0, 0] : [0, sw * 0.92, 0, 0]) : [-sw * 0.3, -sw * 0.3, 0, 0];
-      if (sun) g.ko(x, top, sw, sh, rr, ch, sky);
+      if (sun && !rot) g.ko(x, top, sw, sh, rr, ch, sky); // reclining: a sky halo would erase the field at the canvas edges
       g.slab(x, top, sw, sh, rr, col);
       var kind = pickA(rng, ['Oculus', 'Pill Slots', 'Window Stack', 'Arch Window']), Bk = C.pick([col], { allowGround: rng() < 0.3 }), Bk2 = C.pick([col, Bk]);
       kinds[kind] = 1;
@@ -492,17 +531,18 @@
 
   // 7. Split Obelisk — single or twin monoliths sliced by diagonal / stepped / level faults into shifted strata
   function famObelisk(g, C, rng, B, S, K) {
-    var rot = B.w > B.h * 1.25, F = frame(g, B, rot), ch = K.ch, sky = g.bg, ctx = g.ctx, i, k;
-    g.rect(F.x, F.y, F.w, F.h, sky);
+    var rot = B.w > B.h * 1.25, ch = K.ch, sky = g.bg, ctx = g.ctx, i, k;
+    var tone = skyField(g, C, rng, B, sky);
+    var F = frame(g, B, rot);
     var ph = rot ? 0 : Math.round(F.h * rng.range(0.06, 0.09)), Pl = C.pick([sky]), base = F.y + F.h - ph - (ph ? ch : 0);
-    if (ph) g.rect(F.x, F.y + F.h - ph, F.w, ph, Pl);
+    if (ph) plinth(g, C, rng, F.x, F.y + F.h - ph, F.w, ph, Pl, sky, ch, tone);
     var twin = F.w / F.h > 0.72 ? rng() < 0.75 : rng() < 0.3, mons = [], amp = Math.round(Math.min(B.w, B.h) * rng.range(0.008, 0.022));
     if (!twin) {
-      var w = Math.round(F.w * rng.range(0.4, 0.54)), x = Math.round(F.x + (F.w - w) / 2 + (rng() - 0.5) * F.w * 0.12), t = Math.round(F.y + F.h * rng.range(0.02, 0.07));
+      var w = Math.round(F.w * rng.range(0.4, 0.54)), x = Math.round(F.x + (F.w - w) / 2 + (rng() - 0.5) * F.w * 0.12), t = Math.round(F.y - F.h * 0.05); // tallest tip bleeds off the edge
       mons.push({ x: x, y: t, w: w, h: base - t });
     } else {
       var w1 = Math.round(F.w * rng.range(0.27, 0.35)), w2 = Math.round(F.w * rng.range(0.27, 0.35)), gp = Math.round(F.w * rng.range(0.05, 0.09)), x0 = Math.round(F.x + (F.w - w1 - w2 - gp) / 2);
-      var hiFirst = rng() < 0.5, ta = Math.round(F.y + F.h * rng.range(0.02, 0.06)), tb = Math.round(F.y + F.h * rng.range(0.16, 0.32));
+      var hiFirst = rng() < 0.5, ta = Math.round(F.y - F.h * 0.05), tb = Math.round(F.y + F.h * rng.range(0.16, 0.32));
       mons.push({ x: x0, y: hiFirst ? ta : tb, w: w1, h: base - (hiFirst ? ta : tb) });
       mons.push({ x: x0 + w1 + gp, y: hiFirst ? tb : ta, w: w2, h: base - (hiFirst ? tb : ta) });
     }
@@ -513,7 +553,7 @@
     // sun only in clear side space (never overlaps the monoliths)
     var left = mons[0].x - F.x, right = F.x + F.w - (mons[mons.length - 1].x + mons[mons.length - 1].w), sideS = Math.max(left, right);
     var sr = Math.min((sideS - amp - ch * 2) / 2, F.h * 0.2);
-    if (sr > Math.min(B.w, B.h) * 0.05 && rng() < 0.65) g.disc(left > right ? F.x + left / 2 : F.x + F.w - right / 2, F.y + F.h * 0.25, sr, C.pick([sky, Pl]));
+    if (sr > Math.min(B.w, B.h) * 0.05 && rng() < 0.65) g.disc(left > right ? F.x + left / 2 : F.x + F.w - right / 2, F.y + F.h * 0.25, sr, C.pick([sky, Pl, tone]));
     var mode = pickA(rng, ['Diagonal', 'Stepped', 'Horizontal']), nc = rng.int(2, 5), topY = Math.min.apply(null, mons.map(function (m) { return m.y; }));
     var y0 = topY + (base - topY) * 0.14, span = base - y0, levels = [];
     for (k = 0; k < nc; k++) levels.push(y0 + span * (k + 0.5 + (rng() - 0.5) * 0.45) / nc);
@@ -526,7 +566,7 @@
     });
     var far = F.h * 4, dx = [0], cols = [], prev = sky, drift = rng() < 0.35;
     for (k = 1; k <= nc; k++) dx.push(drift ? amp * k * 0.6 : (k % 2 ? amp : -amp * rng.range(0, 1)));
-    for (k = 0; k <= nc; k++) { var cc = C.pick([prev, sky, Pl]); cols.push(cc); prev = cc; }
+    for (k = 0; k <= nc; k++) { var cc = C.pick([prev, sky, Pl, tone]); cols.push(cc); prev = cc; }
     function band(k) {
       var lo2 = k === 0 ? [[X0, base + far], [X1, base + far]] : cuts[k - 1], hi2 = k === nc ? [[X0, F.y - far], [X1, F.y - far]] : cuts[k];
       ctx.beginPath(); ctx.moveTo(lo2[0][0], lo2[0][1]);
@@ -556,10 +596,10 @@
   // 8. Skybridge Slab — fenestrated towers locked together by a heavy cantilevered skybridge with a ribbon window
   function famSkybridge(g, C, rng, B, S, K) {
     var ch = K.ch, rv = K.rv, sky = g.bg, land = B.w > B.h * 1.15, i, j, mn = Math.min(B.w, B.h);
-    g.rect(B.x, B.y, B.w, B.h, sky);
+    var tone = skyField(g, C, rng, B, sky);
     var ph = Math.round(B.h * rng.range(0.06, 0.085)), base = B.y + B.h - ph, Pl = C.pick([sky]);
     if (C.inks.length >= 3 && rng() < 0.6) g.disc(B.x + B.w * rng.range(0.2, 0.8), B.y + B.h * rng.range(0.14, 0.26), mn * rng.range(0.12, 0.2), C.pick([sky, Pl]));
-    g.rect(B.x, base, B.w, ph, Pl);
+    plinth(g, C, rng, B.x, base, B.w, ph, Pl, sky, ch, tone);
     var N = land ? rng.int(2, 3) : 2, tw = [], sum = 0;
     for (i = 0; i < N; i++) { tw.push(Math.round(B.w * (land ? rng.range(0.14, 0.2) : rng.range(0.22, 0.3)))); sum += tw[i]; }
     var free = B.w - sum, mg = free * rng.range(0.05, 0.12), gap = (free - 2 * mg) / (N - 1), x = B.x + mg, T = [], fens = {};
@@ -593,13 +633,13 @@
   // 9. Obelisk Triad — three tapered obelisks on a stepped plinth, each pierced by an arched portal and oculi
   function famTriad(g, C, rng, B, S, K) {
     var ch = K.ch, sky = g.bg, ctx = g.ctx, mn = Math.min(B.w, B.h), i;
-    g.rect(B.x, B.y, B.w, B.h, sky);
+    var tone = skyField(g, C, rng, B, sky);
     var p1 = Math.round(B.h * rng.range(0.04, 0.06)), p2 = Math.round(B.h * rng.range(0.03, 0.05)), Pl = C.pick([sky]), Pl2 = C.pick([sky, Pl]);
     var cx = B.x + B.w / 2, wc = Math.round(Math.min(B.w * 0.24, B.h * 0.2) * rng.range(0.85, 1)), ws = Math.round(wc * rng.range(0.72, 0.88));
     var gapO = Math.min(B.w * rng.range(0.05, 0.12), (B.w * 0.46 - wc / 2 - ws)), d = wc / 2 + gapO + ws / 2;
     var base = B.y + B.h - p1 - p2 - ch;
     var Su = C.pick([sky, Pl]); g.disc(cx, B.y + B.h * rng.range(0.24, 0.34), Math.min(B.w * 0.42, B.h * 0.3) * rng.range(0.75, 1), Su);
-    g.rect(B.x, B.y + B.h - p1, B.w, p1, Pl); var pw2 = Math.min(B.w, (d + ws / 2) * 2 + B.w * 0.08); g.rect(cx - pw2 / 2, B.y + B.h - p1 - p2, pw2, p2, Pl2);
+    plinth(g, C, rng, B.x, B.y + B.h - p1, B.w, p1, Pl, sky, ch, tone); var pw2 = Math.min(B.w, (d + ws / 2) * 2 + B.w * 0.08); g.rect(cx - pw2 / 2, B.y + B.h - p1 - p2, pw2, p2, Pl2);
     var tip = pickA(rng, ['Pyramidion', 'Round Crown', 'Stepped Crown']), taper = rng.range(0.7, 0.86), portal = pickA(rng, ['Arch Portal', 'Keyhole Portal', 'Twin Portals']), cols = [];
     var specs = [[cx - d, ws, rng.range(0.22, 0.36)], [cx + d, ws, rng.range(0.22, 0.36)], [cx, wc, rng.range(0.03, 0.08)]];
     specs.forEach(function (sp, k) {
@@ -625,12 +665,12 @@
   // 10. Stair Citadel — columns stepping up to a central keep, crossed by a climbing staircase cut into the massing
   function famCitadel(g, C, rng, B, S, K) {
     var ch = K.ch, lo = K.lo, hi = K.hi, sky = g.bg, mn = Math.min(B.w, B.h), i, k;
-    g.rect(B.x, B.y, B.w, B.h, sky);
+    var tone = skyField(g, C, rng, B, sky);
     var n = Math.max(5, Math.min(13, Math.round(B.w / (B.h * rng.range(0.11, 0.17))))); if (n % 2 === 0) n++;
     var mid = (n - 1) / 2, peak = rng() < 0.65 ? mid : rng.int(1, n - 2), ph = Math.round(B.h * rng.range(0.05, 0.08)), base = B.y + B.h - ph;
     var Pl = C.pick([sky]);
     if (C.inks.length >= 3 && rng() < 0.55) g.disc(B.x + B.w * (peak > mid ? 0.2 : 0.8), B.y + B.h * 0.2, mn * rng.range(0.1, 0.16), C.pick([sky, Pl]));
-    g.rect(B.x, base, B.w, ph, Pl);
+    plinth(g, C, rng, B.x, base, B.w, ph, Pl, sky, ch, tone);
     var A = C.pick([sky, Pl]), A2 = C.pick([sky, Pl, A]), top0 = rng.range(0.08, 0.16), drop = rng.range(0.4, 0.62), cols = [], outer = pickA(rng, ['Quarter-Round', 'Chamfered', 'Square']);
     for (k = 0; k < n; k++) {
       var lv = Math.abs(k - peak) / Math.max(peak, n - 1 - peak), xs = inset(lo, hi, Math.round(B.x + k * B.w / n), Math.round(B.x + (k + 1) * B.w / n));
@@ -656,9 +696,9 @@
   // 11. Split-Seam Twins — two monoliths split by a razor seam carrying a luminous core bar and a shared keyhole
   function famSeam(g, C, rng, B, S, K) {
     var ch = K.ch, rv = K.rv, sky = g.bg, mn = Math.min(B.w, B.h), i;
-    g.rect(B.x, B.y, B.w, B.h, sky);
+    var tone = skyField(g, C, rng, B, sky);
     var ph = Math.round(B.h * rng.range(0.06, 0.09)), Pl = C.pick([sky]), base = B.y + B.h - ph - ch;
-    g.rect(B.x, B.y + B.h - ph, B.w, ph, Pl);
+    plinth(g, C, rng, B.x, B.y + B.h - ph, B.w, ph, Pl, sky, ch, tone);
     var seam = Math.round(Math.max(ch * 3, mn * rng.range(0.05, 0.08))), w = Math.round(Math.min(B.w * 0.42, B.h * rng.range(0.3, 0.4))), cx = B.x + B.w / 2;
     var top = Math.round(B.y + B.h * rng.range(0.04, 0.16)), stepT = rng() < 0.4 ? Math.round(B.h * rng.range(0.04, 0.1)) : 0;
     var crown = pickA(rng, ['Split Arch', 'Mirrored Quarters', 'Chamfered Shoulders', 'Flat Lintel']);
@@ -706,7 +746,7 @@
     var Or = C.pick([bg, Ai]); g.disc(cx, cy, r0, bg); g.disc(cx, cy, r0 - ch, Or); g.disc(cx, cy, (r0 - ch) * 0.42, C.pick([Or, bg]));
     var Sc = C.pick([Or, bg]), sh = B.y + B.h - cy; g.rect(B.x, cy, B.w, sh, Sc);
     var Ni = C.pick([Sc], { allowGround: true }), nn = Math.max(3, Math.round(B.w / (sh * rng.range(0.5, 0.8)))), nw = B.w / nn;
-    for (i = 0; i < nn; i++) { var aw = nw * 0.46, ah = sh * 0.62; g.slab(B.x + i * nw + (nw - aw) / 2, cy + sh - ah - ch, aw, ah, [aw / 2, aw / 2, 0, 0], Ni); }
+    for (i = 0; i < nn; i++) { var aw = nw * 0.46, ah = sh * 0.72; g.slab(B.x + i * nw + (nw - aw) / 2, cy + sh - ah, aw, ah, [aw / 2, aw / 2, 0, 0], Ni); }
     g.rect(B.x, cy, B.w, Math.max(rv, ch * 0.6), bg);
     return tiers + ' Terraces · ' + ng + '-Tier Cavea · ' + nA + ' Stair Aisles · ' + nn + '-Niche Scaena';
   }
@@ -771,20 +811,20 @@
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = C.G; ctx.fillRect(0, 0, W, H);
-      var g = Prim(ctx), m = Math.round(S * rng.range(0.06, 0.075));
+      var g = Prim(ctx);
       var ch = Math.max(2, Math.round(S * rng.range(0.015, 0.024))), lo = ch >> 1;
       var K = { ch: ch, lo: lo, hi: ch - lo, rv: Math.max(1, Math.round(ch * 0.5)) };
-      var Bx = { x: m, y: m, w: W - 2 * m, h: H - 2 * m };
+      var Bx = { x: 0, y: 0, w: W, h: H }; // full-bleed: the panel IS the canvas (18 Dec 2026 retrofit)
       // channel / sky colour: the ground, or (for open compositions with enough inks) a mid ink plate
       g.bg = SKY_FAMS[fam.id] && C.inks.length >= 3 && rng() < 0.45 ? C.pick([C.G]) : C.G;
       ctx.save(); ctx.beginPath(); ctx.rect(Bx.x, Bx.y, Bx.w, Bx.h); ctx.clip();
       var structure = IMPL[fam.id](g, C, rng, Bx, S, K);
       ctx.restore();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      // printer's colour key: every ink as a tiny disc in the bottom margin, plus a hairline rule
-      var inks = C.inks.slice().sort(function (a, b) { return a.l - b.l; });
+      // printer's colour key: every ink as a tiny disc overlaid bottom-right, plus a hairline rule
+      var inks = C.cols.slice().sort(function (a, b) { return a.l - b.l; }); // every palette colour incl. ground (no margin shows it now)
       var kr = Math.max(1.6, S * 0.0075), step = kr * 2.9;
-      var ky = H - m * 0.5, kx = W - m - kr;
+      var ky = H - kr - S * 0.02, kx = W - S * 0.02 - kr;
       for (var i = inks.length - 1; i >= 0; i--) { g.disc(kx, ky, kr, inks[i].hex); kx -= step; }
       g.rect(kx - step * 0.3 - S * 0.04, ky - Math.max(0.5, S * 0.0009), S * 0.04, Math.max(1, S * 0.0018), C.K);
       ctx.restore();

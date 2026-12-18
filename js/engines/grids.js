@@ -61,6 +61,7 @@
   var ACCENT_CYCLE = [];
   var ACCENT_INDEX = 0;
   var USED = new Set();
+  var CANVAS_W = 0, CANVAS_H = 0; // logical frame of current composition pass
 
   // Record every exact colour assigned to a fill/stroke/gradient stop,
   // so coloursUsed and the all-colours guarantee are based on what was
@@ -336,6 +337,7 @@
         // resolution — the original created it at logical resolution and
         // upscaled it, so symmetrical pieces were blurred.
         function drawComposition(ctx, W, H, data) {
+            CANVAS_W = W; CANVAS_H = H;
             const { palette, overlapEnabled, compositionType, useSoftGradients } = data;
             if (compositionType === 'Orthogonal') {
                 drawOrthogonalComposition(ctx, W, H, palette, overlapEnabled, false, useSoftGradients);
@@ -371,12 +373,14 @@
         // engine's own geometric language. Normally a no-op.
         function drawUnusedColourGuarantee(ctx, W, H, palette) {
             if (!EXTERNAL) return;
-            const unused = EXTERNAL_COLOURS.filter(function (c) { return !USED.has(c); });
-            if (!unused.length) return;
-            const side = 16, gap = 4;
-            let x = 8;
-            const y = H - side - 8;
-            unused.forEach(function (colour) {
+            /* Colour-register row: every external colour as a solid
+               outlined square (this engine's geometric language), drawn
+               last so gradients, overlap, overlay and grain cannot
+               shift or cover the guaranteed colours. */
+            const side = Math.max(16, Math.min(W, H) * 0.045), gap = side * 0.25;
+            let x = side * 0.5;
+            const y = H - side * 1.5;
+            EXTERNAL_COLOURS.forEach(function (colour) {
                 ctx.globalAlpha = 1;
                 ctx.fillStyle = colour;
                 ctx.fillRect(x, y, side, side);
@@ -417,8 +421,8 @@
             }
 
             drawGlobalOverlay(ctx, W, H, palette, overlapEnabled);
-            drawUnusedColourGuarantee(ctx, W, H, palette);
             drawCanvasGrain(ctx, W, H, palette);
+            drawUnusedColourGuarantee(ctx, W, H, palette);
         }
 
         // --- DRAWING FUNCTIONS (PATTERN updated to include 13-16) ---
@@ -430,6 +434,7 @@
 
             ctx.save();
             ctx.translate(x, y);
+            ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip(); /* motifs stay inside their module */
 
             const modulatedAccentColor = rc(); 
             
@@ -457,7 +462,19 @@
             ctx.globalAlpha = 1.0; 
 
             // Changed range to 1 to 16
-            const patternType = randInt(1, 16); 
+            let patternType = randInt(1, 16);
+            /* A module spanning a large share of a frame edge uses a
+               motif that reaches every edge (checker diagonals,
+               quadrant split, cross bars, diagonal stripes) instead
+               of a centred motif on a flat base. */
+            const spansTB = CANVAS_W > 0 && (y <= 1 || y + h >= CANVAS_H - 1) && w > CANVAS_W * 0.18;
+            const spansLR = CANVAS_W > 0 && (x <= 1 || x + w >= CANVAS_W - 1) && h > CANVAS_H * 0.18;
+            /* Motif matched to the edge it spans, at coarse scale:
+               vertical thirds across a top/bottom edge, brick rows
+               down a side edge, checker diagonals for both. */
+            if (spansTB && spansLR) patternType = 8;
+            else if (spansTB) patternType = 4;
+            else if (spansLR) patternType = 15;
 
             switch (patternType) {
                 case 1: {
@@ -916,7 +933,7 @@
                 
                 const isVertical = RNG() < 0.5;
                 const thickness = Math.min(W, H) / 10; 
-                const position = isVertical ? W * RNG() : H * RNG();
+                const position = isVertical ? W * (0.2 + RNG() * 0.6) : H * (0.2 + RNG() * 0.6); /* bar never sits on a frame edge */
                 
                 ctx.fillStyle = darkNeutral; 
                 
@@ -1008,7 +1025,7 @@
             const minSize = 40; 
             const maxDepth = 5;
 
-            if ((w <= minSize && h <= minSize) || depth >= maxDepth || RNG() < 0.2) { 
+            if ((w <= minSize && h <= minSize) || depth >= maxDepth || (depth >= 2 && RNG() < 0.2)) { 
                 drawPattern(ctx, x, y, w, h, palette, overlapEnabled, useSoftGradients);
                 return;
             }
@@ -1106,7 +1123,7 @@
             const minSize = 50; 
             const maxDepth = 4;
             
-            if (depth >= maxDepth || RNG() < 0.1 || (w <= minSize && h <= minSize)) {
+            if (depth >= maxDepth || (depth >= 2 && RNG() < 0.1) || (w <= minSize && h <= minSize)) {
                 drawPattern(ctx, x, y, w, h, palette, overlapEnabled, useSoftGradients); 
                 return;
             }
@@ -1146,7 +1163,7 @@
             const minSize = 50; 
             const maxDepth = 4;
             
-            if (depth >= maxDepth || RNG() < 0.1 || (w <= minSize && h <= minSize)) {
+            if (depth >= maxDepth || (depth >= 2 && RNG() < 0.1) || (w <= minSize && h <= minSize)) {
                 drawPattern(ctx, x, y, w, h, palette, overlapEnabled, useSoftGradients);
                 return;
             }
@@ -1189,7 +1206,7 @@
             const minSize = 40; 
             const maxDepth = 6;
             
-            if (w < minSize || h < minSize || depth >= maxDepth || RNG() < 0.1) {
+            if (w < minSize || h < minSize || depth >= maxDepth || (depth >= 2 && RNG() < 0.1)) {
                 drawPattern(ctx, x, y, w, h, palette, overlapEnabled, useSoftGradients);
                 return;
             }
@@ -1215,7 +1232,7 @@
             }
             
             // Draw the largest square/rectangle first (a x b)
-            drawPattern(ctx, x, y, isPortrait ? w : a, isPortrait ? w : b, palette, overlapEnabled, useSoftGradients);
+            drawPattern(ctx, x, y, Math.min(w, h), Math.min(w, h), palette, overlapEnabled, useSoftGradients);
             
             // Draw the dividing line for clarity
             ctx.strokeStyle = palette[12];

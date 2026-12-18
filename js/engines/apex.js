@@ -11,6 +11,9 @@
 // 14 Dec 2026 (fill / race detail / punch): circuits fill the frame (width-derived fit padding, stretch 1.6, infield
 // silhouette tint + hatch), sector-coloured shoulders, numbered corners T1..Tn, apex markers, start/finish gantry,
 // elevation drop shadow, seeded warp for per-seed variety within each family.
+// 18 Dec 2026 full-canvas retrofit: the map sheet bleeds edge to edge — diagonal sector ground zones and the
+// FIA grid (minor 0.05 + major 0.25) carry variation to every edge, the circuit fits closer to the edges, and
+// coordinate ticks, colour key and telemetry trace overlay inside the sheet (no frame, no margin).
 // 14 Dec 2026 (tape measure): standout folds, spring tension law, double-spiral coils, blade twist / flip, tape graduations.
 // Traits (exactly 4): Family, Palette, Edition (Blueprint Plate / Paddock Paper / Chroma Circuit),
 // Telemetry (e.g. "5.41 km · 16 Turns · Tension 3.2 N · Standout 2.4 m · Rise 38 m"). Elevation is perspective zoom (higher = wider, bigger, closer), never terrain.
@@ -447,7 +450,7 @@
     var chroma = chromaCandidate(palette), u = rng();
     var ed = chroma ? (u < 0.36 ? 'paper' : u < 0.68 ? 'blueprint' : 'chroma') : (u < 0.55 ? 'paper' : 'blueprint');
     var R = roles(palette, rng, ed, chroma);
-    var m = Math.round(S * 0.036), U = S - 2 * m, ar = Math.round(W / H * 1000) / 1000, PW = ar >= 1 ? ar * (1 + 0) : 1, PH = ar >= 1 ? 1 : 1 / ar;
+    var m = 0, U = S, ar = Math.round(W / H * 1000) / 1000, PW = ar >= 1 ? ar * (1 + 0) : 1, PH = ar >= 1 ? 1 : 1 / ar;
     // panel units: panel short side = 1 (aspect from the canvas ratio, resolution independent)
     var px0 = m, py0 = m, Ux = (W - 2 * m) / PW, Uy = (H - 2 * m) / PH;
     var X = function (x) { return px0 + x * Ux; }; X.y = function (y) { return py0 + y * Uy; };
@@ -457,7 +460,7 @@
     else if (tw < 0.36) tgt = rng.range(0.013, 0.024);
     else if (tw < 0.72) tgt = rng.range(0.024, 0.04);
     else tgt = rng.range(0.04, 0.06);
-    var hw0 = tgt * S / UU / 2, eAmpF = fam.id === 'elevation-roller' ? 1 : Math.min(1, rng.range(0.5, 0.82) * (fam.id === 'historic-ring' || fam.id === 'coastal-banking' ? 1.15 : 1)), eMax = 0.5 * Math.pow(4.4, 0.5 + 0.5 * eAmpF), padP = hw0 * 1.9 * (0.55 + 0.45 * eMax) + 0.022;
+    var hw0 = tgt * S / UU / 2, eAmpF = fam.id === 'elevation-roller' ? 1 : Math.min(1, rng.range(0.5, 0.82) * (fam.id === 'historic-ring' || fam.id === 'coastal-banking' ? 1.15 : 1)), eMax = 0.5 * Math.pow(4.4, 0.5 + 0.5 * eAmpF), padP = hw0 * 1.55 * (0.55 + 0.45 * eMax) + 0.008;
     var c = build(fam, rng, PW, PH, 0.0135, padP), P = c.P, n = c.N;
     var A = analyse(P, c.L), ds = A.ds;
     /* ---- elevation as perspective zoom: a smooth seeded height profile along the lap, mapped to a local scale 0.5x-2.2x ---- */
@@ -550,11 +553,22 @@
 
     /* ---- background: plain edition ground with the FIA coordinate grid (no scenery) ---- */
     var fid = fam.id;
-    // FIA coordinate grid
-    ctx.globalAlpha = 0.5; ctx.beginPath();
-    for (var gx2 = PW / 2 % 0.1; gx2 < PW; gx2 += 0.1) { ctx.moveTo(X(gx2), Y(0)); ctx.lineTo(X(gx2), Y(PH)); }
-    for (var gy2 = PH / 2 % 0.1; gy2 < PH; gy2 += 0.1) { ctx.moveTo(X(0), Y(gy2)); ctx.lineTo(X(PW), Y(gy2)); }
-    ctx.strokeStyle = gridC; ctx.lineWidth = hair * 0.8; ctx.stroke(); ctx.globalAlpha = 1;
+    // sector ground zones: diagonal quadrants tinted, so the map field itself
+    // bleeds with variation to every edge (full-bleed sheet, no framed plate)
+    var zx = PW * rng.range(0.34, 0.66), zy = PH * rng.range(0.34, 0.66), diag = rng() < 0.5;
+    ctx.globalAlpha = 0.32; ctx.fillStyle = R.M1;
+    if (diag) { ctx.fillRect(0, 0, X(zx), Y(zy)); ctx.fillRect(X(zx), Y(zy), W - X(zx), H - Y(zy)); }
+    else { ctx.fillRect(X(zx), 0, W - X(zx), Y(zy)); ctx.fillRect(0, Y(zy), X(zx), H - Y(zy)); }
+    ctx.globalAlpha = 1;
+    // FIA coordinate grid: minor 0.05 + major 0.25, edge to edge
+    ctx.globalAlpha = 0.55; ctx.beginPath();
+    for (var gx2 = PW / 2 % 0.05; gx2 < PW; gx2 += 0.05) { ctx.moveTo(X(gx2), Y(0)); ctx.lineTo(X(gx2), Y(PH)); }
+    for (var gy2 = PH / 2 % 0.05; gy2 < PH; gy2 += 0.05) { ctx.moveTo(X(0), Y(gy2)); ctx.lineTo(X(PW), Y(gy2)); }
+    ctx.strokeStyle = gridC; ctx.lineWidth = hair; ctx.stroke();
+    ctx.globalAlpha = 0.8; ctx.beginPath();
+    for (var gx3 = PW / 2 % 0.25; gx3 < PW; gx3 += 0.25) { ctx.moveTo(X(gx3), Y(0)); ctx.lineTo(X(gx3), Y(PH)); }
+    for (var gy3 = PH / 2 % 0.25; gy3 < PH; gy3 += 0.25) { ctx.moveTo(X(0), Y(gy3)); ctx.lineTo(X(PW), Y(gy3)); }
+    ctx.lineWidth = hair * 1.6; ctx.stroke(); ctx.globalAlpha = 1;
     /* ---- infield: flat poster tint of the circuit silhouette with a fine hatch (graphic only, no scenery) ---- */
     loopPath(); ctx.globalAlpha = 0.26; ctx.fillStyle = R.T1; ctx.fill('nonzero'); ctx.globalAlpha = 1;
     ctx.save(); loopPath(); ctx.clip('nonzero'); ctx.beginPath(); var hs = 0.014, hd = PW + PH;
@@ -710,18 +724,20 @@
       ctx.fillStyle = R.A; ctx.fill(); ctx.fillStyle = labTxt; ctx.fillText(txt, X(ok[0]), Y(ok[1]) + bh * 0.04);
     });
     ctx.restore();
-    /* ---- frame, margin ticks, colour key ---- */
+    /* ---- coordinate ticks, colour key, telemetry trace: overlaid inside the
+       full-bleed sheet (no frame, no margin) ---- */
     var fl = Math.max(1, Math.round(S * 0.0014));
-    ctx.strokeStyle = R.A; ctx.lineWidth = fl; ctx.strokeRect(px0 - fl / 2, py0 - fl / 2, W - 2 * m + fl, H - 2 * m + fl);
     ctx.beginPath(); var tk = S * 0.008;
-    for (var tx = PW / 2 % 0.05; tx < PW; tx += 0.05) { var big = Math.abs(((tx - PW / 2) / 0.25) - Math.round((tx - PW / 2) / 0.25)) < 0.01; ctx.moveTo(X(tx), py0 - fl); ctx.lineTo(X(tx), py0 - fl - tk * (big ? 1.8 : 1)); }
-    for (var ty = PH / 2 % 0.05; ty < PH; ty += 0.05) { var big2 = Math.abs(((ty - PH / 2) / 0.25) - Math.round((ty - PH / 2) / 0.25)) < 0.01; ctx.moveTo(px0 - fl, Y(ty)); ctx.lineTo(px0 - fl - tk * (big2 ? 1.8 : 1), Y(ty)); ctx.moveTo(W - m + fl, Y(ty)); ctx.lineTo(W - m + fl + tk * (big2 ? 1.8 : 1), Y(ty)); }
-    ctx.lineWidth = fl; ctx.stroke();
-    var kcols = R.cols.slice().sort(function (a, b) { return a.l - b.l; }), swW = S * 0.03, swH = Math.max(3, S * 0.011), kx = W - m - swW * kcols.length, ky = H - m * 0.5 - swH / 2;
+    for (var tx = PW / 2 % 0.05; tx < PW; tx += 0.05) { var big = Math.abs(((tx - PW / 2) / 0.25) - Math.round((tx - PW / 2) / 0.25)) < 0.01, tl = tk * (big ? 1.8 : 1); ctx.moveTo(X(tx), 0); ctx.lineTo(X(tx), tl); ctx.moveTo(X(tx), H); ctx.lineTo(X(tx), H - tl); }
+    for (var ty = PH / 2 % 0.05; ty < PH; ty += 0.05) { var big2 = Math.abs(((ty - PH / 2) / 0.25) - Math.round((ty - PH / 2) / 0.25)) < 0.01, tl2 = tk * (big2 ? 1.8 : 1); ctx.moveTo(0, Y(ty)); ctx.lineTo(tl2, Y(ty)); ctx.moveTo(W, Y(ty)); ctx.lineTo(W - tl2, Y(ty)); }
+    ctx.strokeStyle = R.A; ctx.globalAlpha = 0.8; ctx.lineWidth = fl; ctx.stroke(); ctx.globalAlpha = 1;
+    var kcols = R.cols.slice().sort(function (a, b) { return a.l - b.l; }), swW = S * 0.03, swH = Math.max(3, S * 0.011), kx = W - S * 0.02 - swW * kcols.length, ky = H - S * 0.02 - swH;
     kcols.forEach(function (cc, k) { ctx.fillStyle = cc.hex; ctx.fillRect(Math.round(kx + k * swW), Math.round(ky), Math.ceil(swW), Math.round(swH)); });
     ctx.strokeStyle = R.A; ctx.lineWidth = fl; ctx.strokeRect(Math.round(kx) - fl / 2, Math.round(ky) - fl / 2, Math.round(swW * kcols.length) + fl, Math.round(swH) + fl);
-    // telemetry trace in the margin: the lap speed profile as a tiny line graph
-    ctx.beginPath(); var gw = S * 0.22, gh = m * 0.32, gx0 = m, gy0 = H - m * 0.5 + gh / 2;
+    // telemetry trace overlaid bottom-left: the lap speed profile as a tiny line graph
+    var gw = S * 0.22, gh = S * 0.03, gx0 = S * 0.02, gy0 = H - S * 0.02;
+    ctx.globalAlpha = 0.75; ctx.fillStyle = R.G; ctx.fillRect(gx0 - S * 0.006, gy0 - gh - S * 0.006, gw + S * 0.012, gh + S * 0.012); ctx.globalAlpha = 1;
+    ctx.beginPath();
     for (k = 0; k <= 200; k++) { var ii2 = (sl + Math.floor(k / 200 * n)) % n; ctx[k ? 'lineTo' : 'moveTo'](gx0 + gw * k / 200, gy0 - gh * A.v[ii2]); }
     ctx.strokeStyle = R.L[0] === R.G ? R.A : R.L[0]; ctx.lineWidth = fl; ctx.stroke();
     ctx.restore();

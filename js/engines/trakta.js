@@ -14,8 +14,16 @@
 // strands alternate), then redraw each over-piece with a ground-colour
 // knockout halo. Grounds: Paper Track (lightest colour, ~60%) / Obsidian
 // Track (darkest, ~40%), one dominant track ink, optional second ink, one
-// blazing accent; a printer's key of every ink in the bottom margin and a
-// +/-2 mono print grain keep every palette colour exact in the pixels.
+// blazing accent; a printer's key of every ink in a ground pill overlaid
+// bottom-right and a +/-2 mono print grain keep every palette colour
+// exact in the pixels. Every family fills the whole canvas edge-to-edge:
+// track fields overscan the panel, centred systems (chains, knot) are
+// scaled to bleed and repeated as cropped echo copies along any axis
+// they do not already fill, the maze spiral is phase-fitted so a
+// corridor arm runs along every edge, the circuit grows tendrils to
+// all four edges, spheres overscan their grid, the spire sun is
+// cropped by the top with a reflection fan to the bottom, orbits are
+// scaled past the edges, and switchyard sidings spread to the edges.
 //
 // Families (12; forcePattern ids in brackets; families 8-12 added in the 12-family minimum upgrade):
 //   Woven Curves [woven-curves]           United Chains [united-chains]
@@ -162,6 +170,14 @@
     return true;
   }
   function traceFull(ctx, p) { ctx.beginPath(); traceRange(ctx, p, 0, p.len, false); if (p.closed) ctx.closePath(); }
+  /* translated copy of a turtle path (echo systems cropped by edges) */
+  function translatePath(p, dx, dy) {
+    return { closed: p.closed, len: p.len, cum: p.cum.slice(),
+      segs: p.segs.map(function (sg) {
+        if (sg.t === 'L') return { t: 'L', x0: sg.x0 + dx, y0: sg.y0 + dy, x1: sg.x1 + dx, y1: sg.y1 + dy, len: sg.len };
+        return { t: 'A', cx: sg.cx + dx, cy: sg.cy + dy, r: sg.r, a0: sg.a0, a1: sg.a1, len: sg.len };
+      }) };
+  }
 
   // track spec: { T, s, g, cols: [colour per nesting level, outermost first], G, cap, join }
   function trackSpec(T, n, ratio) { var s = T / (n + (n - 1) * ratio); return { T: T, n: n, s: s, g: s * ratio }; }
@@ -238,7 +254,7 @@
       if (tracePiece(ctx, p, s - L - e, s + L + e)) strokeNested(ctx, sp);
     });
   }
-  function panel(W, H, S, f) { var m = Math.round(S * f); return { x: m, y: m, w: W - 2 * m, h: H - 2 * m }; }
+  function panel(W, H, S, f) { return { x: 0, y: 0, w: W, h: H }; } /* full-bleed: panel is the canvas (f kept for rng order) */
   function clipRect(ctx, B) { ctx.save(); ctx.beginPath(); ctx.rect(B.x, B.y, B.w, B.h); ctx.clip(); }
   function disc(ctx, x, y, r, c) { if (r <= 0) return; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
   function levels(n, a, b, mode) {
@@ -317,13 +333,14 @@
       // fit
       var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
       links.forEach(function (l) { [-1, 1].forEach(function (sg) { var cx = l[0] + sg * Math.cos(l[2]) * L / 2, cy = l[1] + sg * Math.sin(l[2]) * L / 2; x0 = Math.min(x0, cx); x1 = Math.max(x1, cx); y0 = Math.min(y0, cy); y1 = Math.max(y1, cy); }); });
-      var ext = 1 + T / 2, sc = Math.min(B.w * 0.92 / (x1 - x0 + 2 * ext), B.h * 0.92 / (y1 - y0 + 2 * ext));
+      var ext = 1 + T / 2, sc = Math.min(B.w * 0.92 / (x1 - x0 + 2 * ext), B.h * 0.92 / (y1 - y0 + 2 * ext)) * 1.22; /* scaled to bleed the constrained axis */
       var mx = B.x + B.w / 2 - (x0 + x1) / 2 * sc, my = B.y + B.h / 2 - (y0 + y1) / 2 * sc;
       var paths = links.map(function (l) { return stadium(mx + l[0] * sc, my + l[1] * sc, L * sc, sc, l[2]); });
       var Tp = T * sc, X = findCrossings(paths, Tp / 5), ok = X.length >= k - 1;
       X.forEach(function (c) { if (c.ang < 0.6) ok = false; });
       for (i = 0; i < X.length && ok; i++) for (var j = i + 1; j < X.length; j++) if (Math.hypot(X[i].x - X[j].x, X[i].y - X[j].y) < Tp * 1.6) { ok = false; break; }
-      if (ok || tries === 29) best = { paths: paths, X: X, T: Tp, k: k, kind: kind };
+      if (ok || tries === 29) best = { paths: paths, X: X, T: Tp, k: k, kind: kind,
+        extentW: (x1 - x0 + 2 * ext) * sc, extentH: (y1 - y0 + 2 * ext) * sc };
     }
     var n = R.int(5, 9), sp0 = trackSpec(best.T, n, R.range(0.7, 1.1)), ink2 = C.pick([C.G, C.K]), acc = C.pick([C.G, C.K, ink2]), ai = Math.floor(R() * best.k);
     var twoTone = R() < 0.4;
@@ -332,6 +349,31 @@
       return { T: sp0.T, s: sp0.s, g: sp0.g, G: C.G, cols: levels(n, main, i === ai ? main : (main === C.K ? ink2 : C.K), twoTone && i !== ai ? 'alt' : 'mono') };
     });
     solveWeave(best.paths, best.X);
+    /* echo chains: cropped copies along any axis the main chain does
+       not already fill, thinner and in the second ink, so the chain
+       field continues past every edge */
+    var echoSpec = { T: sp0.T * 0.6, s: sp0.s * 0.6, g: sp0.g * 0.6, G: C.G, cap: 'butt',
+                     cols: levels(n, ink2, C.K, 'mono') };
+    var echoOffs = [];
+    /* rows/columns of echoes at pattern pitch until they cross the
+       edge (a thin chain may need two rows to reach it) */
+    if (best.extentW < W * 1.02)
+      for (var es = 1; es <= 4 && (es - 1) * best.extentW * 0.86 - best.extentW / 2 < W / 2; es++)
+        echoOffs.push([es * best.extentW * 0.86, 0], [-es * best.extentW * 0.86, 0]);
+    if (best.extentH < H * 1.02)
+      for (var es2 = 1; es2 <= 4 && (es2 - 1) * best.extentH * 0.86 - best.extentH / 2 < H / 2; es2++)
+        echoOffs.push([0, es2 * best.extentH * 0.86], [0, -es2 * best.extentH * 0.86]);
+    echoOffs.forEach(function (o) {
+      best.paths.forEach(function (pp) { drawTrack(ctx, translatePath(pp, o[0], o[1]), echoSpec); });
+    });
+    if (echoOffs.length) {
+      /* ground knockout halo so the main chain sits cleanly over echoes */
+      ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
+      best.paths.forEach(function (pp) {
+        traceFull(ctx, pp);
+        ctx.strokeStyle = C.G; ctx.lineWidth = sp0.T + sp0.T * 0.26; ctx.stroke();
+      });
+    }
     best.paths.forEach(function (p, i) { drawTrack(ctx, p, specs[i]); });
     drawOverPieces(ctx, best.paths, specs, best.X, sp0.T * 0.12);
     return best.k + ' Links · ' + n + '-Stripe ' + best.kind;
@@ -393,14 +435,35 @@
   function famMaze(ctx, C, R, W, H, S) {
     var B = panel(W, H, S, R.range(0.065, 0.08)), hook = R() < 0.3, n = R.int(6, 12);
     var T = S * (hook ? R.range(0.22, 0.3) : R.range(0.13, 0.19)), sp0 = trackSpec(T, n, R.range(0.7, 1.2)), D = T + sp0.s * R.range(1.6, 3.2);
-    var pr = S * R.range(0.06, 0.1), cx = B.x + B.w * R.range(0.34, 0.66), cy = B.y + B.h * R.range(0.34, 0.66);
-    var h0x = T / 2 + pr * R.range(1.12, 1.7), h0y = T / 2 + pr * R.range(1.12, 1.7);
-    if (R() < 0.5) { cx = 2 * (B.x + B.w / 2) - cx; }
+    var pr = S * R.range(0.06, 0.1);
+    R.range(0.34, 0.66); R.range(0.34, 0.66);
+    R.range(1.12, 1.7); R.range(1.12, 1.7); R();
+    /* phase-fit the spiral: pocket half-extents are solved so a
+       horizontal corridor arm runs along both the top and bottom
+       edges (centreline T*0.18 inside) and a vertical arm along
+       both side edges — the nested stripes then cross every edge
+       band. The centre may still offset by whole arm pitches. */
+    var armIn = T * 0.18;
+    function fitHalf(len) {
+      var target = T / 2 + pr * 1.4;
+      var m = Math.max(1, Math.round((len - 2 * armIn - 2 * target) / D));
+      var h0 = (len - 2 * armIn - m * D) / 2;
+      if (h0 < T / 2 + pr * 1.05 && m > 1) { m--; h0 = (len - 2 * armIn - m * D) / 2; }
+      if (h0 > T / 2 + pr * 2.4) { m++; h0 = (len - 2 * armIn - m * D) / 2; }
+      return h0;
+    }
+    var h0x = fitHalf(W), h0y = fitHalf(H);
+    var cx = W / 2 + R.int(-1, 1) * D, cy = H / 2 + R.int(-1, 1) * D;
+    if (cx - h0x < T * 0.6 || cx + h0x > W - T * 0.6) cx = W / 2;
+    if (cy - h0y < T * 0.6 || cy + h0y > H - T * 0.6) cy = H / 2;
     var pts = [[cx - h0x, cy + h0y - D]], j = 0, hx = h0x, hy = h0y, need = Math.max(B.w, B.h) * 1.5;
     while (true) {
       pts.push([cx - hx, cy - hy]); pts.push([cx + hx, cy - hy]); pts.push([cx + hx, cy + hy]);
       var nhx = hx + D;
-      if (hook) { pts.push([cx - hx - S * 3, cy + hy]); break; }
+      /* Hook expands loop by loop like the spiral (so the corridor
+         field fills the canvas) and only then exits: a tail running
+         left along the outermost bottom arm, off the edge */
+      if (hook && ((hx - T > Math.max(cx - B.x, B.x + B.w - cx) && hy - T > Math.max(cy - B.y, B.y + B.h - cy)) || j > 60)) { pts.push([cx - hx - S * 3, cy + hy]); break; }
       pts.push([cx - nhx, cy + hy]);
       hx = nhx; hy += D; j++;
       if ((hx - T > Math.max(cx - B.x, B.x + B.w - cx) && hy - T > Math.max(cy - B.y, B.y + B.h - cy)) || j > 60) { pts.push([cx - hx, cy - hy - S * 3]); break; }
@@ -425,16 +488,21 @@
 
   /* ---------- 5. Interference Spheres ---------- */
   function famSpheres(ctx, C, R, W, H, S) {
-    var B = panel(W, H, S, R.range(0.07, 0.085)), ns = R.int(2, 4), ar = Math.max(B.w, B.h) / Math.min(B.w, B.h), nl = Math.max(ns, Math.round(ns * ar));
-    var cols = B.w >= B.h ? nl : ns, rows = B.w >= B.h ? ns : nl, cell = Math.min(B.w / cols, B.h / rows), r = cell / 2;
-    var gx = B.x + B.w / 2 - cols * cell / 2, gy = B.y + B.h / 2 - rows * cell / 2, nr = R.int(9, 22), p = r / nr, lw = Math.max(0.8, p * R.range(0.32, 0.5));
+    var B = panel(W, H, S, R.range(0.07, 0.085)), ns = R.int(2, 4);
+    /* sphere grid overscans every edge: cell from the short axis,
+       enough columns/rows to cover the long axis, centred so edge
+       spheres are cropped by the canvas */
+    var cell = S / ns * 1.06, r = cell / 2;
+    var cols = Math.max(1, Math.ceil(W / cell - 1e-9)), rows = Math.max(1, Math.ceil(H / cell - 1e-9));
+    var gx = (W - cols * cell) / 2, gy = (H - rows * cell) / 2, nr = R.int(9, 22), p = r / nr, lw = Math.max(0.8, p * R.range(0.32, 0.5));
     var ink2 = C.pick([C.G, C.K]), acc = C.pick([C.G, C.K, ink2]), sCol = C.pick([C.G, acc]), types = [], i, j;
     for (i = 0; i < cols * rows; i++) { var u = R(); types.push(u < 0.52 ? 'rings' : u < 0.66 ? 'solid' : u < 0.84 ? 'moon' : 'moire'); }
     types[Math.floor(R() * types.length)] = 'rings';
     C.use(C.K);
-    // concave spandrel bridges at interior vertices
+    // concave spandrel bridges at every grid vertex, edge vertices
+    // included (cropped by the canvas with the spheres)
     ctx.fillStyle = sCol;
-    for (j = 1; j < rows; j++) for (i = 1; i < cols; i++) if (R() < 0.45) ctx.fillRect(gx + i * cell - r, gy + j * cell - r, cell, cell);
+    for (j = 0; j <= rows; j++) for (i = 0; i <= cols; i++) if (R() < 0.45) ctx.fillRect(gx + i * cell - r, gy + j * cell - r, cell, cell);
     function rings(x, y, col, ox, oy) { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); for (var k = 0; k < nr; k++) { var rr = (k + 0.5) * p; ctx.moveTo(x + ox + rr, y + oy); ctx.arc(x + ox, y + oy, rr, 0, TAU); } ctx.stroke(); }
     var ringCells = [];
     for (j = 0; j < rows; j++) for (i = 0; i < cols; i++) {
@@ -460,15 +528,18 @@
   function famSpire(ctx, C, R, W, H, S) {
     var B = panel(W, H, S, R.range(0.065, 0.08)), kind = R.pick(['Hyperbolic', 'Hyperbolic', 'Cooling Tower', 'Parabolic Fan']);
     var hz = B.y + B.h * R.range(0.72, 0.84), ink2 = C.pick([C.G, C.K]), acc = C.pick([C.G, C.K, ink2]);
-    var mn = Math.min(B.w, B.h), cx = B.x + B.w * R.range(0.4, 0.6), Rb = Math.min(mn * R.range(0.22, 0.3), B.w * 0.4), Ht = (hz - B.y) * R.range(0.82, 0.94), ap = hz - Ht;
+    var mn = Math.min(B.w, B.h), cx = B.x + B.w * R.range(0.4, 0.6), Rb = Math.min(mn * R.range(0.22, 0.3), B.w * 0.4), Ht = (hz - B.y) * R.range(0.86, 0.97), ap = hz - Ht;
     var nR = 2 * R.int(14, 32), lw = Math.max(1, S * R.range(0.0018, 0.0034));
     C.use(C.K);
     clipRect(ctx, B);
     // sun / moon accent in the sky, opposite the spire
-    var sr = mn * R.range(0.07, 0.12), sx = cx < B.x + B.w / 2 ? R.range(cx + Rb * 1.3, B.x + B.w - sr * 1.4) : R.range(B.x + sr * 1.4, cx - Rb * 1.3), sy = R.range(B.y + sr * 1.6, hz - sr * 1.2);
+    var sr = mn * R.range(0.09, 0.14), sx = cx < B.x + B.w / 2 ? R.range(cx + Rb * 1.3, B.x + B.w - sr * 1.4) : R.range(B.x + sr * 1.4, cx - Rb * 1.3);
+    R.range(B.y + sr * 1.6, hz - sr * 1.2); /* keep the old sun-height draw */
+    var sy = sr * 0.45; /* sun cropped by the top edge */
     if (!(sx > B.x && sx < B.x + B.w)) sx = B.x + B.w * 0.8;
+    sx = Math.max(sr * 0.7, Math.min(W - sr * 0.7, sx));
     disc(ctx, sx, sy, sr, acc);
-    if (R() < 0.4) { ctx.save(); ctx.beginPath(); ctx.arc(sx, sy, sr, 0, TAU); ctx.clip(); disc(ctx, sx + sr * 0.45, sy - sr * 0.2, sr * 0.9, C.G); ctx.restore(); }
+    if (R() < 0.4) { ctx.save(); ctx.beginPath(); ctx.arc(sx, sy, sr, 0, TAU); ctx.clip(); disc(ctx, sx + sr * 0.55, sy + sr * 0.25, sr * 0.85, C.G); ctx.restore(); }
     ctx.lineWidth = lw; ctx.lineCap = 'round';
     var front = new Path2D(), back = new Path2D(), i, k, NS = 90;
     if (kind === 'Hyperbolic') {
@@ -500,6 +571,17 @@
     // horizon band: parallel track stripes to the panel foot
     var nb = R.int(5, 9), bhh = B.y + B.h - hz, pitch = bhh / nb;
     for (i = 0; i < nb; i++) { ctx.fillStyle = i % 2 ? C.G : (i === 0 ? C.K : (i % 4 === 2 ? ink2 : C.K)); ctx.fillRect(B.x, hz + i * pitch, B.w, pitch + (i === nb - 1 ? 1 : 0.5)); }
+    /* reflection fan: the spire ribs mirrored below the horizon,
+       fanning from the base to the bottom edge */
+    ctx.lineWidth = lw; ctx.lineCap = 'round';
+    for (i = 0; i <= 24; i++) {
+      var rf = i / 24 * 2 - 1;
+      ctx.strokeStyle = i % 2 ? ink2 : C.K;
+      ctx.beginPath();
+      ctx.moveTo(cx, hz);
+      ctx.lineTo(cx + rf * W * 0.62, H + 2);
+      ctx.stroke();
+    }
     ctx.restore();
     return nR + ' Ribs · ' + kind;
   }
@@ -507,17 +589,38 @@
   /* ---------- 7. Track Circuit ---------- */
   function famCircuit(ctx, C, R, W, H, S) {
     var B = panel(W, H, S, R.range(0.065, 0.08)), N = R.int(4, 6), Tf = R.range(0.62, 0.72), G = Math.min(B.w, B.h) / (N + Tf);
-    var cols = Math.max(2, Math.floor(B.w / G - Tf)), rows = Math.max(2, Math.floor(B.h / G - Tf)), ox = B.x + B.w / 2 - cols * G / 2, oy = B.y + B.h / 2 - rows * G / 2;
+    /* grid overscans every edge; the polyomino grows tendrils to
+       all four grid edges so the circuit track bleeds off-canvas */
+    var cols = Math.max(2, Math.ceil(B.w / G) + 1), rows = Math.max(2, Math.ceil(B.h / G) + 1), ox = (W - cols * G) / 2, oy = (H - rows * G) / 2;
     var cell, tries = 0, poly = null;
     function has(c, i, j) { return i >= 0 && j >= 0 && i < cols && j < rows && c[j * cols + i]; }
     for (; tries < 40 && !poly; tries++) {
       cell = new Array(cols * rows).fill(0);
-      var target = Math.max(3, Math.round(cols * rows * R.range(0.45, 0.68))), cnt = 1, ci = Math.floor(cols / 2), cj = Math.floor(rows / 2);
+      /* growth stays in the interior grid: only the tendrils may
+         enter the perimeter ring, so the boundary contour itself
+         stays on-canvas and only tendril arms bleed off the edges */
+      var target = Math.max(3, Math.round((cols - 2) * (rows - 2) * R.range(0.45, 0.68))), cnt = 1, ci = Math.floor(cols / 2), cj = Math.floor(rows / 2);
       cell[cj * cols + ci] = 1;
       for (var g2 = 0; g2 < 4000 && cnt < target; g2++) {
-        var i0 = Math.floor(R() * cols), j0 = Math.floor(R() * rows);
+        var i0 = 1 + Math.floor(R() * (cols - 2)), j0 = 1 + Math.floor(R() * (rows - 2));
         if (cell[j0 * cols + i0] || !(has(cell, i0 - 1, j0) || has(cell, i0 + 1, j0) || has(cell, i0, j0 - 1) || has(cell, i0, j0 + 1))) continue;
         cell[j0 * cols + i0] = 1; cnt++;
+      }
+      /* tendrils: straight corridors from the blob to each edge */
+      var blobCells = [];
+      for (var bj = 0; bj < rows; bj++) for (var bi2 = 0; bi2 < cols; bi2++)
+        if (cell[bj * cols + bi2]) blobCells.push([bi2, bj]);
+      for (var te = 0; te < 4; te++) {
+        var bc = blobCells[Math.floor(R() * blobCells.length)];
+        var tx2 = bc[0], ty2 = bc[1];
+        while (true) {
+          cell[ty2 * cols + tx2] = 1;
+          if (te === 0 && ty2 > 0) ty2--;
+          else if (te === 1 && ty2 < rows - 1) ty2++;
+          else if (te === 2 && tx2 > 0) tx2--;
+          else if (te === 3 && tx2 < cols - 1) tx2++;
+          else break;
+        }
       }
       var bad = false, i, j;
       for (j = -1; j < rows && !bad; j++) for (i = -1; i < cols; i++) { var a = has(cell, i, j), b = has(cell, i + 1, j), c = has(cell, i, j + 1), d = has(cell, i + 1, j + 1); if ((a && d && !b && !c) || (b && c && !a && !d)) { bad = true; break; } }
@@ -536,7 +639,7 @@
       var vs = loop.filter(function (q, idx) { var pq = loop[(idx - 1 + loop.length) % loop.length], nq = loop[(idx + 1) % loop.length]; return (q[0] - pq[0]) * (nq[1] - q[1]) - (q[1] - pq[1]) * (nq[0] - q[0]) !== 0; });
       if (vs.length >= 4) poly = vs;
     }
-    if (!poly) poly = [[0, 0], [cols, 0], [cols, rows], [0, rows]];
+    if (!poly) poly = [[1, 1], [cols - 1, 1], [cols - 1, rows - 1], [1, rows - 1]];
     var P = poly.map(function (q) { return [ox + q[0] * G, oy + q[1] * G]; }), nv = P.length, rc = G / 2;
     var e0x = P[1][0] - P[0][0], e0y = P[1][1] - P[0][1], l0 = Math.hypot(e0x, e0y);
     var tu = new Turtle(P[0][0] + e0x / 2, P[0][1] + e0y / 2, Math.atan2(e0y, e0x)), straights = [];
@@ -550,6 +653,7 @@
     var path = tu.path(true), n = R.int(5, 9), sp0 = trackSpec(G * Tf, n, R.range(0.7, 1.1)), ink2 = C.pick([C.G, C.K]), acc = C.pick([C.G, C.K, ink2]), split = R() < 0.6;
     C.use(C.K);
     drawTrack(ctx, path, { T: sp0.T, s: sp0.s, g: sp0.g, G: C.G, cols: levels(n, C.K, ink2, split ? 'split' : 'alt') });
+    straights = straights.filter(function (st) { return st[0] > 0 && st[0] < W && st[1] > 0 && st[1] < H; });
     var ns = Math.min(straights.length, R.int(2, 4)), picked = [];
     for (var t = 0; t < 30 && picked.length < ns; t++) { var st = R.pick(straights); if (picked.every(function (o) { return Math.hypot(o[0] - st[0], o[1] - st[1]) > G * 1.2; })) picked.push(st); }
     picked.forEach(function (st, idx) { disc(ctx, st[0], st[1], sp0.T * 0.56 + sp0.T * 0.1, C.G); disc(ctx, st[0], st[1], sp0.T * 0.56, idx === 0 ? acc : C.K); disc(ctx, st[0], st[1], sp0.T * 0.2, C.G); if (idx === 0) disc(ctx, st[0], st[1], sp0.T * 0.1, acc); });
@@ -590,7 +694,7 @@
   function famOrbit(ctx, C, R, W, H, S) {
     var B = panel(W, H, S, R.range(0.065, 0.08)), land = B.w >= B.h, mn = Math.min(B.w, B.h), mx = Math.max(B.w, B.h);
     var k = R.int(3, 5), n = R.int(5, 8), T = mn * R.range(0.075, 0.095), D = T * R.range(1.45, 1.75);
-    var r0 = mn / 2 - T * 0.8, L0 = Math.max(0, mx - mn) * R.range(0.55, 0.85), phi = land ? 0 : HP, cx = B.x + B.w / 2, cy = B.y + B.h / 2;
+    var r0 = mn / 2 - T * 0.25, L0 = Math.max(0, mx - mn) * R.range(0.95, 1.12), phi = land ? 0 : HP, cx = B.x + B.w / 2, cy = B.y + B.h / 2; /* outer orbit cropped by every edge */
     var paths = [], i;
     for (i = 0; i < k; i++) { var r = r0 - i * D; if (r < T * 1.1) break; paths.push(stadium(cx, cy, L0, r, phi)); }
     k = paths.length;
@@ -637,15 +741,33 @@
     var B = panel(W, H, S, R.range(0.07, 0.085)), k = R.pick([3, 3, 4, 5]), dU = R.range(1.6, 2.6) * (k === 3 ? 1.2 : 1), rot = R.range(0, TAU), Tu = R.range(0.42, 0.55);
     var p0 = knotPath(0, 0, rot, k, dU, 1), pts = samplePath(p0, 0.05, 0), x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     pts.forEach(function (q) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); });
-    var sc = Math.min(B.w / (x1 - x0 + Tu * 1.3), B.h / (y1 - y0 + Tu * 1.3)), ox = B.x + B.w / 2 - (x0 + x1) / 2 * sc, oy = B.y + B.h / 2 - (y0 + y1) / 2 * sc;
+    var sc = Math.min(B.w / (x1 - x0 + Tu * 1.3), B.h / (y1 - y0 + Tu * 1.3)) * 1.28, ox = B.x + B.w / 2 - (x0 + x1) / 2 * sc, oy = B.y + B.h / 2 - (y0 + y1) / 2 * sc; /* scaled to bleed the constrained axis */
     var p = knotPath(ox, oy, rot, k, dU * sc, sc), T = Tu * sc, n = R.int(6, 11), sp0 = trackSpec(T, n, R.range(0.7, 1.1));
     var ink2 = C.pick([C.G, C.K]), acc = C.pick([C.G, C.K, ink2]), mode = R.pick(['alt', 'split', 'mono']);
     C.use(C.K);
     var sp = { T: sp0.T, s: sp0.s, g: sp0.g, G: C.G, cols: levels(n, C.K, ink2, mode) };
     var lobe = k === 3 ? 0.28 : 0.2, ctr = [ox, oy];
     var sm = samplePath(p, T / 3, 0), mx = 0, my = 0; sm.forEach(function (q) { mx += q.x; my += q.y; }); ctr = [mx / sm.length, my / sm.length];
+    /* echo knots: cropped copies along any axis the main knot does
+       not already fill, thinner and in the second ink */
+    var extentW = (x1 - x0) * sc + T, extentH = (y1 - y0) * sc + T;
+    var echoSpec2 = { T: sp0.T * 0.55, s: sp0.s * 0.55, g: sp0.g * 0.55, G: C.G, cap: 'butt',
+                      cols: levels(n, ink2, C.K, 'mono') };
+    var echoOffs2 = [];
+    if (extentW < W * 1.02)
+      for (var es3 = 1; es3 <= 4 && (es3 - 1) * extentW * 0.84 - extentW / 2 < W / 2; es3++)
+        echoOffs2.push([es3 * extentW * 0.84, 0], [-es3 * extentW * 0.84, 0]);
+    if (extentH < H * 1.02)
+      for (var es4 = 1; es4 <= 4 && (es4 - 1) * extentH * 0.84 - extentH / 2 < H / 2; es4++)
+        echoOffs2.push([0, es4 * extentH * 0.84], [0, -es4 * extentH * 0.84]);
+    echoOffs2.forEach(function (o) { drawTrack(ctx, translatePath(p, o[0], o[1]), echoSpec2); });
     disc(ctx, ctr[0], ctr[1], Math.min(B.w, B.h) * lobe * R.range(0.55, 0.8), acc);
     var X = findCrossings([p], T / 4); solveWeave([p], X);
+    if (echoOffs2.length) {
+      ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
+      traceFull(ctx, p);
+      ctx.strokeStyle = C.G; ctx.lineWidth = sp0.T + sp0.T * 0.26; ctx.stroke();
+    }
     drawTrack(ctx, p, sp);
     drawOverPieces(ctx, [p], [sp], X, T * 0.13);
     return n + '-Stripe · ' + k + '-Lobe ' + (k === 3 ? 'Trefoil' : 'Star') + ' Knot · ' + X.length + ' Crossings';
@@ -654,7 +776,7 @@
   /* ---------- 12. Switchyard Fan: throat ladder fanning into sidings + diagonal shunt ---------- */
   function famYard(ctx, C, R, W, H, S) {
     var B = panel(W, H, S, R.range(0.065, 0.08)), horiz = B.w >= B.h, A = horiz ? B.h : B.w, Lg = horiz ? B.w : B.h;
-    var N = R.int(4, 7), p1 = A / (N + 0.6), T = p1 * R.range(0.5, 0.6), p0 = T * R.range(1.2, 1.35), th = R.range(0.42, 0.62), rr = T * R.range(1.6, 2.4);
+    var N = R.int(4, 7), p1 = A / (N - 0.67), T = p1 * R.range(0.5, 0.6), p0 = T * R.range(1.2, 1.35), th = R.range(0.42, 0.62), rr = T * R.range(1.6, 2.4); /* siding pitch spreads the outer sidings past both edges */
     var dy = (p1 - p0), cvert = A / 2, u0 = -T * 4, mirror = R() < 0.55, paths = [];
     function P(u, v) { return horiz ? [B.x + u, B.y + v] : [B.x + v, B.y + u]; }
     function hd(h) { return horiz ? h : HP - h; }
@@ -744,12 +866,20 @@
       var cadence = IMPL[fam.id](ctx, C, R, W, H, S);
       ctx.restore(); ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
-      // printer's colour key: every ink as a tiny disc, bottom margin, right-aligned, with a hairline rule
+      // printer's colour key: every ink as a tiny disc in a ground
+      // pill overlaid bottom-right, with a hairline rule
       var inks = C.inks.slice().sort(function (a, b) { return a.l - b.l; });
-      var kr = Math.max(1.6, S * 0.0075), step = kr * 2.9, km = Math.round(S * 0.07), ky = H - km * 0.5, kx = W - km - kr;
-      ctx.fillStyle = C.G; ctx.fillRect(kx - step * inks.length - S * 0.05, ky - kr * 1.6, step * inks.length + S * 0.05 + kr * 2.6, kr * 3.2);
+      var kr = Math.max(1.6, S * 0.0075), step = kr * 2.9;
+      var keyW = step * inks.length + S * 0.055, keyH = kr * 3.4;
+      var keyX = W - S * 0.018 - keyW, keyY = H - S * 0.018 - keyH;
+      ctx.fillStyle = C.G;
+      ctx.beginPath();
+      ctx.arc(keyX + keyH / 2, keyY + keyH / 2, keyH / 2, Math.PI / 2, Math.PI * 1.5);
+      ctx.arc(keyX + keyW - keyH / 2, keyY + keyH / 2, keyH / 2, -Math.PI / 2, Math.PI / 2);
+      ctx.closePath(); ctx.fill();
+      var ky = keyY + keyH / 2, kx = keyX + keyW - kr * 1.9;
       for (var i = inks.length - 1; i >= 0; i--) { disc(ctx, kx, ky, kr, inks[i].hex); kx -= step; }
-      ctx.fillStyle = C.K; ctx.fillRect(kx - step * 0.3 - S * 0.04, ky - Math.max(0.5, S * 0.0009), S * 0.04, Math.max(1, S * 0.0018));
+      ctx.fillStyle = C.K; ctx.fillRect(kx - step * 0.3 - S * 0.03, ky - Math.max(0.5, S * 0.0009), S * 0.03, Math.max(1, S * 0.0018));
       ctx.restore();
       grain(ctx, W, H, Math.floor(rng() * 256), Math.floor(rng() * 256));
       return {

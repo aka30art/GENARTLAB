@@ -208,13 +208,28 @@
         }
         blocks++;
       }
+      /* Dashed lane centre markings: a street running parallel to a
+         frame edge carries its marking into that edge instead of
+         presenting as one flat ink slab. */
+      function laneV(x, y0, y1, w) {
+        ctx.fillStyle = P.ground;
+        var dw = Math.max(1, w * 0.14), dl = w * 0.55, gap = w * 0.45;
+        for (var y = y0; y < y1; y += dl + gap) ctx.fillRect(x - dw / 2, y, dw, Math.min(dl, y1 - y));
+      }
+      function laneH(y, x0, x1, w) {
+        ctx.fillStyle = P.ground;
+        var dw = Math.max(1, w * 0.14), dl = w * 0.55, gap = w * 0.45;
+        for (var x = x0; x < x1; x += dl + gap) ctx.fillRect(x, y - dw / 2, Math.min(dl, x1 - x), dw);
+      }
       function drawStreetV(x) {
         ctx.fillStyle = P.ink;
         ctx.fillRect(x - streetW / 2, 0, streetW, H);
+        laneV(x, 0, H, streetW);
       }
       function drawStreetH(y) {
         ctx.fillStyle = P.ink;
         ctx.fillRect(0, y - streetW / 2, W, streetW);
+        laneH(y, 0, W, streetW);
       }
       function crosswalk(x, y, horiz) {
         /* zebra stripes across the street at an intersection */
@@ -453,6 +468,8 @@
           if (x + b / 2 > 0 && x + b / 2 < W && y + b / 2 > 0 && y + b / 2 < H) blocks++;
         }
         ctx.lineJoin = 'round';
+        for (i = 0; i <= nc; i++) laneV(ox + i * c, 0, H, ws);
+        for (j = 0; j <= nr; j++) laneH(oy + j * c, 0, W, ws);
         if (rng() < 0.75) {
           var ang = (rng() < 0.5 ? 1 : -1) * (0.45 + rng() * 0.3);
           var len = Math.sqrt(W * W + H * H), ddx = Math.cos(ang), ddy = Math.sin(ang), offp = (rng() - 0.5) * S * 0.3;
@@ -506,11 +523,11 @@
         /* streets: wide ward boundaries, narrow internal streets */
         for (i = 0; i <= nc; i++) for (a = 0; a < 3; a++) {
           var sx = ox + (i + fr[a]) * wd; if (sx < -wide || sx > W + wide) continue;
-          ctx.fillStyle = P.ink; var sw = a === 0 ? wide : narrow; ctx.fillRect(sx - sw / 2, 0, sw, H);
+          ctx.fillStyle = P.ink; var sw = a === 0 ? wide : narrow; ctx.fillRect(sx - sw / 2, 0, sw, H); laneV(sx, 0, H, sw);
         }
         for (j = 0; j <= nr; j++) for (a = 0; a < 3; a++) {
           var sy = oy + (j + fr[a]) * wd; if (sy < -wide || sy > H + wide) continue;
-          ctx.fillStyle = P.ink; var sw2 = a === 0 ? wide : narrow; ctx.fillRect(0, sy - sw2 / 2, W, sw2);
+          ctx.fillStyle = P.ink; var sw2 = a === 0 ? wide : narrow; ctx.fillRect(0, sy - sw2 / 2, W, sw2); laneH(sy, 0, W, sw2);
         }
         /* green squares over the street crossings, with diagonal paths */
         squares.forEach(function (q) {
@@ -639,6 +656,10 @@
           for (i = -n; i <= n; i++) {
             var a0 = wpt(i * c, -n * c), a1 = wpt(i * c, n * c), b0 = wpt(-n * c, i * c), b1 = wpt(n * c, i * c);
             inkLine(a0[0], a0[1], a1[0], a1[1], streetW); inkLine(b0[0], b0[1], b1[0], b1[1], streetW);
+            ctx.strokeStyle = P.ground; ctx.lineWidth = Math.max(1, streetW * 0.14);
+            ctx.setLineDash([streetW * 0.55, streetW * 0.45]);
+            ctx.beginPath(); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(a1[0], a1[1]);
+            ctx.moveTo(b0[0], b0[1]); ctx.lineTo(b1[0], b1[1]); ctx.stroke(); ctx.setLineDash([]);
           }
           for (i = -n; i <= n; i++) for (j = -n; j <= n; j++) {
             var p = wpt(i * c, j * c);
@@ -667,9 +688,21 @@
         var cw = W / nc, chh = H / nr, art = streetW * 1.15, i, j, k;
         var lane = streetW * 0.55;
         for (i = 0; i < nc; i++) for (j = 0; j < nr; j++) {
-          var x = i * cw + art / 2, y = j * chh + art / 2, w = cw - art, h = chh - art;
+          var x = i * cw + (i === 0 ? 0 : art / 2), y = j * chh + (j === 0 ? 0 : art / 2);
+          var w = cw - (i === 0 || i === nc - 1 ? art / 2 : art), h = chh - (j === 0 || j === nr - 1 ? art / 2 : art);
           ctx.fillStyle = alpha(blockBag.next(), 0.55); ctx.fillRect(x, y, w, h);
           blocks++;
+          /* frontage houses along the superblock perimeter, facing the
+             arterials — outer superblocks carry them to the frame edge */
+          var fh = lane * 0.85, fw = lane * 1.25, fstep = lane * 2.3;
+          for (var fx = x + lane * 0.4; fx + fw < x + w; fx += fstep) {
+            if (rng() < 0.85) { ctx.fillStyle = buildBag.next(); ctx.fillRect(fx, y + lane * 0.25, fw, fh); }
+            if (rng() < 0.85) { ctx.fillStyle = buildBag.next(); ctx.fillRect(fx, y + h - lane * 0.25 - fh, fw, fh); }
+          }
+          for (var fy = y + lane * 0.4; fy + fw < y + h; fy += fstep) {
+            if (rng() < 0.85) { ctx.fillStyle = buildBag.next(); ctx.fillRect(x + lane * 0.25, fy, fh, fw); }
+            if (rng() < 0.85) { ctx.fillStyle = buildBag.next(); ctx.fillRect(x + w - lane * 0.25 - fh, fy, fh, fw); }
+          }
           var ins = Math.min(w, h) * (0.2 + rng() * 0.06), lx = x + ins, ly = y + ins, lw2 = w - 2 * ins, lh = h - 2 * ins;
           var rad = Math.min(lw2, lh) * (0.3 + rng() * 0.2);
           /* houses along both curbs of the loop */
@@ -713,8 +746,8 @@
             ctx.beginPath(); ctx.arc(ex2, ey2, lane * 0.5, 0, Math.PI * 2); ctx.fillStyle = alpha(sigBag.next(), 0.9); ctx.fill();
           }
         }
-        for (i = 1; i < nc; i++) { ctx.fillStyle = P.ink; ctx.fillRect(i * cw - art / 2, 0, art, H); }
-        for (j = 1; j < nr; j++) { ctx.fillStyle = P.ink; ctx.fillRect(0, j * chh - art / 2, W, art); }
+        for (i = 1; i < nc; i++) { ctx.fillStyle = P.ink; ctx.fillRect(i * cw - art / 2, 0, art, H); laneV(i * cw, 0, H, art); }
+        for (j = 1; j < nr; j++) { ctx.fillStyle = P.ink; ctx.fillRect(0, j * chh - art / 2, W, art); laneH(j * chh, 0, W, art); }
         for (i = 1; i < nc; i++) for (j = 1; j < nr; j++) {
           crosswalk(i * cw, j * chh, true); crosswalk(i * cw, j * chh, false);
           signal(i * cw + art * 0.75, j * chh - art * 0.75);
@@ -740,7 +773,7 @@
           var bx = gx[i] + streetW / 2, by = gy[j] + streetW / 2, bw = gx[i + 1] - gx[i] - streetW, bh = gy[j + 1] - gy[j] - streetW;
           polyBlock(rectPts(bx, by, bw, bh), 0, 3);
         }
-        for (j = 1; j < nR; j++) { ctx.fillStyle = P.ink; ctx.fillRect(0, gy[j] - streetW / 2, LW, streetW); }
+        for (j = 1; j < nR; j++) { ctx.fillStyle = P.ink; ctx.fillRect(0, gy[j] - streetW / 2, LW, streetW); laneH(gy[j], 0, LW, streetW); }
         /* quays then water */
         var pts = [];
         for (k = 0; k <= 80; k++) { var xx = -rw + (LW + 2 * rw) * k / 80; pts.push([xx, ry(xx)]); }
@@ -764,7 +797,7 @@
         }
         /* cross streets bridge the river, with parapets */
         for (i = 1; i < nC; i++) {
-          ctx.fillStyle = P.ink; ctx.fillRect(gx[i] - streetW / 2, 0, streetW, LH);
+          ctx.fillStyle = P.ink; ctx.fillRect(gx[i] - streetW / 2, 0, streetW, LH); laneV(gx[i], 0, LH, streetW);
           var yc = ry(gx[i]), half = rw / 2 + streetW * 0.6;
           ctx.fillStyle = P.ground;
           ctx.fillRect(gx[i] - streetW * 0.62, yc - half, streetW * 0.1, half * 2);

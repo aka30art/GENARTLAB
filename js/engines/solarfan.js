@@ -5,7 +5,8 @@
 // with the lines redrawn across it in a kinked path).
 //
 // Concept: two fans of thin lines radiate from two origins on the
-// frame (opposite corners in the reference) toward the far edges.
+// canvas edge (opposite corners in the reference) toward the far
+// edges; the fan field is the whole canvas, edge-to-edge.
 // Every line is a polyline: origin -> kink point -> target. The kink
 // points sit on a seeded diagonal bend band, so the whole field reads
 // as nested bent frames, exactly like the reference. A hero disc sits
@@ -69,10 +70,12 @@
 // reference-like fallback (dark olive ground, red disc, cream lines)
 // is used.
 //
-// Aspect handling: the fan frame is inset from the canvas edges and
-// its origins/targets are computed from W and H separately, so
-// landscape and portrait both fill the frame with no stretching or
-// cropping; the hero disc is a true circle (one radius in both axes).
+// Aspect handling: the fan frame IS the canvas (origins and targets
+// on the canvas perimeter, lines cropped only by the edge itself)
+// and its origins/targets are computed from W and H separately, so
+// landscape and portrait both fill the whole canvas with no
+// stretching; the hero disc is a true circle (one radius in both
+// axes) kept just clear of the edges.
 // Draw ops are count-bounded (at most 2 x 48 fan lines, each a
 // 2-segment polyline plus at most one across-disc redraw).
 //
@@ -201,9 +204,8 @@
           if (FAMILIES[i].id === options.forcePattern) fam = FAMILIES[i];
       }
 
-      /* ---- frame: inset square-ish field, like the reference ---- */
-      var m = S * 0.07;
-      var fx = m, fy = m, fw = W - m * 2, fh = H - m * 2;
+      /* ---- frame: the whole canvas, edge-to-edge ---- */
+      var fx = 0, fy = 0, fw = W, fh = H;
       var flip = rng() < 0.5;
 
       /* ---- fan origins per family ---- */
@@ -228,10 +230,17 @@
 
       /* targets for one origin: points along the two frame edges
          farthest from it (the edges the fan opens onto) */
-      function targetsFor(o) {
+      function targetsFor(o, pref) {
         var ts = [];
         var nEdge = 13 + Math.floor(rng() * 6);
-        var onLeft = o.x < fx + fw / 2, onTop = o.y < fy + fh / 2;
+        /* pref pins the target edges for midpoint origins (Edge
+           family): a midpoint is neither top nor left, and without
+           the pin both fans would target the same two edges and
+           leave the opposite edges empty. The pin is rotational:
+           first origin opens onto bottom+right, second onto
+           top+left, so every edge receives a fan. */
+        var onLeft = pref ? pref.left : o.x < fx + fw / 2;
+        var onTop = pref ? pref.top : o.y < fy + fh / 2;
         /* edge opposite in x: full height, excluding the origin corner */
         for (var i = 0; i < nEdge; i++) {
           var t = (i + 0.5) / nEdge;
@@ -255,9 +264,10 @@
       var discR = S * (0.13 + rng() * 0.06);
       var discX = fx + fw * (0.30 + rng() * 0.40);
       var discY = fy + fh * (0.28 + rng() * 0.44);
-      /* keep the disc fully inside the frame */
-      discX = Math.max(fx + discR, Math.min(fx + fw - discR, discX));
-      discY = Math.max(fy + discR, Math.min(fy + fh - discR, discY));
+      /* keep the disc fully inside the canvas, just clear of the edge */
+      var discPad = S * 0.018;
+      discX = Math.max(fx + discR + discPad, Math.min(fx + fw - discR - discPad, discX));
+      discY = Math.max(fy + discR + discPad, Math.min(fy + fh - discR - discPad, discY));
       /* ---- new families: own origins / disc placement (rng drawn only
          on these paths, so the original four stay byte-identical) ---- */
       var isNew = NEW_IDS[fam.id] === 1;
@@ -307,11 +317,11 @@
             discX = fcx - stag; discY = fy + fh * 0.34;
             disc2 = { x: fcx + stag, y: fy + fh * 0.68, r: r2 };
           }
-          disc2.x = Math.max(fx + r2, Math.min(fx + fw - r2, disc2.x));
-          disc2.y = Math.max(fy + r2, Math.min(fy + fh - r2, disc2.y));
+          disc2.x = Math.max(fx + r2 + discPad, Math.min(fx + fw - r2 - discPad, disc2.x));
+          disc2.y = Math.max(fy + r2 + discPad, Math.min(fy + fh - r2 - discPad, disc2.y));
         }
-        discX = Math.max(fx + discR, Math.min(fx + fw - discR, discX));
-        discY = Math.max(fy + discR, Math.min(fy + fh - discR, discY));
+        discX = Math.max(fx + discR + discPad, Math.min(fx + fw - discR - discPad, discX));
+        discY = Math.max(fy + discR + discPad, Math.min(fy + fh - discR - discPad, discY));
         if (fam.id === 'corona') origins = [{ x: discX, y: discY }];
       }
       /* ---- echo disc: small, near the hero disc, fully inside the
@@ -323,8 +333,8 @@
         var echoDist = discR + echoR + S * (0.02 + rng() * 0.06);
         echoX = discX + Math.cos(echoAng) * echoDist;
         echoY = discY + Math.sin(echoAng) * echoDist;
-        echoX = Math.max(fx + echoR, Math.min(fx + fw - echoR, echoX));
-        echoY = Math.max(fy + echoR, Math.min(fy + fh - echoR, echoY));
+        echoX = Math.max(fx + echoR + discPad, Math.min(fx + fw - echoR - discPad, echoX));
+        echoY = Math.max(fy + echoR + discPad, Math.min(fy + fh - echoR - discPad, echoY));
         var clearOfOrigins = true;
         for (var oi = 0; oi < origins.length; oi++) {
           var odx = echoX - origins[oi].x, ody = echoY - origins[oi].y;
@@ -411,11 +421,7 @@
       ctx.lineWidth = lw;
       ctx.lineCap = 'round';
 
-      /* thin frame, lightest at low alpha */
-      ctx.globalAlpha = 0.35;
-      ctx.strokeStyle = P.cream;
-      ctx.strokeRect(fx, fy, fw, fh);
-      ctx.globalAlpha = 1;
+      /* no drawn frame rule: the fans run to the canvas perimeter */
 
       var lines = [];
       var accentEvery = 7 + Math.floor(rng() * 3);
@@ -553,7 +559,10 @@
       }
       if (isNew) lines = newLines();
       for (var f = 0; f < (isNew ? 0 : origins.length); f++) {
-        var tgts = targetsFor(origins[f]);
+        var pref = fam.id === 'edge'
+          ? (f === 0 ? { top: true, left: true } : { top: false, left: false })
+          : null;
+        var tgts = targetsFor(origins[f], pref);
         for (var i = 0; i < tgts.length; i++) {
           var isAccent = (li % accentEvery === 0);
           lines.push(buildLine(origins[f], tgts[i], isAccent, i, tgts.length, band));
@@ -652,15 +661,16 @@
         } else if (acrossDisc(lines[a], (a % 9 === 0) ? P.secB : P.cream)) across++;
       }
 
-      /* corner ticks in secB */
+      /* corner brackets in secB, inset from the edges (registration
+         marks over the fan field, not a frame on the edge) */
       ctx.strokeStyle = P.secB;
       ctx.lineWidth = Math.max(1, S * 0.004);
-      var tick = S * 0.03;
+      var tick = S * 0.03, tickIn = S * 0.028;
       var corners = [
-        { x: fx, y: fy, sx: 1, sy: 1 },
-        { x: fx + fw, y: fy, sx: -1, sy: 1 },
-        { x: fx, y: fy + fh, sx: 1, sy: -1 },
-        { x: fx + fw, y: fy + fh, sx: -1, sy: -1 }
+        { x: fx + tickIn, y: fy + tickIn, sx: 1, sy: 1 },
+        { x: fx + fw - tickIn, y: fy + tickIn, sx: -1, sy: 1 },
+        { x: fx + tickIn, y: fy + fh - tickIn, sx: 1, sy: -1 },
+        { x: fx + fw - tickIn, y: fy + fh - tickIn, sx: -1, sy: -1 }
       ];
       for (var c = 0; c < corners.length; c++) {
         var cn = corners[c];

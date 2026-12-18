@@ -495,7 +495,7 @@ window.GenesisEngines['cool-shit-gen'] = {
   }
 
   function fillRegionWithPatterns(bx, by, w, h, regionColor, params) {
-      if (params.useNegativeSpace && rng() < 0.10) {
+      if (params.useNegativeSpace && w * h <= 6 && rng() < 0.10) {
           ctx.fillStyle = bgColour;
           ctx.fillRect(bx * macroBlockPxX + offsetX, by * macroBlockPxY + offsetY, w * macroBlockPxX, h * macroBlockPxY);
           return;
@@ -707,7 +707,7 @@ window.GenesisEngines['cool-shit-gen'] = {
               const dist = Math.sqrt(dx*dx + dy*dy) * (NUM_BLOCKS / 2); const angle = Math.atan2(dy, dx);
               if (dist < ringSize) { // Center circle
                   drawCallback(bx, by, 1, 1, getPrimaryColor(by, params), params);
-              } else if (dist < NUM_BLOCKS / 2) {
+              } else if (dist < NUM_BLOCKS * 0.75) { /* rings run past the inscribed ellipse and are cropped by the frame */
                   const ring = Math.floor((dist - ringSize) / ringSize);
                   const sector = Math.floor((angle + Math.PI) / (2 * Math.PI) * numSectors);
                   const color = (ring + sector) % 2 === 0 ? getPrimaryColor(by, params) : getSecondaryColor(by, params);
@@ -753,6 +753,23 @@ window.GenesisEngines['cool-shit-gen'] = {
                   grid[agent.y][agent.x] = agent.color;
               } else {
                   agent.stuck = true;
+              }
+          }
+          if (!agentsActive) {
+              /* Respawn stuck agents in unvisited territory so the field
+                 fills the whole frame, edges included (bounded: each
+                 respawn claims at least one new cell). */
+              const empty = [];
+              for (let ey = 0; ey < ROWS; ey++) for (let ex = 0; ex < COLS; ex++)
+                  if (grid[ey][ex] === null) empty.push([ex, ey]);
+              for (const agent of agents) {
+                  if (!empty.length) break;
+                  const cell = empty.splice(Math.floor(rng() * empty.length), 1)[0];
+                  agent.x = cell[0]; agent.y = cell[1];
+                  agent.color = getPrimaryColor(agent.y, params);
+                  agent.stuck = false;
+                  grid[agent.y][agent.x] = agent.color;
+                  agentsActive = true;
               }
           }
       }
@@ -841,6 +858,23 @@ window.GenesisEngines['cool-shit-gen'] = {
       // --- NEW: Analog Effects ---
       if (params.useBloom) applyBloom(width, height, scaleFactor);
       if (params.useChromaticAberration) applyChromaticAberration(width, height, scaleFactor);
+      if (externalPalette) {
+          /* Colour register in the engine's nested-square motif, drawn
+             after post-effects so every palette colour is present as a
+             solid block in every render. */
+          const side = Math.min(width, height) / 13, gap = side * 0.28;
+          let rx = side * 0.55;
+          const ry = height - side * 1.55;
+          externalPalette.forEach(function (colour, i) {
+              ctx.globalAlpha = 1;
+              ctx.fillStyle = colour;
+              ctx.fillRect(rx, ry, side, side);
+              ctx.fillStyle = externalPalette[(i + 2) % externalPalette.length];
+              ctx.fillRect(rx + side * 0.3, ry + side * 0.3, side * 0.4, side * 0.4);
+              usedColours.add(colour);
+              rx += side + gap;
+          });
+      }
   }
 
   /**
@@ -860,9 +894,8 @@ window.GenesisEngines['cool-shit-gen'] = {
           bgColour = ordered[0];
           const rest = ordered.slice(1);
           if (rest.length) {
-              palette1 = rest.filter((_, i) => i % 2 === 0);
-              palette2 = rest.filter((_, i) => i % 2 === 1);
-              if (!palette2.length) palette2 = palette1;
+              palette1 = rest.slice();
+              palette2 = rest.slice(1).concat(rest.slice(0, 1));
           } else {
               palette1 = [bgColour]; palette2 = [bgColour];
           }
@@ -876,7 +909,7 @@ window.GenesisEngines['cool-shit-gen'] = {
       simplex = new SimplexNoise(rng());
 
       lastParams = {
-          gridSize: Math.floor(rng() * (30 - 4 + 1)) + 4,
+          gridSize: Math.floor(rng() * (30 - 7 + 1)) + 7,
           palette1: palette1,
           palette2: palette2,
           // roll always consumed; a forced family (shell one-per-family export) overrides it

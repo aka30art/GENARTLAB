@@ -7,8 +7,9 @@
 // concave-fillet waist joints (fillet circles tangent to the bead and to the tube wall), fused metaball disc
 // chains (concave fillet bridges externally tangent to both discs), Bauhaus eye heads and cap terminals, and
 // strict over/under ground-colour knockout crossings. No gradients, blur, shadows, 3D shading or text.
-// A monumental poster panel (~86-88% of the short edge) sits in a ground-colour margin; a printer's colour
-// key (every ink) sits in the bottom margin and a +/-2-level mono print grain is applied.
+// Edge-to-edge retrofit (18 Dec 2026): no plate margin; serpents bleed to all canvas edges
+// over a colour-blocked ground (base + two opposite corner blocks). A printer's colour key
+// (every ink) is inset at bottom-right and a +/-2-level mono print grain is applied.
 //
 // Families (12; forcePattern ids in brackets; families 8-12 added in the 12-family minimum upgrade):
 //   Metaball Spine [metaball-spine]   Fillet Ribbon [fillet-ribbon]   Coil Labyrinth [coil-labyrinth]
@@ -353,10 +354,10 @@
 
   /* ---------- panel helpers ---------- */
   function backdrop(g, C, rng, B, P0, kinds) {
-    var k = pickA(rng, kinds), P1 = C.pick([P0]), land = B.w >= B.h, Sh = Math.min(B.w, B.h), ctx = g.ctx;
-    if (k === 'Split') { var f = rng.range(0.42, 0.62); if (land) g.rect(Math.round(B.x + B.w * f), B.y, B.w, B.h, P1); else g.rect(B.x, Math.round(B.y + B.h * f), B.w, B.h, P1); }
-    else if (k === 'Diagonal') { var t = rng.range(0.1, 0.4); ctx.fillStyle = P1; ctx.beginPath(); ctx.moveTo(B.x, B.y + B.h); ctx.lineTo(B.x + B.w, B.y + B.h); ctx.lineTo(B.x + B.w, B.y + B.h * t); ctx.closePath(); ctx.fill(); }
-    else if (k === 'Sun') { if (land) g.disc(B.x + B.w / 2, B.y + B.h, Math.min(B.w / 2, B.h) * rng.range(0.72, 0.94), P1); else g.disc(B.x + B.w, B.y + B.h / 2, Math.min(B.h / 2, B.w) * rng.range(0.72, 0.94), P1); }
+    var k = pickA(rng, kinds), P1 = C.pick([P0].concat(C._gf || [])), land = B.w >= B.h, Sh = Math.min(B.w, B.h), ctx = g.ctx;
+    if (k === 'Split') { var fx = rng.range(0.42, 0.62), fy = rng.range(0.42, 0.62), sx = Math.round(B.x + B.w * fx), sy = Math.round(B.y + B.h * fy); g.rect(sx, B.y, B.x + B.w - sx, sy - B.y, P1); g.rect(B.x, sy, sx - B.x, B.y + B.h - sy, P1); }
+    else if (k === 'Diagonal') { var t = rng.range(0.1, 0.4); ctx.fillStyle = P1; ctx.beginPath(); ctx.moveTo(B.x + B.w * 0.32, B.y + B.h); ctx.lineTo(B.x + B.w, B.y + B.h); ctx.lineTo(B.x + B.w, B.y + B.h * t); ctx.closePath(); ctx.fill(); }
+    else if (k === 'Sun') { if (land) g.disc(B.x + B.w / 2, B.y + B.h, Math.min(B.w / 2, B.h) * rng.range(0.55, 0.72), P1); else g.disc(B.x + B.w, B.y + B.h / 2, Math.min(B.h / 2, B.w) * rng.range(0.55, 0.72), P1); }
     else if (k === 'Corners') { var rq = Sh * rng.range(0.2, 0.28); g.disc(B.x, B.y, rq, P1); g.disc(B.x + B.w, B.y + B.h, rq, P1); }
     else P1 = P0;
     return { P1: P1, name: k };
@@ -413,11 +414,33 @@
   }
   function framer(B) { var land = B.w >= B.h; return { land: land, L: land ? B.w : B.h, Sh: land ? B.h : B.w, dir: land ? 0 : HP, map: function (u, v) { return land ? [B.x + u, B.y + v] : [B.x + v, B.y + u]; } }; }
 
+
+  /* Edge-to-edge ground (18 Dec 2026 retrofit): base colour plus two opposite
+     corner colour-blocks, so the ground itself varies along every canvas edge
+     and the motif bleeds over it. Block colours are the palette inks with the
+     strongest contrast to the base (deterministic); flip/size are seeded. */
+  function groundField(g, C, rng, B, P0) {
+    g.rect(B.x, B.y, B.w, B.h, P0);
+    var p0 = hexRgb(P0);
+    var pool = C.cols.filter(function (c) { return c.hex !== P0; })
+      .sort(function (a, b) { return cdist(b.rgb, p0) - cdist(a.rgb, p0); });
+    if (!pool.length) return;
+    var A = pool[0], Bc = pool[0], bs = -1;
+    pool.forEach(function (c) {
+      var s = Math.min(cdist(c.rgb, p0), cdist(c.rgb, A.rgb));
+      if (s > bs) { bs = s; Bc = c; }
+    });
+    C._gf = [A.hex, Bc.hex]; // backdrop picks exclude these so a backdrop can never merge with a ground block at an edge
+    var flip = rng() < 0.5, bw = B.w * rng.range(0.3, 0.44), bh = B.h * rng.range(0.3, 0.44);
+    if (flip) { g.rect(B.x, B.y, bw, bh, A.hex); g.rect(B.x + B.w - bw, B.y + B.h - bh, bw, bh, Bc.hex); }
+    else { g.rect(B.x + B.w - bw, B.y, bw, bh, A.hex); g.rect(B.x, B.y + B.h - bh, bw, bh, Bc.hex); }
+  }
+
   /* ================= families ================= */
 
   // 1. Metaball Spine: graduated discs fused by exact concave fillet bridges along a wave or hairpin spine
   function famMetaball(g, C, rng, B, S, hair) {
-    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var P0 = C.pick([C.G]); groundField(g, C, rng, B, P0);
     var P1 = backdrop(g, C, rng, B, P0, ['Split', 'Diagonal', 'Sun', 'Plain']).P1, F = framer(B), L = F.L, Sh = F.Sh;
     var variant = L / Sh < 1.5 && rng() < 0.5 ? 'Hairpin' : 'Wave', rmax = Sh * rng.range(0.1, 0.13), T, pad;
     if (variant === 'Wave') {
@@ -460,7 +483,7 @@
 
   // 2. Fillet Ribbon: bold tube along a coarse grid walk, exact 90°/180° bends colour-blocked, eye head
   function famRibbon(g, C, rng, B, S, hair) {
-    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var P0 = C.pick([C.G]); groundField(g, C, rng, B, P0);
     var P1 = backdrop(g, C, rng, B, P0, ['Split', 'Diagonal', 'Sun', 'Plain', 'Corners']).P1;
     var G = grid(B, rng.int(3, 4)), cells = walkCells(rng, G.cols, G.rows, 40), u = G.u, w = u * rng.range(0.5, 0.62);
     var T = polyPath(cells.map(G.at), function () { return u / 2; });
@@ -478,9 +501,9 @@
 
   // 3. Coil Labyrinth: tight continuous tube filling a fine grid in hairpins / concentric coils, rhythmic ink cadence
   function famCoil(g, C, rng, B, S, hair) {
-    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var P0 = C.pick([C.G]); groundField(g, C, rng, B, P0);
     var P1 = backdrop(g, C, rng, B, P0, ['Split', 'Diagonal', 'Plain', 'Plain']).P1;
-    var G = grid(B, rng.int(5, 8)), order = pickA(rng, ['Hairpin', 'Comb', 'Spiral', 'Spiral', 'Walk']), cells;
+    var ins = Math.min(B.w, B.h) * 0.045, G = grid({ x: B.x + ins, y: B.y + ins, w: B.w - 2 * ins, h: B.h - 2 * ins }, rng.int(5, 8)), order = pickA(rng, ['Hairpin', 'Comb', 'Spiral', 'Spiral', 'Walk']), cells;
     if (order === 'Hairpin') cells = snakeCells(G.cols, G.rows, G.land); else if (order === 'Comb') cells = snakeCells(G.cols, G.rows, !G.land);
     else if (order === 'Spiral') { cells = spiralCells(G.cols, G.rows); if (rng() < 0.5) cells.reverse(); } else cells = walkCells(rng, G.cols, G.rows, 40);
     var u = G.u, w = u * rng.range(0.6, 0.76), T = polyPath(cells.map(G.at), function () { return u / 2; });
@@ -496,7 +519,7 @@
 
   // 4. Twin Serpents: two mirrored arc-and-straight waves crossing with strict alternating over/under knockouts
   function famTwin(g, C, rng, B, S, hair) {
-    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var P0 = C.pick([C.G]); groundField(g, C, rng, B, P0);
     var P1 = backdrop(g, C, rng, B, P0, ['Corners', 'Plain']).P1, F = framer(B), L = F.L, Sh = F.Sh;
     var w = Sh * rng.range(0.085, 0.11), rh = w * 0.8, padS = rh + Sh * 0.02, h = Sh - 2 * padS;
     var wv = chooseWave(rng, L, h, w * 1.1, 3, 1.2, 0.3, 0.75), n = wv.n, st = F.map(-wv.c, Sh / 2);
@@ -524,7 +547,7 @@
 
   // 5. Pearl Conduit: tube carrying tangent inset discs, split-half beads and concave-fillet waist joints
   function famPearl(g, C, rng, B, S, hair) {
-    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var P0 = C.pick([C.G]); groundField(g, C, rng, B, P0);
     var P1 = backdrop(g, C, rng, B, P0, ['Split', 'Diagonal', 'Sun', 'Plain']).P1, F = framer(B), L = F.L, Sh = F.Sh, T, w, path, rh;
     if (rng() < 0.6) {
       path = 'Wave Conduit'; w = Sh * rng.range(0.1, 0.13); rh = w * 0.8;
@@ -560,10 +583,10 @@
 
   // 6. Zigzag Conduit: parallel diagonal zigzags or square meanders with exact arc corners and bold end caps
   function famZigzag(g, C, rng, B, S, hair) {
-    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var P0 = C.pick([C.G]); groundField(g, C, rng, B, P0);
     var P1 = backdrop(g, C, rng, B, P0, ['Split', 'Diagonal', 'Plain']).P1, F = framer(B), L = F.L, Sh = F.Sh;
     var mode = rng() < 0.55 ? 'Diagonal Zigzag' : 'Square Meander', nk = L / Sh < 1.2 ? rng.int(2, 3) : rng.int(1, 3);
-    var Hl = Sh / nk, w = Hl * (nk === 1 ? rng.range(0.15, 0.19) : rng.range(0.22, 0.27)), capR = w * 0.72, padL = capR + hair * 3;
+    var Hl = Sh * 0.91 / nk, w = Hl * (nk === 1 ? rng.range(0.15, 0.19) : rng.range(0.22, 0.27)), capR = w * 0.72, padL = capR + hair * 3;
     var capKind = pickA(rng, ['bar', 'disc', 'eye', 'split']), capName = { bar: 'Bar', disc: 'Disc', eye: 'Eye', split: 'Split-Disc' }[capKind];
     var ink = [C.pick([P0, P1])]; ink.push(C.pick([P0, P1, ink[0]])); ink.push(C.pick([P0, P1, ink[0], ink[1]]));
     var corner = pickA(rng, ['Corner-Blocked', 'Run-Blocked']), bends = 0, th = pickA(rng, [PI / 4, PI / 3]), j, wv = null;
@@ -574,7 +597,7 @@
     }
     var hS = Hl - 2 * capR - hair * 2, nS = Math.max(2, Math.round((L - 2 * padL) / (Hl * rng.range(0.6, 1.05)))), cS = (L - 2 * padL) / nS, rhoS = Math.min(cS, hS) * rng.range(0.3, 0.5);
     for (j = 0; j < nk; j++) {
-      var ax = Hl * (j + 0.5), T;
+      var ax = Sh * 0.045 + Hl * (j + 0.5), T;
       if (wv) { var st = F.map(padL, ax); T = wavePath(st[0], st[1], F.dir, wv, 1, wv.n); }
       else {
         var pts = [], yt = ax - hS / 2, yb = ax + hS / 2;
@@ -599,7 +622,7 @@
     return T;
   }
   function famPortal(g, C, rng, B, S, hair) {
-    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var P0 = C.pick([C.G]); groundField(g, C, rng, B, P0);
     var Sh = Math.min(B.w, B.h), mode = rng() < 0.5 ? 'Ouroboros' : 'Spiral', K = rng.int(2, 4);
     var p = Sh * rng.range(0.24, 0.3) / (K + (mode === 'Spiral' ? 1 : 0.4)), w = p * rng.range(0.56, 0.66), pad = p / 2, rh = Math.min(0.8 * w, 0.5 * p);
     var Rout = (Sh / 2 - pad) * rng.range(0.45, 1.0), gapPx = Math.max(hair * 2, w * 0.25);
@@ -726,7 +749,7 @@
 
   // 8. Coiled Spiral — true semicircle spirals (radii stepping by half a pitch) with an eye core and ringed tail
   function famSpiral(g, C, rng, B, S, hair) {
-    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var P0 = C.pick([C.G]); groundField(g, C, rng, B, P0);
     var P1 = backdrop(g, C, rng, B, P0, ['Sun', 'Corners', 'Plain', 'Split']).P1, F = framer(B), L = F.L, Sh = F.Sh;
     var n = clamp(Math.round(L / Sh + rng.range(-0.25, 0.25)), 1, 3), cell = L / n, Rmax = Math.min(cell, Sh) / 2 * 0.96;
     var turnsT = rng.range(3.2, 5.2), p = Rmax / (turnsT + 0.9), w = p * rng.range(0.5, 0.64), r0 = p * 0.75, turns = 0;
@@ -755,7 +778,7 @@
     return { T: T, Lp: T.len / 2 };
   }
   function famFig8(g, C, rng, B, S, hair) {
-    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var P0 = C.pick([C.G]); groundField(g, C, rng, B, P0);
     var P1 = backdrop(g, C, rng, B, P0, ['Corners', 'Plain', 'Split']).P1, F = framer(B), L = F.L, Sh = F.Sh;
     var q = rng.range(1.55, 1.95), v = rng.range(1.0, 1.25), wq = rng.range(0.26, 0.34), best = null;
     for (var nr = 1; nr <= 3; nr++) for (var k = 1; k <= 5; k++) {
@@ -794,7 +817,7 @@
     return pts;
   }
   function famHilbert(g, C, rng, B, S, hair) {
-    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var P0 = C.pick([C.G]); groundField(g, C, rng, B, P0);
     var P1 = backdrop(g, C, rng, B, P0, ['Split', 'Diagonal', 'Plain', 'Corners']).P1, land = B.w >= B.h, L = land ? B.w : B.h, Sh = land ? B.h : B.w;
     var ord = pickA(rng, [2, 3, 3]), n = 1 << ord, nsq = Math.max(1, Math.round(L / Sh)), u = Math.min(Sh / n, L / (nsq * n));
     var x0 = B.x + (B.w - (land ? nsq * n : n) * u) / 2, y0 = B.y + (B.h - (land ? n : nsq * n) * u) / 2, H = hilbertPts(ord), cells = [];
@@ -815,7 +838,7 @@
 
   // 11. Mirror S-Totem — mirrored arc-and-straight S-ribbons kissing on a central axis, clasped by discs, eyes in the voids
   function famMirror(g, C, rng, B, S, hair) {
-    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var P0 = C.pick([C.G]); groundField(g, C, rng, B, P0);
     var nt = clamp(Math.round(B.w / (B.h * 0.62) + rng.range(-0.3, 0.3)), 1, 4), cw = B.w / nt, P1 = C.pick([P0]), k, i;
     var w = Math.min(cw * rng.range(0.085, 0.11), B.h * 0.07), gc = Math.max(hair * 1.5, w * 0.22), h = cw / 2 - gc - w - cw * 0.05;
     var wv = chooseWave(rng, B.h, h, w * 1.25, 3, 1.25, 0.35, 0.8), style = pickA(rng, ['Arc-Blocked', 'Banded', 'Straight-Blocked']);
@@ -823,7 +846,7 @@
     var clasps = 0, voids = 0, peakS = function (j) { return j * (wv.s + 2 * wv.R * wv.th) + wv.s / 2 + wv.R * wv.th; };
     for (k = 0; k < nt; k++) {
       var x0 = B.x + k * cw, ax = x0 + cw / 2, bg = k % 2 ? P1 : P0;
-      g.rect(Math.round(x0), B.y, Math.round(x0 + cw) - Math.round(x0), B.h, bg);
+      // columns sit directly on the colour-blocked ground (no full-height column band to solidify an edge)
       var xm = ax - gc - w / 2 - h / 2, y0 = B.y - wv.c, sA = 1;
       var TA = wavePath(xm, y0, HP, wv, sA, wv.n + 3), TB = wavePath(2 * ax - xm, y0, HP, wv, -sA, wv.n + 3);
       var a = ink[k % 3], b = ink[(k + 1) % 3];
@@ -846,7 +869,7 @@
 
   // 12. Celtic Loop Knot — 45° billiard strands bouncing off a rounded frame, closed into loops and woven over/under
   function famCeltic(g, C, rng, B, S, hair) {
-    var P0 = C.pick([C.G]); g.rect(B.x, B.y, B.w, B.h, P0);
+    var P0 = C.pick([C.G]); groundField(g, C, rng, B, P0);
     var Sh = Math.min(B.w, B.h), n = rng.int(2, 4), u0 = Sh / n, wq = rng.range(0.28, 0.36), pad = u0 * (wq / 2 + 0.06);
     var IW = B.w - 2 * pad, IH = B.h - 2 * pad, M = Math.max(1, Math.round(IW / (Sh - 2 * pad) * n)), N = n, u = Math.min(IW / M, IH / N);
     var ox = B.x + (B.w - M * u) / 2, oy = B.y + (B.h - N * u) / 2, w = u * wq, seen = {}, loops = [], k;
@@ -944,15 +967,15 @@
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = C.G; ctx.fillRect(0, 0, W, H);
       var g = Prim(ctx), m = Math.round(S * rng.range(0.06, 0.072)), hair = Math.max(1, Math.round(S * 0.0045));
-      var Bx = { x: m, y: m, w: W - 2 * m, h: H - 2 * m };
+      var Bx = { x: 0, y: 0, w: W, h: H }; // edge-to-edge: artwork bleeds to all canvas edges (18 Dec 2026 retrofit)
       ctx.save(); ctx.beginPath(); ctx.rect(Bx.x, Bx.y, Bx.w, Bx.h); ctx.clip();
       var structure = IMPL[fam.id](g, C, rng, Bx, S, hair);
       ctx.restore();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       // printer's colour key: every ink as a tiny disc in the bottom margin, plus a hairline rule
-      var inks = C.inks.slice().sort(function (a, b) { return a.l - b.l; });
+      var inks = C.cols.slice().sort(function (a, b) { return a.l - b.l; }); // key lists every palette colour incl. ground (no margin to carry it now)
       var kr = Math.max(1.6, S * 0.0075), step = kr * 2.9;
-      var ky = H - m * 0.5, kx = W - m - kr;
+      var ky = H - S * 0.03, kx = W - S * 0.03 - kr;
       for (var i = inks.length - 1; i >= 0; i--) { g.disc(kx, ky, kr, inks[i].hex); kx -= step; }
       g.rect(kx - step * 0.3 - S * 0.04, ky - Math.max(0.5, S * 0.0009), S * 0.04, Math.max(1, S * 0.0018), C.K);
       ctx.restore();

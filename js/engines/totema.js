@@ -4,9 +4,10 @@
 // Pure flat screenprint geometry on Canvas 2D: pills and capsules with true circular end-caps,
 // discs in exact tangency, half-pill arches, horseshoes, cradled discs, nested concentric pills,
 // hairline gutters or flush-locked joins, integer-pixel module stacks. No gradients, blur,
-// shadows, 3D shading or text. A monumental poster panel (~85-88% of the short edge) sits in a
-// ground-colour margin; a printer's colour key (every ink) sits in the bottom margin and a
-// +/-2-level mono print grain is applied, so every palette colour stays present in the pixels.
+// shadows, 3D shading or text. Edge-to-edge retrofit (18 Dec 2026): no plate margin; the
+// totem bleeds to all canvas edges over a colour-blocked ground (base + two opposite corner
+// blocks, segmented plinths). A printer's colour key (every ink) is inset at bottom-right
+// and a +/-2-level mono print grain is applied, so every palette colour stays present.
 //
 // Families (12; forcePattern ids in brackets; families 8-12 added in the 12-family minimum upgrade):
 //   Stacked Spire [stacked-spire]    Twin Columns [twin-columns]     Split Capsule [split-capsule]
@@ -257,13 +258,42 @@
     });
   }
 
+
+  /* Edge-to-edge ground (18 Dec 2026 retrofit): base colour plus two opposite
+     corner colour-blocks, so the ground itself varies along every canvas edge
+     and the motif bleeds over it. Block colours are the palette inks with the
+     strongest contrast to the base (deterministic); flip/size are seeded. */
+  function groundField(g, C, rng, B, P0) {
+    g.rect(B.x, B.y, B.w, B.h, P0);
+    var p0 = hexRgb(P0);
+    var pool = C.cols.filter(function (c) { return c.hex !== P0; })
+      .sort(function (a, b) { return cdist(b.rgb, p0) - cdist(a.rgb, p0); });
+    if (!pool.length) return;
+    var A = pool[0], Bc = pool[0], bs = -1;
+    pool.forEach(function (c) {
+      var s = Math.min(cdist(c.rgb, p0), cdist(c.rgb, A.rgb));
+      if (s > bs) { bs = s; Bc = c; }
+    });
+    C._gf = [A.hex, Bc.hex]; // backdrop picks exclude these so a backdrop can never merge with a ground block at an edge
+    var flip = rng() < 0.5, bw = B.w * rng.range(0.3, 0.44), bh = B.h * rng.range(0.3, 0.44);
+    if (flip) { g.rect(B.x, B.y, bw, bh, A.hex); g.rect(B.x + B.w - bw, B.y + B.h - bh, bw, bh, Bc.hex); }
+    else { g.rect(B.x + B.w - bw, B.y, bw, bh, A.hex); g.rect(B.x, B.y + B.h - bh, bw, bh, Bc.hex); }
+  }
+
+  /* Segmented plinth: a full-width base drawn as alternating colour blocks
+     (one block per motif column), so the bottom edge varies like the ground. */
+  function segmentedBase(g, C, B, y, h, base, excl, n) {
+    var alt = C.pick(excl.concat([base])), sw = B.w / n;
+    for (var i = 0; i < n; i++) g.rect(B.x + i * sw, y, sw + 1, h, i % 2 ? alt : base);
+  }
+
   /* ================= families ================= */
   function joinName(gap) { return gap ? 'Hairline Gutters' : 'Flush Tangency'; }
 
   // 1. Stacked Spire
   function famSpire(g, C, rng, B, S, hair) {
     var P0 = C.pick([C.G]), asp = B.w / B.h, ctx = g.ctx;
-    g.rect(B.x, B.y, B.w, B.h, P0);
+    groundField(g, C, rng, B, P0);
     var gap = rng() < 0.5 ? 0 : Math.max(2, Math.round(S * 0.007)), ex = [P0], items, i;
     if (asp > 1.3 && rng() < 0.45) {
       var th = Math.round(B.h * rng.range(0.36, 0.46));
@@ -310,7 +340,7 @@
   // 2. Twin Columns
   function famTwin(g, C, rng, B, S, hair) {
     var P0 = C.pick([C.G]), asp = B.w / B.h, ctx = g.ctx, i, c;
-    g.rect(B.x, B.y, B.w, B.h, P0);
+    groundField(g, C, rng, B, P0);
     var n = asp < 0.8 ? 2 : asp < 1.15 ? (rng() < 0.6 ? 2 : 3) : asp < 1.5 ? 3 : (rng() < 0.5 ? 3 : 4);
     var gap = rng() < 0.5 ? 0 : Math.max(2, Math.round(S * 0.007));
     var gr = rng.range(0.32, 0.55), side = rng.range(0.1, 0.3);
@@ -367,7 +397,7 @@
   // 3. Split Capsule
   function famSplit(g, C, rng, B, S, hair) {
     var P0 = C.pick([C.G]), asp = B.w / B.h, ctx = g.ctx, i;
-    g.rect(B.x, B.y, B.w, B.h, P0);
+    groundField(g, C, rng, B, P0);
     var horiz = asp > 1.5 && rng() < 0.4, F = frame(ctx, B, horiz);
     var cw0 = Math.min(F.w, F.h / rng.range(1.9, 2.5)), cg = Math.max(hair * 3, Math.round(cw0 * rng.range(0.07, 0.16)));
     var n = clamp(Math.floor((F.w + cg) / (cw0 + cg)), 1, 4);
@@ -425,7 +455,7 @@
   }
   function famArch(g, C, rng, B, S, hair) {
     var P0 = C.pick([C.G]), asp = B.w / B.h, i;
-    g.rect(B.x, B.y, B.w, B.h, P0);
+    groundField(g, C, rng, B, P0);
     var gap = rng() < 0.5 ? 0 : Math.max(2, Math.round(S * 0.007)), gut = rng() < 0.6 ? Math.max(1, hair) : 0;
     if (rng() < 0.45) {
       var L = rng.int(3, 5), R, cx = B.x + B.w / 2, cy = B.y + B.h;
@@ -435,6 +465,7 @@
         if (colH < cw * 1.4) { R = Math.round((B.h - cw * 1.4) * 0.95); colH = B.h - R - gap; }
         rainbow(g, C, cx, cy, R, L, P0, gut);
         drawStack(g, C, rng, planColumn(rng, cw, colH, VOC.arch, gap, 'disc'), Math.round(cx - cw / 2), B.y, cw, gap, [P0], P0, hair);
+        segmentedBase(g, C, B, B.y + B.h * 0.945, B.h * 0.055, C.pick([P0]), [P0], 5);
         return L + '-Ring Grand Arch · Tangent Column · ' + joinName(gap);
       }
       R = Math.round(Math.min(B.h * rng.range(0.8, 0.98), B.w * 0.3));
@@ -450,6 +481,7 @@
         drawStack(g, C, rng, plan, xl, B.y + B.h - hh, cw2, gap, [P0], P0, hair);
         drawStack(g, C, rng, plan, Math.round(2 * cx - xl - cw2), B.y + B.h - hh, cw2, gap, [P0], P0, hair);
       }
+      segmentedBase(g, C, B, B.y + B.h * 0.945, B.h * 0.055, C.pick([P0]), [P0], 5);
       return L + '-Ring Grand Arch · ' + nc * 2 + ' Flank Stacks · ' + joinName(gap);
     }
     var n = asp < 0.8 ? (rng() < 0.5 ? 1 : 2) : clamp(Math.round(B.w / (B.h * rng.range(0.36, 0.5))), 2, 6);
@@ -463,13 +495,14 @@
       pl.forEach(function (it) { if (it.k === 'arch' || it.k === 'horseshoe' || it.k === 'dome' || it.k === 'cradle') arches++; });
       drawStack(g, C, rng, pl, xa + i * (cwA + cgp), B.y + B.h - hA, cwA, gap, [P0], P0, hair);
     }
+    segmentedBase(g, C, B, B.y + B.h * 0.945, B.h * 0.055, C.pick([P0]), [P0], Math.max(3, n));
     return n + (n > 1 ? ' Stacks' : ' Stack') + ' · ' + arches + ' Arches · ' + joinName(gap);
   }
 
   // 5. Nested Chamber
   function famNested(g, C, rng, B, S, hair) {
     var P0 = C.pick([C.G]), asp = B.w / B.h, ctx = g.ctx, i, c;
-    g.rect(B.x, B.y, B.w, B.h, P0);
+    groundField(g, C, rng, B, P0);
     var horiz = asp > 1.55 && rng() < 0.4, F = frame(ctx, B, horiz), ra = F.w / F.h;
     var n = ra < 0.72 ? 1 : ra < 1.2 ? (rng() < 0.6 ? 1 : 2) : ra < 1.6 ? 2 : 3;
     var cg = Math.round(F.w * rng.range(0.03, 0.06)), cw = Math.floor(Math.min((F.w - (n - 1) * cg) / n, F.h / 1.25));
@@ -520,7 +553,7 @@
   // 6. Cantilever Stack
   function famCantilever(g, C, rng, B, S, hair) {
     var P0 = C.pick([C.G]), asp = B.w / B.h, i, r;
-    g.rect(B.x, B.y, B.w, B.h, P0);
+    groundField(g, C, rng, B, P0);
     var nst = asp > 1.45 ? 2 : 1, gap = Math.max(2, Math.round(S * 0.0065)), rg = Math.round(B.w * 0.05);
     var rw = (B.w - (nst - 1) * rg) / nst, lean = rng() < 0.5 ? -1 : 1, nL = rng.int(4, 7), totalL = 0;
     for (r = 0; r < nst; r++) {
@@ -569,10 +602,10 @@
   // 7. Totem Choir
   function famChoir(g, C, rng, B, S, hair) {
     var P0 = C.pick([C.G]), asp = B.w / B.h, i;
-    g.rect(B.x, B.y, B.w, B.h, P0);
+    groundField(g, C, rng, B, P0);
     var N = clamp(Math.round(4 + (asp - 0.56) / (1.78 - 0.56) * 3 + rng.range(-0.5, 0.5)), 4, 7);
     var pb = Math.round(B.h * rng.range(0.06, 0.1)), pc = C.pick([P0]);
-    g.rect(B.x, B.y + B.h - pb, B.w, pb, pc);
+    segmentedBase(g, C, B, B.y + B.h - pb, pb, pc, [P0], N);
     var gap = rng() < 0.5 ? 0 : Math.max(2, Math.round(S * 0.007));
     var gr = rng.range(0.24, 0.5), cw = Math.floor(Math.min(B.w / (N + (N - 1) * gr + 2 * gr * 0.9), (B.h - pb) / 3.4));
     var cg = Math.round(cw * gr), tot = N * cw + (N - 1) * cg, x0 = Math.round(B.x + (B.w - tot) / 2);
@@ -612,11 +645,11 @@
   // 8. Totem Bridge — capsule-stack piers carrying a cantilevered capsule deck over arched bays and a stepped reflection
   function famBridge(g, C, rng, B, S, hair) {
     var P0 = C.pick([C.G]), asp = B.w / B.h, i, k, j;
-    clipPanel(g, B); g.rect(B.x, B.y, B.w, B.h, P0);
+    clipPanel(g, B); groundField(g, C, rng, B, P0);
     var gap = rng() < 0.5 ? 0 : Math.max(2, Math.round(S * 0.007)), ring = Math.max(gap, hair);
     var np = clamp(Math.round(asp * 1.5 + rng.range(-0.45, 0.45)), 2, 4), nd = asp < 0.8 ? 2 : 1;
     var wb = Math.round(B.h * rng.range(0.11, 0.15)), Wc = C.pick([P0]), wy = B.y + B.h - wb;
-    g.rect(B.x, wy, B.w, wb, Wc);
+    segmentedBase(g, C, B, wy, wb, Wc, [P0], np * 2 + 1);
     var pw = Math.round(Math.min(B.w / (np * 2.3 + 0.6), B.h * 0.16));
     var span = (B.w - np * pw) / (np - 1 + 0.9), ov = (B.w - np * pw - (np - 1) * span) / 2;
     var dt = Math.max(4, Math.round(pw * rng.range(0.45, 0.6))), DK = C.pick([P0, Wc]), SP = C.pick([P0, DK]);
@@ -668,11 +701,11 @@
   // 9. Mirror Gates — exactly mirrored totem columns flanking a nested arch portal under a capsule lintel
   function famGates(g, C, rng, B, S, hair) {
     var P0 = C.pick([C.G]), asp = B.w / B.h, i, k, ctx = g.ctx;
-    clipPanel(g, B); g.rect(B.x, B.y, B.w, B.h, P0);
+    clipPanel(g, B); groundField(g, C, rng, B, P0);
     var ng = asp > 1.45 ? 2 : 1, gap = rng() < 0.5 ? 0 : Math.max(2, Math.round(S * 0.007)), ring = Math.max(gap, hair);
     var gw = B.w / ng, motif = pickA(rng, ['Sun', 'Eye', 'Moon']), nIn = rng.int(1, 3);
     var pb = Math.round(B.h * rng.range(0.045, 0.07)), PL = C.pick([P0]);
-    g.rect(B.x, B.y + B.h - pb, B.w, pb, PL);
+    segmentedBase(g, C, B, B.y + B.h - pb, pb, PL, [P0], 5);
     var yb = B.y + B.h - pb;
     for (k = 0; k < ng; k++) {
       var gx = B.x + k * gw, cw = Math.round(Math.min(gw * rng.range(0.16, 0.21), B.h / 3.3)), side = Math.round(gw * 0.07);
@@ -734,7 +767,7 @@
   var B0top = 0;
   function famPagoda(g, C, rng, B, S, hair) {
     var P0 = C.pick([C.G]), asp = B.w / B.h;
-    clipPanel(g, B); g.rect(B.x, B.y, B.w, B.h, P0); B0top = B.y;
+    clipPanel(g, B); groundField(g, C, rng, B, P0); B0top = B.y;
     var gap = rng() < 0.5 ? 0 : Math.max(1, Math.round(S * 0.004));
     var sun = rng() < 0.6, P1 = C.pick([P0]);
     if (sun) g.disc(B.x + B.w / 2, B.y + B.h * 0.36, Math.min(B.w, B.h) * rng.range(0.3, 0.42), P1);
@@ -751,9 +784,9 @@
   // 11. Articulated Totem — capsule limbs rising through circular ring joints in a strictly upward zigzag
   function famJointed(g, C, rng, B, S, hair) {
     var P0 = C.pick([C.G]), asp = B.w / B.h, ctx = g.ctx, i, k;
-    clipPanel(g, B); g.rect(B.x, B.y, B.w, B.h, P0);
+    clipPanel(g, B); groundField(g, C, rng, B, P0);
     var na = asp > 1.25 ? (asp > 1.7 ? 3 : 2) : 1, pb = Math.round(B.h * rng.range(0.06, 0.09)), PL = C.pick([P0]);
-    g.rect(B.x, B.y + B.h - pb, B.w, pb, PL);
+    segmentedBase(g, C, B, B.y + B.h - pb, pb, PL, [P0], 5);
     var aw = B.w / na, joints = 0, nseg = rng.int(3, 6), wr = rng.range(0.5, 0.64), deco = pickA(rng, ['Split Limbs', 'Slotted Limbs', 'Studded Limbs']);
     for (k = 0; k < na; k++) {
       var h = -HP, P = [[0, 0]], ang = [], sg = (k % 2 ? -1 : 1) * (rng() < 0.5 ? 1 : -1);
@@ -794,7 +827,7 @@
   // 12. Totem Shrine — nested round-headed arch frames around a stacked capsule idol on a stepped base, haloed by a disc
   function famShrine(g, C, rng, B, S, hair) {
     var P0 = C.pick([C.G]), asp = B.w / B.h, i;
-    clipPanel(g, B); g.rect(B.x, B.y, B.w, B.h, P0);
+    clipPanel(g, B); groundField(g, C, rng, B, P0);
     var gap = rng() < 0.5 ? 0 : Math.max(2, Math.round(S * 0.007)), ring = Math.max(gap, hair);
     var ns = rng.int(2, 4), sh = Math.round(B.h * 0.035), base = B.y + B.h - ns * sh;
     var aw = Math.round(Math.min(B.w * 0.78, (base - B.y) * 0.66)), ax = Math.round(B.x + (B.w - aw) / 2), ay = B.y + Math.round(B.h * 0.05), ah = base - ay;
@@ -884,13 +917,13 @@
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = C.G; ctx.fillRect(0, 0, W, H);
       var g = Prim(ctx), m = Math.round(S * rng.range(0.06, 0.072)), hair = Math.max(1, Math.round(S * 0.0045));
-      var Bx = { x: m, y: m, w: W - 2 * m, h: H - 2 * m };
+      var Bx = { x: 0, y: 0, w: W, h: H }; // edge-to-edge: artwork bleeds to all canvas edges (18 Dec 2026 retrofit)
       var structure = IMPL[fam.id](g, C, rng, Bx, S, hair);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       // printer's colour key: every ink as a tiny disc in the bottom margin, plus a hairline rule
-      var inks = C.inks.slice().sort(function (a, b) { return a.l - b.l; });
+      var inks = C.cols.slice().sort(function (a, b) { return a.l - b.l; }); // key lists every palette colour incl. ground (no margin to carry it now)
       var kr = Math.max(1.6, S * 0.0075), step = kr * 2.9;
-      var ky = H - m * 0.5, kx = W - m - kr;
+      var ky = H - S * 0.03, kx = W - S * 0.03 - kr;
       for (var i = inks.length - 1; i >= 0; i--) { g.disc(kx, ky, kr, inks[i].hex); kx -= step; }
       g.rect(kx - step * 0.3 - S * 0.04, ky - Math.max(0.5, S * 0.0009), S * 0.04, Math.max(1, S * 0.0018), C.K);
       ctx.restore();

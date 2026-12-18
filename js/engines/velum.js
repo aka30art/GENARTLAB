@@ -12,9 +12,11 @@
 // spectrum. Overlapping alpha (source-over on paper, screen on obsidian)
 // builds optical depth, glowing cores and velvety transitions, while every
 // silhouette stays razor sharp. Ground is the lightest palette colour
-// (Paper Veil, 70%) or the darkest (Obsidian Veil, 30%) with a faint tonal
-// wash. A tiny registration key (every palette colour) sits in the bottom
-// margin and a mono archival grain (+/-2 levels) finishes the print.
+// (Paper Veil, 70%) or the darkest (Obsidian Veil, 30%), laid as a pleated
+// silk field — diagonal gradient facets sampled from the spectrum that
+// bleed off every edge — and each family's veils are scaled to crop at the
+// frame. A tiny registration key (every palette colour) sits in the bottom
+// corner and a mono archival grain (+/-2 levels) finishes the print.
 //
 // Families (12; forcePattern ids in brackets):
 //   Rotation Veil [rotation-veil]       Chromatic Spirala [chromatic-spirala]
@@ -139,13 +141,28 @@
 
   /* ---------- ground wash ---------- */
   function wash(ctx, C, rng, W, H, S, dark) {
+    // pleated silk ground: diagonal gradient facets from the spectrum,
+    // alternating lit/shaded folds, bleeding off every edge
     ctx.fillStyle = C.G; ctx.fillRect(0, 0, W, H);
+    var ang = rng.range(0.42, 0.82) * (rng() < 0.5 ? 1 : -1) + (rng() < 0.5 ? 0 : HP), ph = rng(), span = rng.range(0.5, 1.0);
+    var fw = S * rng.range(0.07, 0.11), diag = Math.hypot(W, H), nF = Math.ceil(diag / fw) + 2;
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(ang);
+    for (var i = -1; i < nF; i++) {
+      var x0 = -diag / 2 + i * fw, lit = i % 2 === 0;
+      var c0 = ramp(C.glow, ph + i / nF * span), c1 = ramp(C.glow, ph + (i + 1) / nF * span);
+      var m0 = dark ? (lit ? 0.46 : 0.08) : (lit ? 0.56 : 0.1);
+      var m1 = dark ? (lit ? 0.2 : 0.34) : (lit ? 0.28 : 0.44);
+      var g = ctx.createLinearGradient(x0, 0, x0 + fw, 0);
+      g.addColorStop(0, css(lerp(C.Grgb, c0, m0)));
+      g.addColorStop(1, css(lerp(C.Grgb, c1, m1)));
+      ctx.fillStyle = g; ctx.fillRect(x0, -diag / 2, fw + 1, diag);
+    }
+    ctx.restore();
     var tint = ramp(C.glow, rng()), cx = W * rng.range(0.35, 0.65), cy = H * rng.range(0.35, 0.6);
-    var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.hypot(W, H) * 0.62);
-    g.addColorStop(0, css(lerp(C.Grgb, tint, dark ? 0.16 : 0.07)));
-    g.addColorStop(0.55, css(lerp(C.Grgb, tint, dark ? 0.06 : 0.025)));
-    g.addColorStop(1, C.G);
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    var rg = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.hypot(W, H) * 0.62);
+    rg.addColorStop(0, css(lerp(C.Grgb, tint, dark ? 0.16 : 0.07), 0.55));
+    rg.addColorStop(1, css(C.Grgb, 0));
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
   }
 
   /* ================= families ================= */
@@ -154,7 +171,7 @@
   function famRotation(ctx, C, rng, W, H, S, dark) {
     var n = rng.int(24, 42), sweepDeg = Math.round(rng.range(95, 230)), sweep = sweepDeg * Math.PI / 180;
     var twin = rng() < 0.35, sheet = rng() < 0.55, cx = W / 2, cy = H / 2, land = W >= H;
-    var L = Math.hypot(W, H) * rng.range(0.36, 0.5) * (twin ? 0.8 : 1), T = S * rng.range(0.15, 0.27);
+    var L = Math.hypot(W, H) * rng.range(0.52, 0.66) * (twin ? 0.85 : 1), T = S * rng.range(0.17, 0.3);
     var off = rng.range(0.12, 0.42), a0 = rng() * TAU, ph = rng(), span = rng.range(0.55, 1.1), grow = rng.range(-0.3, 0.35);
     var sep = S * rng.range(0.16, 0.24);
     var piv = twin ? [[cx - (land ? sep : 0), cy - (land ? 0 : sep), 1], [cx + (land ? sep : 0), cy + (land ? 0 : sep), -1]]
@@ -181,8 +198,7 @@
   // 2. Chromatic Spirala — eccentrically nested rotating shells inside one silhouette
   function famSpirala(ctx, C, rng, W, H, S, dark) {
     var cx = W / 2 + S * rng.range(-0.03, 0.03), cy = H / 2 + S * rng.range(-0.03, 0.03), oval = rng() < 0.5;
-    var R = S * rng.range(0.37, 0.43), rx = R * (oval ? (W >= H ? 1.22 : 0.86) : 1), ry = R * (oval ? (W >= H ? 0.86 : 1.22) : 1);
-    if (W / H > 1.5 && oval) { rx = Math.min(rx, W * 0.42); }
+    var R = S * rng.range(0.44, 0.5), rx = Math.max(R, W * rng.range(0.44, 0.52)), ry = Math.max(R * (oval ? 0.92 : 1), H * rng.range(0.44, 0.52));
     var n = rng.int(28, 50), turns = rng.range(0.8, 2.3), e = rng.range(0.6, 0.92), dir = rng() < 0.5 ? 1 : -1;
     var a0 = rng() * TAU, ph = rng(), span = rng.range(0.9, 1.6), tilt = rng.range(0.2, 0.9) * dir, list = C.glow;
     // soft halo / cast shadow
@@ -214,7 +230,7 @@
   function famStadium(ctx, C, rng, W, H, S, dark) {
     var horiz = W > H * 1.05 ? true : H > W * 1.05 ? false : rng() < 0.5;
     var longD = horiz ? W : H, shortD = horiz ? H : W, cx = W / 2, cy = H / 2;
-    var L = longD * rng.range(0.38, 0.44), R = Math.min(shortD * rng.range(0.32, 0.4), L * 0.7);
+    var L = longD * rng.range(0.48, 0.55), R = Math.min(shortD * rng.range(0.44, 0.52), L * 0.85);
     var k = rng.int(5, 9), bw = R * rng.range(0.74, 0.86) / k, gap = Math.max(1, S * 0.0035), iri = rng() < 0.6;
     var list = iri ? C.glow : (function () {
       var v = C.glow.slice().sort(function (a, b) { return lum(a) - lum(b); }), o = [];
@@ -253,8 +269,8 @@
     var horiz = W > H * 1.15, LW = horiz ? H : W, LH = horiz ? W : H; // local frame: axis vertical
     ctx.save();
     if (horiz) { ctx.translate(W / 2, H / 2); ctx.rotate(-HP); ctx.translate(-LW / 2, -LH / 2); }
-    var n = rng.int(14, 28), y0 = LH * rng.range(0.13, 0.2), y1 = LH * rng.range(0.8, 0.87), sp = (y1 - y0) / (n - 1);
-    var rx = LW * rng.range(0.25, 0.34), ry = rx * rng.range(0.24, 0.38), amp = LW * rng.range(0.04, 0.12), freq = rng.range(0.6, 1.6);
+    var n = rng.int(14, 28), y0 = LH * rng.range(-0.03, 0.02), y1 = LH * rng.range(0.98, 1.03), sp = (y1 - y0) / (n - 1);
+    var rx = LW * rng.range(0.4, 0.5), ry = rx * rng.range(0.24, 0.38), amp = LW * rng.range(0.03, 0.09), freq = rng.range(0.6, 1.6);
     var ph = rng(), span = rng.range(0.6, 1.1), phase = rng() * TAU, lw = Math.max(1.5, Math.min(sp * rng.range(1.0, 1.6), ry * 0.7));
     var list = C.glow, rings = [];
     for (var i = 0; i < n; i++) {
@@ -325,13 +341,13 @@
     var list = C.glow, ph = rng(), span = rng.range(0.5, 1.0);
     if (rng() < 0.55) {
       var hz = H * rng.range(0.46, 0.56), cnt = W > H * 1.25 ? 2 : 1, ns = rng.int(7, 13);
-      var R = Math.min(W / (2 * cnt) * 0.96, hz * 0.86, (H - hz) * 0.86);
+      var R = Math.min(W / (2 * cnt) * 1.04, hz * 1.02, (H - hz) * 1.02);
       // sky and water
-      var sk = ctx.createLinearGradient(0, 0, 0, hz);
-      sk.addColorStop(0, C.G); sk.addColorStop(1, css(lerp(C.Grgb, ramp(list, ph + 0.5), dark ? 0.28 : 0.14)));
+      var sk = ctx.createLinearGradient(0, 0, W, hz * 0.6);
+      sk.addColorStop(0, css(lerp(C.Grgb, ramp(list, ph + 0.15), dark ? 0.44 : 0.36))); sk.addColorStop(0.55, css(lerp(C.Grgb, ramp(list, ph + 0.32), dark ? 0.24 : 0.18))); sk.addColorStop(1, css(lerp(C.Grgb, ramp(list, ph + 0.5), dark ? 0.36 : 0.3)));
       ctx.fillStyle = sk; ctx.fillRect(0, 0, W, hz);
-      var wt = ctx.createLinearGradient(0, hz, 0, H);
-      wt.addColorStop(0, css(lerp(C.Grgb, ramp(list, ph + 0.62), dark ? 0.22 : 0.1))); wt.addColorStop(1, C.G);
+      var wt = ctx.createLinearGradient(0, hz, W, H);
+      wt.addColorStop(0, css(lerp(C.Grgb, ramp(list, ph + 0.62), dark ? 0.3 : 0.2))); wt.addColorStop(0.5, css(lerp(C.Grgb, ramp(list, ph + 0.8), dark ? 0.34 : 0.26))); wt.addColorStop(1, css(lerp(C.Grgb, ramp(list, ph + 0.95), dark ? 0.46 : 0.38)));
       ctx.fillStyle = wt; ctx.fillRect(0, hz, W, H - hz);
       for (var c = 0; c < cnt; c++) {
         var dx = W / 2 + (cnt === 2 ? (c ? R : -R) : 0);
@@ -380,7 +396,7 @@
   // 7. Conical Coins — metallic / iridescent discs with conic sheen and micro-grooves
   function famCoins(ctx, C, rng, W, H, S, dark) {
     var n = rng.int(3, 6), iri = rng() < 0.45, list = C.glow, ph = rng(), land = W >= H;
-    var R0 = S * rng.range(0.24, 0.3), ang = rng.range(-0.35, 0.35) + (land ? 0 : HP), len = Math.max(0, Math.max(W, H) / 2 - R0 * 1.2 - S * 0.04);
+    var R0 = S * rng.range(0.3, 0.38), ang = rng.range(-0.35, 0.35) + (land ? 0 : HP), len = Math.max(0, Math.max(W, H) / 2 - R0 * 0.55);
     var cxs = W / 2, cys = H / 2, ux = Math.cos(ang), uy = Math.sin(ang), coins = [];
     for (var i = 0; i < n; i++) {
       var t = n === 1 ? 0.5 : i / (n - 1), r = R0 * (1.1 - 0.35 * Math.abs(t - 0.5) * 2 + rng.range(-0.08, 0.08));
@@ -429,10 +445,13 @@
     else if (land) ctx.rect(W / 2, 0, W / 2, H); else ctx.rect(0, H / 2, W, H / 2);
     ctx.closePath();
     var fg = ctx.createLinearGradient(0, 0, W, H);
-    fg.addColorStop(0, css(field)); fg.addColorStop(1, css(lerp(field, C.dark, dark ? 0.25 : 0.35)));
+    fg.addColorStop(0, css(field));
+    fg.addColorStop(0.35, css(lerp(field, ramp(list, ph + 0.3), 0.5)));
+    fg.addColorStop(0.7, css(lerp(field, ramp(list, ph + 0.65), 0.5)));
+    fg.addColorStop(1, css(lerp(field, C.dark, dark ? 0.25 : 0.35)));
     ctx.fillStyle = fg; ctx.fill(); ctx.restore();
     if (rng() < 0.55) {
-      var e = rng.int(9, 16), R = S * rng.range(0.17, 0.24), vx = land ? 1 : 0.25, vy = land ? 0.22 : 1, vl = Math.hypot(vx, vy), lenE = Math.max(W, H) * rng.range(0.24, 0.32);
+      var e = rng.int(9, 16), R = S * rng.range(0.24, 0.32), vx = land ? 1 : 0.25, vy = land ? 0.22 : 1, vl = Math.hypot(vx, vy), lenE = Math.max(W, H) * rng.range(0.32, 0.42);
       vx /= vl; vy /= vl;
       var cA = [W / 2 - (land ? R * 0.9 : -R * 0.35), H / 2 - (land ? -R * 0.3 : R * 0.9)], cB = [W / 2 + (land ? R * 0.9 : -R * 0.35), H / 2 + (land ? -R * 0.3 : R * 0.9)];
       var discs = [{ c: cA, d: -1, col: ph }, { c: cB, d: 1, col: ph + 0.5 }];
@@ -450,7 +469,7 @@
       return e + ' Echoes · ' + (diag ? 'Diagonal' : 'Split') + ' Field';
     }
     var nb = rng.int(12, 24), sweepDeg = Math.round(rng.range(70, 160)), sweep = sweepDeg * Math.PI / 180;
-    var px = W * rng.range(0.25, 0.4), py = H * rng.range(0.6, 0.78), Lb = Math.hypot(W, H) * rng.range(0.5, 0.62), Wb = Lb * rng.range(0.16, 0.26);
+    var px = W * rng.range(0.18, 0.34), py = H * rng.range(0.66, 0.85), Lb = Math.hypot(W, H) * rng.range(0.68, 0.85), Wb = Lb * rng.range(0.16, 0.26);
     var a0 = -HP - sweep * rng.range(0.2, 0.6);
     ctx.globalCompositeOperation = dark ? 'screen' : 'source-over';
     for (var b = 0; b < nb; b++) {
@@ -474,7 +493,7 @@
     var sheets = rng.int(2, 3), m = rng.int(14, 26), fw = LW * 1.1 / m, skew = fw * rng.range(0.25, 0.55), totalF = 0;
     var lw = Math.max(0.6, S * 0.0011);
     for (var s = 0; s < sheets; s++) {
-      var yc = LH * (sheets === 1 ? 0.5 : 0.22 + 0.56 * s / (sheets - 1)) + LH * rng.range(-0.05, 0.05), T = LH * rng.range(0.36, 0.5);
+      var yc = LH * (sheets === 1 ? 0.5 : 0.2 + 0.6 * s / (sheets - 1)) + LH * rng.range(-0.05, 0.05), T = LH * rng.range(0.52, 0.68);
       var A = LH * rng.range(0.06, 0.14), fr = rng.range(1.2, 2.6) * TAU / LW, p0 = rng() * TAU, x0 = -LW * 0.05 - rng() * fw;
       var c0 = ph + s * 0.33;
       ctx.globalCompositeOperation = dark ? 'screen' : 'source-over';
@@ -500,7 +519,7 @@
   // 10. Cosmic Lotus — whorls of translucent gradient petals around a glowing core
   function famLotus(ctx, C, rng, W, H, S, dark) {
     var list = C.glow, ph = rng(), cx = W / 2, cy = H / 2 + S * rng.range(-0.02, 0.04);
-    var whorls = rng.int(3, 5), np = rng.pick([6, 8, 10, 12]), Rmax = Math.min(S * rng.range(0.44, 0.5), Math.max(W, H) * 0.47), a0 = rng() * TAU;
+    var whorls = rng.int(3, 5), np = rng.pick([6, 8, 10, 12]), Rmax = S * rng.range(0.52, 0.6), a0 = rng() * TAU;
     var halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, Rmax * 1.25), hc = ramp(list, ph + 0.5);
     halo.addColorStop(0, css(hc, dark ? 0.35 : 0.18)); halo.addColorStop(1, css(hc, 0));
     ctx.fillStyle = halo; ctx.fillRect(0, 0, W, H);
@@ -536,7 +555,7 @@
 
   // 11. Silk Dunes — stacked translucent wave sheets receding to a luminous horizon
   function famDunes(ctx, C, rng, W, H, S, dark) {
-    var list = C.glow, ph = rng(), span = rng.range(0.6, 1.1), n = rng.int(7, 13), top = H * rng.range(0.22, 0.34);
+    var list = C.glow, ph = rng(), span = rng.range(0.6, 1.1), n = rng.int(7, 13), top = H * rng.range(0.1, 0.22);
     var sunR = S * rng.range(0.12, 0.2), sx = W * rng.range(0.25, 0.75), sy = top + S * rng.range(-0.02, 0.06);
     var sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, sunR * 2.6), scol = ramp(list, ph + 0.15);
     sg.addColorStop(0, css(lerp(scol, C.light, 0.35), dark ? 0.9 : 0.85)); sg.addColorStop(0.38, css(scol, dark ? 0.6 : 0.5)); sg.addColorStop(1, css(scol, 0));
@@ -549,8 +568,8 @@
       ctx.beginPath(); ctx.moveTo(-2, H + 2);
       for (var k = 0; k <= steps; k++) { var x = -2 + (W + 4) * k / steps; ctx.lineTo(x, yAt(x)); }
       ctx.lineTo(W + 2, H + 2); ctx.closePath();
-      var c = ramp(list, ph + 0.3 + t * span), g = ctx.createLinearGradient(0, yb - A * 1.6, 0, Math.min(H, yb + (H - top) * 0.45));
-      g.addColorStop(0, css(lerp(c, C.light, dark ? 0.15 : 0.25))); g.addColorStop(0.35, css(c)); g.addColorStop(1, css(lerp(c, dark ? C.dark : C.Grgb, 0.6)));
+      var c = ramp(list, ph + 0.3 + t * span), g = ctx.createLinearGradient(0, yb - A * 1.6, W * 0.45, Math.min(H, yb + (H - top) * 0.45));
+      g.addColorStop(0, css(lerp(c, C.light, dark ? 0.15 : 0.25))); g.addColorStop(0.35, css(c)); g.addColorStop(0.75, css(lerp(ramp(list, ph + 0.55 + t * span), dark ? C.dark : C.Grgb, 0.35))); g.addColorStop(1, css(lerp(ramp(list, ph + 0.8 + t * span), dark ? C.dark : C.Grgb, 0.5)));
       ctx.globalAlpha = 0.55 + 0.4 * t; ctx.fillStyle = g; ctx.fill();
       ctx.beginPath();
       for (k = 0; k <= steps; k++) { var x2 = -2 + (W + 4) * k / steps; if (k) ctx.lineTo(x2, yAt(x2)); else ctx.moveTo(x2, yAt(x2)); }
@@ -564,7 +583,7 @@
   function famTorus(ctx, C, rng, W, H, S, dark) {
     var list = C.glow, ph = rng(), n = rng.int(26, 44), tilt = rng.range(0.85, 1.25), ratio = rng.range(0.3, 0.46), spin = rng() * TAU;
     var ca = Math.cos(tilt), sa = Math.sin(tilt), Rt = 1, r = ratio;
-    var exX = Rt + r, exY = (Rt + r) * ca + r * sa, sc = Math.min(W * 0.44 / exX, H * 0.42 / exY), cx = W / 2, cy = H / 2;
+    var exX = Rt + r, exY = (Rt + r) * ca + r * sa, sc = Math.min(W * 0.54 / exX, H * 0.54 / exY), cx = W / 2, cy = H / 2;
     var lw = Math.max(1, S * rng.range(0.007, 0.012)), loops = [];
     for (var i = 0; i < n; i++) { var th = spin + i * TAU / n; loops.push({ th: th, d: Math.sin(th), t: i / n }); }
     loops.sort(function (a, b) { return a.d - b.d; });

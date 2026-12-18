@@ -153,16 +153,17 @@
     ctx.globalAlpha = 1;
     ctx.fillStyle = ground; ctx.fillRect(0, 0, w, h);
     note(gridColour);
-    clipFrame();
-    [{ step: 8 * S, alpha: 0.22, lw: 0.55 }, { step: 40 * S, alpha: 0.38, lw: 0.7 }].forEach(function (g) {
+    /* The technical grid itself is full-bleed graph paper; the signal
+       composition and border keep their inset sheet anatomy. */
+    [{ step: 8 * S, alpha: 0.34, lw: 0.55 }, { step: 40 * S, alpha: 0.52, lw: 0.7 }].forEach(function (g) {
       if (g.step < 1.5) return;
       ctx.globalAlpha = g.alpha; ctx.strokeStyle = gridColour; ctx.lineWidth = Math.max(0.5, g.lw * S);
       ctx.beginPath();
-      for (var gx = x0 + g.step; gx < x1; gx += g.step) { ctx.moveTo(gx, y0); ctx.lineTo(gx, y1); }
-      for (var gy = y0 + g.step; gy < y1; gy += g.step) { ctx.moveTo(x0, gy); ctx.lineTo(x1, gy); }
+      for (var gx = (x0 % g.step); gx <= w; gx += g.step) { ctx.moveTo(gx, 0); ctx.lineTo(gx, h); }
+      for (var gy = (y0 % g.step); gy <= h; gy += g.step) { ctx.moveTo(0, gy); ctx.lineTo(w, gy); }
       ctx.stroke();
     });
-    ctx.restore();
+    ctx.globalAlpha = 1;
     ctx.globalAlpha = 0.65;
     strokeRect(w * 17 / 900, h * 17 / 1200, w * 866 / 900, h * 1166 / 1200, getColour(), 1);
     ctx.globalAlpha = 1;
@@ -636,16 +637,13 @@
       ctx.fillStyle = ground;
       ctx.fillRect(0, 0, w, h);
 
-      // Technical grid: original 8px fine + 40px major patterns, clipped
-      // to the inner frame, drawn as lines in the grid colour at low alpha.
+      // Technical grid: original 8px fine + 40px major patterns. The
+      // graph-paper grid runs full-bleed to the canvas edges; bands,
+      // columns and the thin border keep the inset sheet anatomy.
       note(gridColour);
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(x0, y0, innerW, innerH);
-      ctx.clip();
       var grids = [
-        { step: 8 * scale, alpha: 0.22, lw: 0.55 },
-        { step: 40 * scale, alpha: 0.38, lw: 0.7 }
+        { step: 8 * scale, alpha: 0.34, lw: 0.55 },
+        { step: 40 * scale, alpha: 0.52, lw: 0.7 }
       ];
       grids.forEach(function (g) {
         if (g.step < 1.5) return;
@@ -653,15 +651,14 @@
         ctx.strokeStyle = gridColour;
         ctx.lineWidth = Math.max(0.5, g.lw * scale);
         ctx.beginPath();
-        for (var gx = x0 + g.step; gx < x1; gx += g.step) {
-          ctx.moveTo(gx, y0); ctx.lineTo(gx, y1);
+        for (var gx = (x0 % g.step); gx <= w; gx += g.step) {
+          ctx.moveTo(gx, 0); ctx.lineTo(gx, h);
         }
-        for (var gy = y0 + g.step; gy < y1; gy += g.step) {
-          ctx.moveTo(x0, gy); ctx.lineTo(x1, gy);
+        for (var gy = (y0 % g.step); gy <= h; gy += g.step) {
+          ctx.moveTo(0, gy); ctx.lineTo(w, gy);
         }
         ctx.stroke();
       });
-      ctx.restore();
       ctx.globalAlpha = 1;
 
       // Thin border just outside the grid (original inset 17, opacity .65).

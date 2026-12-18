@@ -349,7 +349,7 @@
     // on a coarse grid with the real pixel shader; the first candidate in
     // which all palette colours are visibly transmitted is kept
     // (deterministic per seed; ≤ 12 candidates, normally the first).
-    for (var attempt = 0; attempt < 12; attempt++) {
+    for (var attempt = 0; attempt < 28; attempt++) {
       optic = options.forcePattern || weighted(rng, OPTICS);
       glassPick = weighted(rng, GLASS.map(function (g) { return [g, g[2]]; }));
       disp = glassPick[1];
@@ -557,13 +557,42 @@
       try { return probeAt(); } finally { px = pxSave; }
     }
     function probeAt() {
+      /* Edge-to-edge probe: sample the outer 2% band on every edge and
+         require real variation there (non-modal share), so a candidate
+         whose pane/scene leaves a flat slab along a frame edge is
+         rejected by the same composition search that already guards
+         colour transmission. Checked first: it is the cheaper test. */
+      var fr = [0.004, 0.01, 0.016], EN = 90;
+      for (var edge = 0; edge < 4; edge++) {
+        var buckets = {}, samples = [];
+        for (var fi = 0; fi < fr.length; fi++) for (var ei = 0; ei < EN; ei++) {
+          var t = (ei + 0.5) / EN, ex, ey;
+          if (edge === 0) { ex = -ax + 2 * ax * t; ey = -ay + fr[fi] * 2 * ay; }
+          else if (edge === 1) { ex = -ax + 2 * ax * t; ey = ay - fr[fi] * 2 * ay; }
+          else if (edge === 2) { ex = -ax + fr[fi] * 2 * ax; ey = -ay + 2 * ay * t; }
+          else { ex = ax - fr[fi] * 2 * ax; ey = -ay + 2 * ay * t; }
+          pixelAt(ex, ey, pxOut);
+          var key = ((pxOut[0] >> 4) << 8) | ((pxOut[1] >> 4) << 4) | (pxOut[2] >> 4);
+          buckets[key] = (buckets[key] || 0) + 1;
+          samples.push([pxOut[0], pxOut[1], pxOut[2], key]);
+        }
+        var modalKey = null, modalN = -1;
+        for (var bk in buckets) if (buckets[bk] > modalN) { modalN = buckets[bk]; modalKey = +bk; }
+        var mr = ((modalKey >> 8) & 15) * 16 + 8, mg = ((modalKey >> 4) & 15) * 16 + 8, mb = (modalKey & 15) * 16 + 8;
+        var nonModal = 0;
+        for (var si = 0; si < samples.length; si++) {
+          var dr = samples[si][0] - mr, dg = samples[si][1] - mg, db = samples[si][2] - mb;
+          if (dr * dr + dg * dg + db * db > 18 * 18) nonModal++;
+        }
+        if (nonModal < samples.length * 0.09) return false;
+      }
       var PN = 72, cntArr = P.map(function () { return 0; }), tot = 0;
       var stepX = 2 * ax / PN, stepY = 2 * ay / Math.max(8, Math.round(PN * ay / ax));
       for (var yq = -ay + stepY / 2; yq < ay; yq += stepY) for (var xq = -ax + stepX / 2; xq < ax; xq += stepX) {
         pixelAt(xq, yq, pxOut); tot++;
         for (var k = 0; k < n; k++) { var q = P[k]; if (Math.abs(pxOut[0] - q[0]) <= 4 && Math.abs(pxOut[1] - q[1]) <= 4 && Math.abs(pxOut[2] - q[2]) <= 4) cntArr[k]++; }
       }
-      for (var k2 = 0; k2 < n; k2++) if (cntArr[k2] < tot * 0.004) return false;
+      for (var k2 = 0; k2 < n; k2++) if (cntArr[k2] < tot * 0.006) return false;
       return true;
     }
 
@@ -580,7 +609,7 @@
       if (W * H > cap) { var fs = Math.sqrt(cap / (W * H)); Wt = Math.max(1, Math.round(W * fs)); Ht = Math.max(1, Math.round(H * fs)); off = document.createElement('canvas'); off.width = Wt; off.height = Ht; ctxT = off.getContext('2d'); px = 1 / Math.min(Wt, Ht); }
       var Smin = Math.min(Wt, Ht), STRIPT = Math.max(1, Math.min(Ht, Math.floor(2097152 / Wt))), imgT = ctxT.createImageData(Wt, Math.min(STRIPT, Ht)), dataT = imgT.data;
       // raster buffers of scene A (and B for the lenticular), margin 0.2 units
-      var os = Smin < 1100 ? 2 : 1, sc = Smin * os, mg = o.kind === 'kaleido' ? 0.04 : 0.08, bx0 = -ax - mg, by0 = -ay - mg;
+      var os = Smin < 1100 ? 2 : 1, sc = Smin * os, mg = o.kind === 'kaleido' ? 1.05 : 0.08 /* kaleido source points reach well outside the frame; the raster must cover them, not clamp */, bx0 = -ax - mg, by0 = -ay - mg;
       var bw = Math.ceil((2 * ax + 2 * mg) * sc), bh = Math.ceil((2 * ay + 2 * mg) * sc);
       var A = rasterScene(sceneA, bx0, by0, bw, bh, sc), Bb = optic === 'lenticular' ? rasterScene(sceneB, bx0, by0, bw, bh, sc) : A;
       var lin = optic === 'lenticular';

@@ -9,7 +9,9 @@
 // narrow link passes over on one side and under on the other) with ground-colour knockout halos, so every link
 // physically threads through the next. Geometry is audited (expected pairs cross exactly twice, nothing else
 // touches, crossing angles and spacing) and re-seeded with calmer motion when needed. Pure flat ink: no gradients,
-// blur, shadows or text. Grounds: Paper Chain, Obsidian Chain, Chroma Chain. Printer's key + +/-2 mono grain.
+// blur, shadows or text. Grounds: Paper Chain, Obsidian Chain, Chroma Chain. Edge-to-edge
+// retrofit (18 Dec 2026): no plate margin; chains bleed to all canvas edges over a
+// colour-blocked ground (two opposite corner blocks). Printer's key inset + +/-2 mono grain.
 //
 // Families (12; forcePattern ids in brackets; families 8-12 added in the 12-family minimum upgrade):
 //   Vertical Pendant [vertical-pendant]  Chain Curtain [chain-curtain]  Closed Collar [closed-collar]
@@ -322,7 +324,28 @@
     });
   }
   function disc(ctx, x, y, r, c) { if (r <= 0) return; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); }
-  function panel(W, H, S, f) { var m = Math.round(S * f); return { x: m, y: m, w: W - 2 * m, h: H - 2 * m }; }
+
+  /* Edge-to-edge ground (18 Dec 2026 retrofit): two opposite corner colour-blocks
+     over the ground, so the ground itself varies along every canvas edge and the
+     strands/chains bleed over it. Colours: palette inks strongest against ground. */
+  function groundBlocks(ctx, C, R, W, H) {
+    var g0 = hexRgb(C.G);
+    var pool = C.cols.filter(function (c) { return c.hex !== C.G; })
+      .sort(function (a, b) { return cdist(b.rgb, g0) - cdist(a.rgb, g0); });
+    if (!pool.length) return;
+    var A = pool[0], Bc = pool[0], bs = -1;
+    pool.forEach(function (c) {
+      var s = Math.min(cdist(c.rgb, g0), cdist(c.rgb, A.rgb));
+      if (s > bs) { bs = s; Bc = c; }
+    });
+    var flip = R() < 0.5, bw = W * R.range(0.3, 0.44), bh = H * R.range(0.3, 0.44);
+    ctx.fillStyle = A.hex;
+    if (flip) ctx.fillRect(0, 0, bw, bh); else ctx.fillRect(W - bw, 0, bw, bh);
+    ctx.fillStyle = Bc.hex;
+    if (flip) ctx.fillRect(W - bw, H - bh, bw, bh); else ctx.fillRect(0, H - bh, bw, bh);
+  }
+
+  function panel(W, H, S, f) { return { x: 0, y: 0, w: W, h: H }; } // edge-to-edge: artwork bleeds to all canvas edges (18 Dec 2026 retrofit)
   function lanes(sc, n, A, Bc) {
     var out = [];
     for (var i = 0; i < n; i++) {
@@ -839,6 +862,7 @@
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = C.G; ctx.fillRect(0, 0, W, H);
+      groundBlocks(ctx, C, R, W, H);
       var B = panel(W, H, S, R.range(0.06, 0.07)), mn = Math.min(B.w, B.h), impl = IMPL[fam.id];
       var best = solve(function (t) { return impl(R, B, mn, t); }, B, 9), g = best.g;
       var X = interlock(g, best.A), n = R.int(5, 11), sp = laneSpec(g.T, n, R.range(0.7, 1.1), C.G), col = colourer(R, C, I, n);
@@ -850,8 +874,8 @@
       var count = g.links.filter(function (l) { var c = cen(l); return c[0] > B.x && c[0] < B.x + B.w && c[1] > B.y && c[1] < B.y + B.h; }).length;
       ctx.restore(); ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
-      var inks = C.inks.slice().sort(function (a, b) { return a.l - b.l; });
-      var kr = Math.max(1.6, S * 0.0075), step = kr * 2.9, km = Math.round(S * 0.065), ky = H - km * 0.45, kx = W - km - kr;
+      var inks = C.cols.slice().sort(function (a, b) { return a.l - b.l; }); // key lists every palette colour incl. ground (no margin to carry it now)
+      var kr = Math.max(1.6, S * 0.0075), step = kr * 2.9, km = Math.round(S * 0.03), ky = H - km, kx = W - km - kr;
       ctx.fillStyle = C.G; ctx.fillRect(kx - step * inks.length - S * 0.05, ky - kr * 1.6, step * inks.length + S * 0.05 + kr * 2.6, kr * 3.2);
       for (var i = inks.length - 1; i >= 0; i--) { disc(ctx, kx, ky, kr, inks[i].hex); kx -= step; }
       ctx.fillStyle = C.K; ctx.fillRect(kx - step * 0.3 - S * 0.04, ky - Math.max(0.5, S * 0.0009), S * 0.04, Math.max(1, S * 0.0018));

@@ -302,8 +302,8 @@
       case 'portal': {
         r = rng.range(0.76, 0.85);
         var cols = (hx / hy) > 1.25 ? Math.max(2, Math.round(hx * 2 / 0.8)) : 1;
-        var hw0 = cols === 1 ? Math.min(hx * 0.9, hy * 0.74) : (hx * 2 / cols) * 0.44;
-        var base0 = hy * 1.0, top0 = -hy * 0.94;
+        var hw0 = cols === 1 ? Math.max(hx * 1.04, hy * 0.9) : (hx * 2 / cols) * 0.54;
+        var base0 = hy * 1.04, top0 = -hy * 1.02;
         var pvx = rng.range(-0.15, 0.15) * hx, pvy = rng.range(-0.05, 0.3) * hy;
         n = Math.min(24, Math.ceil(Math.log(0.015) / Math.log(r)));
         for (j = 0; j < cols; j++) {
@@ -826,6 +826,21 @@
         }
         ctx.putImageData(img, 0, r0);
       }
+      /* Spectral limit arcs: the recursion's limit point made visible
+         as concentric lamina arcs rising from the frame foot, one arc
+         per palette colour in solid pigment. The additive glow ramp
+         alone shifts saturated colours toward white/grey, so these
+         arcs carry each palette colour visibly in every render. */
+      ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = Math.max(2, S * 0.016);
+      palette.forEach(function (col, i) {
+        ctx.strokeStyle = col;
+        ctx.beginPath();
+        ctx.arc(W / 2, H, S * (0.055 + i * 0.025), Math.PI, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.restore();
       return {
         pattern: fam.name, paletteName: paletteName, coloursUsed: palette.slice(), rampOrder: ramp.order,
         stopCoverage: stopHit, laminae: descs.length,

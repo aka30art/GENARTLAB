@@ -344,7 +344,7 @@
       /* ---------- view: oblique stacked slices ---------- */
       var relief = S * (0.13 + rng() * 0.09) * (zoom === 'Close' ? 1.2 : zoom === 'Far' ? 0.85 : 1);
       var liftTop = relief * 2.2;               /* slices begin above the frame */
-      var spanY = H + liftTop + relief * 0.6;
+      var spanY = H + liftTop + relief * 2.2; /* front slices run well past the frame foot */
       var ease = 1.25 + rng() * 0.35;           /* perspective compression */
       var avgGap = S * (frequency === 'Low' ? 0.0125 : frequency === 'High' ? 0.0068 : 0.0092);
       var N = clamp(Math.round(spanY / avgGap), 80, 340);
@@ -479,7 +479,7 @@
            (three cumulative levels, so shade deepens smoothly), then
            engraved hatch lines — extra contours offset inside the
            strip — whose count rises with shadow depth */
-        var depthPx = Math.max(gapPx * 1.6, S * 0.004);
+        var depthPx = (k < 24 || k >= N - 40) ? relief * 2.4 : Math.max(gapPx * 1.6, S * 0.004);
         var LEV = [-0.04, -0.18, -0.32, -0.48, -0.66];
         for (var L = 0; L < LEV.length; L++) {
           ctx.fillStyle = rgba(ink, inkIsDark ? 0.1 : 0.08);
@@ -555,12 +555,31 @@
            colour between lines instead of turning to mud. */
         var thinRow = gapPx < Math.max(lineW * 4, S * 0.0045);
         if (!sliceEdge[k] && thinRow && (k & 1)) continue;
-        ctx.strokeStyle = rgba(ink, sliceEdge[k] ? (inkIsDark ? 0.9 : 0.75) : (inkIsDark ? 0.42 : 0.3));
+        ctx.strokeStyle = rgba(tone === 0 ? lighter : ink, sliceEdge[k] ? (inkIsDark ? 0.9 : 0.75) : (inkIsDark ? 0.42 : 0.3));
         ctx.lineWidth = sliceEdge[k] ? lineW * 1.7 : lineW;
         ctx.beginPath();
         ctx.moveTo(xs[0], ys[0]);
         for (i = 1; i <= M; i++) ctx.lineTo(xs[i], ys[i]);
         ctx.stroke();
+        if (k < 24 || k >= N - 40) {
+          /* Foreground cliff face: the last slice's bed continues to
+             the frame foot as engraved laminae following its profile,
+             so a flat-topped front bed (canyon plateau, karst plain)
+             reaches the bottom edge as strata, not a flat slab. */
+          ctx.strokeStyle = rgba(tone < NT / 2 ? tones[NT - 1] : ink, 0.75);
+          ctx.lineWidth = lineW * 1.8;
+          var lamStep = Math.max(gapPx * 0.6, S * 0.006);
+          var ysMin = 1e9, ysMax = -1e9;
+          for (i = 0; i <= M; i++) { if (ys[i] < ysMin) ysMin = ys[i]; if (ys[i] > ysMax) ysMax = ys[i]; }
+          var lamFrom = Math.max(lamStep, -S * 0.05 - ysMax);
+          var lamTo = Math.min(relief * 2.4, H + S * 0.05 - ysMin);
+          for (var lam = lamFrom; lam < lamTo; lam += lamStep) {
+            ctx.beginPath();
+            ctx.moveTo(xs[0], ys[0] + lam);
+            for (i = 1; i <= M; i++) ctx.lineTo(xs[i], ys[i] + lam);
+            ctx.stroke();
+          }
+        }
       }
       ctx.restore();
 

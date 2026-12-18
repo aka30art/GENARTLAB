@@ -107,7 +107,16 @@
     function stripe(off, sw, v0, v1, kindBias) {
       ctx.fillStyle = getColour();
       var t = rng() * (kindBias || 1);
-      if (t < 0.6) ctx.fillRect(off, v0, sw, v1 - v0);
+      if (t < 0.6) {
+        ctx.fillRect(off, v0, sw, v1 - v0);
+        /* joined-band seams: a solid stripe running parallel to a frame
+           edge still carries cross seams, so the band reaches the edge
+           as constructed stripes rather than one flat slab */
+        var seamStep = shortEdge * (0.07 + rng() * 0.05), seamW = Math.max(1.2, shortEdge * 0.008);
+        for (var seamY = v0 + rng() * seamStep; seamY < v1; seamY += seamStep) {
+          ctx.fillStyle = getColour(); ctx.fillRect(off, seamY, sw, seamW);
+        }
+      }
       else if (t < 0.85) {
         ctx.save(); ctx.beginPath(); ctx.rect(off, v0, sw, v1 - v0); ctx.clip();
         for (var sy = v0; sy < v1;) { var sh = rng() * shortEdge * 0.08 + shortEdge * 0.01; ctx.fillStyle = getColour(); ctx.fillRect(off, sy, sw, sh); sy += sh + rng() * shortEdge * 0.04 + 5; }
@@ -118,8 +127,12 @@
       }
     }
     function stripeField(ang, cx, cy, span, maxW, bias) {
+      /* Near-axis fields use a tighter pitch: otherwise one wide band can
+         sit parallel to, and completely cover, a frame edge. */
+      var axis = Math.min(Math.abs(Math.cos(ang)), Math.abs(Math.sin(ang)));
+      var cap = Math.max(0.032, Math.min(maxW || 0.12, axis * 0.5));
       ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
-      for (var off = -span; off < span;) { var sw = rng() * shortEdge * (maxW || 0.12) + shortEdge * 0.015; stripe(off, sw, -span, span, bias); off += sw + rng() * shortEdge * 0.01; }
+      for (var off = -span; off < span;) { var sw = rng() * shortEdge * cap + shortEdge * 0.015; stripe(off, sw, -span, span, bias); off += sw + rng() * shortEdge * 0.01; }
       ctx.restore();
     }
     // the original ring stack, optional radius wobble (k petals) and per-ring centre drift
@@ -225,7 +238,7 @@
       discPct = 200 * Rt / shortEdge;
     } else if (fam === 'horizon') {
       // horizontal stripe bands; a giant vortex rises from one edge
-      stripeField(Math.PI / 2 + rng.range(-0.06, 0.06), w / 2, h / 2, diag / 2);
+      stripeField(Math.PI / 2 + (rng() < 0.5 ? -1 : 1) * rng.range(0.1, 0.18), w / 2, h / 2, diag / 2);
       var edge = rng.int(0, 3), hx = edge === 1 ? w : edge === 3 ? 0 : w * rng.range(0.3, 0.7), hy = edge === 0 ? h : edge === 2 ? 0 : h * rng.range(0.3, 0.7);
       var Rh = (edge % 2 === 0 ? Math.max(w * 0.42, h * 0.62) : Math.max(h * 0.42, w * 0.62)) * rng.range(0.85, 1.05);
       vortex(hx, hy, Rh, Math.floor(density * 1.6));
@@ -374,13 +387,19 @@
       var diagonalBoundary = Math.sqrt(w * w + h * h);
       var offset = -diagonalBoundary / 2;
 
+      var stripeAxis = Math.min(Math.abs(Math.cos(stripeAngleRad)), Math.abs(Math.sin(stripeAngleRad)));
+      var stripeCap = Math.max(0.032, Math.min(0.12, stripeAxis * 0.5));
       while (offset < diagonalBoundary / 2) {
-        var stripeWidth = rng() * (shortEdge * 0.12) + (shortEdge * 0.015);
+        var stripeWidth = rng() * (shortEdge * stripeCap) + (shortEdge * 0.015);
         ctx.fillStyle = getColour();
         var stripeType = rng();
         if (stripeType < 0.6) {
-          // Solid stripe
+          // Solid stripe, with joined-band cross seams (see stripe())
           ctx.fillRect(offset, -diagonalBoundary / 2, stripeWidth, diagonalBoundary);
+          var seamStep0 = shortEdge * (0.07 + rng() * 0.05), seamW0 = Math.max(1.2, shortEdge * 0.008);
+          for (var seamY0 = -diagonalBoundary / 2 + rng() * seamStep0; seamY0 < diagonalBoundary / 2; seamY0 += seamStep0) {
+            ctx.fillStyle = getColour(); ctx.fillRect(offset, seamY0, stripeWidth, seamW0);
+          }
         } else if (stripeType < 0.85) {
           // Multi-split dashed stripe
           ctx.save();

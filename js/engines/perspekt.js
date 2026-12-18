@@ -5,8 +5,9 @@
 // oblique and isometric vector quads / trapezoids / facets painted back-to-front with a hairline same-colour edge
 // seal (no anti-aliasing cracks between adjacent quads), every face (top / left / right / floor / wall / sky) a
 // hard-edged flat palette ink. No gradients, blur, shadows, fog or text. A monumental poster panel (~85–88% of the
-// short edge) sits in a ground-colour margin; a printer's colour key (every ink) sits in the bottom margin and a
-// +/-2-level mono print grain is applied, so every palette colour stays present.
+// 18 Dec 2026 full-canvas retrofit: the composition bleeds edge to edge — backdrop colour fields, nearest
+// corridor/tunnel/stepwell frames cropped by the canvas, brick courses and converging floor seams carry variation
+// to every edge; the printer's colour key (every palette colour) overlays the artwork bottom-right, with grain.
 //
 // Families (12; forcePattern ids in brackets; families 8-12 added in the 12-family minimum upgrade):
 //   Vanishing Corridor [vanishing-corridor]   Iso Slabs [iso-slabs]             Stairwell Fold [stairwell-fold]
@@ -159,6 +160,40 @@
     }
   }
 
+  /* ---------- full-bleed backdrop field (18 Dec 2026 retrofit) ----------
+     Sky/wall families stand on a seeded Bauhaus colour field (vertical slab,
+     top-cropped disc, or stepped blocks) plus a counterweight block on the
+     opposite side, so the ground itself bleeds with variation to every edge. */
+  function field(g, C, rng, B, sky, excl) {
+    g.rect(B.x, B.y, B.w, B.h, sky);
+    var ex = [sky].concat(excl || []);
+    function toneNot(extra) {
+      var pool = C.cols.filter(function (c) { return ex.concat(extra).indexOf(c.hex) < 0; });
+      if (!pool.length) pool = C.cols.filter(function (c) { return c.hex !== sky && extra.indexOf(c.hex) < 0; });
+      if (!pool.length) pool = C.cols.filter(function (c) { return c.hex !== sky; });
+      return pool.length ? pool[rng.int(0, pool.length - 1)].hex : sky;
+    }
+    var tone = toneNot([]), tone2 = toneNot([tone]);
+    var mode = pickA(rng, ['Slab', 'Disc', 'Steps']), mn = Math.min(B.w, B.h), left = rng() < 0.5;
+    if (mode === 'Slab') {
+      var w = B.w * rng.range(0.3, 0.52);
+      g.rect(left ? B.x : B.x + B.w - w, B.y, w, B.h * rng.range(0.58, 0.8), tone);
+    } else if (mode === 'Disc') {
+      var r = mn * rng.range(0.2, 0.3);
+      g.disc(B.x + B.w * (left ? rng.range(0.18, 0.4) : rng.range(0.6, 0.82)), B.y + r * rng.range(0.25, 0.5), r, tone);
+    } else {
+      var w1 = B.w * rng.range(0.42, 0.68);
+      g.rect(left ? B.x : B.x + B.w - w1, B.y, w1, B.h * rng.range(0.34, 0.55), tone);
+    }
+    // counterweight blocks low on both sides, staggered heights
+    var tone3 = toneNot([tone, tone2]);
+    var wl = B.w * rng.range(0.2, 0.34), yl = B.y + B.h * rng.range(left ? 0.5 : 0.42, left ? 0.62 : 0.54);
+    var wr = B.w * rng.range(0.2, 0.34), yr = B.y + B.h * rng.range(left ? 0.42 : 0.5, left ? 0.54 : 0.62);
+    g.rect(B.x, yl, wl, B.y + B.h - yl, left ? tone2 : tone3);
+    g.rect(B.x + B.w - wr, yr, wr, B.y + B.h - yr, left ? tone3 : tone2);
+    return tone;
+  }
+
   /* ================= families ================= */
 
   // 1. Vanishing Corridor — one-point hallway of foreshortened floor / ceiling / wall bays onto a focal aperture
@@ -166,9 +201,13 @@
     var off = rng() < 0.55, fx = off ? pickA(rng, [0.32, 0.38, 0.62, 0.68]) + rng.range(-0.03, 0.03) : 0.5;
     var fy = off && rng() < 0.4 ? pickA(rng, [0.4, 0.6]) : rng.range(0.46, 0.54);
     var V = [B.x + B.w * fx, B.y + B.h * fy], N = rng.int(6, 11), kB = rng.range(0.13, 0.24), i;
-    var X0 = B.x - 2, Y0 = B.y - 2, X1 = B.x + B.w + 2, Y1 = B.y + B.h + 2;
-    function fr(s) { return [V[0] + (X0 - V[0]) * s, V[1] + (Y0 - V[1]) * s, V[0] + (X1 - V[0]) * s, V[1] + (Y1 - V[1]) * s]; }
     var sc = []; for (i = 0; i <= N; i++) sc.push(1 / (1 + i * (1 / kB - 1) / N));
+    // full-bleed: the nearest bay is cropped by the canvas edge (camera inside the
+    // corridor); the second bay's frame lands just inside every edge
+    var dx = B.w * rng.range(0.004, 0.016), dy = B.h * rng.range(0.004, 0.016), s1 = sc[1];
+    var X0 = V[0] + (B.x + dx - V[0]) / s1, X1 = V[0] + (B.x + B.w - dx - V[0]) / s1;
+    var Y0 = V[1] + (B.y + dy - V[1]) / s1, Y1 = V[1] + (B.y + B.h - dy - V[1]) / s1;
+    function fr(s) { return [V[0] + (X0 - V[0]) * s, V[1] + (Y0 - V[1]) * s, V[0] + (X1 - V[0]) * s, V[1] + (Y1 - V[1]) * s]; }
     var scheme = pickA(rng, ['Alternating Bays', 'Ribbed Frames', 'Stepped Ramp']);
     var A = { c: C.pick([]), f: null, l: null, r: null };
     A.f = C.pick([A.c]); A.l = C.pick([A.c, A.f]); A.r = C.pick([A.c, A.f, A.l]);
@@ -211,7 +250,7 @@
       if (hType === 'Pyramid Field') return Math.max(0, Math.round(Hm - (Math.abs(u - c) + Math.abs(v - c)) * Hm / (c + 1)));
       return Math.floor(hash2(Math.floor(i / 2), Math.floor(j / 2), seed) * (Hm + 1));
     }
-    g.rect(B.x, B.y, B.w, B.h, sky);
+    field(g, C, rng, B, sky, [T, L, R, T2]);
     var cells = [];
     if (plinth) {
       n = rng.int(5, 9); a = Math.max(B.w * rng.range(1.25, 1.55), B.h * 1.05) / (2 * n);
@@ -248,7 +287,7 @@
     var wall = g.bg, Sd = C.pick([wall]), Tr = C.pick([wall, Sd]), Rr = C.pick([wall, Sd, Tr]), T2 = C.pick([Tr, Rr, Sd]);
     var banded = rng() < 0.45, n = rng.int(7, 12), ang = rng.range(28, 46) * PI / 180, eL = S * rng.range(0.14, 0.24);
     var accent = pickA(rng, ['Floating Orb', 'Landing Arch', 'Twin Orbs']), Ac = C.pick([wall, Sd]), Ac2 = C.pick([wall, Ac]);
-    g.rect(B.x, B.y, B.w, B.h, wall);
+    field(g, C, rng, B, wall, [Sd, Tr, Rr, Ac, Ac2]);
     var cx = B.x + B.w / 2, bh = B.h / Fl;
     // accent on the wall (stairs overlap it)
     if (accent === 'Landing Arch') { var aw = Math.min(B.w, bh) * 0.34, ah = aw * 1.5, ax = B.x + B.w * (Fl % 2 ? 0.2 : 0.7), ay = B.y + Math.min(bh * 0.08, B.h * 0.05); g.poly([[ax, ay + ah]].concat(arcPts(ax + aw / 2, ay + aw / 2, aw / 2, PI, TAU, 24)).concat([[ax + aw, ay + ah]]), Ac); var iw = aw * 0.56; g.poly([[ax + (aw - iw) / 2, ay + ah]].concat(arcPts(ax + aw / 2, ay + aw / 2 + (aw - iw) / 2, iw / 2, PI, TAU, 20)).concat([[ax + (aw + iw) / 2, ay + ah]]), Ac2); }
@@ -267,6 +306,15 @@
       }
       prof.push([xe, B.y + B.h + 4]);
       g.poly(prof, Sd);
+      // brick courses in the stairwell wall below the flight, bleeding to the bottom edge
+      g.clipPoly(prof);
+      var courseH = Math.max(6, B.h * 0.055), segW = B.w * 0.17, row = 0;
+      for (var cy2 = B.y + B.h + 4 - courseH; cy2 > yB - bh * 0.5; cy2 -= courseH, row++) {
+        for (var cx2 = xs - segW + (row % 2) * segW / 2, si = 0; cx2 < xe; cx2 += segW, si++) {
+          if ((si + row) % 2) g.rect(cx2, cy2, segW, courseH, T2);
+        }
+      }
+      g.unclip();
       if (mir) g.ctx.restore();
     }
     return 'Oblique ' + Math.round(ang * 180 / PI) + '° · ' + Fl + (Fl > 1 ? ' Folded Flights' : ' Flight') + ' · ' + n + ' Steps · ' + accent + (banded ? ' · Banded Treads' : '');
@@ -276,17 +324,24 @@
   function famTunnel(g, C, rng, B, S) {
     var shape = pickA(rng, ['Rectangular', 'Octagonal', 'Arched']), off = rng() < 0.5, i, k;
     var V = [B.x + B.w * (off ? rng.range(0.32, 0.68) : 0.5), B.y + B.h * (off ? rng.range(0.34, 0.66) : 0.5)];
-    var hw = Math.max(V[0] - B.x, B.x + B.w - V[0]) + 3, hh = Math.max(V[1] - B.y, B.y + B.h - V[1]) + 3;
-    var base;
-    if (shape === 'Rectangular') base = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]];
-    else if (shape === 'Octagonal') { var ex = 1.22, W2 = hw * ex, H2 = hh * ex, c = Math.min(W2, H2) * 0.38; base = [[-W2 + c, -H2], [W2 - c, -H2], [W2, -H2 + c], [W2, H2 - c], [W2 - c, H2], [-W2 + c, H2], [-W2, H2 - c], [-W2, -H2 + c]]; }
-    else { var W3 = hw * 1.25, H3 = hh * 1.25, top = Math.max(-H3 - W3 * 0.6, -H3 * 1.3); base = [[-W3, H3]].concat(arcPts(0, top + W3, W3, PI, TAU, 22)).concat([[W3, H3]]); }
-    var N = rng.int(9, 15), q = rng.range(0.76, 0.84), tw = rng() < 0.35 ? (rng() < 0.5 ? -1 : 1) * rng.range(1.5, 4) * PI / 180 : 0;
+    var qq0 = rng.range(0.76, 0.84);
+    // full-bleed: outer frame cropped by the canvas on every side; the second
+    // frame's boundary lands just inside every edge (asymmetric half-extents,
+    // so an off-centre eye still bleeds all round)
+    var hwL = (V[0] - B.x - B.w * 0.01) / qq0, hwR = (B.x + B.w * 0.99 - V[0]) / qq0;
+    var hhT = (V[1] - B.y - B.h * 0.01) / qq0, hhB = (B.y + B.h * 0.99 - V[1]) / qq0;
+    var hw = Math.min(hwL, hwR), hh = Math.min(hhT, hhB), base;
+    if (shape === 'Rectangular') base = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    else if (shape === 'Octagonal') { var c = 0.36; base = [[-1 + c, -1], [1 - c, -1], [1, -1 + c], [1, 1 - c], [1 - c, 1], [-1 + c, 1], [-1, 1 - c], [-1, -1 + c]]; }
+    else base = [[-1, 1]].concat(arcPts(0, 0, 1, PI, TAU, 22)).concat([[1, 1]]);
+    var N = rng.int(9, 15), q = qq0, tw = rng() < 0.35 ? (rng() < 0.5 ? -1 : 1) * rng.range(1.5, 4) * PI / 180 : 0;
     var mode = pickA(rng, ['Faceted', 'Banded', 'Rim & Facet']), seq = [], fac = [];
-    var prev = null; for (k = 0; k < 4; k++) { var nc = C.pick(prev ? [prev] : []); seq.push(nc); prev = nc; }
     var fA = [C.pick([]), null, null, null]; fA[1] = C.pick([fA[0]]); fA[2] = C.pick([fA[0], fA[1]]); fA[3] = C.pick([fA[0], fA[1], fA[2]]);
     var fB = fA.map(function (c, ii) { return C.pick([c, fA[(ii + 1) % 4], fA[(ii + 3) % 4]]); });
-    function ringPts(s, rot) { var cs = Math.cos(rot), sn = Math.sin(rot); return base.map(function (p) { return [V[0] + (p[0] * cs - p[1] * sn) * s, V[1] + (p[0] * sn + p[1] * cs) * s]; }); }
+    function notCols(ex) { var pool = C.cols.filter(function (c) { return ex.indexOf(c.hex) < 0; }); return pool.length ? pool[rng.int(0, pool.length - 1)].hex : C.pick(ex); }
+    var prev = null;
+    for (k = 0; k < 4; k++) { var nc = mode === 'Rim & Facet' ? notCols((k % 2 ? fB : fA).concat(prev ? [prev] : [])) : C.pick(prev ? [prev] : []); seq.push(nc); prev = nc; }
+    function ringPts(s, rot) { var cs = Math.cos(rot), sn = Math.sin(rot); return base.map(function (p) { var rx = p[0] * cs - p[1] * sn, ry = p[0] * sn + p[1] * cs; return [V[0] + rx * (rx < 0 ? hwL : hwR) * s, V[1] + ry * (ry < 0 ? hhT : hhB) * s]; }); }
     var s = 1;
     for (k = 0; k < N; k++) {
       var pts = ringPts(s, k * tw);
@@ -326,7 +381,7 @@
     var mode = pickA(rng, ['Horizon', 'Chasm', 'Curved Warp']), sky = g.bg, A = C.pick([sky]), Bc = C.pick([A, sky]), Hc = C.pick([A, Bc]);
     var anchor = pickA(rng, ['Sun Disc', 'Monolith', 'Halo Sun']), nc = rng.int(6, 11), Vx = B.x + B.w * rng.range(0.3, 0.7), yh;
     var Sc = C.pick([sky, A]), Sc2 = C.pick([Sc, sky]), M1 = C.pick([A, Bc]), M2 = C.pick([M1, A]);
-    g.rect(B.x, B.y, B.w, B.h, sky);
+    field(g, C, rng, B, sky, [A, Bc, Sc, Sc2, M1, M2]);
     if (mode === 'Curved Warp') {
       var V = [B.x + B.w * rng.range(0.35, 0.65), B.y + B.h * rng.range(0.35, 0.65)], Rm = Math.hypot(Math.max(V[0] - B.x, B.x + B.w - V[0]), Math.max(V[1] - B.y, B.y + B.h - V[1])) + 4;
       var ns = rng.int(8, 14) * 2, qq = rng.range(0.78, 0.86), sw = rng.range(0.15, 0.55) * (rng() < 0.5 ? -1 : 1), rMin = S * rng.range(0.07, 0.12), r0 = Rm, kk = 0;
@@ -385,7 +440,13 @@
     var Xo = obl ? (Vx < B.x + B.w / 2 ? 1 : -1) * ((Math.abs(Vx - B.x - B.w / 2) + B.w * 0.18) * z0 / f) : 0;
     function Pj(X, Y, z) { return [Vx + X * f / z, yh + (1 - Y) * f / z]; }
     var V = [Vx, yh];
-    g.rect(B.x, B.y, B.w, yh - B.y + 1, sky); g.rect(B.x, yh, B.w, B.y + B.h - yh, Fl);
+    field(g, C, rng, B, sky, [Fl, Fl2]);
+    g.rect(B.x, yh, B.w, B.y + B.h - yh, Fl);
+    // converging floor seams: alternating wedges from the bottom edge to the vanishing point
+    g.clipRect(B.x, yh, B.w, B.y + B.h - yh);
+    var nW = rng.int(7, 11);
+    for (var wi = 0; wi < nW; wi++) if (wi % 2) g.poly([[B.x + B.w * wi / nW, B.y + B.h + 2], [B.x + B.w * (wi + 1) / nW, B.y + B.h + 2], [Vx, yh]], Fl2);
+    g.unclip();
     var stripes = rng() < 0.6;
     if (stripes) for (k = 0; k <= N; k++) { var za = z0 + k * gap + t, zb2 = z0 + (k + 0.5) * gap + t; var ya = yh + f / za, yb = yh + f / zb2; g.rect(B.x, yb, B.w, ya - yb, Fl2); }
     var zFar = z0 + N * gap, Fc = C.pick([sky, Fl]);
@@ -417,7 +478,7 @@
     var sky = g.bg, A = C.pick([sky]), Bc = C.pick([A, sky]), Cb = C.pick([A, Bc]), Su = C.pick([sky, A]), Su2 = C.pick([Su, sky]);
     var anchor = high ? pickA(rng, ['Twin Monoliths', 'Rising Sun']) : pickA(rng, ['Rising Sun', 'Rising Sun', 'Twin Monoliths']);
     var skyMode = pickA(rng, ['Plain Sky', 'Halo Rings', 'Sky Bands']);
-    g.rect(B.x, B.y, B.w, yh - B.y + 1, sky);
+    field(g, C, rng, B, sky, [A, Bc, Cb, Su, Su2]);
     var sr = Math.min(B.w * 0.36, (yh - B.y) * 0.92, S * 0.38);
     if (skyMode === 'Halo Rings') { for (k = 4; k >= 1; k--) g.disc(Vx, yh, sr * (1 + k * 0.28), k % 2 ? Su2 : sky); }
     else if (skyMode === 'Sky Bands') { for (k = 0; k < 7; k++) { var yy = yh - (yh - B.y) * (1 - Math.pow(0.7, k + 1)); g.rect(B.x, yy - (yh - B.y) * 0.03 * Math.pow(0.7, k), B.w, (yh - B.y) * 0.06 * Math.pow(0.7, k), Su2); } }
@@ -467,14 +528,17 @@
     var arms = [[T, L, R], [L, R, T], [R, T, L]];
     if (mode === 'Banded Arms') arms = [[T, L, R], [T2, L2, R2], [C.pick([T, T2]), C.pick([L, L2]), C.pick([R, R2])]];
     var bgMode = pickA(rng, ['Sun Disc', 'Horizon Split', 'Halo Rings']), Su = C.pick([sky, T, L, R]);
-    g.rect(B.x, B.y, B.w, B.h, sky);
+    var tone = field(g, C, rng, B, sky, [T, L, R, T2, L2, R2, Su]);
     var k = B.w / B.h > 1.5 ? 2 : 1, cw = B.w / k;
     var cubes = []; for (i = 0; i < n; i++) cubes.push([i, 0, 0, 0]); for (i = 0; i < n; i++) cubes.push([n, i, 0, 1]); for (i = 0; i < n; i++) cubes.push([n, n, i, 2]);
     var P1 = isoP(0, 0, 1), xs = [], ys = [];
     cubes.forEach(function (c) { cubeHex(P1, c[0], c[1], c[2], 1).forEach(function (p) { xs.push(p[0]); ys.push(p[1]); }); });
     var bx0 = Math.min.apply(null, xs), bx1 = Math.max.apply(null, xs), by0 = Math.min.apply(null, ys), by1 = Math.max.apply(null, ys);
     var a = Math.min(cw * 0.8 / (bx1 - bx0), B.h * 0.8 / (by1 - by0)), s = mode === 'Reutersvärd Cubes' ? rng.range(0.8, 0.88) : 1;
-    if (bgMode === 'Horizon Split') g.rect(B.x, B.y + B.h * rng.range(0.55, 0.7), B.w, B.h, C.pick([sky, Su]));
+    if (bgMode === 'Horizon Split') {
+      var gy3 = B.y + B.h * rng.range(0.55, 0.7), gA = C.pick([sky, Su, tone]), gB = C.pick([sky, Su, gA, tone]), nSeg = rng.int(3, 5);
+      for (var gi = 0; gi < nSeg; gi++) g.rect(B.x + B.w * gi / nSeg, gy3, B.w / nSeg + 1, B.y + B.h - gy3, gi % 2 ? gB : gA);
+    }
     for (var t = 0; t < k; t++) {
       var ccx = B.x + cw * (t + 0.5), ccy = B.y + B.h / 2, flip = t % 2 === 1;
       if (bgMode === 'Sun Disc') g.disc(ccx, ccy + (flip ? -1 : 1) * a * n * 0.1, a * n * rng.range(0.75, 0.95), Su);
@@ -495,8 +559,13 @@
   function famStepwell(g, C, rng, B, S) {
     var off = rng() < 0.5, V = [B.x + B.w * (off ? rng.range(0.4, 0.6) : 0.5), B.y + B.h * (off ? rng.range(0.4, 0.6) : 0.5)], i, j;
     var N = rng.int(5, 9), q = rng.range(0.74, 0.84), tf = rng.range(0.82, 0.9), zig = rng() < 0.7, m = rng.int(3, 6);
-    function fr(s) { return [[V[0] + (B.x - 2 - V[0]) * s, V[1] + (B.y - 2 - V[1]) * s], [V[0] + (B.x + B.w + 2 - V[0]) * s, V[1] + (B.y - 2 - V[1]) * s], [V[0] + (B.x + B.w + 2 - V[0]) * s, V[1] + (B.y + B.h + 2 - V[1]) * s], [V[0] + (B.x - 2 - V[0]) * s, V[1] + (B.y + B.h + 2 - V[1]) * s]]; }
-    var Ta = C.pick([]), Tb = C.pick([Ta]), W = [C.pick([Ta, Tb]), null, null, null]; W[1] = C.pick([W[0], Ta]); W[2] = C.pick([W[0], W[1], Tb]); W[3] = C.pick([W[1], W[2], Ta]);
+    // full-bleed: the outermost level is cropped by the canvas; the second level's
+    // tread boundary lands just inside every edge
+    var s2 = tf * q, dx2 = B.w * rng.range(0.004, 0.016), dy2 = B.h * rng.range(0.004, 0.016);
+    var EX0 = V[0] + (B.x + dx2 - V[0]) / s2, EX1 = V[0] + (B.x + B.w - dx2 - V[0]) / s2;
+    var EY0 = V[1] + (B.y + dy2 - V[1]) / s2, EY1 = V[1] + (B.y + B.h - dy2 - V[1]) / s2;
+    function fr(s) { return [[V[0] + (EX0 - V[0]) * s, V[1] + (EY0 - V[1]) * s], [V[0] + (EX1 - V[0]) * s, V[1] + (EY0 - V[1]) * s], [V[0] + (EX1 - V[0]) * s, V[1] + (EY1 - V[1]) * s], [V[0] + (EX0 - V[0]) * s, V[1] + (EY1 - V[1]) * s]]; }
+    var Ta = C.pick([]), Tb = C.pick([Ta]), W = [C.pick([Ta, Tb]), null, null, null]; W[1] = C.pick([W[0], Ta, Tb]); W[2] = C.pick([W[0], W[1], Ta, Tb]); W[3] = C.pick([W[1], W[2], Ta, Tb]);
     var s = 1, flights = 0;
     for (i = 0; i < N; i++) {
       var o = fr(s), tread = i % 2 ? Tb : Ta; g.poly(o, tread);
@@ -520,7 +589,7 @@
     var xc = B.x + B.w * rng.range(0.38, 0.62), VL = [B.x - B.w * rng.range(0.4, 1.1), yh], VR = [B.x + B.w + B.w * rng.range(0.4, 1.1), yh];
     var yTop = B.y + B.h * (low ? rng.range(0.06, 0.2) : rng.range(0.34, 0.5)), yBot = low ? B.y + B.h + 4 : B.y + B.h * rng.range(1.15, 1.4);
     var WL = C.pick([sky]), WR = C.pick([sky, WL]), FL = C.pick([WL, sky]), FR = C.pick([WR, sky, FL]), So = C.pick([FL, FR, WL]), Mu = C.pick([WL, WR]);
-    g.rect(B.x, B.y, B.w, B.h, sky);
+    field(g, C, rng, B, sky, [WL, WR, FL, FR, So, Mu]);
     if (C.inks.length >= 3) g.disc(B.x + B.w * (rng() < 0.5 ? 0.2 : 0.8), B.y + B.h * (low ? 0.12 : 0.1), Math.min(B.w, B.h) * rng.range(0.07, 0.12), C.pick([sky, WL, WR]));
     function at(V, y, x) { return y + (V[1] - y) * (x - xc) / (V[0] - xc); }
     var xl = B.x - 4, xr = B.x + B.w + 4;
@@ -550,7 +619,7 @@
     var sky = g.bg, k = B.w / B.h > 1.5 ? 2 : 1, cw = B.w / k, tot = 0, t, i;
     var T = C.pick([sky]), L = C.pick([sky, T]), R = C.pick([sky, T, L]), T2 = C.pick([T, L, R]), L2 = C.pick([L, T2]), R2 = C.pick([R, T2, L2]);
     var faceMode = pickA(rng, ['Flat Faces', 'Checker Cubes', 'Inset Tiles']), floor = rng() < 0.5, In = C.pick([T, L, R]);
-    g.rect(B.x, B.y, B.w, B.h, sky);
+    field(g, C, rng, B, sky, [T, L, R, T2, L2, R2]);
     var N = rng.int(3, 5);
     for (t = 0; t < k; t++) {
       var Nn = t ? Math.max(3, N - 1) : N, occ = {}, list = [], c0 = Math.floor(Nn / 2), target = Math.round(Nn * Nn * Nn * rng.range(0.3, 0.48));
@@ -667,18 +736,18 @@
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = C.G; ctx.fillRect(0, 0, W, H);
-      var g = Prim(ctx), m = Math.round(S * rng.range(0.06, 0.075));
-            var Bx = { x: m, y: m, w: W - 2 * m, h: H - 2 * m };
+      var g = Prim(ctx);
+            var Bx = { x: 0, y: 0, w: W, h: H }; // full-bleed: the panel IS the canvas (18 Dec 2026 retrofit)
       // channel / sky colour: the ground, or (for open compositions with enough inks) a mid ink plate
       g.bg = SKY_FAMS[fam.id] && C.inks.length >= 3 && rng() < 0.45 ? C.pick([C.G]) : C.G;
       ctx.save(); ctx.beginPath(); ctx.rect(Bx.x, Bx.y, Bx.w, Bx.h); ctx.clip();
       var structure = IMPL[fam.id](g, C, rng, Bx, S);
       ctx.restore();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      // printer's colour key: every ink as a tiny disc in the bottom margin, plus a hairline rule
-      var inks = C.inks.slice().sort(function (a, b) { return a.l - b.l; });
+      // printer's colour key: every ink as a tiny disc overlaid bottom-right, plus a hairline rule
+      var inks = C.cols.slice().sort(function (a, b) { return a.l - b.l; }); // every palette colour incl. ground (no margin shows it now)
       var kr = Math.max(1.6, S * 0.0075), step = kr * 2.9;
-      var ky = H - m * 0.5, kx = W - m - kr;
+      var ky = H - kr - S * 0.02, kx = W - S * 0.02 - kr;
       for (var i = inks.length - 1; i >= 0; i--) { g.disc(kx, ky, kr, inks[i].hex); kx -= step; }
       g.rect(kx - step * 0.3 - S * 0.04, ky - Math.max(0.5, S * 0.0009), S * 0.04, Math.max(1, S * 0.0018), C.K);
       ctx.restore();

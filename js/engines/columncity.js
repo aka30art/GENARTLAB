@@ -3,8 +3,12 @@
 // tops at varied heights, thin verticals down, occasional red/yellow
 // accent diamonds, dark ground, dense vertical field).
 //
-// Concept: a full isometric city, not a single row. Columns sit on a
-// jittered 2D grid in back-to-front rows; each column is a real 3D box —
+// Concept: a full isometric city, not a single row, edge-to-edge: a
+// distant skyline district of muted silhouette towers (diamond tops,
+// cropped by the top and side edges) stands behind the main field,
+// so the city continues past the frame on every side. Columns sit on
+// a jittered 2D grid in back-to-front rows; each column is a real
+// 3D box —
 // a filled diamond top, thin vertical edges dropping to a per-row ground
 // line, and on half the columns a centre edge from the diamond's bottom
 // vertex. Column heights come from a smooth low-frequency field, so
@@ -45,12 +49,15 @@
 // W, rows from H, one shared cell size from the short edge), heights
 // are fractions of frame height, diamond tops are 2:1 isometric
 // (ry = rx * 0.5) in cell space, so landscape and portrait both fill
-// the frame with no stretching or cropping; no circles are used. Draw
-// ops are count-bounded (grid capped at 17 x 12 columns + 55 pins).
+// the whole canvas with no stretching; the distant skyline, the
+// tallest columns and the antenna pins are cropped by the canvas
+// edges. No circles are used. Draw ops are count-bounded (grid
+// capped at 17 x 12 columns + 55 pins + one skyline tower per
+// ~7% of the short edge across the width).
 //
 // Traits (exactly 4, real): Pattern (family), Palette, Columns
-// (box columns actually drawn), Height % (mean column height as % of
-// frame height).
+// (main box columns + distant skyline towers actually drawn),
+// Height % (mean column height as % of frame height, both layers).
 // Seeded rng only; no DOM, offscreen canvas, ImageData or gradients.
 (function () {
   'use strict';
@@ -102,6 +109,14 @@
   function satOf(hex) {
     var c = rgbOf(hex);
     return Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]);
+  }
+  function mixHex(a, b, t) {
+    var A = rgbOf(a), B = rgbOf(b), out = '#';
+    for (var i = 0; i < 3; i++) {
+      var v = Math.round(A[i] + (B[i] - A[i]) * t);
+      out += (v < 16 ? '0' : '') + v.toString(16);
+    }
+    return out;
   }
   function buildRoles(cols) {
     var sorted = cols.slice().sort(function (a, b) { return lumOf(a) - lumOf(b); });
@@ -248,6 +263,54 @@
       var accentCol = [];
       for (var ar = 0; ar < rows; ar++) accentCol.push(sh && fp.shape === 'colonnade' ? Math.floor(rng() * cols) : -1);
 
+      /* ---- distant skyline district: muted silhouette towers with
+         diamond tops behind the main field, cropped by the top and
+         side edges so the city continues past the frame. Heights
+         follow the same smooth field (districts), with every third
+         tower guaranteed tall enough to exit the top; half-towers
+         sit on both side edges. ---- */
+      var bgSeed = rng();
+      function bgHash(i, salt) {
+        var v = Math.sin((i + 1) * 127.1 + salt * 311.7 + bgSeed * 74.7) * 43758.5453;
+        return v - Math.floor(v);
+      }
+      var bgTone = mixHex(P.ground, P.line, 0.22);
+      var bgSpacing = S * 0.07;
+      var bgCount = Math.max(2, Math.ceil(W / bgSpacing) + 1);
+      var bgStep = W / (bgCount - 1);
+      var bgTallPhase = Math.floor(bgSeed * 3);
+      for (var bi = 0; bi < bgCount; bi++) {
+        var bcx = bi * bgStep;
+        var bw2 = S * (0.030 + bgHash(bi, 1) * 0.016);
+        var brx = bw2 / 2, bry = brx * 0.5;
+        var bTop = H * (0.34 - 0.62 * fieldAt(bi / (bgCount - 1), 0.1)
+                        + (bgHash(bi, 2) - 0.5) * 0.09);
+        if ((bi + bgTallPhase) % 3 === 1)
+          bTop = Math.min(bTop, -H * (0.05 + bgHash(bi, 3) * 0.12));
+        ctx.beginPath();
+        ctx.moveTo(bcx, bTop - bry);
+        ctx.lineTo(bcx + brx, bTop);
+        ctx.lineTo(bcx + brx, H + 2);
+        ctx.lineTo(bcx - brx, H + 2);
+        ctx.lineTo(bcx - brx, bTop);
+        ctx.closePath();
+        ctx.fillStyle = bgTone;
+        ctx.fill();
+        ctx.globalAlpha = 0.5;
+        ctx.lineWidth = thin;
+        ctx.strokeStyle = P.line;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        /* sparse accent diamond on a visible distant top */
+        if (bTop > H * 0.04 && bgHash(bi, 4) < 0.22) {
+          diamondPath(ctx, bcx, bTop, brx * 0.42, bry * 0.42);
+          ctx.fillStyle = P.accents[Math.floor(bgHash(bi, 5) * 3) % 3];
+          ctx.fill();
+        }
+        colCount++;
+        heightSum += Math.min(1.15, (H - bTop) / H);
+      }
+
       /* Setback Towers: an art-deco wedding cake — 2-4 stacked tiers,
          each a narrower box standing on the flat diamond roof of the
          one below; lower roofs are open outlines, the crown is solid */
@@ -323,7 +386,7 @@
             cx = (c + 0.5) * cellW + (cx - (c + 0.5) * cellW) * fp.jit * 2;
             topY = baseY - hFrac * H * 0.88 + (topY - (baseY - hFrac * H * 0.88)) * (fp.jit * 2);
           }
-          if (topY < S * 0.02) topY = S * 0.02;
+          /* topY may go negative: the tallest columns exit the top edge */
           var rx = S * (0.014 + rng() * 0.030) * rowScale;
           if (rng() < 0.15) rx *= 0.45; /* small top on a thin column */
           if (isTower) rx *= 1.45;
@@ -397,13 +460,13 @@
       for (var p = 0; p < fp.pins; p++) {
         var px = rng() * W;
         var pTop = H * (0.03 + rng() * 0.55);
-        var pBase = H * (0.90 + rng() * 0.10);
+        var pBase = H * (0.98 + rng() * 0.08); /* pins exit the bottom edge */
         var pr = S * (0.008 + rng() * 0.012);
         ctx.lineWidth = thin;
         ctx.strokeStyle = rng() < 0.08 ? bag.next() : P.line;
         if (rng() < 0.5) {
           /* line runs the full height, diamond partway down */
-          vline(ctx, px, H * 0.02, pBase);
+          vline(ctx, px, -H * 0.02, pBase); /* full-height pins exit the top */
           var dy = pTop + (pBase - pTop) * rng();
           diamondPath(ctx, px, dy, pr, pr * 0.5);
           ctx.fillStyle = rng() < 0.35 ? bag.next() : P.line;

@@ -5,18 +5,20 @@
 // Bauhaus Eye, Rhythm, 099, Serpent, Arial, Pixel Life, Perspektiva,
 // Woodland, Trees). Principles and visual language only; nothing copied.
 //
-// Concept: the framed flat-colour screenprint. Every form is exact geometry
-// drawn as crisp vector fills on Canvas 2D: pills and capsules with true
-// circular end-caps, discs in exact tangency, external-tangent hulls (cast
-// shadow wedges, extruded cylinders), concave fillet bridges (fillet circle
-// externally tangent to both discs), quarter-circle spandrels and
-// rounded-corner monoliths separated by uniform hairline channels. The
-// composition is a monumental panel (~80-86% of the short edge) inset in a
-// poster margin of the ground colour, snapped to an integer pixel module
-// grid so tiles lock seamlessly. A printer's registration key of tiny
-// discs (every ink of the palette) sits in the bottom margin, then a fine
-// mono print grain (+/-2 levels) is applied, so every palette colour stays
-// present in the pixels.
+// Concept: the flat-colour screenprint, edge-to-edge. Every form is exact
+// geometry drawn as crisp vector fills on Canvas 2D: pills and capsules
+// with true circular end-caps, discs in exact tangency, external-tangent
+// hulls (cast shadow wedges, extruded cylinders), concave fillet bridges
+// (fillet circle externally tangent to both discs), quarter-circle
+// spandrels and rounded-corner monoliths separated by uniform hairline
+// channels. The composition fills the whole canvas: the integer module
+// grid is sized from the short edge and overscans the long axis, so
+// tiles lock seamlessly and are cropped by the canvas edge; panel
+// families use the full canvas as their panel, with forms (stripe bars,
+// rings, towers, suns, plaza tiles) bleeding off the edges. A printer's
+// registration key of tiny discs (every ink of the palette) sits in a
+// small ground pill overlaid bottom-right, then a fine mono print grain
+// (+/-2 levels) is applied, so every palette colour stays present.
 //
 // Families (12; forcePattern ids in brackets):
 //   Capsule Totem [capsule-totem]     Circular Lock [circular-lock]
@@ -26,7 +28,7 @@
 //   Aperture Targets [aperture-targets] Diagonal Weave [diagonal-weave]
 //   Ziggurat Steps [ziggurat-steps]   Rainbow Arches [rainbow-arches]
 //   (families 9-12 added 13 Dec 2026 for the 12-family minimum)
-// Traits (exactly 4): Family, Palette, Ground (Paper Plate / Obsidian),
+// Traits (exactly 4): Family, Palette, Ground (Paper / Obsidian),
 // Structure (real seeded parameters, e.g. "3×2 Grid · Tight").
 (function () {
   'use strict';
@@ -181,13 +183,17 @@
     return g;
   }
 
-  /* ---------- layout: poster margin + integer module grid ---------- */
-  // n = module count on the short axis; returns snapped panel + grid lines
+  /* ---------- layout: full-bleed integer module grid ---------- */
+  // n = module count on the short axis; the module size comes from the
+  // short edge and the grid overscans the long axis, centred, so edge
+  // tiles are cropped by the canvas (no poster margin). The mFrac
+  // argument is retained at call sites for rng-order stability and
+  // no longer insets anything.
   function grid(W, H, S, mFrac, n) {
-    var m = S * mFrac, w = W - 2 * m, h = H - 2 * m, land = w >= h;
-    var rows, cols;
-    if (land) { rows = n; cols = Math.max(1, Math.round(w / (h / n))); } else { cols = n; rows = Math.max(1, Math.round(h / (w / n))); }
-    var u = Math.min(w / cols, h / rows), gw = u * cols, gh = u * rows;
+    var u = S / n;
+    var cols = Math.max(1, Math.ceil(W / u - 1e-9));
+    var rows = Math.max(1, Math.ceil(H / u - 1e-9));
+    var gw = u * cols, gh = u * rows;
     var x0 = Math.round((W - gw) / 2), y0 = Math.round((H - gh) / 2);
     var xs = [], ys = [], i;
     for (i = 0; i <= cols; i++) xs.push(Math.round(x0 + i * u));
@@ -195,8 +201,8 @@
     return { cols: cols, rows: rows, u: u, xs: xs, ys: ys, x: xs[0], y: ys[0], w: xs[cols] - xs[0], h: ys[rows] - ys[0] };
   }
   function panel(W, H, S, mFrac) {
-    var m = Math.round(S * mFrac);
-    return { x: m, y: m, w: W - 2 * m, h: H - 2 * m };
+    /* the panel is the whole canvas, edge-to-edge */
+    return { x: 0, y: 0, w: W, h: H };
   }
 
   /* ================= families ================= */
@@ -299,14 +305,16 @@
     }
     var map = function (p) { return land ? [B.x + p[0], B.y + p[1]] : [B.x + p[1], B.y + p[0]]; };
     var pc = centres.map(map);
-    // 3-stripe Bauhaus colour-bar ribbon entering from an edge into the housing
-    var stripe = rng() < 0.7, sc = [];
-    if (stripe) {
-      var tgt = pc[rng.int(0, pc.length - 1)], sw = R * 0.2, fromStart = rng() < 0.5;
+    // 3-stripe Bauhaus colour-bar ribbon running through the housing
+    // and out of both opposite edges (the lock is mounted on the bar)
+    var stripe = true, sc = [];
+    {
+      var tgt = pc[rng.int(0, pc.length - 1)], sw = R * 0.24;
+      rng(); /* keep the old fromStart draw for rng-order stability */
       for (i = 0; i < 3; i++) sc.push(C.pick(sc.concat([bg, Kc])));
       for (i = 0; i < 3; i++) {
-        if (land) { var sx = tgt[0] - 1.5 * sw + i * sw; g.rect(sx, fromStart ? B.y - 2 : tgt[1], sw + 0.5, fromStart ? tgt[1] - B.y + 2 : B.y + B.h - tgt[1] + 2, sc[i]); }
-        else { var sy = tgt[1] - 1.5 * sw + i * sw; g.rect(fromStart ? B.x - 2 : tgt[0], sy, fromStart ? tgt[0] - B.x + 2 : B.x + B.w - tgt[0] + 2, sw + 0.5, sc[i]); }
+        if (land) { var sx = tgt[0] - 1.5 * sw + i * sw; g.rect(sx, B.y - 2, sw + 0.5, B.h + 4, sc[i]); }
+        else { var sy = tgt[1] - 1.5 * sw + i * sw; g.rect(B.x - 2, sy, B.w + 4, sw + 0.5, sc[i]); }
       }
     }
     // housing: lobes + fillet bridges + spine capsule
@@ -353,9 +361,20 @@
     var bg = C.pick([C.G]), bg2 = C.pick([bg]);
     g.rect(G.x, G.y, G.w, G.h, bg);
     g.clip(G.x, G.y, G.w, G.h);
-    // diagonal colour block behind the chain
-    if (rng() < 0.5) g.tri([G.x, G.y + G.h, G.x + G.w, G.y + G.h, G.x + G.w, G.y + G.h * rng.range(0, 0.4)], bg2);
-    else g.half(G.x + G.w / 2, G.y + G.h, Math.min(G.w, G.h * 2) * 0.48, Math.PI, bg2);
+    // bold diagonal colour band behind the chain, corner to corner:
+    // it crosses every canvas edge in a wide segment, so the ground
+    // itself bleeds (the chain alone never reaches the edges)
+    {
+      var bandDir = rng() < 0.5 ? 1 : -1;
+      rng.range(0, 0.4); /* keep the old ground-block draw */
+      var bcx = W / 2, bcy = H / 2;
+      var bang = Math.atan2(H, W) * bandDir;
+      var bwid = S * rng.range(0.34, 0.46), blen = Math.hypot(W, H) + bwid;
+      g.ctx.save();
+      g.ctx.translate(bcx, bcy); g.ctx.rotate(bang);
+      g.rect(-blen / 2, -bwid / 2, blen, bwid, bg2);
+      g.ctx.restore();
+    }
     var u = G.u, cx = function (c) { return (G.xs[c] + G.xs[c + 1]) / 2; }, cy = function (r) { return (G.ys[r] + G.ys[r + 1]) / 2; };
     var path = [], land = G.cols >= G.rows, i, r, c;
     if (variant === 'snake') {
@@ -424,10 +443,14 @@
     g.rect(B.x, B.y, B.w, B.h, bg);
     g.clip(B.x, B.y, B.w, B.h);
     if (land) g.rect(B.x + B.w / 2, B.y, B.w / 2, B.h, bg2); else g.rect(B.x, B.y + B.h / 2, B.w, B.h / 2, bg2);
-    var ctx = g.ctx, R = Math.min(Sh * 0.33, L * 0.2), lw = R * 0.5, n = L / Sh > 1.5 ? 3 : 2, cols = [];
+    var ctx = g.ctx, R = Sh * 0.34, lw = R * 0.44, n = L / Sh > 1.5 ? 3 : 2, cols = [];
     var cs = [], i;
-    var step = Math.min(R * 1.55, (L - 2 * R - lw - Sh * 0.1) / Math.max(1, n - 1));
-    for (i = 0; i < n; i++) { var a = (L - step * (n - 1)) / 2 + i * step, b = Sh / 2 + (i % 2 ? 1 : -1) * Sh * 0.06; cs.push(land ? [B.x + a, B.y + b] : [B.x + b, B.y + a]); }
+    /* monumental rings: outer extent (R + lw/2 = 0.415 Sh) plus the
+       alternating centre offset (0.10 Sh) crops every ring system
+       past the short edges, and the step crops the end rings past
+       the long edges — the interlock continues off-canvas */
+    var step = R * 1.42;
+    for (i = 0; i < n; i++) { var a = (L - step * (n - 1)) / 2 + i * step, b = Sh / 2 + (i % 2 ? 1 : -1) * Sh * 0.10; cs.push(land ? [B.x + a, B.y + b] : [B.x + b, B.y + a]); }
     for (i = 0; i < n; i++) cols.push(C.pick(cols.concat([bg, bg2])));
     // rings alternate: U-ring (open toward the panel edge) / O-ring; interlocked by re-drawing the first ring over the second at one crossing
     function ring(k) {
@@ -547,7 +570,7 @@
       var r = q[0], c = q[1], x = G.xs[c], y = G.ys[r], w = G.xs[c + 1] - x, h = G.ys[r + 1] - y, u = Math.min(w, h);
       if (checker && (r + c) % 2) g.rect(x, y, w, h, bg2);
       var cx = x + w / 2, cy = y + h / 2, dx = fx - cx, dy = fy - cy, dd = Math.hypot(dx, dy) || 1;
-      var pull = (0.35 + 0.65 * Math.min(1, dd / (maxD * 0.45))) * u * 0.32 / L, ux = dx / dd * pull, uy = dy / dd * pull, rr = u * 0.45;
+      var pull = (0.35 + 0.65 * Math.min(1, dd / (maxD * 0.45))) * u * 0.32 / L, ux = dx / dd * pull, uy = dy / dd * pull, rr = u * 0.5; /* tangent discs: caps meet every tile edge, incl. the canvas edge */
       var px = cx, py = cy;
       for (var k = 0; k < L; k++) {
         var rk = rr * (1 - k * 0.7 / L), nx = px + ux, ny = py + uy, col = k === L - 1 ? core : ramp[k];
@@ -635,9 +658,15 @@
     g.clip(B.x, B.y, B.w, B.h);
     var hz = B.y + B.h * rng.range(0.5, 0.6), mn = Math.min(B.w, B.h), sr = mn * rng.range(0.27, 0.34);
     var sx = B.x + B.w * rng.range(0.3, 0.7), sy = hz - sr * rng.range(0.15, 0.55);
-    // counterweight block (tower) behind the sun
+    // counterweight totem tower behind the sun, cropped by the top
+    // edge (a slab continuing off-canvas) with a disc window and
+    // band stripes, so the sky itself carries a form to the edge
     var cwLeft = sx > B.x + B.w / 2, cwW = B.w * rng.range(0.12, 0.18), cwx = cwLeft ? B.x + B.w * 0.08 : B.x + B.w * 0.92 - cwW, cwc = C.pick([sky, sun]);
-    g.rrect(cwx, hz - B.h * rng.range(0.3, 0.42), cwW, B.h, [cwW / 2, cwW / 2, 0, 0], cwc);
+    rng.range(0.3, 0.42); /* keep the old tower-height draw */
+    g.rect(cwx, B.y - 2, cwW, hz - B.y + 4, cwc);
+    g.disc(cwx + cwW / 2, B.y + B.h * 0.16, cwW * 0.3, C.pick([cwc, sky]));
+    g.rect(cwx, B.y + B.h * 0.30, cwW, Math.max(2, S * 0.014), C.pick([cwc]));
+    g.rect(cwx, B.y + B.h * 0.36, cwW, Math.max(2, S * 0.014), C.pick([cwc]));
     g.disc(sx, sy, sr, sun);
     if (rng() < 0.55) g.disc(sx, sy, sr * 0.38, C.pick([sun]));
     // diagonal mountain / prism wedge
@@ -737,9 +766,10 @@
     g.rect(B.x, B.y, B.w, B.h, sky);
     g.clip(B.x, B.y, B.w, B.h);
     var base = B.y + B.h * rng.range(0.8, 0.86), nz = land ? (B.w / B.h > 1.5 ? 3 : rng.int(2, 3)) : rng.int(1, 2);
-    var sun = C.pick([sky, floorC]), sr = Math.min(B.w, B.h) * rng.range(0.13, 0.19), sx = B.x + B.w * rng.range(0.2, 0.8), sy = B.y + B.h * rng.range(0.16, 0.3);
+    var sun = C.pick([sky, floorC]), sr = Math.min(B.w, B.h) * rng.range(0.13, 0.19), sx = B.x + B.w * rng.range(0.2, 0.8), sy = sr * 0.55; /* sun cropped by the top edge */
+    rng.range(0.16, 0.3); /* keep the old sun-height draw */
     g.disc(sx, sy, sr, sun);
-    if (rng() < 0.6) { var rc = C.pick([sun, sky]), nr = rng.int(3, 4); for (var q = 1; q <= nr; q++) g.rect(sx - sr * 1.4, sy + sr * (q / (nr + 1) * 2 - 1) - sr * 0.06, sr * 2.8, sr * 0.12, sky); g.disc(sx, sy, sr * 0.34, rc); }
+    if (rng() < 0.6) { var rc = C.pick([sun, sky]), nr = rng.int(3, 4); for (var q = 1; q <= nr; q++) { var stripeY = sy + sr * (q / (nr + 1) * 2 - 1) - sr * 0.06; if (stripeY > S * 0.035) g.rect(sx - sr * 1.4, stripeY, sr * 2.8, sr * 0.12, sky); } g.disc(sx, sy, sr * 0.34, rc); } /* stripes never erase the sun segment cropped by the top edge */
     g.rect(B.x, base, B.w, B.h, floorC);
     var order = [], i;
     for (i = 0; i < nz; i++) order.push(i);
@@ -766,9 +796,16 @@
       g.rect(z.cx - spW / 2, base - z.h, spW, z.h, stairC);
       for (var t = 0; t < nt; t += 2) g.rect(z.cx - spW / 2, base - z.h + t * z.h / nt, spW, z.h / nt * 0.5, C.pick([stairC]));
     });
-    // floor coursing lines
+    // paved plaza in front of the ziggurats: tile columns with
+    // alternating inks running to the bottom edge, coursing lines
+    // across them (the floor field bleeds, it is not a flat strip)
     var fl = rng.int(2, 3);
-    for (i = 1; i <= fl; i++) g.rect(B.x, base + (B.y + B.h - base) * i / (fl + 1), B.w, Math.max(1, S * 0.004), C.pick([floorC]));
+    var plazaCols = Math.max(4, Math.round(B.w / (S * 0.14)));
+    var plazaA = C.pick([floorC, sky]), plazaB = C.pick([floorC, plazaA, sky]); /* plaza inks contrast the sky too, so side edges read */
+    for (i = 0; i < plazaCols; i++) {
+      if (i % 2 === 0) g.rect(B.x + B.w * i / plazaCols, base, B.w / plazaCols + 1, B.y + B.h - base + 2, plazaA);
+    }
+    for (i = 1; i <= fl; i++) g.rect(B.x, base + (B.y + B.h - base) * i / (fl + 1), B.w, Math.max(1, S * 0.004), plazaB);
     g.unclip();
     return nz + (nz > 1 ? ' Ziggurats' : ' Ziggurat') + ' · ' + totalSteps + ' Steps';
   }
@@ -881,12 +918,17 @@
       ctx.fillStyle = C.G; ctx.fillRect(0, 0, W, H);
       var g = P(ctx);
       var structure = IMPL[fam.id](g, C, rng, W, H, S);
-      // printer's registration key: every ink, tiny discs in the bottom margin, right-aligned
+      // printer's registration key: every ink as a tiny disc in a
+      // small ground pill overlaid bottom-right (no bottom margin
+      // any more — the artwork bleeds to the edge under it)
       var inks = C.inks.slice().sort(function (a, b) { return a.l - b.l; });
-      var kr = Math.max(1.6, S * 0.0075), step = kr * 2.9, km = Math.round(S * 0.07);
-      var ky = H - km * 0.5, kx = W - km - kr;
+      var kr = Math.max(1.6, S * 0.0075), step = kr * 2.9;
+      var keyW = step * inks.length + S * 0.055, keyH = kr * 3.4;
+      var keyX = W - S * 0.018 - keyW, keyY = H - S * 0.018 - keyH;
+      g.capsule(keyX, keyY, keyW, keyH, C.G);
+      var ky = keyY + keyH / 2, kx = keyX + keyW - kr * 1.9;
       for (var i = inks.length - 1; i >= 0; i--) { g.disc(kx, ky, kr, inks[i].hex); kx -= step; }
-      g.rect(kx - step * 0.3 - S * 0.04, ky - Math.max(0.5, S * 0.0009), S * 0.04, Math.max(1, S * 0.0018), C.K);
+      g.rect(kx - step * 0.3 - S * 0.03, ky - Math.max(0.5, S * 0.0009), S * 0.03, Math.max(1, S * 0.0018), C.K);
       ctx.restore();
       grain(ctx, W, H, Math.floor(rng() * 256), Math.floor(rng() * 256));
       return {
@@ -894,7 +936,7 @@
         traitList: [
           { name: 'Family', value: fam.name },
           { name: 'Palette', value: paletteName },
-          { name: 'Ground', value: ground === 'paper' ? 'Paper Plate' : 'Obsidian' },
+          { name: 'Ground', value: ground === 'paper' ? 'Paper' : 'Obsidian' },
           { name: 'Structure', value: structure }
         ]
       };

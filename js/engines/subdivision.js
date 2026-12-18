@@ -1,7 +1,10 @@
 // SUBDIVISION — original recursive-partition generative engine for
 // GENARTLAB (designed in-house 6 Dec 2026).
 //
-// Concept: a frame is partitioned into sections; each section holds a
+// Concept: the whole canvas is partitioned into sections (the field
+// overscans past all four edges, so sections, cells and blocks are
+// cropped by the frame edge-to-edge, never inset in a margin); each
+// section holds a
 // grid of cells; one seeded sub-partition motif is repeated in every
 // cell of a section, and each motif rectangle is drawn as a flat tile
 // or a raised oblique block (top face plus front and side faces shaded
@@ -43,16 +46,20 @@
 // Lead (one lead colour dominates, the rest cycle through), Scatter
 // (colours drawn from a shuffled bag), Mono (one colour per section
 // with a cycling accent rectangle). Every strategy is constructed so
-// all five palette colours appear substantially in every render:
-// Cluster motifs hold 5–7 rectangles coloured round the palette, Lead
-// cycles the four non-lead colours, Scatter's bag holds every colour,
-// Mono cycles its accent through the other four colours across cells
-// and its section colour round the palette, and Tower colours by
-// height level across at least five levels.
+// all five palette colours appear substantially in every render: the
+// ground colour is the gutter/void field, and blocks use the other
+// four colours — Cluster motifs hold 5-7 rectangles coloured round
+// the inks, Lead cycles the three non-lead inks, Scatter's bag holds
+// every ink, Mono cycles its accent through the other inks across
+// cells and its section colour round the inks, and Tower colours by
+// height level across at least five levels. (Blocks never take the
+// ground colour: a ground-coloured block would vanish into the
+// gutters, and at a cropped edge could leave a blank band.)
 //
 // Palette roles (no hardcoded colours): the ground/gutter colour is
-// the lightest or darkest palette colour (seeded); block faces use the
-// full palette under the colouring strategy; face shading mixes the
+// the lightest or darkest palette colour (seeded); block faces use
+// the remaining colours under the colouring strategy; face shading
+// mixes the
 // block colour towards the darkest colour on the front face and
 // towards the lightest or darkest on the side face depending on the
 // seeded light direction; the occasional frame is drawn in the colour
@@ -61,8 +68,9 @@
 // Aspect handling: the partition adapts to the frame — splits favour
 // the longer axis, cell grids follow each section's own aspect, block
 // offsets scale from the short edge, and the Tower footprint grows
-// along the longer axis. Nothing is stretched or cropped; the field
-// fills the frame at every ratio.
+// along the longer axis. Nothing is stretched; the field overscans
+// every edge by 7.5% of the short edge and is cropped by the canvas,
+// so the partition fills the whole canvas at every ratio.
 //
 // Traits (exactly 4, real): Layout (family), Palette, Depth (the
 // actual section count drawn, or height levels for Tower), Scene
@@ -154,8 +162,10 @@
       var lightFromLeft = rng() < 0.5;
       var framed = rng() < 0.45;
 
-      /* seeded shuffle of the palette for strategy assignments */
-      var shuffled = palette.slice();
+      /* seeded shuffle of the block inks for strategy assignments:
+         every palette colour except the ground (see header) */
+      var shuffled = palette.filter(function (c) { return c !== ground; });
+      if (shuffled.length < 2) shuffled = palette.slice();
       for (var si = shuffled.length - 1; si > 0; si--) {
         var sj = Math.floor(rng() * (si + 1));
         var tmp = shuffled[si]; shuffled[si] = shuffled[sj]; shuffled[sj] = tmp;
@@ -211,8 +221,9 @@
         }
         var depth = heightFrac * cellShort;
         var dx = (lightFromLeft ? 1 : -1) * depth * 0.55;
-        dx = clamp(dx, 2 - x, W - 2 - (x + w));
-        var dy = -Math.min(depth, Math.max(0, y - 2));
+        /* no clamping to the canvas: relief faces bleed off the edge
+           with the rest of the field and are cropped by the canvas */
+        var dy = -depth;
         var tx = x + dx, ty = y + dy;
         /* front face (below the top face), shaded towards ink */
         poly([[x, y + h], [x + w, y + h], [tx + w, ty + h], [tx, ty + h]],
@@ -288,11 +299,13 @@
         return sectionMain;
       }
 
-      /* ---------- ground and optional frame ---------- */
+      /* ---------- ground and the bleeding field ---------- */
       rect(0, 0, W, H, ground);
-      var margin = framed ? S * 0.052 : S * 0.018;
-      var fieldX = margin, fieldY = margin;
-      var fieldW = W - margin * 2, fieldH = H - margin * 2;
+      /* the partition overscans every edge and is cropped by the
+         canvas: sections and cells run off the frame, no margin */
+      var over = S * 0.075;
+      var fieldX = -over, fieldY = -over;
+      var fieldW = W + over * 2, fieldH = H + over * 2;
 
       var depthValue;
 
@@ -320,11 +333,11 @@
           var t = maxDist === 0 ? 0 : d / maxDist;
           return clamp(levels - Math.round(t * (levels - 1)), 1, levels);
         }
-        /* reserve headroom so the peak column never leaves the frame */
-        var stepH = Math.min(cellShort * 0.38, /* polish: slightly more step height/headroom */
-                             fieldH * 0.30 / Math.max(1, levels - 1));
-        var headroom = (levels - 1) * stepH;
-        var cellH = (fieldH - headroom) / baseRows;
+        /* no reserved headroom: the stepped mass bleeds off every
+           edge — back-row tops exit the top, the front row exits
+           the bottom, side columns are cropped by the canvas */
+        var stepH = cellShort * 0.32;
+        var cellH = fieldH / baseRows;
         var gutter = cellShort * 0.07;
         /* back-to-front so nearer columns overlap farther ones */
         for (r = 0; r < baseRows; r++) {
@@ -332,11 +345,11 @@
             var lvl = levelAt(c, r);
             var col = shuffled[(lvl - 1 + levelOffset) % shuffled.length];
             var bx = fieldX + c * cellW + gutter / 2;
-            var by = fieldY + headroom + r * cellH + gutter / 2;
+            var by = fieldY + r * cellH + gutter / 2;
             var bw = cellW - gutter, bh = cellH - gutter;
             var rise = (lvl - 1) * stepH;
             var shiftX = (lightFromLeft ? 1 : -1) * rise * 0.32;
-            var topX = clamp(bx + shiftX, 2, W - 2 - bw), topY = by - rise;
+            var topX = bx + shiftX, topY = by - rise; /* may bleed off-edge */
             if (lvl > 1) {
               /* front face of the column, shaded towards ink */
               poly([[bx, by + bh], [bx + bw, by + bh],
@@ -611,17 +624,16 @@
         depthValue = nSec + (nSec === 1 ? ' section' : ' sections');
       }
 
-      /* occasional drawn frame over the field edge */
+      /* occasional drawn frame: an inset double rule over the
+         bleeding partition (the field runs under it to every edge) */
       if (framed) {
         ctx.strokeStyle = frameColour;
         ctx.globalAlpha = 0.85;
         ctx.lineWidth = Math.max(1.5, S * 0.004);
-        ctx.strokeRect(margin * 0.55, margin * 0.55,
-                       W - margin * 1.1, H - margin * 1.1);
+        ctx.strokeRect(S * 0.032, S * 0.032, W - S * 0.064, H - S * 0.064);
         ctx.globalAlpha = 0.4;
         ctx.lineWidth = Math.max(1, S * 0.0018);
-        ctx.strokeRect(margin * 0.78, margin * 0.78,
-                       W - margin * 1.56, H - margin * 1.56);
+        ctx.strokeRect(S * 0.048, S * 0.048, W - S * 0.096, H - S * 0.096);
         ctx.globalAlpha = 1;
       }
 

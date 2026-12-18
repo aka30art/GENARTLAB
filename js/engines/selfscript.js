@@ -20,8 +20,13 @@
 //     a hairline divider.
 //   * Field        — the evolved program, one glyph per live cell.
 //   * Left gutter  — generation ruler (tick every row, longer every 4th,
-//     a bar every 16th).
-//   * Right gutter — checksum column: row population parity.
+//     a bar every 16th) plus a data column of generation/parity glyphs in
+//     the outermost cells, running the full height of the sheet.
+//   * Right gutter — checksum column: row population parity, printed as
+//     glyphs in the outermost cells.
+//   * Edge registers — the rule/code register repeats as glyphs across the
+//     top row and the column-population checksum across the bottom row, so
+//     the printed program itself runs edge to edge on all four sides.
 //
 // Programs (forcePattern ids):
 //   Elementary [elementary]  k=2 r=1 rule (curated, ≥4 firing entries);
@@ -244,8 +249,8 @@
     var across = rng.int(44, 70);
     var c = S / across;
     var cols = Math.ceil(W / c), rows = Math.ceil(H / c);
-    if ((cols - W / c) % 2) cols++;
-    if ((rows - H / c) % 2) rows++;
+    // centred partial cells, at most half a cell cropped on any edge so the
+    // outermost data glyphs always show
     var gx0 = (W - cols * c) / 2, gy0 = (H - rows * c) / 2;
     var gutL = 3, gutR = 2;
     // header runs on its own coarser grid (hs × cell) so the printed rule
@@ -253,7 +258,7 @@
     var hs = Math.max(1, Math.min(3, Math.floor((cols - gutL - gutR) / 33)));
     var headRows = 5 * hs + 1;
     var fc0 = gutL, fcols = cols - gutL - gutR;
-    var fr0 = headRows + 1, frows = rows - fr0;
+    var fr0 = headRows + 2, frows = rows - fr0 - 1;
 
     ctx.save();
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -467,7 +472,7 @@
     // ---- header: the program printed as its own legend ----
     var lw = Math.max(1, c * 0.08);
     var hc = c * hs, hin = inset * hs, hfcols = Math.floor((cols - gutL - gutR) / hs);
-    var hx0 = cellX(fc0) + ((cols - gutL - gutR) - hfcols * hs) * c / 2, hy0 = gy0;
+    var hx0 = cellX(fc0) + ((cols - gutL - gutR) - hfcols * hs) * c / 2, hy0 = gy0 + c;
     function hX(col) { return hx0 + col * hc; }
     function hY(row) { return hy0 + row * hc; }
     var hlw = lw * Math.sqrt(hs);
@@ -529,7 +534,7 @@
     }
     // divider hairline across the full width
     ctx.fillStyle = hdrInk;
-    ctx.fillRect(0, cellY(headRows) + c * 0.5 - lw / 2, W, lw);
+    ctx.fillRect(0, cellY(headRows + 1) + c * 0.5 - lw / 2, W, lw);
 
     // ---- left gutter: generation ruler ----
     for (y = 0; y < frows; y++) {
@@ -544,6 +549,33 @@
       for (x = 0; x < fcols; x++) if (rw2[x]) pop++;
       if (pop & 1) solid(cols - gutR + 0, fr0 + y, key[3]);
       else { ctx.fillStyle = key[3]; ctx.fillRect(cellX(cols - gutR) + c * 0.3, cellY(fr0 + y) + c / 2 - lw / 2, c * 0.4, lw); }
+    }
+    // ---- edge registers: the program printed to all four edges ----
+    // Top row: the rule/code register bits repeating across the sheet.
+    // Bottom row: column-population parity checksum. Outer columns:
+    // generation + row parity. All in the sheet's own glyph syntax.
+    function edgeGlyph(col, row, ink, on) {
+      if (on) { glyph(col, row, ink); return; }
+      var x0 = cellX(col), y0 = cellY(row);
+      ctx.fillStyle = key[ink - 1]; ctx.beginPath();
+      if (syntax === 'dots') ctx.arc(x0 + c / 2, y0 + c / 2, c * 0.16, 0, TAU);
+      else if (syntax === 'punch') roundRectPath(ctx, x0 + c * 0.38, y0 + c * 0.3, c * 0.24, c * 0.4, c * 0.08);
+      else ctx.rect(x0 + c * 0.32, y0 + c * 0.32, c * 0.36, c * 0.36);
+      ctx.fill();
+    }
+    var rowPop = [], colPop = [];
+    for (y = 0; y < frows; y++) { var rp = 0; for (x = 0; x < fcols; x++) if (grid[y] && grid[y][x]) rp++; rowPop.push(rp); }
+    for (x = 0; x < fcols; x++) { var cp = 0; for (y = 0; y < frows; y++) if (grid[y] && grid[y][x]) cp++; colPop.push(cp); }
+    for (x = 0; x < cols; x++) {
+      var bitT = (legend.bits >> (x % Math.max(1, legend.nbits))) & 1;
+      edgeGlyph(x, 0, (x % 4) + 1, !!bitT);
+      var cpB = (x >= fc0 && x < fc0 + fcols) ? colPop[x - fc0] : x;
+      edgeGlyph(x, rows - 1, ((x + 2) % 4) + 1, !!(cpB & 1));
+    }
+    for (y = 0; y < rows; y++) {
+      var rpL = (y >= fr0 && y < fr0 + frows) ? rowPop[y - fr0] : y;
+      edgeGlyph(0, y, (y % 4) + 1, !!((rpL + y) & 1));
+      edgeGlyph(cols - 1, y, ((y + 1) % 4) + 1, !!(rpL & 1));
     }
     ctx.restore();
     void units;

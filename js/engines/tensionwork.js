@@ -7,8 +7,10 @@
 //
 // Principles (studied from Dmitri Cherniak's Ringers and from mechanical
 // belt-and-pulley drafting — an original system, nothing copied):
-//   * Few pegs (3–9), cleanly sized, with generous negative space, laid out
-//     on an architectural lattice or a curated constellation.
+//   * Few pegs (3–9), cleanly sized, laid out on an architectural lattice
+//     or a curated constellation that reaches toward the frame edges, over
+//     a drafting-grid ground that runs edge to edge (the peg lattice the
+//     constellation is set out on, printed across the whole sheet).
 //   * One continuous taut band whose geometry is EXACT: every straight run
 //     is a true bitangent between two wrap circles (external tangent when
 //     both pegs are wrapped on the same side, internal when the band
@@ -38,7 +40,7 @@
 //
 // Palette roles (by contrast to the ground): ground, band, peg body, peg
 // detail, accent (shadow / second tape colour / strings / construction).
-// The flat ground is painted on 100% of the canvas at every aspect ratio.
+// The drafting-grid ground is painted on 100% of the canvas at every ratio.
 // Traits (exactly 4): Wrap, Palette, Pegs, Line.
 (function () {
   'use strict';
@@ -221,10 +223,10 @@
   }
   function layoutNew(wrap, rng, W, H, S, gap, spread, bwG) {
     var cx = W / 2, cy = H / 2, i, j, pegs = [], belts = [], R0 = function (p, side) { return side > 0 ? p.r + gap : -(p.r + gap + spread); };
-    var clr = bwG * 2 + spread + S * 0.01, hw = W / 2 - S * 0.1, hh = H / 2 - S * 0.1;
+    var clr = bwG * 2 + spread + S * 0.01, hw = W / 2 - S * 0.035, hh = H / 2 - S * 0.035;
     if (wrap === 'star') {
       var opts = [[5, 2], [7, 2], [7, 3], [8, 3], [9, 2], [9, 4]], pk = rng.pick(opts), n = pk[0], kst = pk[1];
-      var Rx = Math.min(hw, hh * 1.25) * 0.8, Ry = Math.min(hh, hw * 1.25) * 0.8, rr = S * rng.range(0.03, 0.045), ph = rng.range(0, TAU);
+      var Rx = Math.min(hw, hh * 1.3) * 0.88, Ry = Math.min(hh, hw * 1.3) * 0.88, rr = S * rng.range(0.03, 0.045), ph = rng.range(0, TAU);
       for (i = 0; i < n; i++) pegs.push({ x: cx + Math.cos(ph + i * TAU / n) * Rx, y: cy + Math.sin(ph + i * TAU / n) * Ry, r: rr * (i % 2 && rng() < 0.5 ? 1.25 : 1) });
       var nodes = []; for (i = 0; i < n; i++) nodes.push({ c: pegs[(i * kst) % n], rho: R0(pegs[(i * kst) % n], 1) });
       var b = solveBelt(nodes); if (!b || !clearOf(b, pegs, clr * 0.6)) return null;
@@ -260,7 +262,7 @@
       var nL = rng() < 0.6 ? 2 : 3, horiz = W >= H, span = (horiz ? hw : hh) * 2;
       for (var L = 0; L < nL; L++) {
         var t0 = (L + 0.5) / nL - 0.5, ccx = horiz ? cx + t0 * span * 0.78 : cx, ccy = horiz ? cy : cy + t0 * span * 0.78;
-        var rad = Math.min(span / nL * 0.62, horiz ? hh : hw) * 0.95, np = rng.int(3, 4), aa = rng.range(0, TAU), gp = [];
+        var rad = Math.min(span / nL * 0.66, horiz ? hh : hw) * 0.97, np = rng.int(3, 4), aa = rng.range(0, TAU), gp = [];
         for (i = 0; i < np; i++) { var a1 = aa + i * TAU / np + rng.range(-0.3, 0.3); var sA = rng.range(0.75, 0.95), sB = rng.range(0.6, 0.9); gp.push({ x: ccx + Math.cos(a1) * rad * (horiz ? sA : sB), y: ccy + Math.sin(a1) * rad * (horiz ? sB : sA), r: S * rng.range(0.025, 0.045) }); }
         pegs = pegs.concat(gp);
         var hn = hullNodes(gp, R0); var bl = solveBelt(hn); if (!bl) return null; belts.push(bl);
@@ -277,7 +279,7 @@
       return { pegs: pegs, belts: belts, weave: weave2, cols: true, clipK: 1 };
     }
     if (wrap === 'slalom') {
-      var horiz2 = W >= H, np2 = rng.int(4, 6), amp = (horiz2 ? hh : hw) * rng.range(0.35, 0.6), len = (horiz2 ? hw : hh) * 1.7;
+      var horiz2 = W >= H, np2 = rng.int(4, 6), amp = (horiz2 ? hh : hw) * rng.range(0.35, 0.6), len = (horiz2 ? hw : hh) * 1.82;
       var A = { x: horiz2 ? cx - len / 2 : cx, y: horiz2 ? cy : cy - len / 2, r: S * 0.012, anchor: true };
       var B = { x: horiz2 ? cx + len / 2 : cx, y: horiz2 ? cy : cy + len / 2, r: S * 0.012, anchor: true };
       var nodes2 = [{ c: A, rho: 0 }], sg = rng() < 0.5 ? 1 : -1;
@@ -298,7 +300,7 @@
       return { pegs: pegs, belts: [bs] };
     }
     if (wrap === 'web') {
-      var nw = rng.int(4, 5), Rw = Math.min(hw, hh) * 0.82, aw = rng.range(0, TAU);
+      var nw = rng.int(4, 5), Rw = Math.min(hw, hh) * 0.88, aw = rng.range(0, TAU);
       for (i = 0; i < nw; i++) { var t2 = aw + i * TAU / nw + rng.range(-0.2, 0.2); pegs.push({ x: cx + Math.cos(t2) * Rw * (W > H ? Math.min(1.6, W / H) : 1), y: cy + Math.sin(t2) * Rw * (H > W ? Math.min(1.6, H / W) : 1), r: S * rng.range(0.035, 0.06) }); }
       var bi = 0;
       for (i = 0; i < nw; i++) for (j = i + 1; j < nw; j++) {
@@ -313,8 +315,8 @@
     }
     if (wrap === 'geoboard') {
       var gc = Math.max(3, Math.round(4 * W / S)), gr = Math.max(3, Math.round(4 * H / S));
-      var sx = (W - S * 0.36) / (gc - 1), sy = (H - S * 0.36) / (gr - 1), pr2 = Math.min(sx, sy) * 0.09;
-      for (j = 0; j < gr; j++) for (i = 0; i < gc; i++) pegs.push({ x: S * 0.18 + i * sx, y: S * 0.18 + j * sy, r: pr2, gi: i, gj: j });
+      var sx = (W - S * 0.26) / (gc - 1), sy = (H - S * 0.26) / (gr - 1), pr2 = Math.min(sx, sy) * 0.09;
+      for (j = 0; j < gr; j++) for (i = 0; i < gc; i++) pegs.push({ x: S * 0.13 + i * sx, y: S * 0.13 + j * sy, r: pr2, gi: i, gj: j });
       var nb = rng.int(3, 5);
       for (var q = 0; q < nb; q++) {
         var got = null;
@@ -412,7 +414,7 @@
       var ru = S * (count <= 4 ? rng.range(0.075, 0.115) : count <= 6 ? rng.range(0.052, 0.08) : rng.range(0.038, 0.056));
       var sizes = [0.6, 0.85, 1, 1.3, 1.6];
       var pegs = [];
-      var inset = S * 0.06 + ru * 1.6 + gap + spread + bwG * 1.5 + S * 0.012;
+      var inset = S * 0.012 + ru * 1.25 + gap + spread + bwG * 1.2;
       rx0 = inset; ry0 = inset; rw = W - 2 * inset; rh = H - 2 * inset;
       var cols = Math.max(2, Math.round(Math.sqrt(count * 1.6 * rw / rh))), rows = Math.max(2, Math.round(Math.sqrt(count * 1.6 * rh / rw)));
       var tries = 0;
@@ -434,7 +436,7 @@
       // spread: hull must use the frame
       var bx0 = Infinity, bx1 = -Infinity, by0 = Infinity, by1 = -Infinity;
       pegs.forEach(function (p) { bx0 = Math.min(bx0, p.x - p.r); bx1 = Math.max(bx1, p.x + p.r); by0 = Math.min(by0, p.y - p.r); by1 = Math.max(by1, p.y + p.r); });
-      if ((bx1 - bx0) < rw * 0.6 || (by1 - by0) < rh * 0.5) continue;
+      if ((bx1 - bx0) < rw * 0.72 || (by1 - by0) < rh * 0.62) continue;
       var R0 = function (p, side) { return side > 0 ? p.r + gap : -(p.r + gap + spread); };
       var belts = [], crossAt = [];
       var ok = true, nx6 = null;
@@ -524,7 +526,7 @@
         }
         if (!ok || belts.length < 2) continue;
       }
-      var fm = S * 0.045, inF = true;
+      var fm = S * 0.008, inF = true;
       for (var bq = 0; bq < belts.length && inF; bq++) {
         var outerB = spread ? solveBelt(belts[bq].nodes.map(function (nd) { return { c: nd.c, rho: nd.rho + spread }; })) : belts[bq];
         if (outerB && belts[bq].open) outerB.open = true;
@@ -539,7 +541,7 @@
       for (var at6 = 0; at6 < 800 && !best; at6++) {
         var n6 = layoutNew(wrap, rng, W, H, S, gap, spread, bwG);
         if (!n6) continue;
-        var in6 = n6.belts.every(function (b6) { var o6 = spread ? solveBelt(b6.nodes.map(function (nd) { return { c: nd.c, rho: nd.rho + spread }; })) : b6; return o6 && insideFrame(o6, W, H, S * 0.045 + bwG); });
+        var in6 = n6.belts.every(function (b6) { var o6 = spread ? solveBelt(b6.nodes.map(function (nd) { return { c: nd.c, rho: nd.rho + spread }; })) : b6; return o6 && insideFrame(o6, W, H, S * 0.008 + bwG); });
         if (in6) best = { pegs: n6.pegs, belts: n6.belts, x6: n6 };
       }
     }
@@ -550,22 +552,32 @@
       best = { pegs: fp, belts: [solveBelt(hullNodes(fp, function (p) { return p.r + gap; }))] };
     }
 
-    // ---- ground detail: lattice / blueprint construction grid ----
-    if (line === 'blueprint' || lattice) {
+    // ---- ground: the drafting lattice the pegs are set out on, printed
+    // edge to edge on every piece (major grid + minor subdivisions; the
+    // lattice variant also punches a peg hole at every intersection) ----
+    {
       ctx.save();
-      ctx.strokeStyle = col.accent; ctx.globalAlpha = line === 'blueprint' ? 0.22 : 0.14;
-      ctx.lineWidth = Math.max(1, S * 0.0012);
+      var gInk = contrast(hexRgb(col.band), hexRgb(col.ground)) >= contrast(hexRgb(col.accent), hexRgb(col.ground)) ? col.band : col.accent;
       var step = S * 0.0625;
       var ox = (W % step) / 2, oy = (H % step) / 2;
+      ctx.strokeStyle = gInk;
+      ctx.globalAlpha = line === 'blueprint' ? 0.3 : 0.2;
+      ctx.lineWidth = Math.max(1, S * 0.0022);
       ctx.beginPath();
-      if (line === 'blueprint') {
-        for (var gx = ox; gx <= W; gx += step) { ctx.moveTo(gx, 0); ctx.lineTo(gx, H); }
-        for (var gy = oy; gy <= H; gy += step) { ctx.moveTo(0, gy); ctx.lineTo(W, gy); }
-        ctx.stroke();
-      } else {
-        ctx.fillStyle = col.accent; ctx.globalAlpha = 0.35;
-        var dr = Math.max(0.8, S * 0.0018);
-        for (var hx = ox; hx <= W; hx += step) for (var hy = oy; hy <= H; hy += step) { ctx.moveTo(hx + dr, hy); ctx.arc(hx, hy, dr, 0, TAU); }
+      for (var gx = ox - step; gx <= W + step; gx += step / 2) { ctx.moveTo(gx, 0); ctx.lineTo(gx, H); }
+      for (var gy = oy - step; gy <= H + step; gy += step / 2) { ctx.moveTo(0, gy); ctx.lineTo(W, gy); }
+      ctx.stroke();
+      ctx.globalAlpha = line === 'blueprint' ? 0.5 : 0.38;
+      ctx.lineWidth = Math.max(1.4, S * 0.0042);
+      ctx.beginPath();
+      for (var gx2 = ox - step; gx2 <= W + step; gx2 += step) { ctx.moveTo(gx2, 0); ctx.lineTo(gx2, H); }
+      for (var gy2 = oy - step; gy2 <= H + step; gy2 += step) { ctx.moveTo(0, gy2); ctx.lineTo(W, gy2); }
+      ctx.stroke();
+      if (lattice || line === 'blueprint') {
+        ctx.fillStyle = gInk; ctx.globalAlpha = 0.55;
+        var dr = Math.max(1.3, S * 0.0045);
+        ctx.beginPath();
+        for (var hx = ox - step; hx <= W + step; hx += step) for (var hy = oy - step; hy <= H + step; hy += step) { ctx.moveTo(hx + dr, hy); ctx.arc(hx, hy, dr, 0, TAU); }
         ctx.fill();
       }
       ctx.restore();
@@ -580,7 +592,7 @@
       ctx.setLineDash([S * 0.008, S * 0.006]);
       best.belts.forEach(function (b) {
         b.segs.forEach(function (s) {
-          var dx = s.q[0] - s.p[0], dy = s.q[1] - s.p[1], l = Math.hypot(dx, dy) || 1, e = S * 0.05;
+          var dx = s.q[0] - s.p[0], dy = s.q[1] - s.p[1], l = Math.hypot(dx, dy) || 1, e = Math.hypot(W, H);
           ctx.beginPath(); ctx.moveTo(s.p[0] - dx / l * e, s.p[1] - dy / l * e); ctx.lineTo(s.q[0] + dx / l * e, s.q[1] + dy / l * e); ctx.stroke();
         });
       });

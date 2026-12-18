@@ -19,7 +19,7 @@ INVENTORY.md                per-file extraction inventory + palette-set audit
 inventory-parts/            per-engine inventory fragments
 ```
 
-Engines loaded by the shell (54; ALLUVION and APEIRON added 12 Dec 2026, KAPSULA, VELUM, TRAKTA, CIRCUITA, WEFT, CATENA, TOTEMA, RONDA, SERPENTA, SPANDRA, MONOLITA, PERSPEKT, TROMINA, HORIZA, APEX and TRIBUNA added 13 Dec 2026, TAUT added 14 Dec 2026, CHLADNI, TRACERY, DIATOMA, CREASE and QUASICRYSTAL added 15 Dec 2026, SUBURBAN added 16 Dec 2026, SPHERA, PHOSPHOR, TUNNEL, OVERPRINT and CHAINLIFT added 17 Dec 2026): Virelith, Generative Geometric Art
+Engines loaded by the shell (55; ALLUVION and APEIRON added 12 Dec 2026, KAPSULA, VELUM, TRAKTA, CIRCUITA, WEFT, CATENA, TOTEMA, RONDA, SERPENTA, SPANDRA, MONOLITA, PERSPEKT, TROMINA, HORIZA, APEX and TRIBUNA added 13 Dec 2026, TAUT added 14 Dec 2026, CHLADNI, TRACERY, DIATOMA, CREASE and QUASICRYSTAL added 15 Dec 2026, SUBURBAN added 16 Dec 2026, SPHERA, PHOSPHOR, TUNNEL, OVERPRINT and CHAINLIFT added 17 Dec 2026, ERRORLEDGER added 18 Dec 2026): Virelith, Generative Geometric Art
 (Cool_shit_Gen), Vortex Lines, SPECTRA, GRIDS, RESONANCE, Finite Infinity, Grid Signal, AIRFIELD,
 MONOLITH, Genesis, plus five engines REBUILT
 ENTIRELY 6 Dec 2026 from the user's reference list — Fidenza (Tyler
@@ -2552,3 +2552,26 @@ stay flat, perforated margin for edge fill, orb room/landscape ridge
 contrast). `node --check` clean; seeded rng only; no ImageData. Not pushed
 at time of writing — push needs the user's explicit go-ahead; RANDOM ROW
 rotation joins once live (rotation update outside this delta).
+
+## Acceptance harness (pstack Stage 2, 18 Dec 2026)
+
+`tools/acceptance-check.js` is the named deterministic acceptance sweep every
+engine must pass before going live (Akashi's order, 18 Dec 2026). Run from
+the repo root with puppeteer-core available:
+
+    NODE_PATH=<dir containing puppeteer-core> node tools/acceptance-check.js [--only CHECK,CHECK] [--engine id] [--json out.json] [--phone-shot out.png]
+
+Named checks: LINEUP (index script tags vs registry, discarded engines
+excluded, README counts honest), FAMILIES (non-12 counts named as
+exceptions, forcePattern honoured), TRAITS (exactly 4 real traits, Palette
+trait matches), FULL-CANVAS (edge coverage >= 4% every family x every ratio,
+1 seed, 288px long edge, A30 OG/VIB alternating), A30 (all 5 colours
+visibly used in both A30 sets; exact-colour absence counted separately),
+EXPORT-4096 and BATCH-ZIP (real UI downloads parsed: PNG header 4096 long
+edge; ZIP contains PNGs + traits.json + traits.csv), PHONE-WIDTH (390px, no
+overflow, picker usable), DETERMINISM (same seed identical, different seed
+differs), ROTATION-SOURCE (RANDOM ROW rotation lineup vs live site lineup,
+report-only). Exit 0 = all green, 1 = breaches named with
+engine/family/ratio/palette/seed. Scope honesty: the sweep is 1 seed per
+family/ratio at small canvas; 4096 is spot-checked on representative
+engines, not swept.

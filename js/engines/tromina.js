@@ -6,8 +6,9 @@
 // by half a razor-uniform hairline channel (or drawn with flush locked seams), with exact circular arcs at convex
 // corners and crisp concave fillets at inner elbows. Tiles are graph-coloured (DSATUR) so 4-neighbouring tiles never
 // share an ink when the palette allows it. No gradients, blur, shadows, 3D shading or text. A monumental poster panel
-// (~85–88% of the short edge) sits in a ground-colour margin; a printer's colour key (every ink) sits in the bottom
-// margin and a +/-2-level mono print grain is applied, so every palette colour stays present.
+// 18 Dec 2026 full-canvas retrofit: mosaics overscan and are cropped by the canvas edge itself (square cells,
+// true circles), Tetris Towers stands before a two-tone sky slab; the printer's colour key (every palette colour)
+// overlays the artwork bottom-right and a +/-2-level mono print grain is applied.
 //
 // Families (12; forcePattern ids in brackets; families 8-12 added in the 12-family minimum upgrade):
 //   L-Tromino Quilt [l-tromino-quilt]   Polyomino Stack [polyomino-stack]   Pixel Life [pixel-life]
@@ -106,7 +107,9 @@
 
   /* ---------- module grid ---------- */
   function fit(B, cols, rows) {
-    var u = Math.min(B.w / cols, B.h / rows), x0 = B.x + (B.w - u * cols) / 2, y0 = B.y + (B.h - u * rows) / 2, xs = [], ys = [], i;
+    // full-bleed (18 Dec 2026): square cells overscan the canvas and the mosaic is
+    // clipped by the canvas edge itself, so no ground strip survives on any side
+    var u = Math.max(B.w / cols, B.h / rows), x0 = B.x + (B.w - u * cols) / 2, y0 = B.y + (B.h - u * rows) / 2, xs = [], ys = [], i;
     for (i = 0; i <= cols; i++) xs.push(Math.round(x0 + i * u));
     for (i = 0; i <= rows; i++) ys.push(Math.round(y0 + i * u));
     return { cols: cols, rows: rows, u: u, xs: xs, ys: ys };
@@ -302,7 +305,7 @@
   function famQuilt(g, C, rng, B, S) {
     var land = B.w >= B.h, a = land ? B.w / B.h : B.h / B.w;
     var opts = [[4, 1, 1.2], [8, 1, 4], [4, 2, 3.5], [4, 3, 0.6]].map(function (o) { var bx = Math.max(o[1], Math.round(a * o[1])); return { bs: o[0], by: o[1], bx: bx, err: Math.abs(bx / o[1] - a) / a, w: o[2] }; });
-    var okk = opts.filter(function (o) { return o.err < 0.2; }); if (!okk.length) okk = opts.sort(function (x, y) { return x.err - y.err; }).slice(0, 1);
+    var okk = opts.filter(function (o) { return o.err < 0.08; }); if (!okk.length) okk = opts.sort(function (x, y) { return x.err - y.err; }).slice(0, 2);
     var o = weighted(rng, okk), bs = o.bs, nbx = land ? o.bx : o.by, nby = land ? o.by : o.bx;
     var G = fit(B, nbx * bs, nby * bs), occ = newOcc(G), pieces = [], sm = seam(rng, S, G.u, [['Hairline', 3], ['Channel', 2]]);
     var style = pickW(rng, [['Rounded Elbows', 4], ['Pill Elbows', 3], ['Soft Corners', 2]]);
@@ -792,6 +795,10 @@
 
   // 12. Tetris Towers — a staggered skyline of tetromino-stacked towers with beacon caps under a disc sun
   function famTowers(g, C, rng, B, S) {
+    // two-tone sky: a Bauhaus backdrop slab behind the skyline, bleeding to the top
+    // and side edges (drawn now, before the pieces, so towers stand in front of it)
+    var panelW = B.w * rng.range(0.34, 0.58), panelLeft = rng() < 0.5;
+    g.rect(panelLeft ? B.x : B.x + B.w - panelW, B.y, panelW, B.h, contrast(C, rng, [{ rgb: C.Grgb }]));
     var G = aspectGrid(B, rng.int(10, 15)), occ = newOcc(G), pieces = [], sm = seam(rng, S, G.u, [['Hairline', 3], ['Channel', 2]]), iu = sm.iu;
     var prof = pickW(rng, [['Skyline', 3], ['Stepped', 2], ['Cascade', 2]]), towers = [], c = 0, R = G.rows, k;
     while (c < G.cols) { var w = Math.min(G.cols - c, rng.int(2, 4)); if (G.cols - c - w === 1) w++; towers.push([c, c + w]); c += w; if (c < G.cols - 2 && rng() < 0.6) c++; }
@@ -892,16 +899,16 @@
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = C.G; ctx.fillRect(0, 0, W, H);
-      var g = Prim(ctx), m = Math.round(S * rng.range(0.06, 0.075));
-      var Bx = { x: m, y: m, w: W - 2 * m, h: H - 2 * m };
+      var g = Prim(ctx);
+      var Bx = { x: 0, y: 0, w: W, h: H }; // full-bleed: the panel IS the canvas (18 Dec 2026 retrofit)
       var F = IMPL[fam.id](g, C, rng, Bx, S);
       var conflicts = colourPieces(F.pieces, F.occ, F.G, C, rng);
       F.pieces.forEach(function (p) { if (p.rf == null) p.rf = 0; drawPiece(ctx, F.G, p, F.seam.d); });
       F.decorate();
-      // printer's colour key: every ink as a tiny disc in the bottom margin, plus a hairline rule
-      var inks = C.inks.slice().sort(function (a, b) { return a.l - b.l; });
+      // printer's colour key: every ink as a tiny disc overlaid bottom-right, plus a hairline rule
+      var inks = C.cols.slice().sort(function (a, b) { return a.l - b.l; }); // every palette colour incl. ground (no margin shows it now)
       var kr = Math.max(1.6, S * 0.0075), step = kr * 2.9;
-      var ky = H - m * 0.5, kx = W - m - kr;
+      var ky = H - kr - S * 0.02, kx = W - S * 0.02 - kr;
       for (var i = inks.length - 1; i >= 0; i--) { g.disc(kx, ky, kr, inks[i].hex); kx -= step; }
       g.rect(kx - step * 0.3 - S * 0.04, ky - Math.max(0.5, S * 0.0009), S * 0.04, Math.max(1, S * 0.0018), C.K);
       ctx.restore();

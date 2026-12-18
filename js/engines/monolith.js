@@ -19,14 +19,16 @@
 // Aspect handling: drawing happens in original units where the SHORT edge
 // is 1200 units, scaled uniformly by min(width,height)/1200, so circles,
 // capsules, bolts and line weights are never distorted at any ratio. The
-// instrument frame adapts to the rectangle instead: outer frame rects,
-// corner panels/assemblies sit at the real corners, modular-rail counts
-// grow with the long edge, the background grid and the Orbital Lattice
-// extend across the full width/height, print texture spreads over the
-// full frame, and non-square formats gain a centreline axis with scale
-// ticks along the long axis (behind the assembly). The circular orbital
-// assembly itself stays centred and undistorted; it is clipped to the
-// inner frame rect exactly as the original clipped it to 80..1120.
+// instrument fills the whole canvas edge-to-edge: perimeter instrument
+// modules (corner L-assemblies and mid-edge modules, ink blocks with
+// ground/accent cells and bolts) sit flush on all four edges, the
+// background grid and centreline axis run to the edges, frame motifs
+// adapt to the rectangle (corner panels/assemblies at the real corners,
+// modular-rail counts grow with the long edge), and the circular
+// orbital assembly stays centred and undistorted, unclipped, so large
+// assemblies and the lattice/polar systems crop at the canvas edge.
+// The accent cells in the perimeter modules cycle every accent colour
+// on sizeable elements, so all palette colours are present in pixels.
 (function () {
   'use strict';
 
@@ -282,19 +284,72 @@
       function drawAxis() {
         var i, pos;
         if (WU > HU * 1.08) {
-          ln(80, CY, WU - 80, CY, k, 1);
-          for (i = 0, pos = CX; pos < WU - 90; i++, pos = CX + i * 51) {
+          ln(0, CY, WU, CY, k, 1);
+          for (i = 0, pos = CX; pos < WU - 40; i++, pos = CX + i * 51) {
             ln(pos, CY - (i % 5 === 0 ? 12 : 6), pos, CY + (i % 5 === 0 ? 12 : 6), k, 0.8);
             if (i > 0) ln(CX - i * 51, CY - (i % 5 === 0 ? 12 : 6), CX - i * 51, CY + (i % 5 === 0 ? 12 : 6), k, 0.8);
           }
           bolt(96, CY, 4, accent(false)); bolt(WU - 96, CY, 4, accent(false));
         } else if (HU > WU * 1.08) {
-          ln(CX, 80, CX, HU - 80, k, 1);
-          for (i = 0, pos = CY; pos < HU - 90; i++, pos = CY + i * 51) {
+          ln(CX, 0, CX, HU, k, 1);
+          for (i = 0, pos = CY; pos < HU - 40; i++, pos = CY + i * 51) {
             ln(CX - (i % 5 === 0 ? 12 : 6), pos, CX + (i % 5 === 0 ? 12 : 6), pos, k, 0.8);
             if (i > 0) ln(CX - (i % 5 === 0 ? 12 : 6), CY - i * 51, CX + (i % 5 === 0 ? 12 : 6), CY - i * 51, k, 0.8);
           }
           bolt(CX, 96, 4, accent(false)); bolt(CX, HU - 96, 4, accent(false));
+        }
+      }
+
+      // Perimeter instrument modules flush on all four edges: corner
+      // L-assemblies plus mid-edge modules (count grows with edge
+      // length), ink blocks carrying ground/accent cells and bolts.
+      // The accent cells cycle every accent colour prominently.
+      function moduleCells(x, y, len, vertical) {
+        var n = Math.max(1, Math.floor((len - 16) / 52));
+        for (var i = 0; i < n; i++) {
+          var off = 12 + i * 52;
+          var col = i % 2 ? p : accent(true);
+          if (vertical) rc(x + 11, y + off, 12, 34, col, true);
+          else rc(x + off, y + 11, 34, 12, col, true);
+        }
+      }
+      function drawPerimeter() {
+        var t = 34, armL = 210, armS = 160, modL = 150;
+        // corner L-assemblies
+        [[0, 0, 1, 1], [WU, 0, -1, 1], [0, HU, 1, -1], [WU, HU, -1, -1]]
+          .forEach(function (cnr) {
+            g.save(); g.translate(cnr[0], cnr[1]); g.scale(cnr[2], cnr[3]);
+            rc(0, 0, armL, t, k, true);
+            rc(0, 0, t, armS, k, true);
+            moduleCells(0, 0, armL, false);
+            moduleCells(0, t, armS - t, true);
+            bolt(17, 17, 5, p);
+            bolt(armL - 22, 17, 4, p);
+            bolt(17, armS - 18, 4, p);
+            g.restore();
+          });
+        // mid-edge modules
+        function mids(edgeLen) { return Math.max(1, Math.round(edgeLen / 560) - 1); }
+        var i, c;
+        var nTop = mids(WU);
+        for (i = 1; i <= nTop; i++) {
+          c = WU * i / (nTop + 1);
+          rc(c - modL / 2, 0, modL, t, k, true);
+          moduleCells(c - modL / 2, 0, modL, false);
+          bolt(c + modL / 2 - 17, 17, 4, p);
+          rc(c - modL / 2, HU - t, modL, t, k, true);
+          moduleCells(c - modL / 2, HU - t, modL, false);
+          bolt(c + modL / 2 - 17, HU - 17, 4, p);
+        }
+        var nSide = mids(HU);
+        for (i = 1; i <= nSide; i++) {
+          c = HU * i / (nSide + 1);
+          rc(0, c - modL / 2, t, modL, k, true);
+          moduleCells(0, c - modL / 2, modL, true);
+          bolt(17, c + modL / 2 - 17, 4, p);
+          rc(WU - t, c - modL / 2, t, modL, k, true);
+          moduleCells(WU - t, c - modL / 2, modL, true);
+          bolt(WU - 17, c + modL / 2 - 17, 4, p);
         }
       }
 
@@ -413,11 +468,11 @@
           var nx = Math.max(2, Math.ceil((WU / 2) / step));
           var ny = Math.max(2, Math.ceil((HU / 2) / step));
           for (i = -nx; i <= nx; i++) {
-            ln(ox + i * step, 80, ox + i * step, HU - 80, k,
+            ln(ox + i * step, 0, ox + i * step, HU, k,
                i === 0 ? lw * 1.7 : Math.max(0.7, lw * 0.55));
           }
           for (i = -ny; i <= ny; i++) {
-            ln(80, oy + i * step, WU - 80, oy + i * step, k,
+            ln(0, oy + i * step, WU, oy + i * step, k,
                i === 0 ? lw * 1.7 : Math.max(0.7, lw * 0.55));
           }
           for (i = -nx; i <= nx; i++) {
@@ -860,21 +915,20 @@
       g.scale(u, u);
 
       // Background grid (original: 90..1110 step 51, ink at alpha 0.045 —
-      // inherent alpha blending), extended across the full frame.
+      // inherent alpha blending), extended edge-to-edge.
       g.save();
       g.globalAlpha = 0.045;
-      var gx0 = CX - Math.floor((CX - 90) / 51) * 51;
-      var gy0 = CY - Math.floor((CY - 90) / 51) * 51;
+      var gx0 = CX - Math.ceil(CX / 51) * 51;
+      var gy0 = CY - Math.ceil(CY / 51) * 51;
       var gx, gy;
-      for (gx = gx0; gx <= WU - 90; gx += 51) ln(gx, 90, gx, HU - 90, k, 0.6);
-      for (gy = gy0; gy <= HU - 90; gy += 51) ln(90, gy, WU - 90, gy, k, 0.6);
+      for (gx = gx0; gx <= WU; gx += 51) ln(gx, 0, gx, HU, k, 0.6);
+      for (gy = gy0; gy <= HU; gy += 51) ln(0, gy, WU, gy, k, 0.6);
       g.restore();
 
       drawFrame(fr);
       drawAxis();
 
-      g.save();
-      g.beginPath(); g.rect(80, 80, WU - 160, HU - 160); g.clip();
+      /* assembly unclipped: large systems crop at the canvas edge */
       if (sys >= 5) drawAssemblyNew(); else drawAssembly();
       if (L[19] >= 1) {
         for (var ci = 0; ci < 4; ci++) {
@@ -883,7 +937,6 @@
              CX + Math.cos(ct) * 465, CY + Math.sin(ct) * 465, k, 1.2);
         }
       }
-      g.restore();
 
       // Outer tick ring (original: 48 ticks at r=520).
       for (var ti = 0; ti < 48; ti++) {
@@ -893,6 +946,8 @@
            k, ti % 4 === 0 ? 1.4 : 0.65);
       }
 
+      drawPerimeter();
+
       // Guarantee pass: any accent colour not yet used on a sizeable
       // element appears as an instrument cell (ink-outlined, like the
       // Instrument Panel cells) centred along the bottom frame. This only
@@ -900,13 +955,13 @@
       // slots for the palette size.
       var missing = accents.filter(function (c) { return !prominent[c]; });
       if (missing.length) {
-        var cellW = Math.min(28, (WU - 200) / missing.length - 6);
+        var cellW = Math.min(40, (WU - 200) / missing.length - 6);
         var totalW = missing.length * (cellW + 6) - 6;
         var startX = CX - totalW / 2;
         missing.forEach(function (c, idx) {
           var cellX = startX + idx * (cellW + 6);
-          rc(cellX, HU - 58, cellW, 10, c, true);
-          rc(cellX, HU - 58, cellW, 10, k, false, 1);
+          rc(cellX, HU - 62, cellW, 14, c, true);
+          rc(cellX, HU - 62, cellW, 14, k, false, 1);
           prominent[c] = true;
         });
       }

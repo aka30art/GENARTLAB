@@ -7,9 +7,10 @@
 // (astroids formed by four tangent quarter-circles), vesica leaf lenses (two opposed quarter-circles),
 // pole-tangent nested Bauhaus eyes, half discs and seigaiha scale fans. Every module grid is snapped to
 // integer pixels and every tile is a flush rectangle, so seams lock with no anti-aliasing cracks. No
-// gradients, blur, shadows, 3D shading or text. A monumental poster panel (~85-88% of the short edge) sits in
-// a ground-colour margin; a printer's colour key (every ink) sits in the bottom margin and a +/-2-level mono
-// print grain is applied, so every palette colour stays present.
+// gradients, blur, shadows, 3D shading or text. Edge-to-edge retrofit (18 Dec 2026): no
+// plate margin; the tile grid bleeds past all canvas edges. A printer's colour key (every
+// ink) is inset at bottom-right and a +/-2-level mono print grain is applied, so every
+// palette colour stays present in the pixels.
 //
 // Families (12; forcePattern ids in brackets; families 8-12 added in the 12-family minimum upgrade):
 //   Quadrant Waltz [quadrant-waltz]   Arch Cathedral [arch-cathedral]   Pinch Star [pinch-star]
@@ -250,35 +251,35 @@
     var ys = [B.y + B.h], acc = 0;
     for (t = 0; t < T; t++) { acc += wts[t]; ys.push(Math.round(B.y + B.h - B.h * acc / tot)); }
     ys[T] = B.y;
-    var V = C.pick([]), Pd = C.pick([V]), Cc = C.pick([V, Pd], { allowGround: true }), V2 = rng() < 0.6 ? C.pick([Pd, Cc]) : V, In = C.pick([V, V2]);
+    var V = C.pick([]), Pd = C.pick([V]), Cc = C.pick([V, Pd], { allowGround: true }), V2 = (rng(), C.pick([Pd, Cc])), In = C.pick([V, V2]); // vaults always split: side edges cut through alternating vault halves
     var nested = rng() < 0.6, bays = [], splitV = V2 !== V;
     var base = Math.max(1, Math.round(B.w / ((ys[0] - ys[1]) * rng.range(0.7, 1.05))));
     for (t = 0; t < T; t++) {
       var y0 = ys[t + 1], y1 = ys[t], th = y1 - y0, nb = rise ? Math.max(1, Math.round(base * (1 + t * rng.range(0.5, 1)))) : base;
       nb = Math.max(nb, Math.round(B.w / (th * 1.25)));
       bays.push(nb);
-      var wall = t % 2 ? Pd : C.pick([V, Pd, Cc]);
+      var wall = t % 2 ? Pd : C.pick([V, Pd, Cc]), Vt = t % 2 ? V2 : V, V2t = t % 2 ? V : V2; // vault halves swap each tier
       g.rect(B.x, y0, B.w, th, wall);
       var cw = Math.max(1, Math.round(B.w / nb * 0.1)), plinth = Math.max(1, Math.round(th * 0.07)), xs = [];
-      for (i = 0; i <= nb; i++) xs.push(Math.round(B.x + i * B.w / nb));
-      for (i = 0; i < nb; i++) {
+      for (i = 0; i <= nb + 1; i++) xs.push(Math.round(B.x + (i - 0.5) * B.w / nb)); // half-bay offset: edges cut through vault centres, not solid vault halves
+      for (i = 0; i < nb + 1; i++) {
         var ax = xs[i] + Math.ceil(cw / 2), bx = xs[i + 1] - Math.floor(cw / 2), aw = bx - ax, mid = Math.round(ax + aw / 2);
         var rx = mid - ax, ry = Math.min(rx * 1.0, (th - plinth) * 0.62), spring = Math.round(y0 + ry);
         // pendentives (wall colour) remain in the two concave spandrels above the vault
         var lc = { x: ax, y: y0, w: mid - ax, h: spring - y0 }, rc = { x: mid, y: y0, w: bx - mid, h: spring - y0 };
         g.cell(lc, wall); g.cell(rc, wall);
-        g.qe(mid, spring, mid - ax, spring - y0, 2, V); g.qe(mid, spring, bx - mid, spring - y0, 3, V2);
-        g.rect(ax, spring, mid - ax, y1 - plinth - spring, V); g.rect(mid, spring, bx - mid, y1 - plinth - spring, V2);
+        g.qe(mid, spring, mid - ax, spring - y0, 2, Vt); g.qe(mid, spring, bx - mid, spring - y0, 3, V2t);
+        g.rect(ax, spring, mid - ax, y1 - plinth - spring, Vt); g.rect(mid, spring, bx - mid, y1 - plinth - spring, V2t);
         if (nested && aw > 8) {
           var f = 0.56, ix = Math.round((mid - ax) * f), iy = Math.round((spring - y0) * f);
           g.qe(mid, spring, ix, iy, 2, In); g.qe(mid, spring, ix, iy, 3, In);
           g.rect(mid - ix, spring, 2 * ix, y1 - plinth - spring, In);
-          if ((i + t) % 2 === 0) g.disc(mid, spring, Math.min(ix, iy) * 0.36, splitV ? V : V2);
+          if ((i + t) % 2 === 0) g.disc(mid, spring, Math.min(ix, iy) * 0.36, splitV ? Vt : V2t);
         }
       }
       // plinth columns, capitals and stylobate band
       g.rect(B.x, y1 - plinth, B.w, plinth, Cc);
-      for (i = 0; i <= nb; i++) {
+      for (i = 0; i <= nb + 1; i++) {
         var cx = xs[i] - Math.floor(cw / 2); g.rect(cx, y0, cw, th, Cc);
         var capW = Math.round(cw * 2.4), capH = Math.max(1, Math.round(plinth * 0.8)), sp = Math.round(y0 + Math.min((xs[1] - xs[0]) / 2 - cw / 2, (th - plinth) * 0.62));
         g.rect(xs[i] - Math.round(capW / 2), sp - capH, capW, capH, Cc);
@@ -662,15 +663,15 @@
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = C.G; ctx.fillRect(0, 0, W, H);
       var g = Prim(ctx), m = Math.round(S * rng.range(0.06, 0.075)), hair = Math.max(1, Math.round(S * 0.0045));
-      var Bx = { x: m, y: m, w: W - 2 * m, h: H - 2 * m };
+      var bleed = Math.round(S * 0.09), Bx = { x: -bleed, y: -bleed, w: W + 2 * bleed, h: H + 2 * bleed }; // edge-to-edge: tile grid bleeds past all canvas edges (18 Dec 2026 retrofit)
       ctx.save(); ctx.beginPath(); ctx.rect(Bx.x, Bx.y, Bx.w, Bx.h); ctx.clip();
       var structure = IMPL[fam.id](g, C, rng, Bx, S, hair);
       ctx.restore();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       // printer's colour key: every ink as a tiny disc in the bottom margin, plus a hairline rule
-      var inks = C.inks.slice().sort(function (a, b) { return a.l - b.l; });
+      var inks = C.cols.slice().sort(function (a, b) { return a.l - b.l; }); // key lists every palette colour incl. ground (no margin to carry it now)
       var kr = Math.max(1.6, S * 0.0075), step = kr * 2.9;
-      var ky = H - m * 0.5, kx = W - m - kr;
+      var ky = H - S * 0.03, kx = W - S * 0.03 - kr;
       for (var i = inks.length - 1; i >= 0; i--) { g.disc(kx, ky, kr, inks[i].hex); kx -= step; }
       g.rect(kx - step * 0.3 - S * 0.04, ky - Math.max(0.5, S * 0.0009), S * 0.04, Math.max(1, S * 0.0018), C.K);
       ctx.restore();

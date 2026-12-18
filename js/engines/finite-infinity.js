@@ -1,8 +1,8 @@
 // FINITE INFINITY v3 — faithful flat Bauhaus restoration + gallery upgrade (13 Dec 2026).
 // Built directly from the original QUZENU v1 engine (FiniteInfinity_QUZENU_v2.8,
 // "FINITE INFINITY — QUZENU Generative Art Engine"): a framed modernist poster —
-// flat paper/charcoal ground, clean passe-partout margin, crisp double-rule
-// frame, one of the same 32 categories (ids "0".."31") and one of the same 3
+// flat paper/charcoal ground with Bauhaus colour-block corners, full-bleed
+// (18 Dec retrofit: passe-partout margin + double-rule frame removed), one of the same 32 categories (ids "0".."31") and one of the same 3
 // fusion accents (Orbit Dot / Baseline Rules / Corner Disc).
 // v3 keeps the character 100% flat: every fill and stroke is an exact palette
 // ink on a flat ground — no gradients, no shading, no shadows, no fog, no glow.
@@ -120,13 +120,13 @@
       var ci = rng.int(0, CATEGORIES.length - 1);
       if (options.forcePattern !== undefined && options.forcePattern !== null && CATEGORIES[+options.forcePattern]) ci = +options.forcePattern;
       var fusion = rng.int(0, 2);
-      var k = 0.72 + rng() * 0.12;           // hero share of the inner field
+      var k = 1.04 + rng() * 0.16;           // hero share: full-bleed, panel overscans canvas
       var jx = rng.range(-1, 1), jy = rng.range(-1, 1);
       var phase = rng.range(0, TAU);
       var flip = rng() < 0.5;
 
       var F = Math.min(w, h) / 400;           // frame unit (v1: 400-wide poster)
-      var m = Math.min(w, h) * (42 / 400);    // v1 margin
+      var m = 0;                              // full-bleed retrofit: no passe-partout margin
       var X = m, Y = m, W = w - 2 * m, H = h - 2 * m;
       var S = Math.min(W, H);
       var u = S / 316;                        // v1 line unit
@@ -159,6 +159,12 @@
       ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
       ctx.save();
       clipRect(X, Y, W, H);
+      // Full-bleed ground: two opposite Bauhaus colour blocks (seeded flip)
+      // so sparse centred motifs still bleed variation to every edge.
+      var gbw = Math.max(w * 0.34, S * 0.46), gbh = Math.max(h * 0.34, S * 0.40);
+      var gb2 = b === a ? ink : b;
+      if (flip) { rect(0, h - gbh, gbw, gbh, a); rect(w - gbw, 0, gbw, gbh, gb2); rect(0, 0, gbw * 0.62, gbh * 0.62, gb2); rect(w - gbw * 0.62, h - gbh * 0.62, gbw * 0.62, gbh * 0.62, a); }
+      else { rect(0, 0, gbw, gbh, a); rect(w - gbw, h - gbh, gbw, gbh, gb2); rect(w - gbw * 0.62, 0, gbw * 0.62, gbh * 0.62, gb2); rect(0, h - gbh * 0.62, gbw * 0.62, gbh * 0.62, a); }
 
       var i, j, row, col, x, y, an, t, g, n, r, r0, pitch, lw, p;
 
@@ -193,18 +199,19 @@
           break;
         }
         case 2: { // Vertical Hairpin Ribbon — one connected multi-strand ribbon with U-turns
-          var runs = Math.max(2, Math.min(5, Math.round(PW / PH * 3)));
-          var colSp = PW / runs, Rt = colSp / 2;
+          var px2 = PX + PW * 0.07, pw2 = PW * 0.86; // inset so no strand sits flush on a side edge
+          var runs = Math.max(2, Math.min(5, Math.round(pw2 / PH * 3)));
+          var colSp = pw2 / runs, Rt = colSp / 2;
           n = 6; var gap = (colSp * 0.78) / n;
           var yt = PY + Rt, yb = PY + PH - Rt;
           for (i = 0; i < n; i++) {
             var dd = (i - (n - 1) / 2) * gap;
             ctx.beginPath();
-            var x0 = PX + colSp / 2;
+            var x0 = px2 + colSp / 2;
             ctx.moveTo(x0 + dd, PY - 2);
             var off = dd;
             for (j = 0; j < runs; j++) {
-              var xc = PX + colSp * (j + 0.5);
+              var xc = px2 + colSp * (j + 0.5);
               var down = (j % 2 === 0);
               ctx.lineTo(xc + off, down ? yb : yt);
               if (j < runs - 1) {
@@ -424,7 +431,9 @@
           for (i = 0; i < n; i++) {
             var hgt = ws[i] * unit;
             var fill = hgt * (0.3 + 0.55 * i / (n - 1));
-            rect(PX, y + (hgt - fill), PW, fill, cyc(i));
+            var split14 = PX + PW * (0.24 + 0.52 * ((i * 0.618) % 1));
+            rect(PX, y + (hgt - fill), split14 - PX, fill, cyc(i));
+            rect(split14, y + (hgt - fill), PX + PW - split14, fill, cyc(i + 2));
             y += hgt;
           }
           seg(PX, PY - BOLD, PX + PW * 0.33, PY - BOLD, ink, HAIR);
@@ -729,16 +738,11 @@
 
       ctx.restore(); // un-clip
 
-      // --- Double-rule frame (v1 insets 14 / 21 on 400) --------------------
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = Math.max(1, 3 * F);
-      ctx.strokeRect(14 * F, 14 * F, w - 28 * F, h - 28 * F);
-      ctx.lineWidth = Math.max(1, 1 * F);
-      ctx.strokeRect(21 * F, 21 * F, w - 42 * F, h - 42 * F);
+      // (double-rule plate frame removed in full-bleed retrofit)
 
       // --- Printer's colour key: one flat swatch per palette colour ---------
       var sw = Math.max(3, Math.round(6 * F)), gapK = Math.max(2, Math.round(3 * F)), bo = Math.max(1, Math.round(0.6 * F));
-      var keyY = Math.round(h - 31.5 * F - sw / 2);
+      var keyY = Math.round(h - 14 * F - sw / 2);
       var keyX = Math.round(X + W - palette.length * (sw + gapK) + gapK);
       palette.forEach(function (c, idx) {
         var kx = keyX + idx * (sw + gapK);

@@ -2,8 +2,9 @@
 //
 // v3 (13 Dec 2026): only stadiums seen from above, no surroundings. v4 (user: "Always only one stadium centered in the
 // middle" and "Inspiration should come out of real build stadiums"): every output is exactly ONE whole stadium, never
-// cropped, with its bounding-box centre on the canvas centre, scaled to fill the canvas generously with a margin at every
-// aspect ratio. The 12 families are based on real built stadiums with distinctive aerial forms: Braga quarry stands,
+// cropped, with its bounding-box centre on the canvas centre, scaled to fill the canvas generously at every
+// aspect ratio. 18 Dec 2026 full-canvas retrofit: the Bauhaus/blueprint/concrete field bleeds edge to edge
+// (diagonal corner cells), the stadium fits the full canvas, and title elements overlay the bottom corners. The 12 families are based on real built stadiums with distinctive aerial forms: Braga quarry stands,
 // San Siro helix ramp towers, Wembley arch, Beijing Bird's Nest lattice, Allianz Arena cushions, Al Janoub sail shell,
 // London 2012 Velodrome saddle roof, Munich Olympiastadion tent canopy, Mercedes-Benz Stadium petal roof, Maracana ring
 // canopy, Sapporo Dome, SoFi canopy. Tiers, roofs, ribs and pitch markings are offset bands of the footprint; band
@@ -231,8 +232,10 @@
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.lineJoin = 'miter'; ctx.lineCap = 'butt'; ctx.setLineDash([]);
     ctx.fillStyle = R.G; ctx.fillRect(0, 0, W, H);
 
-    var m = Math.round(S * 0.045), px0 = m, py0 = m, pw = W - 2 * m, ph = H - 2 * m;
-    var bandH = Math.round(Math.min(pw, ph) * 0.12), band = { x: px0, y: py0 + ph - bandH, w: pw, h: bandH }, area = { x: px0, y: py0, w: pw, h: ph - bandH };
+    // full-bleed field (18 Dec 2026 retrofit): no margin, no framed plate; the
+    // title elements overlay the bottom corners and no longer shrink the stadium
+    var m = 0, px0 = 0, py0 = 0, pw = W, ph = H;
+    var bandH = Math.round(Math.min(pw, ph) * 0.12), band = { x: 0, y: H - bandH, w: W, h: bandH }, area = { x: 0, y: 0, w: W, h: H };
     var hair = Math.max(1, S * 0.0012);
     function seg(x0, y0, x1, y1, col, lw) { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke(); }
     function rect(x, y, w, h, col) { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); }
@@ -246,8 +249,15 @@
     /* ---- Bauhaus layer: asymmetric grid, colour field, disc, bars ---- */
     ctx.save(); ctx.beginPath(); ctx.rect(px0, py0, pw, ph); ctx.clip();
     var gx = [area.x + area.w * rng.range(0.16, 0.34), area.x + area.w * rng.range(0.64, 0.84)], gy = [area.y + area.h * rng.range(0.16, 0.34), area.y + area.h * rng.range(0.64, 0.84)];
+    // diagonal corner cells: the colour field bleeds with variation to every edge
+    rect(area.x, area.y, gx[0] - area.x, gy[0] - area.y, R.A2);
+    rect(gx[1], gy[1], area.x + area.w - gx[1], area.y + area.h - gy[1], R.A2);
+    ctx.globalAlpha = 0.55;
+    rect(gx[1], area.y, area.x + area.w - gx[1], gy[0] - area.y, R.C);
+    rect(area.x, gy[1], gx[0] - area.x, area.y + area.h - gy[1], R.C);
+    ctx.globalAlpha = 1;
     var cnr = rng.int(0, 3), bx0 = cnr & 1 ? gx[1] : area.x, bx1 = cnr & 1 ? area.x + area.w : gx[0], by0 = cnr & 2 ? gy[1] : area.y, by1 = cnr & 2 ? area.y + area.h : gy[0];
-    if (rng() < 0.5) { by0 = area.y; by1 = area.y + area.h; }
+    if (rng() < 0.5) { if (cnr & 2) { by0 = gy[0]; by1 = area.y + area.h; } else { by0 = area.y; by1 = gy[1]; } }
     rect(bx0, by0, bx1 - bx0, by1 - by0, R.A2);
     var dcx = gx[rng.int(0, 1)], dcy = gy[rng.int(0, 1)], dr = Math.min(area.w, area.h) * rng.range(0.2, 0.34);
     ctx.beginPath(); ctx.arc(dcx, dcy, dr, 0, TAU); ctx.fillStyle = R.A1; ctx.fill();
@@ -281,13 +291,13 @@
     /* ---- exactly one stadium, whole and centred on the canvas centre ---- */
     var insts = [], st, pl;
     st = addExtras(finish(GEN[fam.id](rng))); var th0 = rng() * TAU, al = rng() < 0.6;
-    var pad = S * 0.022, ccx = W / 2, ccy = H / 2;
-    var hw = Math.min(ccx - (px0 + pad), px0 + pw - pad - ccx), hh = Math.min(ccy - (py0 + pad), band.y - pad - ccy);
+    var pad = S * 0.015, ccx = W / 2, ccy = H / 2;
+    var hw = Math.min(ccx - pad, W - pad - ccx), hh = Math.min(ccy - pad, H - pad - ccy);
     pl = place(st, { x: ccx - hw, y: ccy - hh, w: 2 * hw, h: 2 * hh }, view === 'blueprint' ? 0.9 : 0.965, al, th0, 0, 0);
     insts.push({ st: st, tf: pl });
     var hatch = null, hatchG = null;
     try { var tile = document.createElement('canvas'); tile.width = tile.height = 12; var tx = tile.getContext('2d'); tx.strokeStyle = R.G; tx.lineWidth = 1.7; tx.beginPath(); tx.moveTo(-2, 14); tx.lineTo(14, -2); tx.moveTo(-8, 8); tx.lineTo(8, -8); tx.moveTo(4, 20); tx.lineTo(20, 4); tx.stroke(); hatch = ctx.createPattern(tile, 'repeat'); hatchG = hatch; tile.width = 0; } catch (e) { hatch = null; }
-    ctx.save(); ctx.beginPath(); ctx.rect(px0, py0, pw, band.y - py0); ctx.clip();
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
   /* ---------- family features inspired by real stadiums (unit space, inside the stadium transform) ---------- */
   function ellPath(a, b) { var p = new Path2D(); p.ellipse(0, 0, a, b, 0, 0, TAU); return p; }
   function drawFeature(st, X) {
@@ -522,18 +532,16 @@
     ctx.restore();
 
 
-    /* ---- title band: Bauhaus bars, scale bar, north point, colour key ---- */
-    ctx.fillStyle = R.K; ctx.fillRect(band.x, band.y, band.w, Math.max(2, S * 0.006));
-    var bh = band.h, by = band.y + bh * 0.3, bxx = band.x;
+    /* ---- title overlay: Bauhaus bars, scale bar, north point, colour key ---- */
+    var bh = band.h, by = H - bh * 0.92, bxx = S * 0.02;
     ctx.fillStyle = R.A1; ctx.fillRect(bxx, by, bh * 0.6, bh * 0.6); ctx.beginPath(); ctx.arc(bxx + bh * 0.3, by + bh * 0.3, bh * 0.22, 0, TAU); ctx.fillStyle = R.K; ctx.fill();
     var tx = bxx + bh * 0.8, lens = [rng.range(0.14, 0.3), rng.range(0.08, 0.2), rng.range(0.1, 0.24)];
     lens.forEach(function (l, ix) { ctx.fillStyle = ix === 1 ? R.A2 : R.K; ctx.fillRect(tx, by + ix * bh * 0.22, Math.min(band.w * 0.4, band.w * l), bh * (ix ? 0.1 : 0.14)); });
-    var sbx = band.x + band.w * 0.5, sbw = band.w * 0.16, sby = by + bh * 0.2; for (k = 0; k < 5; k++) { ctx.fillStyle = k % 2 ? R.G : R.K; ctx.fillRect(sbx + k * sbw / 5, sby, sbw / 5, bh * 0.1); } ctx.strokeStyle = R.K; ctx.lineWidth = hair; ctx.strokeRect(sbx, sby, sbw, bh * 0.1);
-    var nx = sbx + sbw + bh * 0.5, ny = by + bh * 0.3; ctx.beginPath(); ctx.arc(nx, ny, bh * 0.26, 0, TAU); ctx.strokeStyle = R.K; ctx.lineWidth = Math.max(1, S * 0.002); ctx.stroke(); ctx.beginPath(); ctx.moveTo(nx, ny - bh * 0.26); ctx.lineTo(nx + bh * 0.1, ny + bh * 0.16); ctx.lineTo(nx, ny + bh * 0.06); ctx.closePath(); ctx.fillStyle = R.K; ctx.fill();
-    var kcols = R.cols.slice().sort(function (a, b) { return a.l - b.l; }), swW = Math.max(6, band.w * 0.04), swH = Math.max(5, bh * 0.34), kx = band.x + band.w - swW * kcols.length, ky = by + bh * 0.08;
+    var sbx = W * 0.5 - band.w * 0.08, sbw = band.w * 0.16, sby = H - bh * 0.42; for (k = 0; k < 5; k++) { ctx.fillStyle = k % 2 ? R.G : R.K; ctx.fillRect(sbx + k * sbw / 5, sby, sbw / 5, bh * 0.1); } ctx.strokeStyle = R.K; ctx.lineWidth = hair; ctx.strokeRect(sbx, sby, sbw, bh * 0.1);
+    var nx = sbx + sbw + bh * 0.45, ny = H - bh * 0.36; ctx.beginPath(); ctx.arc(nx, ny, bh * 0.26, 0, TAU); ctx.strokeStyle = R.K; ctx.lineWidth = Math.max(1, S * 0.002); ctx.stroke(); ctx.beginPath(); ctx.moveTo(nx, ny - bh * 0.26); ctx.lineTo(nx + bh * 0.1, ny + bh * 0.16); ctx.lineTo(nx, ny + bh * 0.06); ctx.closePath(); ctx.fillStyle = R.K; ctx.fill();
+    var kcols = R.cols.slice().sort(function (a, b) { return a.l - b.l; }), swW = Math.max(6, band.w * 0.04), swH = Math.max(5, bh * 0.34), kx = W - S * 0.02 - swW * kcols.length, ky = H - bh * 0.55;
     kcols.forEach(function (cc, ix) { ctx.fillStyle = cc.hex; ctx.fillRect(Math.round(kx + ix * swW), Math.round(ky), Math.ceil(swW), Math.round(swH)); });
     ctx.strokeStyle = R.K; ctx.lineWidth = Math.max(1, S * 0.0014); ctx.strokeRect(Math.round(kx) - 0.5, Math.round(ky) - 0.5, Math.round(swW * kcols.length) + 1, Math.round(swH) + 1);
-    var fl = Math.max(1, Math.round(S * 0.0016)); ctx.strokeStyle = R.K; ctx.lineWidth = fl; ctx.strokeRect(px0 - fl / 2, py0 - fl / 2, pw + fl, ph + fl);
     ctx.restore();
 
     grain(ctx, W, H, Math.floor(rng() * 256), Math.floor(rng() * 256));

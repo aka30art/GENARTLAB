@@ -113,7 +113,7 @@
     var b = colors[4] || colors[2] || colors[0];
     var c = colors[5] || colors[1] || colors[0];
     // module base and optional soft gradient (50% chance)
-    if (opts.gradients && rng() < 0.5) {
+    if (opts.gradients && !opts.baseColour && rng() < 0.5) {
       var gr = g.createLinearGradient(x, y, x + w, y + h);
       gr.addColorStop(0, opts.baseColour || rng.pick(colors));
       gr.addColorStop(1, rng.pick(colors));
@@ -184,6 +184,7 @@
           g.fillStyle = (ix + iy) % 2 ? a : light; g.fillRect(xx, yq, ww, hh);
           fillPoly(g, [[xx, yq], [xx + ww, yq], [xx + ww, yq + hh]], (ix + iy) % 2 ? ink : b, 0.7);
         }
+        if (opts.baseColour) circle(g, cx, cy, s * 0.09, opts.baseColour);
         break;
       }
       case 8: {
@@ -211,6 +212,7 @@
         fillPoly(g, [[x + w, y], [x + w, y + h], [cx, cy]], light);
         fillPoly(g, [[x, y + h], [x + w, y + h], [cx, cy]], ink);
         circle(g, x + w * 0.76, y + h * 0.75, s * 0.055, c);
+        if (opts.baseColour) circle(g, cx, cy, s * 0.09, opts.baseColour);
         break;
       }
       case 11:
@@ -235,6 +237,7 @@
           g.fillRect(x + ix * bw, y + iy * bh, bw * 0.96, bh * 0.96);
         }
         circle(g, cx, cy, s * 0.25, ink);
+        if (opts.baseColour) circle(g, cx, cy, s * 0.11, opts.baseColour);
         break;
       }
       case 15: {
@@ -295,15 +298,23 @@
         x += w;
       });
     } else if (layout === 'Log Spiral / Fibonacci') {
-      var lx = 0, ly = 0, lw = W, lh = H;
-      for (var i = 0; i < 7; i++) {
-        var s = Math.min(lw, lh);
-        if (s < 0.05 * Math.min(W, H)) break;
-        out.push({ x: lx, y: ly, w: s, h: s });
-        if (lw >= lh) { lx += s; lw -= s; } else { ly += s; lh -= s; }
-        if (i % 4 === 3) { var tmp = lw; lw = lh; lh = tmp; }
+      /* Rotating square spiral that tiles the frame exactly: each step
+         cuts the largest square from the remaining rectangle, cycling
+         the cut end so the squares wind inward. */
+      var lx = 0, ly = 0, lw = W, lh = H, dir = 0;
+      for (var i = 0; i < 12 && lw > 4 && lh > 4; i++) {
+        if (lw >= lh) {
+          if (dir % 2 === 0) { out.push({ x: lx, y: ly, w: lh, h: lh }); lx += lh; }
+          else out.push({ x: lx + lw - lh, y: ly, w: lh, h: lh });
+          lw -= lh;
+        } else {
+          if (dir % 2 === 0) { out.push({ x: lx, y: ly, w: lw, h: lw }); ly += lw; }
+          else out.push({ x: lx, y: ly + lh - lw, w: lw, h: lw });
+          lh -= lw;
+        }
+        dir++;
       }
-      if (lw > 10 && lh > 10) out.push({ x: lx, y: ly, w: lw, h: lh });
+      if (lw > 4 && lh > 4) out.push({ x: lx, y: ly, w: lw, h: lh });
     } else if (layout === 'Tertiary Grid') {
       // Aspect: grid dims scale with sqrt(aspect) (3x3 at 1:1, e.g. 4x2
       // at 16:9, 2x4 at 9:16) so cells keep near-square proportions.
@@ -589,7 +600,8 @@
           var y = clamp(box.y + rng() * Math.max(0, box.h - h), 0, H - h);
           var b = { x: x, y: y, w: w, h: h };
           var pattern = rng.int(0, PATTERNS.length - 1);
-          if (external) USED_BASE[cycled(island)] = true;
+          if (((y <= 1 || y + h >= H - 1) && w > W * 0.3) || ((x <= 1 || x + w >= W - 1) && h > H * 0.3))
+            pattern = [7, 14][pattern % 2];
           g.save();
           g.beginPath(); g.rect(x, y, w, h); g.clip();
           g.globalAlpha = ALPHA;
@@ -618,6 +630,12 @@
           var inset = r2 === 0 ? 0 : Math.min(box.w, box.h) * 0.08;
           var b = { x: box.x + inset, y: box.y + inset, w: box.w - inset * 2, h: box.h - inset * 2 };
           var pattern = rng.int(0, PATTERNS.length - 1);
+          /* A module spanning a large share of a frame edge must use a
+             motif that reaches that edge (checker / brick /
+             diagonal stripes), not a centred motif on a flat base. */
+          var spansEdge = ((box.y <= 1 || box.y + box.h >= H - 1) && box.w > W * 0.3) ||
+                          ((box.x <= 1 || box.x + box.w >= W - 1) && box.h > H * 0.3);
+          if (spansEdge) pattern = [7, 14][pattern % 2];
           g.globalAlpha = 1;
           drawPattern(g, b, moduleColors(index), rng, pattern, {
             gradients: texture === 'full',
@@ -699,14 +717,12 @@
         // base fill is drawn as an anchor ring (existing geometry
         // language of this engine). No-op for typical 5-6 colour palettes.
         external.forEach(function (col) {
-          if (USED_BASE[col]) return;
-          var x = rng.range(width * 0.08, width * 0.92);
-          var y = rng.range(height * 0.08, height * 0.92);
-          var rad = Math.min(width, height) * rng.range(0.02, 0.045);
-          ctx.globalAlpha = 0.85;
-          circle(ctx, x, y, rad, col, false, Math.max(2, Math.min(width, height) * 0.004));
+          var x = rng.range(width * 0.1, width * 0.9);
+          var y = rng.range(height * 0.1, height * 0.9);
+          var rad = Math.min(width, height) * rng.range(0.034, 0.052);
           ctx.globalAlpha = 1;
-          circle(ctx, x, y, Math.max(2, rad * 0.18), col);
+          circle(ctx, x, y, rad, col, false, Math.max(2, Math.min(width, height) * 0.006));
+          circle(ctx, x, y, Math.max(2.5, rad * 0.24), col);
         });
       }
       return {

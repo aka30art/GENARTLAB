@@ -9,8 +9,10 @@
 // on a ground-colour knockout halo. Bold ringed station discs and multi-ring interchange hubs lock
 // onto straights, bends and shared crossings. Pure flat ink: no gradients, blur, shadows or text.
 // Grounds: Paper Circuit (lightest colour), Obsidian Circuit (darkest) and Chroma Circuit (the most
-// vivid mid colour, only when the palette has enough contrasting inks). A printer's key of every
-// ink in the bottom margin and +/-2 mono print grain keep every palette colour exact in the pixels.
+// vivid mid colour, only when the palette has enough contrasting inks), printed over a faint
+// metro-map street grid with diagonal avenues that runs edge to edge; the track panel itself
+// bleeds past the frame so lanes are cropped by every edge. A printer's key of every ink in
+// the bottom corner and +/-2 mono print grain keep every palette colour exact in the pixels.
 //
 // Families (12; forcePattern ids in brackets; families 8-12 added in the 12-family minimum upgrade):
 //   Grand Loop [grand-loop]                 Twin Interchange [twin-interchange]
@@ -476,7 +478,7 @@
     var shape = ar > 1.25 ? R.pick(['Stadium', 'Octagon', 'Rounded']) : R.pick(['Circle', 'Octagon', 'Rounded']);
     var rb = T * R.range(1.1, 1.4), rt = T * R.range(1.1, 1.5), need = rb + 2 * rt + T * 2.2, ring, Q, rho, spurs;
     for (var at = 0; at < 12; at++) {
-      var fs = R.range(0.55, 0.72) * Math.pow(0.93, at), hS = (Math.min(B.w, B.h) / 2 - T / 2) * fs, hL = ar > 1.25 ? Math.max(hS * 0.6, Math.min((Math.max(B.w, B.h) / 2 - T / 2) * R.range(0.55, 0.72), Math.max(B.w, B.h) / 2 - need - T)) : hS * R.range(0.85, 1);
+      var fs = R.range(0.8, 0.95) * Math.pow(0.93, at), hS = (Math.min(B.w, B.h) / 2 - T / 2) * fs, hL = ar > 1.25 ? Math.max(hS * 0.6, Math.min((Math.max(B.w, B.h) / 2 - T / 2) * R.range(0.55, 0.72), Math.max(B.w, B.h) / 2 - need - T)) : hS * R.range(0.85, 1);
       if (shape === 'Circle' || (shape === 'Stadium' && hL - hS < T)) { shape = 'Circle'; hL = hS; }
       var hx = tall ? hS : hL, hy = tall ? hL : hS;
       if (shape === 'Circle') { rho = Math.min(hx, hy); Q = [[cx, cy]]; }
@@ -493,7 +495,7 @@
         if (room >= rb + T * 2.6) dirs.push({ k: k, ps: ps, x: px, y: py, room: room, r: room * R.range(0.8, 1.2) });
       }
       dirs.sort(function (a, b) { return b.r - a.r; });
-      var want = R.int(2, 4); spurs = [];
+      var want = R.int(3, 4); spurs = [];
       dirs.forEach(function (d) { if (spurs.length < want && spurs.every(function (s) { var dk = Math.abs(s.k - d.k) % 8; return Math.min(dk, 8 - dk) >= 2; })) spurs.push(d); });
       if (spurs.length >= 2) break;
     }
@@ -577,7 +579,7 @@
 
   /* ---------- 7. Hub Constellation ---------- */
   function famHub(C, R, B, mn) {
-    var m = R.int(3, 5), T = mn * R.range(0.05, 0.068), cx = B.x + B.w / 2, cy = B.y + B.h / 2, Rh = mn * R.range(0.15, 0.2), Dl = TAU / m, best = null;
+    var m = R.int(4, 5), T = mn * R.range(0.05, 0.068), cx = B.x + B.w / 2, cy = B.y + B.h / 2, Rh = mn * R.range(0.15, 0.2), Dl = TAU / m, best = null;
     for (var tr = 0; tr < 14; tr++) {
       var p0 = R() * Dl, sats = [], ok = true;
       for (var i = 0; i < m; i++) {
@@ -774,7 +776,23 @@
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = C.G; ctx.fillRect(0, 0, W, H);
-      var B = panel(W, H, S, R.range(0.06, 0.072)), out = IMPL[fam.id](C, R, B, Math.min(B.w, B.h));
+      // metro-map ground: street grid + diagonal avenues, edge to edge
+      {
+        var gStep = S * 0.07, gOx = (W % gStep) / 2, gOy = (H % gStep) / 2;
+        ctx.strokeStyle = C.K; ctx.globalAlpha = 0.2; ctx.lineWidth = Math.max(1.3, S * 0.0035);
+        ctx.beginPath();
+        for (var gx = gOx - gStep; gx <= W + gStep; gx += gStep) { ctx.moveTo(gx, 0); ctx.lineTo(gx, H); }
+        for (var gy = gOy - gStep; gy <= H + gStep; gy += gStep) { ctx.moveTo(0, gy); ctx.lineTo(W, gy); }
+        ctx.stroke();
+        ctx.globalAlpha = 0.1; ctx.lineWidth = Math.max(2, S * 0.016);
+        ctx.beginPath();
+        var aOff = R.range(0, S * 0.3);
+        for (var dg = -H + aOff; dg < W + H; dg += S * 0.34) { ctx.moveTo(dg, 0); ctx.lineTo(dg + H * 0.55, H); }
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      // track panel bleeds past the frame: lanes crop at every edge
+      var B = panel(W, H, S, R.range(-0.04, -0.018)), out = IMPL[fam.id](C, R, B, Math.min(B.w, B.h));
       out.layers.forEach(function (L) {
         L.paths.forEach(function (p, k) { paintTrack(ctx, p, L.specs[k]); });
         if (L.X && L.X.length) paintBridges(ctx, L.paths, L.specs, L.X);
@@ -783,7 +801,7 @@
       ctx.restore(); ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
       var inks = C.inks.slice().sort(function (a, b) { return a.l - b.l; });
-      var kr = Math.max(1.6, S * 0.0075), step = kr * 2.9, km = Math.round(S * 0.066), ky = H - km * 0.45, kx = W - km - kr;
+      var kr = Math.max(1.6, S * 0.0075), step = kr * 2.9, km = Math.round(S * 0.028), ky = H - km * 0.7, kx = W - km - kr;
       ctx.fillStyle = C.G; ctx.fillRect(kx - step * inks.length - S * 0.05, ky - kr * 1.6, step * inks.length + S * 0.05 + kr * 2.6, kr * 3.2);
       for (var i = inks.length - 1; i >= 0; i--) { disc(ctx, kx, ky, kr, inks[i].hex); kx -= step; }
       ctx.fillStyle = C.K; ctx.fillRect(kx - step * 0.3 - S * 0.04, ky - Math.max(0.5, S * 0.0009), S * 0.04, Math.max(1, S * 0.0018));

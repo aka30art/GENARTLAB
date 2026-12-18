@@ -12,7 +12,9 @@
 // by a family z-law (checkerboard for Cross-Hatch, alternating for lacing, nested for orbits, random for tangles). Bolts
 // (hex head with washer and grade marks, round head with slot / cross / socket), hex nuts with thread rings and washers are
 // drawn from above on top, so each tape reads as wrapping their shanks. Grounds: Pegboard Wall, Cutting Mat, Drafting Grid,
-// Flat Field. A colour key keeps every palette colour present. ±2-level mono print grain.
+// Workshop Bench — each a worked surface printed edge to edge (peg holes, mat grid, bench planks), and the
+// composition is fitted close to the frame so tapes and cases crop at the edges. A colour key keeps every
+// palette colour present. ±2-level mono print grain.
 // Traits (exactly 4): Family, Palette, Composition, Hardware (e.g. "3 Tapes · 11 Bolts · 7 Nuts").
 (function () {
   'use strict';
@@ -232,10 +234,10 @@
 
   /* ---------- coverage levels (after RINGERS: the same system from a lone wrap in open ground to a full tangle) ---------- */
   var COVERAGE = [
-    { id: 'whisper', name: 'Whisper', fit: [0.58, 0.68] },
-    { id: 'sparse', name: 'Sparse', fit: [0.72, 0.8] },
-    { id: 'balanced', name: 'Balanced', fit: [0.84, 0.9] },
-    { id: 'dense', name: 'Dense', fit: [0.9, 0.96] },
+    { id: 'whisper', name: 'Whisper', fit: [0.8, 0.88] },
+    { id: 'sparse', name: 'Sparse', fit: [0.88, 0.94] },
+    { id: 'balanced', name: 'Balanced', fit: [0.94, 1.0] },
+    { id: 'dense', name: 'Dense', fit: [0.98, 1.05] },
     { id: 'saturated', name: 'Saturated', fit: null }
   ], COV_W = [0.16, 0.2, 0.26, 0.22, 0.16];
   var PAIRED = { 'lacing': 1, 'cross-hatch': 1, 'tug-of-war': 1, 'star-hub': 1 }, SUFFIX = { 'star-hub': 1, 'tug-of-war': 1 }, SHUFFLE = { 'case-tangle': 1, 'buckled-cascade': 1 };
@@ -301,7 +303,7 @@
     var paletteName = options.paletteName || 'Default', W = width, H = height, S = Math.min(W, H), fam = null, i, j, k;
     if (options.forcePattern) for (i = 0; i < FAMILIES.length; i++) if (FAMILIES[i].id === options.forcePattern) fam = FAMILIES[i];
     var famPick = FAMILIES[Math.floor(rng() * FAMILIES.length)]; if (!fam) fam = famPick;
-    var R = roles(palette, rng), PW = W / S, PH = H / S, comp = ['Pegboard Wall', 'Cutting Mat', 'Drafting Grid', 'Flat Field'][Math.floor(rng() * 4)];
+    var R = roles(palette, rng), PW = W / S, PH = H / S, comp = ['Pegboard Wall', 'Cutting Mat', 'Drafting Grid', 'Workshop Bench'][Math.floor(rng() * 4)];
     var lvPick = (function (u) { for (var q = 0, acc = 0; q < 5; q++) { acc += COV_W[q]; if (u < acc) return q; } return 4; })(rng()), lv = -1, fcv = options.forceCoverage;
     if (fcv != null) for (i = 0; i < COVERAGE.length; i++) if (COVERAGE[i].id === String(fcv).toLowerCase() || COVERAGE[i].name === fcv || fcv === i + 1 || fcv === String(i + 1)) lv = i;
     if (lv < 0) lv = lvPick;
@@ -311,13 +313,31 @@
     /* ---- ground ---- */
     ctx.fillStyle = R.G; ctx.fillRect(0, 0, W, H);
     var gInk = R.gDark ? R.light : R.K;
-    if (comp === 'Pegboard Wall') { var sp = 0.055; ctx.beginPath(); for (var gx = sp / 2; gx < PW; gx += sp) for (var gy = sp / 2; gy < PH; gy += sp) { ctx.moveTo(X(gx) + S * 0.007, X(gy)); ctx.arc(X(gx), X(gy), S * 0.007, 0, TAU); } ctx.globalAlpha = 0.22; ctx.fillStyle = gInk; ctx.fill(); ctx.globalAlpha = 1; }
+    if (comp === 'Pegboard Wall') { var sp = 0.055, spx = PW / Math.max(1, Math.round(PW / sp)), spy = PH / Math.max(1, Math.round(PH / sp)); ctx.beginPath(); for (var gx = 0; gx <= PW + 0.001; gx += spx) for (var gy = 0; gy <= PH + 0.001; gy += spy) { ctx.moveTo(X(gx) + S * 0.012, X(gy)); ctx.arc(X(gx), X(gy), S * 0.012, 0, TAU); } ctx.globalAlpha = 0.5; ctx.fillStyle = gInk; ctx.fill(); ctx.globalAlpha = 1; }
     else if (comp === 'Cutting Mat' || comp === 'Drafting Grid') {
       var st = comp === 'Cutting Mat' ? 0.05 : 0.025;
-      for (var pass = 0; pass < 2; pass++) { ctx.beginPath(); var c0 = 0; for (var gx2 = 0; gx2 < PW; gx2 += st, c0++) if ((c0 % 5 === 0) === !!pass) { ctx.moveTo(X(gx2), 0); ctx.lineTo(X(gx2), H); } c0 = 0; for (var gy2 = 0; gy2 < PH; gy2 += st, c0++) if ((c0 % 5 === 0) === !!pass) { ctx.moveTo(0, X(gy2)); ctx.lineTo(W, X(gy2)); } ctx.globalAlpha = pass ? 0.24 : 0.11; ctx.strokeStyle = gInk; ctx.lineWidth = Math.max(1, S * (pass ? 0.0018 : 0.001)); ctx.stroke(); }
-      if (comp === 'Cutting Mat') { ctx.beginPath(); for (var dg = -PH; dg < PW; dg += 0.25) { ctx.moveTo(X(dg), 0); ctx.lineTo(X(dg + PH), H); } ctx.globalAlpha = 0.08; ctx.stroke(); }
+      for (var pass = 0; pass < 2; pass++) { ctx.beginPath(); var c0 = 0; for (var gx2 = 0; gx2 < PW + st; gx2 += st, c0++) if ((c0 % 5 === 0) === !!pass) { ctx.moveTo(X(gx2), 0); ctx.lineTo(X(gx2), H); } c0 = 0; for (var gy2 = 0; gy2 < PH + st; gy2 += st, c0++) if ((c0 % 5 === 0) === !!pass) { ctx.moveTo(0, X(gy2)); ctx.lineTo(W, X(gy2)); } ctx.globalAlpha = pass ? 0.46 : 0.28; ctx.strokeStyle = gInk; ctx.lineWidth = Math.max(1.2, S * (pass ? 0.003 : 0.0018)); ctx.stroke(); }
+      if (comp === 'Cutting Mat') { ctx.beginPath(); for (var dg = -PH; dg < PW; dg += 0.25) { ctx.moveTo(X(dg), 0); ctx.lineTo(X(dg + PH), H); } ctx.globalAlpha = 0.16; ctx.lineWidth = Math.max(1.2, S * 0.002); ctx.stroke(); }
       ctx.globalAlpha = 1;
-    } else { ctx.beginPath(); ctx.arc(X(PW * rng.range(0.2, 0.8)), X(PH * rng.range(0.2, 0.8)), S * rng.range(0.35, 0.6), 0, TAU); ctx.globalAlpha = 0.1; ctx.fillStyle = gInk; ctx.fill(); ctx.globalAlpha = 1; }
+    } else {
+      // Workshop Bench: horizontal planks with seams, staggered joints and grain
+      var ph2 = 0.13, row = 0;
+      for (var py = 0; py < PH + ph2; py += ph2, row++) {
+        ctx.globalAlpha = row % 2 ? 0.3 : 0.04; ctx.fillStyle = gInk; ctx.fillRect(0, X(py), W, X(ph2));
+        ctx.globalAlpha = 0.45; ctx.fillRect(0, X(py), W, Math.max(1.4, S * 0.004));
+        var jx = ((row * 0.37) % 1) * PW;
+        ctx.fillRect(X(jx), X(py), Math.max(1.4, S * 0.004), X(ph2));
+      }
+      // dense wood grain across the whole bench, edge to edge
+      ctx.strokeStyle = gInk; ctx.lineWidth = Math.max(1.3, S * 0.0024);
+      for (var gy4 = 0.007, gli = 0; gy4 < PH; gy4 += 0.014, gli++) {
+        ctx.globalAlpha = 0.34 + 0.16 * ((gli * 37) % 10) / 10; ctx.beginPath();
+        ctx.moveTo(0, X(gy4));
+        for (var gx4 = 0; gx4 <= PW; gx4 += 0.08) ctx.lineTo(X(gx4), X(gy4 + Math.sin(gx4 * 7 + gli * 1.7) * 0.0035));
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
 
     if (options.flatGround) { ctx.globalAlpha = 1; ctx.fillStyle = R.G; ctx.fillRect(0, 0, W, H); } // measurement aid: plain ground, same random stream
     /* ---- build blade paths and the tension laws ---- */

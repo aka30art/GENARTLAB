@@ -5,9 +5,10 @@
 // Horizon editions and mid-century Japanese / Swiss minimalist landscape prints: an integer-exact
 // horizon split, sky bands, sun / moon discs sliced cleanly by the horizon, rounded-cap pines,
 // pill-topped monoliths, scalloped dunes, arch shrines, viaducts and stepped pill-stripe water
-// reflections. No gradients, blur, shadows, fog or text. A monumental poster panel (~85-88% of the
-// short edge) sits in a ground-colour margin; a printer's colour key (every ink) sits in the
-// bottom margin and a +/-2-level mono print grain is applied.
+// reflections. No gradients, blur, shadows, fog or text.
+// 18 Dec 2026 full-canvas retrofit: split-tone skies, segmented strata blocks, foreground wave/dune scallops
+// and foreground pines carry the landscape to every edge; the printer's colour key (every palette colour) overlays
+// the artwork bottom-right and a +/-2-level mono print grain is applied.
 //
 // Families (12; forcePattern ids in brackets; families 8-12 added in the 12-family minimum upgrade):
 //   Solar Horizon [solar-horizon]   Woodland Pines [woodland-pines]   Twin Monoliths [twin-monoliths]
@@ -167,30 +168,56 @@
   function chord(r, d) { var q = r * r - d * d; return q > 0 ? Math.sqrt(q) : 0; }
   function hzLabel(B, hz) { var f = (hz - B.y) / B.h; return f < 0.48 ? 'High Horizon' : f < 0.6 ? 'Mid Horizon' : 'Low Horizon'; }
 
-  // sky: one flat colour, optionally with 2-3 stacked flat bands at the top
+  // sky: flat colour split into two tones by a seeded vertical division (the sky
+  // field bleeds to the top edge with variation), optionally with stacked bands
+  // whose tones also step across the split
   function skyBands(g, C, B, hz, rng, banded) {
     var sky = C.pick([C.G]), cols = [sky];
+    function notCols(ex) { var pool = C.cols.filter(function (c) { return ex.indexOf(c.hex) < 0; }); return pool.length ? pool[rng.int(0, pool.length - 1)].hex : C.pick(ex); }
+    var splitX = B.x + B.w * rng.range(0.3, 0.7), tone = notCols([sky]);
     g.rect(B.x, B.y, B.w, hz - B.y + 1, sky);
+    g.rect(splitX, B.y, B.x + B.w - splitX, hz - B.y + 1, tone);
+    cols.push(tone);
     if (banded) {
       var n = rng.int(2, 3), tot = (hz - B.y) * rng.range(0.22, 0.4), y = B.y, prev = sky;
       for (var i = 0; i < n; i++) {
-        var h = Math.round(tot * (n - i) / (n * (n + 1) / 2)), c = C.pick([prev, sky, C.G]);
-        g.rect(B.x, y, B.w, h, c); cols.push(c); prev = c; y += h;
+        var h = Math.round(tot * (n - i) / (n * (n + 1) / 2)), c = C.pick([prev, sky, C.G]), c2 = notCols([c, sky, tone]);
+        g.rect(B.x, y, splitX - B.x, h, c);
+        g.rect(splitX, y, B.x + B.w - splitX, h, c2);
+        cols.push(c, c2); prev = c; y += h;
       }
-      return { sky: sky, cols: cols, low: y, n: n + 1 };
+      return { sky: sky, cols: cols, low: y, n: n + 1, splitX: splitX, tone: tone };
     }
-    return { sky: sky, cols: cols, low: B.y, n: 1 };
+    return { sky: sky, cols: cols, low: B.y, n: 1, splitX: splitX, tone: tone };
   }
-  // earth strata: n flat bands below the horizon, thicker toward the viewer
+  // earth strata: n flat bands below the horizon, thicker toward the viewer, each
+  // band segmented into offset masonry blocks so the ground bleeds to the bottom
   function strata(g, C, B, hz, n, rng, excl) {
     var bottom = B.y + B.h, avail = bottom - hz, q = rng.range(1.25, 1.7), w = [], tot = 0, i, out = [], y = hz, cum = 0, prev = null;
     for (i = 0; i < n; i++) { w.push(Math.pow(q, i)); tot += w[i]; }
     for (i = 0; i < n; i++) {
       cum += w[i];
       var y1 = i === n - 1 ? bottom : Math.round(hz + cum / tot * avail), c = C.pick((excl || []).concat(prev ? [prev] : []));
-      g.rect(B.x, y, B.w, y1 - y + (i === n - 1 ? 1 : 0), c); out.push({ y: y, h: y1 - y, col: c }); prev = c; y = y1;
+      var pool = C.cols.filter(function (o) { return o.hex !== c && o.hex !== prev && (excl || []).indexOf(o.hex) < 0; });
+      if (!pool.length) pool = C.cols.filter(function (o) { return o.hex !== c; });
+      var alt = pool.length ? pool[rng.int(0, pool.length - 1)].hex : c;
+      var nSeg = rng.int(3, 5), off = rng.range(0, 0.5);
+      for (var si = -1; si < nSeg; si++) {
+        var sx = B.x + B.w * (si + off) / nSeg;
+        g.rect(sx, y, B.w / nSeg + 1, y1 - y + (i === n - 1 ? 1 : 0), ((si % 2) + 2) % 2 ? alt : c);
+      }
+      out.push({ y: y, h: y1 - y, col: c }); prev = c; y = y1;
     }
     return out;
+  }
+  // foreground scallop crest (waves / nearest dune) cropped by the bottom edge
+  function foreground(g, C, rng, B, excl) {
+    var mn = Math.min(B.w, B.h), bottom = B.y + B.h;
+    var pool = C.cols.filter(function (o) { return (excl || []).indexOf(o.hex) < 0; });
+    var col = pool.length ? pool[rng.int(0, pool.length - 1)].hex : C.pick(excl || []);
+    var r = mn * rng.range(0.06, 0.095), step = r * rng.range(2.6, 3.2), x0 = B.x - r + rng() * step;
+    for (var x = x0; x < B.x + B.w + r; x += step) g.disc(x, bottom, r, col);
+    return col;
   }
   // sun / moon disc; returns the drawn kind, colour and reflection shapes
   function celestial(g, C, rng, cx, cy, r, excl, kinds, hz) {
@@ -301,6 +328,11 @@
       g.rect(B.x, y, B.w, bottom - y + 1, band);
       cum += w[i]; prev = band; y = Math.round(hz + cum / tot * avail);
     }
+    // foreground pines cropped by the bottom edge
+    var fgCol = C.pick([prev, sk.sky]), fgH = mn * rng.range(0.34, 0.46), fgS = fgH * rng.range(0.42, 0.58);
+    for (var fx = B.x - fgS * 0.5 + rng() * fgS; fx < B.x + B.w + fgS; fx += fgS * rng.range(0.85, 1.15)) {
+      tree(g, pickA(rng, TYPES), fx, bottom + fgH * 0.32, fgH * rng.range(0.85, 1.1), fgS, fgCol); counts++;
+    }
     return hzLabel(B, hz) + ' · ' + cel.label + ' · ' + rows + ' Pine Tiers';
   }
 
@@ -359,6 +391,7 @@
     g.rect(B.x, hz, B.w, bottom - hz + 1, water);
     if (rng() < 0.35) { var lc = C.pick([water]); for (var yy = hz + mn * 0.06, q = 0; yy < bottom; q++, yy += mn * (0.05 + q * 0.02)) g.rect(B.x, Math.round(yy), B.w, Math.max(1, Math.round(mn * 0.003)), lc); }
     var rows = reflect(g, C, rng, bottom, mn, hz, shapes, water, rng.range(0.85, 1.1));
+    foreground(g, C, rng, B, [water]);
     return hzLabel(B, hz) + ' · ' + lab + (isles ? ' · Isle' : '') + ' · ' + rows + ' Reflection Bars';
   }
 
@@ -387,6 +420,7 @@
       ctx.lineTo(B.x + B.w + 2, y); ctx.lineTo(B.x + B.w + 2, bottom + 2); ctx.closePath(); ctx.fill();
       cum += w[i]; prev = col; y = Math.round(hz + cum / tot * (bottom - hz) * 0.94);
     }
+    foreground(g, C, rng, B, [prev]);
     return hzLabel(B, hz) + ' · ' + cel.label + ' · ' + n + ' ' + style + ' Dunes';
   }
 
@@ -394,9 +428,14 @@
   function famShrine(g, C, rng, B, S) {
     var mn = Math.min(B.w, B.h), bottom = B.y + B.h, ctx = g.ctx;
     var hz = Math.round(B.y + B.h * rng.range(0.56, 0.66));
-    var sky = C.pick([C.G]); g.rect(B.x, B.y, B.w, hz - B.y + 1, sky);
-    var stc = C.pick([sky, C.G]), ns = rng.int(3, 7), ys = B.y + (hz - B.y) * rng.range(0.2, 0.5), per = (hz - ys) / ns, thin = rng() < 0.45;
-    for (var i = 0; i < ns; i++) { var bh = per * (thin ? 0.22 : 0.5) * (0.7 + 0.6 * i / ns), by = Math.round(ys + i * per + (per - bh)); g.rect(B.x, by, B.w, Math.max(1, Math.round(bh)), stc); }
+    var sky = C.pick([C.G]);
+    var splitX = B.x + B.w * rng.range(0.3, 0.7);
+    var tonePool = C.cols.filter(function (o) { return o.hex !== sky; });
+    var skyTone = tonePool.length ? tonePool[rng.int(0, tonePool.length - 1)].hex : sky;
+    g.rect(B.x, B.y, B.w, hz - B.y + 1, sky);
+    g.rect(splitX, B.y, B.x + B.w - splitX, hz - B.y + 1, skyTone);
+    var stc = C.pick([sky, C.G, skyTone]), stc2 = C.pick([sky, stc, skyTone]), ns = rng.int(3, 7), ys = B.y + (hz - B.y) * rng.range(0.2, 0.5), per = (hz - ys) / ns, thin = rng() < 0.45;
+    for (var i = 0; i < ns; i++) { var bh = per * (thin ? 0.22 : 0.5) * (0.7 + 0.6 * i / ns), by = Math.round(ys + i * per + (per - bh)); g.rect(B.x, by, splitX - B.x, Math.max(1, Math.round(bh)), stc); g.rect(splitX, by, B.x + B.w - splitX, Math.max(1, Math.round(bh)), stc2); }
     var st = strata(g, C, B, hz, rng.int(2, 3), rng, [sky, stc]);
     var gw = Math.round(Math.min(B.w * rng.range(0.44, 0.6), B.h * rng.range(0.42, 0.55))), gx = Math.round(B.x + (B.w - gw) / 2);
     var yT = Math.round(B.y + (hz - B.y) * rng.range(0.08, 0.22)), yB = Math.round(hz + (bottom - hz) * rng.range(0.3, 0.55));
@@ -453,6 +492,7 @@
     ctx.fillStyle = body; bodyPath(); ctx.fill('evenodd');
     if (rng() < 0.65) { var rc = C.pick([body, sk.sky]), rt = Math.max(1, Math.round(mn * rng.range(0.008, 0.014))); ops.forEach(function (o) { var orr = o[1] / 2; g.halfRing(o[0] + orr, crown + orr, orr, orr - rt, rc); g.rect(Math.round(o[0]), Math.round(crown + orr), rt, hz - Math.round(crown + orr), rc); g.rect(Math.round(o[0] + o[1] - rt), Math.round(crown + orr), rt, hz - Math.round(crown + orr), rc); }); }
     if (rng() < 0.6) g.rect(B.x, deckTop, B.w, Math.max(1, Math.round(dt * 0.28)), C.pick([body, sk.sky]));
+    foreground(g, C, rng, B, [water]);
     return hzLabel(B, hz) + ' · ' + cel.label + ' · ' + (single ? 'Single-Span Bridge' : nA + '-Arch Viaduct');
   }
 
@@ -484,6 +524,7 @@
     g.dome(lx, ly, lw * 0.62, T1); g.disc(lx, ly - lw * 0.66, Math.max(1.5, lw * 0.1), T2);
     shapes.push({ cx: lx, col: T1, hw: function (y) { return y > topY && y < baseY ? (tw + (wt - tw) * (baseY - y) / th) / 2 : 0; } });
     var rows = reflect(g, C, rng, bottom, mn, hz, shapes, water, rng.range(0.9, 1.1));
+    foreground(g, C, rng, B, [water]);
     return hzLabel(B, hz) + ' · ' + cel.label + ' · ' + ns + '-Band Lighthouse · ' + (twin ? 'Twin Beams' : 'Single Beam') + ' · ' + nb + ' Sea Bands';
   }
 
@@ -511,6 +552,7 @@
     if (lake) {
       var water = C.pick(sk.cols.concat([C.G])); g.rect(B.x, hz, B.w, bottom - hz + 1, water);
       var rows = reflect(g, C, rng, bottom, mn, hz, peaks.map(function (p) { return { cx: p.px, col: p.col, hw: function (y) { return y > p.py && y < hz ? p.bw * (y - p.py) / (hz - p.py) : 0; } }; }), water, rng.range(0.55, 0.8));
+      foreground(g, C, rng, B, [water]);
       fg = 'Mirror Lake (' + rows + ' Bars)';
     } else { var n = rng.int(2, 4); strata(g, C, B, hz, n, rng, [sk.sky]); fg = n + '-Tier Valley Strata'; }
     return hzLabel(B, hz) + ' · Twin Moons (' + c1.label + ' + ' + c2.label + ') · Faceted Triad Range · ' + fg;
@@ -588,6 +630,7 @@
     ctx.clip(); ctx.setTransform(1, 0, 0, -1, 0, 2 * hz); boats.forEach(function (b) { draw(b, true); }); ctx.restore();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     boats.forEach(function (b) { draw(b, false); });
+    foreground(g, C, rng, B, [water]);
     return hzLabel(B, hz) + ' · ' + cel.label + ' · ' + nb + ' Sailboat' + (nb > 1 ? 's' : '') + ' · ' + (striped ? 'Striped Sails' : 'Solid Sails') + ' · ' + rows + ' Mirror Bars';
   }
 
@@ -651,16 +694,16 @@
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = C.G; ctx.fillRect(0, 0, W, H);
-      var g = Ext(Prim(ctx)), m = Math.round(S * rng.range(0.06, 0.072)), hair = Math.max(1, Math.round(S * 0.0045));
-      var Bx = { x: m, y: m, w: W - 2 * m, h: H - 2 * m };
+      var g = Ext(Prim(ctx)), hair = Math.max(1, Math.round(S * 0.0045));
+      var Bx = { x: 0, y: 0, w: W, h: H }; // full-bleed: the panel IS the canvas (18 Dec 2026 retrofit)
       g.clipRect(Bx.x, Bx.y, Bx.w, Bx.h);
       var structure = IMPL[fam.id](g, C, rng, Bx, S, hair);
       ctx.restore(); ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      // printer's colour key: every ink as a tiny disc in the bottom margin, plus a hairline rule
-      var inks = C.inks.slice().sort(function (a, b) { return a.l - b.l; });
+      // printer's colour key: every ink as a tiny disc overlaid bottom-right, plus a hairline rule
+      var inks = C.cols.slice().sort(function (a, b) { return a.l - b.l; }); // every palette colour incl. ground (no margin shows it now)
       var kr = Math.max(1.6, S * 0.0075), step = kr * 2.9;
-      var ky = H - m * 0.5, kx = W - m - kr;
+      var ky = H - kr - S * 0.02, kx = W - S * 0.02 - kr;
       for (var i = inks.length - 1; i >= 0; i--) { g.disc(kx, ky, kr, inks[i].hex); kx -= step; }
       g.rect(kx - step * 0.3 - S * 0.04, ky - Math.max(0.5, S * 0.0009), S * 0.04, Math.max(1, S * 0.0018), C.K);
       ctx.restore();
