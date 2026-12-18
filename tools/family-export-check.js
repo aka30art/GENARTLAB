@@ -118,8 +118,8 @@ function inPageSuite() {
     console.log(`     ${r.id.padEnd(16)} ${String(r.n).padStart(2)} families · forced traits reflect family ${r.reflected}/${r.n} · distinct same-seed renders ${r.distinctHashes}/${r.n}`);
     if (r.n > 1 && r.distinctHashes < r.n) fail(`${r.id}: families are not visually distinct (${r.distinctHashes}/${r.n} distinct same-seed renders)`);
   });
-  if (famReport.length !== 54) fail('expected 54 engines, found ' + famReport.length);
-  if (total !== 697) fail('expected 697 families in total, found ' + total);
+  if (famReport.length !== 55) fail('expected 55 engines, found ' + famReport.length);
+  if (total !== 709) fail('expected 709 families in total, found ' + total);
   // 12-family minimum (13 Dec 2026): every loaded engine must expose at least 12 families
   famReport.forEach(r => { if (r.n < 12) fail(`${r.id}: only ${r.n} families (minimum 12)`); });
   ok('12-family minimum: ' + famReport.filter(r => r.n >= 12).length + '/' + famReport.length + ' engines have >= 12 families');

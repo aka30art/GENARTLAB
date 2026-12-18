@@ -2512,3 +2512,43 @@ SUBURBAN/COLUMN CITY/MONOLITH/TRIBUNA/APEX comparison row) and singles
 across A30 OG/VIB, NHL, F1, Blue & White, Blue & Yellow, Quiet Linen and
 Tool Brands read visually over several iterations. Not pushed at time of
 writing — push needs the user's explicit go-ahead.
+
+## ERRORLEDGER engine (18 Dec 2026, user decision)
+
+User decision (main chat): codixel engine YES, straight into the RANDOM ROW
+rotation once live. ERRORLEDGER (engine #55, `js/engines/errorledger.js`, id
+`errorledger`; name checked free against all 54 existing engines) is a
+pixel/dither engine inspired by mankidev/codixel (GitHub, MIT — a pixel-art
+skill). Adopted patterns, original implementation, no codixel code or text
+copied: dither only where two colour bands meet (flat bands + Bayer dither
+strip, never dither everywhere), hue shifting along the palette luminance
+ramp, selective outline with rim light (Dither Monolith), dithered orbs,
+field-function-through-palette construction. Combined with real Bayer 4x4/8x8
+ordered dither, Floyd-Steinberg and Atkinson error diffusion, halftone
+screen, pixel sorting and macroblock displacement, all computed on a cell
+grid (~84 cells on the short edge at any size, hard square cells, halftone
+hard dots). Perforated ledger margin (checker border, light ticks, accent
+corners), colour key, no grain; rare Ledger Error (~5%, offset band-inverted
+slice). Distinct from PHOSPHOR (point-cloud strands), GRID SIGNAL (signal
+compositions), SPHERA (smooth spheres) and OVERPRINT (riso intersection).
+12 families: Bayer Cascade, Error Diffusion, Atkinson Drift, Halftone
+Screen, Pixel Sort Falls, Dither Monolith, Checker Interference, Glyph Rain,
+Threshold Landscape, Quantised Orbs, Scanline Static, Datamosh Blocks.
+Traits: Family, Palette, Grid (counted cells), Density (mean level % +
+mean quantisation error %, Ledger Error appended). See
+inventory-parts/errorledger.md.
+
+Verification (`tools/errorledger-check.js`, headless Chrome, real page):
+55 engines / 709 families / 20 sets / 478 palettes, 0 page errors, all 55
+engines generate through the shell; ERRORLEDGER 504 matrix renders (12
+families x 3 palettes — A30 OG, A30 VIB, NHL — x 7 ratios x 2 seeds) painted,
+deterministic, seeds differ, all 5 colours, 4 traits, forcePattern honoured,
+edge coverage worst 14% / median min-edge 51.6% against the 4% pass line;
+1,000-seed distribution family min/max 70/96, Ledger Error 56/1000; 4K timing
+26-68 ms; dedupe simulation 1,000,000 specs / 0 duplicates; contact sheet
+(12 families + PHOSPHOR/GRID SIGNAL/SPHERA/OVERPRINT comparison row) and
+singles read visually over several iterations (Bayer strip narrowed so bands
+stay flat, perforated margin for edge fill, orb room/landscape ridge
+contrast). `node --check` clean; seeded rng only; no ImageData. Not pushed
+at time of writing — push needs the user's explicit go-ahead; RANDOM ROW
+rotation joins once live (rotation update outside this delta).
