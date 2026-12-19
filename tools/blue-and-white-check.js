@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Blue & White palette set verification (17 Dec 2026).
 // Usage (repo root): NODE_PATH=/tmp/pptr/node_modules node tools/blue-and-white-check.js
-// Checks: shell loads 53 engines / 685 families / 20 sets / 478 palettes, no page errors;
+// Checks: shell loads 55 engines / 709 families / 20 sets / 478 palettes, no page errors;
 // Blue & White in selector, picker lists Random + 25 with swatches, locking works,
 // full-set batch count locks to 25, combined picker = Random + 478 grouped by 20 sets,
-// all 53 engines generate with a Blue & White palette (trait check).
+// all 55 engines generate with a Blue & White palette (trait check).
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 let puppeteer; try { puppeteer = require('puppeteer-core'); } catch (e) { puppeteer = require(process.env.PUPPETEER || 'puppeteer-core'); }
@@ -41,7 +41,7 @@ const ROOT = path.resolve(__dirname, '..');
         .find(t => t.startsWith('blue-and-white'))
     }));
     console.log(info);
-    ok(info.engines === 53 && info.families === 685 && info.sets === 20 && info.palettes === 478, 'shell counts 53/685/20/478');
+    ok(info.engines === 55 && info.families === 709 && info.sets === 20 && info.palettes === 478, 'shell counts 55/709/20/478');
     ok(info.bw === 25, 'Blue & White has 25 palettes');
     ok(!!info.option, 'Blue & White in selector: ' + info.option);
 
@@ -79,7 +79,7 @@ const ROOT = path.resolve(__dirname, '..');
       groups: document.querySelectorAll('#paletteList .palette-group').length }));
     ok(s.rows === 479 && s.groups === 20, 'combined picker Random+478 grouped by 20 (rows=' + s.rows + ' groups=' + s.groups + ')');
 
-    // All 53 engines generate with Blue & White (random palette in set).
+    // All 55 engines generate with Blue & White (random palette in set).
     await page.select('#paletteSet', 'blue-and-white');
     const engineIds = await page.evaluate(() => Object.keys(window.GenesisEngines));
     let bad = 0;
@@ -89,7 +89,7 @@ const ROOT = path.resolve(__dirname, '..');
       const t = await traitPalette();
       if (!/\(Blue & White\)$/.test(t)) { bad++; console.log('  bad trait', id, t); }
     }
-    ok(bad === 0, 'all 53 engines generate with Blue & White palette (' + (53 - bad) + '/53)');
+    ok(bad === 0, 'all 55 engines generate with Blue & White palette (' + (55 - bad) + '/55)');
 
     // Sample screenshots for visual read.
     for (const [engine, pal] of [['overprint', 'Cobalt Snowfield'], ['sphera', 'Midnight Ferry'], ['suburban', 'Santorini Steps']]) {
