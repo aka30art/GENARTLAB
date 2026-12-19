@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // Specific-palette picker verification (17 Dec 2026).
 // Usage (repo root): NODE_PATH=/tmp/pptr/node_modules node tools/palette-picker-check.js [--shot out.png]
-// Checks: shell loads 55 engines / 709 families / 20 sets / 478 palettes, no page errors;
+// Checks: shell loads 56 engines / 721 families / 20 sets / 478 palettes, no page errors;
 // picker lists Random + every palette in the selected set (A30 OG 30, NHL 32, combined 478
 // grouped by 20 sets, search filter works); default is Random palette; picking a palette locks
 // Generate (trait + swatches exact, repeated generates stay locked, artworks still differ) and
 // Random batch (all items that palette in traits.json); full-set batch still cycles every
 // palette exactly once and one-per-family still uses distinct palettes despite a lock; changing
-// set resets to Random; Random restores variety; lock persists across reload; all 55 engines
+// set resets to Random; Random restores variety; lock persists across reload; all 56 engines
 // generate with a locked palette; phone-width layout has no horizontal overflow and >=48px
 // tap targets.
 'use strict';
@@ -48,7 +48,7 @@ const SHOT = opt('shot', null);
       note: document.getElementById('paletteNote').textContent
     }));
     console.log('engines', info.engines, '· families', info.families, '· sets', info.sets, '· palettes', info.palettes, '· page errors', errs.length);
-    ok(info.engines === 55 && info.families === 709 && info.sets === 20 && info.palettes === 478, 'shell counts 55/709/20/478');
+    ok(info.engines === 56 && info.families === 721 && info.sets === 20 && info.palettes === 478, 'shell counts 56/721/20/478');
     ok(info.label === 'Random palette', 'fresh load defaults to Random palette');
     ok(/Random palette/.test(info.note), 'note states random mode');
 
@@ -196,7 +196,7 @@ const SHOT = opt('shot', null);
     }
     ok(seen.size > 3, 'Random palette restores variety (' + seen.size + ' palettes in 14 generates)');
 
-    // All 55 engines generate with a locked palette.
+    // All 56 engines generate with a locked palette.
     await page.click('#palettePick');
     await page.evaluate(() => {
       document.querySelector('#paletteList .palette-option[data-name="Atelier"]').click();
@@ -212,7 +212,7 @@ const SHOT = opt('shot', null);
         engineFails++; fails.push(id + ' locked generate: trait=' + st.traitPalette + ' progress=' + prog);
       }
     }
-    ok(engineFails === 0, 'all 55 engines generate with locked palette');
+    ok(engineFails === 0, 'all 56 engines generate with locked palette');
 
     // Phone layout: no horizontal overflow, big tap targets, panel fits.
     await page.click('#palettePick');

@@ -25,15 +25,18 @@
         <span aria-hidden="true">&#9662;</span>
       </button>
       <div id="palettePanel" hidden>
+        <div class="picker-head"><strong>Choose palette</strong><button id="paletteClose" type="button" class="secondary">Close</button></div>
         <input id="paletteSearch" type="search" placeholder="Search palettes&hellip;"
                aria-label="Search palettes" autocomplete="off">
         <div id="paletteList" role="listbox" aria-label="Palettes"></div>
+        <p id="paletteEmpty" class="note" hidden>No palettes match. Clear the search to see all palettes.</p>
       </div>
     </div>
     <select id="aspectRatio" aria-label="Aspect ratio"></select>
     <button id="generate">Generate</button>
   </div>
   <p id="paletteNote" class="note" aria-live="polite"></p>
+  <p id="actionStatus" class="note status" aria-live="polite"></p>
 
   <!-- Trait labels are per-engine: each collection defines its own 4 traits. -->
   <div class="traits">
@@ -54,6 +57,7 @@
     </select>
     <input id="batchSize" type="number" min="1" max="1000" value="10" aria-label="Batch size (1 to 1000)">
     <button id="downloadBatch" class="secondary">Download Batch ZIP (4K)</button>
+    <button id="cancelBatch" class="secondary" hidden>Cancel batch</button>
   </div>
   <p id="familyNote" class="note" aria-live="polite"></p>
   <progress id="progressBar" value="0" max="100"></progress>
@@ -61,7 +65,7 @@
   <p class="note">Batch: 1–1000 artworks, each 4K on the long edge at the chosen aspect ratio
      (1:1 4096×4096, 16:9 4096×2304, 9:16 2304×4096, 4:3 4096×3072, 3:4 3072×4096,
      7:5 4096×2926, 5:7 2926×4096), auto-downloaded as one ZIP with
-     traits.json and traits.csv. A 1000×4K batch is large and takes a while — keep this tab open.
+     traits.json and traits.csv. Large batches (over 25) ask for a second tap to confirm. Cancel saves the finished artworks as a partial ZIP. A 1000×4K batch is large and takes a while — keep this tab open. ZIP64 is used, so batches over 4 GB do not wrap or corrupt.
      Duplicates are rejected by fingerprint and rendered-pixel hash, in the batch and across the session.
      “One per palette — full set” instead generates exactly one artwork for every palette in the
      chosen set — e.g. NHL Teams = 32 outputs, one per team, no more no less.

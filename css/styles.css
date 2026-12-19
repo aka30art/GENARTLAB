@@ -62,3 +62,15 @@ progress { width: 100%; height: 14px; }
 .palette-option .pal-name { flex: 1; min-width: 0; }
 .palette-option .pal-set { color: #999; font-size: 12px; display: block; }
 .palette-option .pal-check { color: #e8491d; font-weight: 700; flex: none; }
+
+.controls>*{min-width:0;max-width:100%}
+.controls select{flex:1 1 160px;min-width:0;max-width:100%}
+#batchMode{flex:2 1 220px}
+#generate{flex:1 1 140px}
+.status{min-height:22px;color:#ffb59d;font-size:15px}
+.picker-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+#paletteEmpty{padding:18px 8px;text-align:center}
+#cancelBatch{border-color:#e8491d;color:#ffb59d}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.gallery-thumb{padding:0;border:0;background:none;width:100%;min-height:48px}
+@media(max-width:480px){.controls select,.palette-picker{flex-basis:100%}#batchSize{flex:1 1 100px}button{flex:1 1 auto}}

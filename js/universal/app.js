@@ -18,6 +18,7 @@
   var lockedPalette = null;
   var gallery = [];
   var duplicatesPrevented = 0;
+  var busy = false, batchCancel = false, armedBatch = null;
   // Memory discipline (iOS Safari): a 4096x4096 canvas is exactly the
   // 16,777,216px per-canvas cap and a 64MB backing store, and iOS also
   // budgets TOTAL canvas memory per page. So: one pooled work canvas for
@@ -249,7 +250,7 @@
     var row = document.createElement('button');
     row.type = 'button';
     row.className = 'palette-option';
-    row.setAttribute('role', 'option');
+    row.setAttribute('role', 'option'); row.tabIndex = -1;
     var selected = entry
       ? !!(lockedPalette && lockedPalette.setId === entry.setId && lockedPalette.name === entry.name)
       : !lockedPalette;
@@ -293,7 +294,7 @@
         showSpec(spec); addToGallery(spec);
       } catch (err) {
         showProgress('Generate failed: ' + (err && err.message ? err.message : err));
-      }
+      } finally { busy=false; $('generate').disabled=false; }
     });
     return row;
   }
@@ -329,6 +330,9 @@
     $('paletteList').querySelectorAll('.palette-group').forEach(function (head) {
       head.style.display = visibleBySet[head.dataset.setId] ? '' : 'none';
     });
+    var visible = Array.from(rows).filter(function(r){return r.style.display!=='none';});
+    visible.forEach(function(r,i){r.tabIndex = (r.classList.contains('selected') || (!visible.some(function(x){return x.classList.contains('selected');}) && i===0)) ? 0 : -1;});
+    var empty=$('paletteEmpty'); if(empty) empty.hidden = visible.length>0;
   }
   function updatePaletteNote() {
     var note = $('paletteNote');
@@ -360,9 +364,10 @@
     buildPalettePicker();
     updatePaletteNote();
   }
-  function closePalettePanel() {
+  function closePalettePanel(returnFocus) {
     $('palettePanel').hidden = true;
     $('palettePick').setAttribute('aria-expanded', 'false');
+    if (returnFocus) $('palettePick').focus();
   }
   function togglePalettePanel() {
     var panel = $('palettePanel');
@@ -372,6 +377,7 @@
       $('palettePick').setAttribute('aria-expanded', 'true');
       var sel = panel.querySelector('.palette-option.selected');
       if (sel) sel.scrollIntoView({ block: 'center' });
+      $('paletteSearch').focus();
     } else {
       closePalettePanel();
     }
@@ -506,7 +512,9 @@
     var paletteUnique = new Set(spec.palette.map(function (c) { return String(c).toUpperCase(); }));
     var used = new Set((meta.coloursUsed || []).map(function (c) { return String(c).toUpperCase(); }));
     var usedCount = Array.from(paletteUnique).filter(function (c) { return used.has(c); }).length;
-    $('coloursUsed').textContent = 'colours used: ' + usedCount + '/' + paletteUnique.size +
+    var measured = measureColours(out.canvas, spec.palette);
+    $('coloursUsed').textContent = 'colours measured in artwork: ' + measured + '/' + paletteUnique.size +
+      ' (engine reported ' + usedCount + '/' + paletteUnique.size + ')' +
       ' · duplicates prevented: ' + duplicatesPrevented;
     $('swatches').innerHTML = spec.palette.map(function (c) {
       return '<span class="swatch" title="' + c + '" style="background:' + c + '"></span>' +
@@ -516,6 +524,14 @@
     saveState();
   }
 
+  function hexRgb(c){var m=String(c).match(/^#([0-9a-f]{6})$/i);return m?[parseInt(m[1].slice(0,2),16),parseInt(m[1].slice(2,4),16),parseInt(m[1].slice(4,6),16)]:null;}
+  function measureColours(canvas,palette){
+    try{var d=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+    var cols=Array.from(new Set(palette.map(function(c){return String(c).toUpperCase();}))).map(hexRgb).filter(Boolean);
+    var best=cols.map(function(){return 1e9;});
+    for(var i=0;i<d.length;i+=16){for(var k=0;k<cols.length;k++){if(best[k]<=1225)continue;var dr=d[i]-cols[k][0],dg=d[i+1]-cols[k][1],db=d[i+2]-cols[k][2],q=dr*dr+dg*dg+db*db;if(q<best[k])best[k]=q;}}
+    return best.filter(function(v){return v<=1225;}).length;}catch(e){return 0;}
+  }
   function addToGallery(spec) {
     // Incremental: render only the new thumbnail (previously every add
     // re-rendered all 9 gallery pieces — needless canvas churn on iOS).
@@ -529,13 +545,14 @@
     thumb.width = rendered.width; thumb.height = rendered.height;
     thumb.title = engines[spec.engineId].name + ' \u00b7 ' + spec.paletteName + ' \u00b7 ' + spec.aspect;
     thumb.getContext('2d').drawImage(rendered.canvas, 0, 0);
-    thumb.addEventListener('click', function () { showSpec(spec); });
+    thumb.setAttribute('aria-hidden','true');
+    var thumbBtn=document.createElement('button');thumbBtn.type='button';thumbBtn.className='gallery-thumb';thumbBtn.setAttribute('aria-label','Show '+engines[spec.engineId].name+' '+spec.paletteName);thumbBtn.appendChild(thumb);thumbBtn.addEventListener('click',function(){if(!busy)showSpec(spec);});
     var caption = document.createElement('div');
     caption.className = 'gallery-caption';
     caption.textContent = traitList(spec).map(function (t) {
       return t.name + ': ' + t.value;
     }).join(' \u00b7 ');
-    item.appendChild(thumb);
+    item.appendChild(thumbBtn);
     item.appendChild(caption);
     if (strip.firstChild) strip.insertBefore(item, strip.firstChild);
     else strip.appendChild(item);
@@ -591,14 +608,14 @@
     });
   }
   function showProgress(message) {
-    var el = $('progress');
-    if (el) el.textContent = message;
+    var el = $('progress'); if (el) el.textContent = message;
+    var s=$('actionStatus'); if(s) s.textContent=message;
   }
 
-  function setBusy(busy) {
+  function setBusy(isBusy) { busy=isBusy; var cb=$('cancelBatch'); if(cb) cb.hidden=!isBusy;
     ['generate', 'downloadSingle', 'downloadBatch', 'engine', 'paletteSet', 'palettePick', 'aspectRatio', 'batchSize', 'batchMode']
-      .forEach(function (id) { $(id).disabled = busy; });
-    if (!busy) updateBatchModeUI(); // re-lock count in full-set mode
+      .forEach(function (id) { $(id).disabled = isBusy; });
+    if (!isBusy) updateBatchModeUI(); // re-lock count in full-set mode
   }
 
   function init() {
@@ -645,6 +662,14 @@
     updatePalettePickUI();
 
     $('palettePick').addEventListener('click', togglePalettePanel);
+    $('paletteClose').addEventListener('click', function(){closePalettePanel(true);});
+    $('paletteList').addEventListener('keydown', function(ev){
+      if(ev.key!=='ArrowDown'&&ev.key!=='ArrowUp')return; ev.preventDefault();
+      var rows=Array.from($('paletteList').querySelectorAll('.palette-option')).filter(function(r){return r.style.display!=='none';});
+      var i=rows.indexOf(document.activeElement); var n=rows[Math.max(0,Math.min(rows.length-1,i+(ev.key==='ArrowDown'?1:-1)))];
+      if(n){rows.forEach(function(r){r.tabIndex=-1;});n.tabIndex=0;n.focus();}
+    });
+    $('cancelBatch').addEventListener('click', function(){batchCancel=true;showProgress('Cancelling after current artwork… finished artworks will download as a partial ZIP.');});
     $('paletteSearch').addEventListener('input', filterPaletteList);
     document.addEventListener('click', function (ev) {
       if (!$('palettePanel').hidden &&
@@ -654,7 +679,7 @@
       }
     });
     document.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape' && !$('palettePanel').hidden) closePalettePanel();
+      if (ev.key === 'Escape' && !$('palettePanel').hidden) closePalettePanel(true);
     });
     // Changing set resets the palette choice to Random (clearer than
     // silently keeping a same-named palette from another set).
@@ -667,7 +692,11 @@
     });
     $('batchMode').addEventListener('change', function () { updateBatchModeUI(); saveState(); });
     engineSel.addEventListener('change', function () { updateBatchModeUI(); saveState(); });
-    $('batchSize').addEventListener('change', saveState);
+    $('batchSize').addEventListener('change', function(){
+      var v=parseInt($('batchSize').value,10);
+      if(!(v>=1&&v<=1000)){showProgress('Batch size must be 1 to 1000. Nothing was changed.');$('batchSize').value=10;}
+      armedBatch=null; saveState();
+    });
     updateBatchModeUI();
     // Changing ratio re-renders the current artwork (same seed/engine/
     // palette) at the new aspect; it is not a generation control.
@@ -681,6 +710,7 @@
     });
 
     $('generate').addEventListener('click', function () {
+      if(busy)return; busy=true; $('generate').disabled=true;
       try {
         var spec = freshSpec();
         showSpec(spec); addToGallery(spec);
@@ -728,7 +758,10 @@
       }
       var n = famPlan ? famPlan.length : pool ? pool.length
         : Math.max(1, Math.min(1000, parseInt($('batchSize').value, 10) || 0));
-      if (!n) return;
+      if (!n) { showProgress('Batch size must be 1 to 1000.'); return; }
+      var armKey=n+'|'+$('batchMode').value+'|'+$('engine').value+'|'+$('paletteSet').value+'|'+chosenAspect();
+      if(n>25 && armedBatch!==armKey){armedBatch=armKey;$('downloadBatch').textContent='Tap again to confirm '+n+' artworks';showProgress('Large batch: '+n+' 4K artworks. Tap the batch button again to confirm, or change settings to cancel.');return;}
+      armedBatch=null; batchCancel=false;
       saveState();
       setBusy(true);
       var zip = new window.GenesisZip.ZipWriter();
@@ -746,6 +779,7 @@
       for (var idx = 0; idx < n; idx++) {
         (function (i) {
           chain = chain.then(function () {
+            if(batchCancel) throw new Error('__cancelled__');
             var spec = famPlan
               ? freshSpec(famPlan[i].palette, famPlan[i])
               : freshSpec(pool ? pool[i] : null);
@@ -811,9 +845,16 @@
           ' · download started.');
         if (lastSpec) showSpec(lastSpec);
       }).catch(function (err) {
-        showProgress('Batch stopped' + (failedAt ? ' at item ' + failedAt : '') +
-          ': ' + (err && err.message ? err.message : err) +
-          ' No ZIP was downloaded. Try a smaller batch or a non-square aspect ratio.');
+        var cancelled = err && err.message==='__cancelled__';
+        if(traits.length){
+          zip.addText('traits.json', JSON.stringify(traits,null,1));
+          zip.addText('PARTIAL.txt','Partial batch: '+traits.length+' of '+n+' artworks. '+(cancelled?'Cancelled by user.':'Stopped: '+(err&&err.message?err.message:err)));
+          var stamp2=new Date().toISOString().replace(/[:.]/g,'-').slice(0,19);
+          download(zip.blob(),'genartlab-partial-'+traits.length+'-of-'+n+'-'+stamp2+'.zip');
+          showProgress((cancelled?'Batch cancelled. ':'Batch stopped. ')+'Partial ZIP downloaded: '+traits.length+' of '+n+' artworks.');
+        } else {
+          showProgress('Batch stopped' + (failedAt ? ' at item ' + failedAt : '') + ': ' + (cancelled?'cancelled before first artwork finished.':(err && err.message ? err.message : err)) + ' No ZIP was downloaded.');
+        }
       }).then(function () {
         releaseCanvas(exportCanvas); exportCanvas = null;
         zip = null; traits = null;

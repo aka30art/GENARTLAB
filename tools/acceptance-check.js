@@ -90,11 +90,16 @@ function zipEntries(buf) {
   const entries = []; let off = 0;
   while (off + 30 <= buf.length && buf.readUInt32LE(off) === 0x04034b50) {
     const method = buf.readUInt16LE(off + 8);
-    const size = buf.readUInt32LE(off + 18);
+    let size = buf.readUInt32LE(off + 18);
     const nameLen = buf.readUInt16LE(off + 26);
     const extraLen = buf.readUInt16LE(off + 28);
     const name = buf.toString('utf8', off + 30, off + 30 + nameLen);
     const dataStart = off + 30 + nameLen + extraLen;
+    if (size === 0xffffffff) { // ZIP64 extra: uncompressed size first
+      let eo = off + 30 + nameLen; const eEnd = eo + extraLen;
+      while (eo + 4 <= eEnd) { const tag = buf.readUInt16LE(eo), len = buf.readUInt16LE(eo + 2);
+        if (tag === 0x0001) { size = Number(buf.readBigUInt64LE(eo + 4)); break; } eo += 4 + len; }
+    }
     entries.push({ name, method, size, data: buf.slice(dataStart, dataStart + size) });
     off = dataStart + size;
   }

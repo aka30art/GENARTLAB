@@ -303,7 +303,7 @@ documented grain/post effects):
 ## Universal system behaviour
 
 - **Fully random** outputs by default, no generation controls. Only choices: engine
-  (or Random), palette set (or Fully Random — All Palettes Combined, 453),
+  (or Random), palette set (or Fully Random — All Palettes Combined, 478),
   specific palette (optional lock from the picker next to the palette set —
   every palette in the set listed by name with its 5-colour swatches;
   default "Random palette" = a fresh palette from the set every generation;
@@ -369,7 +369,7 @@ documented grain/post effects):
   palette in the selected set, in set order — NHL Teams = 32 outputs, one
   per team, no more no less; a 25 set = 25; NBA Teams = 30; Premier
   League = 20; MLB Teams = 30; NFL Teams = 32; EFL Championship = 24; Tool Brands = 20;
-  Fully Random Combined = 453, each palette exactly once.
+  Fully Random Combined = 478, each palette exactly once.
   The count is locked to the set size (batch-size input disabled, count
   shown on the button). Engine/aspect follow the selectors (Random engine
   = random per output); everything else is random per output. Dedupe
@@ -2577,7 +2577,7 @@ family/ratio at small canvas; 4096 is spot-checked on representative
 engines, not swept.
 
 
-## KINEMA restore + D-tier polish (19 Dec 2026, local, not pushed)
+## KINEMA restore + D-tier polish (19 Dec 2026, live)
 
 KINEMA (engine #56, `js/engines/kinema.js`, id `kinema`): original
 implementation from the recorded Dancing Blocks spec (blocks/cylinders,
@@ -2585,5 +2585,4 @@ implementation from the recorded Dancing Blocks spec (blocks/cylinders,
 phase frames); original code never downloaded, nothing copied. 12
 families, 4 traits (Family, Palette, Grid, Phase). MONOLITH assembly
 base raised 245-405 to 340-500 units (measured modal ground 73.5%).
-Registry now 56 engines / 721 families. Push needs Akashi's explicit
-go-ahead; RANDOM ROW rotation joins once live.
+Registry now 56 engines / 721 families, pushed live 19 Dec 2026 at Akashi's approval; RANDOM ROW rotation includes KINEMA.
