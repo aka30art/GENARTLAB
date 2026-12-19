@@ -363,7 +363,7 @@
             print = L[23];
         var lw = [0.8, 1.3, 2.2, 3.7, 6][thick];
         var sc = [0.78, 0.9, 1, 1.13, 1.27][scale];
-        var base = [245, 285, 325, 365, 405][negative] * sc;
+        var base = [340, 380, 420, 460, 500][negative] * sc; // 19 Dec polish: assembly was ~54% of frame, modal ground 73.5%
         var ox = CX, oy = CY;
         if (sys === 1) { ox += rng.range(-65, 65); oy += rng.range(-50, 50); }
         if (sys === 3) { ox = CX - base * 0.34; oy = CY + base * 0.07; }
@@ -670,7 +670,7 @@
             strata = L[22], print = L[23];
         var lw = [0.8, 1.3, 2.2, 3.7, 6][thick];
         var sc = [0.78, 0.9, 1, 1.13, 1.27][scale];
-        var base = [245, 285, 325, 365, 405][negative] * sc;
+        var base = [340, 380, 420, 460, 500][negative] * sc; // 19 Dec polish: assembly was ~54% of frame, modal ground 73.5%
         var ox = CX, oy = CY, i, j, t, x, y, r;
         var coreR = base * [0.22, 0.25, 0.28, 0.31, 0.34][hierarchy] * 0.9;
         var sid = SYSTEMS[sys];

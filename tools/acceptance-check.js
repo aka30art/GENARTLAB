@@ -428,7 +428,7 @@ async function waitForFile(dir, ext, before, timeoutMs) {
       await sleep(150);
     }
     if (want('EXPORT-4096')) {
-      const targets = [['errorledger', '1:1'], ['chainlift', '16:9'], ['overprint', '9:16'],
+      const targets = [['kinema', '9:16'], ['errorledger', '1:1'], ['chainlift', '16:9'], ['overprint', '9:16'],
         ['suburban', '1:1'], ['genesis', '4:3']]
         .filter(([id]) => registry.ids.includes(id) && (!ONLY_ENGINE || id === ONLY_ENGINE));
       for (const [id, aspect] of targets) {

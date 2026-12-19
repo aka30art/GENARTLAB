@@ -3208,3 +3208,5 @@ closest within-set pair 2.51, 0 repeated HEX, 0 duplicate names. Palette list an
 audit detail: inventory-parts/blue-and-yellow.md. Registry: 20 sets / 478 palettes;
 Fully Random Combined = 478; full-set batch for Blue & Yellow = 25. Engines unchanged
 (53 engines / 685 families).
+
+- KINEMA (`js/engines/kinema.js`, 19 Dec 2026 restore, local): dancing blocks/cylinders, 12 families. See inventory-parts/kinema.md.
