@@ -625,7 +625,10 @@
       var focal = sorted[0];
       sorted.forEach(function (box, index) {
         if (external) USED_BASE[cycled(index)] = true;
-        var reps = Math.max(1, Math.round(amount));
+        // Density repair 18 Dec 2026: amount 0.6/1/1.5 must differ.
+        // Fractional part = seeded chance of one extra motif pass;
+        // sparse (0.6) leaves ~40% of modules base-only.
+        var reps = Math.floor(amount) + (rng() < (amount - Math.floor(amount)) ? 1 : 0);
         for (var r2 = 0; r2 < reps; r2++) {
           var inset = r2 === 0 ? 0 : Math.min(box.w, box.h) * 0.08;
           var b = { x: box.x + inset, y: box.y + inset, w: box.w - inset * 2, h: box.h - inset * 2 };

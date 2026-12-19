@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // TUNNEL verification (17 Dec 2026): eccentric contour-tunnel engine.
 // Usage (repo root): NODE_PATH=/tmp/pptr/node_modules node tools/tunnel-check.js [--sheet out.png] [--singles dir]
-// Checks: shell loads 53 engines / 685 families / 20 palette sets / 478 palettes with no page
+// Checks: shell loads 55 engines / 709 families / 20 palette sets / 478 palettes with no page
 // errors; TUNNEL 12 families x 3 palettes (A30 OG, A30 VIB, NHL) x 7 ratios x 2 seeds painted,
 // deterministic, seeds differ, all 5 palette colours in pixels, exactly 4 traits, forcePattern
 // honoured, edge coverage (non-modal % in outer 2% band >= 4% on every edge — always fill whole
-// canvas); 1,000-seed family distribution; regression generate of all 53 engines through the
+// canvas); 1,000-seed family distribution; regression generate of all 55 engines through the
 // shell; 4K timing; dedupe simulation 1,000,000 specs / 0 duplicates; optional contact sheet
 // (12 families + RETINAL/GENESIS/SPHERA/RONDA comparison row) and single renders.
 'use strict';
@@ -41,8 +41,8 @@ const EDGE_MIN = 4;
       palettes: window.GenesisAllPalettes().length
     }));
     console.log('engines', info.engines.length, '· families', info.families, '· palette sets', info.sets, '· palettes', info.palettes, '· page errors', errs.length);
-    if (info.engines.length !== 53) fails.push('expected 53 engines, found ' + info.engines.length);
-    if (info.families !== 685) fails.push('expected 685 families, found ' + info.families);
+    if (info.engines.length !== 55) fails.push('expected 55 engines, found ' + info.engines.length);
+    if (info.families !== 709) fails.push('expected 709 families, found ' + info.families);
     if (info.sets !== 20 || info.palettes !== 478) fails.push('expected 20 sets / 478 palettes, found ' + info.sets + ' / ' + info.palettes);
     if (!info.engines.includes('tunnel')) fails.push('tunnel not registered');
     errs.forEach(e => fails.push(e));

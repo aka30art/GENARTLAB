@@ -242,7 +242,7 @@
     var ground = pal[gI];
     var key = inks.map(function (i) { return pal[i]; }); // key[0] = strongest ink
 
-    var program = options.forcePattern || weighted(rng, [['elementary', 46], ['totalistic', 30], ['parity', 24]].concat(NEW_FAMILIES.map(function (f) { return [f.id, 33]; })));
+    var program = options.forcePattern || weighted(rng, [['elementary', 46], ['totalistic', 30], ['parity', 24]].concat(NEW_FAMILIES.map(function (f) { return [f.id, 100 / NEW_FAMILIES.length]; })));
     var syntax = options.forceSyntax || weighted(rng, [['blocks', 30], ['dots', 22], ['runs', 26], ['punch', 22]]);
 
     // ---- grid ----
